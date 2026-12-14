@@ -1,0 +1,166 @@
+<?php
+$responseData = json_decode($this->response, true);
+$requests = array();
+$hasMoreBookings = '0';
+$filters = isset($this->filters) && is_array($this->filters) ? $this->filters : array();
+$pageNo = isset($filters['page_no']) ? (int) $filters['page_no'] : 1;
+$message = isset($this->mess) ? $this->mess : '';
+
+if (isset($responseData['response']['CancellationRequests']) && is_array($responseData['response']['CancellationRequests'])) {
+    $requests = $responseData['response']['CancellationRequests'];
+    $hasMoreBookings = isset($responseData['response']['has_more_bookings']) ? $responseData['response']['has_more_bookings'] : '0';
+} elseif (isset($responseData['error']) && $responseData['error'] == 'No Result Found') {
+    $message = 'No cancellation request found.';
+} elseif (empty($responseData) && empty($message)) {
+    $message = 'Bus cancellation request API did not return a valid response.';
+}
+
+if (!function_exists('busCancelValue')) {
+    function busCancelValue($array, $key, $default = 'NA')
+    {
+        if (!isset($array[$key]) || $array[$key] === '' || $array[$key] === null) {
+            return $default;
+        }
+        return htmlspecialchars((string) $array[$key], ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('busCancelDate')) {
+    function busCancelDate($value, $format = 'd M Y | H:i')
+    {
+        if (empty($value) || $value == '0000-00-00' || $value == '0000-00-00 00:00:00') {
+            return 'NA';
+        }
+        return date($format, strtotime($value));
+    }
+}
+
+$nextFilters = $filters;
+$nextFilters['page_no'] = $pageNo + 1;
+$prevFilters = $filters;
+$prevFilters['page_no'] = max(1, $pageNo - 1);
+?>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Bus Cancellation Requests</div>
+    <br>
+
+    <?php if (!empty($message)) { ?>
+        <div class="alert alert-info"><?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php } ?>
+
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Booking Date</th>
+                                <th>Assessment Code</th>
+                                <th>Booking Reason/Remark</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Journey Date</th>
+                                <th>Preferred Bus</th>
+                                <th>Operator Name</th>
+                                <th>PNR No.</th>
+                                <th>Ticket No.</th>
+                                <th>Bus Type</th>
+                                <th>Boarding Point</th>
+                                <th>SPOC Details</th>
+                                <th>Passenger Details</th>
+                                <th>No. Of Seats</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($requests as $request) { ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo busCancelValue($request, 'booking_id', ''); ?>">
+                                <td>
+                                    <a href="/businesstaxivaxi/viewBusBooking/<?php echo busCancelValue($request, 'booking_id', ''); ?>" target="_blank">
+                                        <?php echo busCancelValue($request, 'reference_no'); ?>
+                                    </a>
+                                    <br>
+                                    (<?php echo busCancelValue($request, 'corporate_name'); ?>)
+                                </td>
+                                <td><?php echo busCancelDate(isset($request['booking_datetime']) ? $request['booking_datetime'] : ''); ?></td>
+                                <td><?php echo busCancelValue($request, 'assessment_code'); ?></td>
+                                <td>
+                                    <?php echo busCancelValue($request, 'reason_of_booking'); ?>
+                                    <br>
+                                    <span style="color:#777;">Cancel Reason: <?php echo busCancelValue($request, 'reason'); ?></span>
+                                </td>
+                                <td><?php echo busCancelValue($request, 'pickup_city'); ?></td>
+                                <td><?php echo busCancelValue($request, 'drop_city'); ?></td>
+                                <td><?php echo busCancelDate(!empty($request['pickup_datetime_taxivaxi']) ? $request['pickup_datetime_taxivaxi'] : (isset($request['date_of_journey']) ? $request['date_of_journey'] : '')); ?></td>
+                                <td><?php echo busCancelValue($request, 'preferred_bus'); ?></td>
+                                <td><?php echo busCancelValue($request, 'operator_name'); ?></td>
+                                <td><?php echo busCancelValue($request, 'pnr_number'); ?></td>
+                                <td><?php echo busCancelValue($request, 'ticket_number'); ?></td>
+                                <td><?php echo busCancelValue($request, 'bus_type_allocated', busCancelValue($request, 'bus_type_priority_1')); ?></td>
+                                <td><?php echo busCancelValue($request, 'boarding_point_taxivaxi', busCancelValue($request, 'boarding_point')); ?></td>
+                                <td><?php echo busCancelValue($request, 'spoc_name'); ?> (<?php echo busCancelValue($request, 'spoc_contact'); ?>)</td>
+                                <td>
+                                    <?php
+                                    echo isset($request['passenger_details']) && $request['passenger_details'] !== ''
+                                        ? $request['passenger_details']
+                                        : busCancelValue($request, 'passenger_name');
+                                    ?>
+                                </td>
+                                <td><?php echo busCancelValue($request, 'no_of_seats'); ?></td>
+                                <td>
+                                    <?php echo busCancelValue($request, 'request_status'); ?>
+                                    <br>
+                                    <span style="color:#337ab7;"><?php echo busCancelValue($request, 'requested_by_name'); ?></span>
+                                    <br>
+                                    <?php echo busCancelDate(isset($request['requested_at']) ? $request['requested_at'] : ''); ?>
+                                </td>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="box-footer clearfix">
+                    <?php if ($pageNo > 1) { ?>
+                        <a class="btn btn-default" href="/businesstaxivaxi/bus-cancellation-requests?<?php echo http_build_query($prevFilters); ?>">Previous</a>
+                    <?php } ?>
+                    <?php if ($hasMoreBookings == '1') { ?>
+                        <a class="btn btn-default pull-right" href="/businesstaxivaxi/bus-cancellation-requests?<?php echo http_build_query($nextFilters); ?>">Next</a>
+                    <?php } ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    function initBusCancellationDataTable() {
+        if (!window.jQuery || !$('#table_booking').length || !$.fn.DataTable) {
+            return false;
+        }
+        if (!$.fn.DataTable.isDataTable('#table_booking')) {
+            $('#table_booking').DataTable({
+                'paging': true,
+                'sort': false,
+                'stateSave': true,
+                'stripeClasses': [],
+                'scrollX': true
+            });
+        }
+        return true;
+    }
+
+    $(function() {
+        var attempts = 0;
+        var timer = setInterval(function() {
+            attempts++;
+            if (initBusCancellationDataTable() || attempts >= 30) {
+                clearInterval(timer);
+            }
+        }, 200);
+    });
+})();
+</script>

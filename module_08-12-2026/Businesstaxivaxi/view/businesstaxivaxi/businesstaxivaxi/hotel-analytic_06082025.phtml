@@ -1,0 +1,972 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php } ?>
+
+<?php
+
+// $spocRmAnalyticsData = json_decode($this->spocRmAnalyticsDetails, true);
+// $spocAnalyticsDatas = $spocRmAnalyticsData['response'];
+
+$TCSRMAnalyticsData = json_decode($this->TCSRMAnalyticsResponse, true);
+$tcsAnalyticsDatas = $TCSRMAnalyticsData['response'];
+
+$NONTCSRMAnalyticsData = json_decode($this->NonTCSRMAnalyticsResponse, true);
+$nonTcsAnalyticsDatas = $NONTCSRMAnalyticsData['response'];
+
+$NONTCSTBARMAnalyticsData = json_decode($this->NonTCSTBARMAnalyticsResponse, true);
+$nonTcsTbaAnalyticsDatas = $NONTCSTBARMAnalyticsData['response'];
+
+$TCSTBASoftAssignAnalyticsData = json_decode($this->TCSTBASoftAssignAnalyticsResponse, true);
+$tcsTbaSoftAssignAnalyticsDatas = $TCSTBASoftAssignAnalyticsData['response'];
+
+$spocRmAnalyticsDetailsWithTATData = json_decode($this->spocRmAnalyticsDetailsWithTAT, true);
+$spocRMAnalyticsTATDatas = $spocRmAnalyticsDetailsWithTATData['response'];
+
+$spocRmIncommingAnalyticsDetailsWithTATData = json_decode($this->spocWiseIncommingAnalyticsResponse, true);
+$spocRmIncommingAnalyticsData = $spocRmIncommingAnalyticsDetailsWithTATData['response'];
+
+
+$companiesData = json_decode($this->companies, true);
+
+$companies = array();
+
+
+$totalTCSNONTBAPending = 0;
+$totalTCSNONTBAAssign = 0;
+$totalNONTCSNONTBAPending = 0;
+$totalNONTCSNONTBAAssign=0;
+$totalTCSTBAPending=0;
+$totalTCSTBAPendingNights=0;
+
+foreach ($tcsAnalyticsDatas as $data) {
+    $totalTCSNONTBAPending += (int)$data['Pending'];
+    $totalTCSNONTBAAssign += (int)$data['Assigned'];
+
+}
+
+foreach ($nonTcsAnalyticsDatas as $data) {
+    $totalNONTCSNONTBAPending += (int)$data['pending'];
+    $totalNONTCSNONTBAAssign += (int)$data['assigned'];
+}
+
+foreach ($nonTcsTbaAnalyticsDatas as $data) {
+    $totalTCSTBAPending += (int)$data['pending_bookings'];
+    $totalTCSTBAPendingNights += (int)$data['pending_nights'];
+}
+
+foreach ($tcsTbaSoftAssignAnalyticsDatas as $data) {
+    $totalTCSTBASoftAssignPending += (int)$data['pending_bookings'];
+    $totalTCSTBASoftAssignPendingNights += (int)$data['pending_nights'];
+}
+
+
+
+if(isset($companiesData['response']))
+
+{
+
+    $companies = $companiesData['response']['Companies'];
+
+}
+
+// var_dump($spocAnalyticsDatas);die;
+
+?>
+
+<?php echo $this->mess; ?>
+
+<style>
+.attractive-form {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.custom-select {
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f2f2f2;
+    color: #333;
+    font-size: 12px;
+    width: 120px;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="">
+    <div style="text-align:center; font-weight:bold; font-size:16px;" id="page_label">Productivity Analytics</div>
+
+    <br>
+
+    <div class="row">
+        <div class="col-xs-6">
+
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h5 class="box-title" id="AnalyticsHeader">TCS Bookings[NON-TBA] (<span class="currentDate"></span>)</h5>
+                </div>
+
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="spoc_rm_analytics_table">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>RM Name</th>
+                                <th>No. of Bookings Pending in Non TBA </th>
+                                <th>No. of Bookings Assigned</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+      
+                            <?php if (empty($tcsAnalyticsDatas)): ?>
+                            <tr>
+                                <td colspan="3" class="text-center">No data found</td>
+                            </tr>
+                            <?php else: ?>
+                            <?php foreach($tcsAnalyticsDatas as $tcsAnalyticsData) : ?>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td><?php echo $tcsAnalyticsData['username'] ?></td>
+                                <td><?php echo $tcsAnalyticsData['Pending'] ?></td>
+                                <td><?php echo $tcsAnalyticsData['Assigned'] ?></td>
+                            </tr>
+                              <?php endforeach; ?>
+                              <tr style="font-size:11px;font-weight:bold" class="my_row">
+                                <td style="font-weight:bold">Total</td>
+                                <td><?php echo $totalTCSNONTBAPending ?></td>
+                                <td><?php echo $totalTCSNONTBAAssign ?></td>
+                            </tr>
+                             <?php endif; ?>
+                             
+                        </tbody>
+                    </table>
+                    <p style="color:red;margin-top:3px;font-size:11px">Note: The count shown is the no. of bookings for which RM is responsible.</p>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="AnalyticsHeader">Non-TCS Bookings (<span class="currentDate"></span>)</h4>
+                </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="spoc_rm_non_tcs_analytics_table">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Client Name</th>
+                                <th>No. of Bookings Pending </th>
+                                <th>No. of Bookings Assigned</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($nonTcsAnalyticsDatas)): ?>
+                            <tr>
+                                <td colspan="3" class="text-center">No data found</td>
+                            </tr>
+                            <?php else: ?>
+                            <?php foreach($nonTcsAnalyticsDatas as $nonTcsAnalyticsData) : ?>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td><?php echo $nonTcsAnalyticsData['corporate_name'] ?></td>
+                                <td><?php echo $nonTcsAnalyticsData['pending'] ?></td>
+                                <td><?php echo $nonTcsAnalyticsData['assigned'] ?></td>
+                            </tr>
+                              <?php endforeach; ?>
+                               <tr style="font-size:11px;font-weight:bold" class="my_row">
+                                <td style="font-weight:bold">Total</td>
+                                <td><?php echo $totalNONTCSNONTBAPending ?></td>
+                                <td><?php echo $totalNONTCSNONTBAAssign ?></td>
+                            </tr>
+                             <?php endif; ?>
+                        </tbody>
+                    </table>
+                  
+                </div>
+            </div>
+
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="TATHeader">List of Upcoming Bookings by Check-in Date</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_upcomming_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>RM Name</th>
+                                <th>No of Bookings Pending(TAT Less than 12 Hours)</th>
+                                <th>No of Bookings Pending(TAT 12-24 Hrs)</th>
+                                <th>No of bookings Pending (TAT: Above 24 Hrs)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php if (empty($spocRmIncommingAnalyticsData)): ?>
+                            <tr>
+                                <td colspan="4" class="text-center">No data found</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach($spocRmIncommingAnalyticsData as $spocRMAnalyticsTATData): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $spocRMAnalyticsTATData['username'] ?></td>
+                                    <td><?php echo $spocRMAnalyticsTATData['Pending (<12 Hrs)'] ?></td>
+                                    <td><?php echo $spocRMAnalyticsTATData['Pending (12-24 Hrs)'] ?></td>
+                                    <td><?php echo $spocRMAnalyticsTATData['Pending (>24 Hrs)'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                   
+                    </table>
+                      <p style="color:red;margin-top:3px;font-size:11px">Note: The count shown is the no. of bookings for which RM is responsible.<br/>
+                       TAT is the time difference between the Check-In Date and the current date.</p>
+                </div>
+            </div>
+   
+        </div>
+
+        <div class="col-xs-6">
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">TCS Bookings - TBA (<span class="currentDate"></span>)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_tcs_tba_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>City Name</th>
+                                <th>SPOC Name</th>
+                                <th>Bookings Pending in TBA</th>
+                                <th>Nights Pending in TBA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php if (empty($nonTcsTbaAnalyticsDatas)): ?>
+                            <tr>
+                                <td colspan="4" class="text-center">No data found</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach($nonTcsTbaAnalyticsDatas as $nonTcsTbaAnalyticsData): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $nonTcsTbaAnalyticsData['city_name'] ?></td>
+                                    <td><?php echo $nonTcsTbaAnalyticsData['spoc_name'] ?></td>
+                                    <td><?php echo $nonTcsTbaAnalyticsData['pending_bookings'] ?></td>
+                                    <td><?php echo $nonTcsTbaAnalyticsData['pending_nights'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                        <?php endif; ?>
+                    </tbody>
+                     <?php if (!empty($nonTcsTbaAnalyticsDatas)): ?>
+                   <tfoot>
+                     <tr style="font-size:11px;font-weight:bold" class="my_row">
+                                <td style="font-weight:bold">Total</td>
+                                <td></td>
+                                <td><?php echo $totalTCSTBAPending ?></td>
+                                <td><?php echo $totalTCSTBAPendingNights ?></td>
+                            </tr>
+                </tfoot>
+                 <?php endif; ?>
+                    </table>
+                </div>
+            </div>
+
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">TCS Bookings - TBA Soft Assign (<span class="currentDate"></span>)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_tcs_tba_soft_assign">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Hotel Name</th>
+                                <th>City Name</th>
+                                <th>Bookings Pending in TBA</th>
+                                <th>Nights Pending in TBA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php if (empty($tcsTbaSoftAssignAnalyticsDatas)): ?>
+                            <tr>
+                                <td colspan="4" class="text-center">No data found</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach($tcsTbaSoftAssignAnalyticsDatas as $tcsTbaSoftAssignAnalyticsData): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $tcsTbaSoftAssignAnalyticsData['hotel_name'] ?></td>
+                                    <td><?php echo $tcsTbaSoftAssignAnalyticsData['city_name'] ?></td>
+                                    <td><?php echo $tcsTbaSoftAssignAnalyticsData['pending_bookings'] ?></td>
+                                    <td><?php echo $tcsTbaSoftAssignAnalyticsData['pending_nights'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <tr style="font-size:11px;font-weight:bold" class="my_row">
+                                <td style="font-weight:bold">Total</td>
+                                <td></td>
+                                <td><?php echo $totalTCSTBASoftAssignPending ?></td>
+                                <td><?php echo $totalTCSTBASoftAssignPendingNights ?></td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+       
+                    </table>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="TATHeader">List of Upcoming Bookings Based on the Difference Between Check-In Date and Approved Date</h4>
+                </div>
+                <div class="col-md-12 ">
+                        <!--<div style="text-align:right; float: right;margin-right:3px;margin-bottom:5px">-->
+                        <!--    <a href="#" data-toggle="modal" data-target="#modalFilterSpocRm">-->
+                        <!--        <button class="btn btn-success pull-right" style=""><i-->
+                        <!--                class="fa fa-search"></i>&nbsp;&nbsp;&nbsp; Filter-->
+                        <!--        </button>-->
+                        <!--    </a>-->
+                        <!--</div>-->
+
+                          <!-- <select id="ddlYears1" name="year" class="custom-select years"
+                            style="float: right;width:80px;margin-right:2px" onchange="handleYearOrMonthChange1()">
+                            <option value="" disabled selected>Year</option>
+                        </select> -->
+
+                        <!-- <form class="attractive-form" style="float: right;margin-right: 10px;">
+                            <select id="monthNo1" name="monthNo" class="custom-select"
+                                onchange="handleYearOrMonthChange1()">
+                                <option value="">Select Month</option>
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </form> -->
+
+                    </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>RM Name</th>
+                                <th>No of Bookings Pending(TAT Less than 12 Hours)</th>
+                                <th>No of Bookings Pending(TAT 12-24 Hrs)</th>
+                                <th>No of bookings Pending (TAT: Above 24 Hrs)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php if (empty($spocRMAnalyticsTATDatas)): ?>
+                            <tr>
+                                <td colspan="4" class="text-center">No data found</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach($spocRMAnalyticsTATDatas as $spocRMAnalyticsTATData): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $spocRMAnalyticsTATData['username'] ?></td>
+                                    <td><?php echo $spocRMAnalyticsTATData['Pending (<12 Hrs)'] ?></td>
+                                    <td><?php echo $spocRMAnalyticsTATData['Pending (12-24 Hrs)'] ?></td>
+                                    <td><?php echo $spocRMAnalyticsTATData['Pending (>24 Hrs)'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                   
+                    </table>
+                      <p style="color:red;margin-top:3px;font-size:11px">Note: The count shown is the no. of bookings for which RM is responsible.<br/>
+                     TAT is the time difference between the Check-In Date and the TBA Updated/Approval Date.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalFilterSpocRmDetails">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Select Details</h4>
+            </div>
+
+            <form id="booking_filter_form" action="" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th id=""> Filter By </th>
+                            <td>
+                                <select class="form-control js-basic-single" name="filter_by" id="filter_by"
+                                    style="width:100%">
+
+                                    <option value="">--Select--</option>
+
+                                    <option value="0">Booking Date</option>
+
+                                    <option value="1">Check-In Date</option>
+
+                                    <option value="4">Check-Out Date</option>
+
+                                    <option value="2">TBA Updated Date</option>
+
+                                    <option value="3">Assigned Date</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th id="filter_from_date1"> From Date </th>
+                            <td>
+                                <input type="text" class="form-control" name="filter_from_date" id="filter_from_date"
+                                    placeholder="From Date">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th id="filter_to_date1"> To Date </th>
+                            <td>
+                                <input type="text" class="form-control" name="filter_to_date" id="filter_to_date"
+                                    placeholder="To Date">
+                            </td>
+                        </tr>
+
+                        <tr>
+
+                            <th id=""> Select Company </th>
+
+                            <td>
+
+                                <select class="form-control js-basic-single" name="company_id" id="company_id"
+                                    style="width:100%">
+
+                                    <option value="">All</option>
+
+                                    <?php foreach($companies as $company) {
+
+                                        echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+
+                                    } ?>
+
+                                </select>
+
+                            </td>
+
+                        </tr>
+
+                        <tr>
+                            <th>Select Spoc</th>
+                            <td>
+                                <select class="form-control js-basic-single" name="spoc_id" id="spoc_id"
+                                    style="width:100%">
+                                    <option value="">All</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </div>
+
+                <!-- Modal footer -->
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="modal fade" role="dialog" id="modalFilterSpocRm">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Select Details</h4>
+            </div>
+
+            <form id="filter_form" action="" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                                                <tr>
+                            <th id=""> Filter By </th>
+                            <td>
+                                <select class="form-control js-basic-single" name="filter_by" id="filter_by1"
+                                    style="width:100%">
+
+                                    <option value="">--Select--</option>
+
+                                    <option value="0">Booking Date</option>
+
+                                    <option value="1">Check-In Date</option>
+
+                                    <option value="4">Check-Out Date</option>
+
+                                    <option value="2">TBA Updated Date</option>
+
+                                    <option value="3">Assigned Date</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th id="filter_from_date1"> From Date </th>
+                            <td>
+                                <input type="text" class="form-control" name="filter_from_date" id="filter_from_date1"
+                                    placeholder="From Date">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th id="filter_to_date1"> To Date </th>
+                            <td>
+                                <input type="text" class="form-control" name="filter_to_date" id="filter_to_date1"
+                                    placeholder="To Date">
+                            </td>
+                        </tr>
+                        <tr>
+
+                            <th id=""> Select Company </th>
+
+                            <td>
+
+                                <select class="form-control js-basic-single" name="company_id" id="company_id1"
+                                    style="width:100%">
+
+                                    <option value="">All</option>
+
+                                    <?php foreach($companies as $company) {
+
+                                        echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+
+                                    } ?>
+
+                                </select>
+
+                            </td>
+
+                        </tr>
+
+                        <tr>
+                            <th>Select Spoc</th>
+                            <td>
+                                <select class="form-control js-basic-single" name="spoc_id" id="spoc_id1"
+                                    style="width:100%">
+                                    <option value="">All</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </div>
+
+                <!-- Modal footer -->
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentDate = new Date();
+const options = { day: 'numeric', month: 'long', year: 'numeric' };
+const formattedDate = currentDate.toLocaleDateString('en-GB', options);
+
+document.querySelectorAll(".currentDate").forEach(el => {
+  el.textContent = formattedDate;
+});
+
+
+function populateYearDropdown() {
+    const ddlYears = document.getElementById("ddlYears");
+    const currentYear = new Date().getFullYear();
+    const startYear = currentYear - 4;
+
+    for (let year = startYear; year <= currentYear; year++) {
+        const option = document.createElement("option");
+        option.value = year;
+        option.textContent = year;
+        ddlYears.appendChild(option);
+    }
+
+    ddlYears.value = currentYear;
+}
+
+function populateYearDropdown1() {
+    const ddlYears = document.getElementById("ddlYears1");
+    const currentYear = new Date().getFullYear();
+    const startYear = currentYear - 4;
+
+    for (let year = startYear; year <= currentYear; year++) {
+        const option = document.createElement("option");
+        option.value = year;
+        option.textContent = year;
+        ddlYears.appendChild(option);
+    }
+
+    ddlYears.value = currentYear;
+}
+
+function setCurrentMonth() {
+    const currentMonth = new Date().getMonth() + 1; 
+    const monthSelect = document.getElementById("monthNo");
+    const monthSelect1 = document.getElementById("monthNo1");
+    // Set the current month as the selected value
+    monthSelect.value = currentMonth;
+    monthSelect1.value = monthSelect1;
+}
+
+function setCurrentMonth1() {
+    const currentMonth = new Date().getMonth() + 1; 
+    const monthSelect = document.getElementById("monthNo1");
+
+    monthSelect.value = currentMonth;
+}
+
+function handleYearOrMonthChange() {
+    const selectedYear = document.getElementById("ddlYears").value;
+    const selectedMonth = document.getElementById("monthNo").value;
+
+    if (selectedYear && selectedMonth) {
+        getBookingDetails(selectedYear, selectedMonth);
+    }
+}
+
+function handleYearOrMonthChange1() {
+    const selectedYear = document.getElementById("ddlYears1").value;
+    const selectedMonth = document.getElementById("monthNo1").value;
+
+    if (selectedYear && selectedMonth) {
+        getBookingDetails1(selectedYear, selectedMonth);
+    }
+}
+
+
+
+function getBookingDetails1(year, month) {
+    $('#modalFilterSpocRm').modal('hide');
+    jQuery.ajax({
+        url: '<?php echo API_HOTEL_URL ?>' + 'getSpocWiseHotelRmAnalyticsWithTAT',
+        type: 'post',
+        data: {
+             year: year,
+            month: month
+        },
+        success: function(response) {
+
+            if (response.success === "1") {
+                $('#table_booking tbody').html('');
+                if (response.response.length === 0) {
+                    var row = `<tr><td colspan="4" style="text-align:center; font-size:12px;">Data Not Found</td></tr>`;
+                    $('#table_booking tbody').append(row);
+                } else {
+                response.response.forEach(function(user) {
+                    var row = `<tr style="font-size:11px;" class="my_row">
+                            <td>${user.username}</td>
+                            <td>${user["Pending (<12 Hrs)"]}</td>
+                            <td>${user["Pending (12-24 Hrs)"]}</td>
+                            <td>${user["Pending (>24 Hrs)"]}</td>
+                    
+                        </tr>`;
+                    $('#table_booking tbody').append(row);
+                });
+                }
+            }
+        },
+        error: function(response) {
+            alert(JSON.stringify(response))
+        }
+    });
+
+}
+
+$(document).ready(function() {
+    // populateYearDropdown();
+    // populateYearDropdown1();
+    // setCurrentMonth();
+    // setCurrentMonth1();
+
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 2000);
+    });
+
+});
+</script>
+
+
+<script>
+$('#company_id').on('change', function() {
+    // $('.loader').fadeIn();
+    jQuery.ajax({
+        url: '<?php echo API_BASE_URL ?>' + 'getAllCompanyWiseSpocs',
+        type: 'post',
+        data: {
+            admin_id: $('#company_id').val(),
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>'
+        },
+        success: function(response) {
+            // $('.loader').fadeOut();
+            if (response.success === "1") {
+
+                response.response.Employees.forEach(function(user) {
+                    var option = `<option value="${user.id}">${user.user_name}</option>`
+                    $('#spoc_id').append(option);
+                });
+            }
+        },
+        error: function() {
+            location.reload();
+        }
+    });
+});
+
+$('#booking_filter_form').on('submit', function(e) {
+    e.preventDefault();
+    $('#modalFilterSpocRmDetails').modal('hide');
+    jQuery.ajax({
+        url: '<?php echo API_HOTEL_URL ?>' + 'getSpocWiseHotelRmAnalytics',
+        type: 'post',
+        data: {
+            filter_by: $('#filter_by').val(),
+            filter_from_date: $('#filter_from_date').val(),
+            filter_to_date: $('#filter_to_date').val(),
+            spoc_id: $('#spoc_id').val(),
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>'
+        },
+        
+        success: function(response) {
+            if (response.success === "1") {
+
+                    let filterTitle = {
+                        '0': 'Booking Date',
+                        '1': 'Check-in Date',
+                        '4': 'Check-out Date',
+                        '2': 'TBA Updated Date',
+                        '3': 'Assigned Date'
+                    };
+
+                function formatDate(dateStr) {
+                    if (!dateStr) return '';
+                    let parts = dateStr.split('-'); 
+                    let dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                    return dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+                }
+
+                let fromDateFormatted = formatDate($('#filter_from_date').val());
+                let toDateFormatted = formatDate($('#filter_to_date').val());
+
+                let selectedFilter = $('#filter_by').val();
+                if (filterTitle[selectedFilter]) {
+                    $('#AnalyticsHeader').text(`List of Bookings by ${filterTitle[selectedFilter]} from ${fromDateFormatted} to ${toDateFormatted}`);
+                }
+
+                if (response.response.length === 0) {
+                    $('#spoc_rm_analytics_table tbody').html('');
+                var row = `<tr><td colspan="3" style="text-align:center; font-size:12px;">Data Not Found</td></tr>`;
+                $('#spoc_rm_analytics_table tbody').append(row);
+            } else {
+                $('#spoc_rm_analytics_table tbody').html('');
+
+                response.response.forEach(function(user) {
+                    var row = `<tr style="font-size:11px;" class="my_row">
+                            <td>${user.username}</td>
+                            <td>${user.Pending}</td>
+                            <td>${user.Assigned}</td>
+                        </tr>`;
+                    $('#spoc_rm_analytics_table tbody').append(row);
+                });
+            }
+            }
+        },
+        error: function() {
+            location.reload();
+        }
+    });
+});
+
+$(document).ready(function() {
+    $('#filter_to_date, #filter_from_date,#filter_to_date1, #filter_from_date1').daterangepicker({
+
+        "singleDatePicker": true,
+
+        "timePicker": false,
+
+        "timePicker24Hour": false,
+
+        "defaultDate": new Date(),
+
+        locale: {
+
+            format: 'YYYY-MM-DD'
+
+        },
+
+    });
+
+    $('#modalFilterSpocRmDetails').on('shown.bs.modal', function() {
+        $("#company_id").select2();
+        $("#spoc_id").select2();
+    });
+
+    $('#modalFilterSpocRm').on('shown.bs.modal', function() {
+        $("#company_id1").select2();
+        $("#spoc_id1").select2();
+    });
+});
+
+$('#company_id1').on('change', function() {
+
+$('.loader').fadeIn();
+    jQuery.ajax({
+        url: '<?php echo API_BASE_URL ?>' + 'getAllCompanyWiseSpocs',
+        type: 'post',
+        data: {
+            admin_id: $('#company_id1').val(),
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>'
+        },
+        success: function(response) {
+            $('.loader').fadeOut();
+            if (response.success === "1") {
+                response.response.Employees.forEach(function(user) {
+                    var option = `<option value="${user.id}">${user.user_name}</option>`
+                    $('#spoc_id1').append(option);
+                });
+            }
+        },
+        error: function() {
+            location.reload();
+        }
+    });
+});
+
+$('#filter_form').on('submit', function(e) {
+    e.preventDefault();
+    $('#modalFilterSpocRm').modal('hide');
+    jQuery.ajax({
+        url: '<?php echo API_HOTEL_URL ?>' + 'getSpocWiseHotelRmAnalyticsWithTAT',
+        type: 'post',
+        data: {
+            spoc_id: $('#spoc_id1').val(),
+            filter_by: $('#filter_by1').val(),
+            filter_from_date: $('#filter_from_date1').val(),
+            filter_to_date: $('#filter_to_date1').val(),
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>'
+        },
+        success: function(response) {
+
+            if (response.success === "1") {
+                $('#table_booking tbody').html('');
+
+                    let filterTitle = {
+                        '0': 'Booking Date',
+                        '1': 'Check-in Date',
+                        '4': 'Check-out Date',
+                        '2': 'TBA Updated Date',
+                        '3': 'Assigned Date'
+                    };
+
+                function formatDate(dateStr) {
+                    if (!dateStr) return '';
+                    let parts = dateStr.split('-'); 
+                    let dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                    return dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+                }
+
+                let fromDateFormatted = formatDate($('#filter_from_date').val());
+                let toDateFormatted = formatDate($('#filter_to_date').val());
+
+                let selectedFilter = $('#filter_by').val();
+                if (filterTitle[selectedFilter]) {
+                    $('#TATHeader').text(`List of Bookings by ${filterTitle[selectedFilter]} from ${fromDateFormatted} to ${toDateFormatted}`);
+                }
+
+                
+                if (response.response.length === 0) {
+                    var row = `<tr><td colspan="4" style="text-align:center; font-size:12px;">Data Not Found</td></tr>`;
+                    $('#table_booking tbody').append(row);
+                } else {
+                response.response.forEach(function(user) {
+                    var row = `<tr style="font-size:11px;" class="my_row">
+                            <td>${user.username}</td>
+                            <td>${user["Pending (<12 Hrs)"]}</td>
+                            <td>${user["Pending (12-24 Hrs)"]}</td>
+                            <td>${user["Pending (>24 Hrs)"]}</td>
+                    
+                        </tr>`;
+                    $('#table_booking tbody').append(row);
+                });
+                }
+            }
+        },
+        error: function() {
+        }
+    });
+});
+
+</script>
+<script>
+$(document).ready(function() {
+$(".js-basic-single").select2();
+
+$('#table_tcs_tba_booking').DataTable({
+'paging': true,
+'sort': false,
+"stateSave": true
+});
+})
+</script>

@@ -1,0 +1,111 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">�</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">�</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $paymentData = json_decode($this->Payments, true);
+
+    if(isset($paymentData['response'])){
+        $paymentsCount = count($paymentData['response']['Payments']);
+    }
+    else{
+        $paymentsCount = 0;
+    }
+
+    $current_url = $_SERVER['REQUEST_URI'];
+?>
+
+
+<?php echo $this->mess ;?>
+
+<div id="my_table">
+<div style="text-align:center; font-weight:bold; font-size:16px;">
+        <?php if($type=='1'){echo 'Operator Invoices: Operator Invoice Data';} elseif($type=='2') echo 'Operator Invoices:Pending OP Level 2'; elseif($type=='3') echo 'Operator Bill: Pending For Approval'; elseif($type=='4') echo 'Operator Bill: Pending For Payment Approval'; elseif($type=='5') echo 'Operator Bill: Payment Approved'; elseif($type=='6') echo 'Operator Bill: Paid'; elseif($current_url == '/taxivaxi/getAllBookingAdvancePayment') echo 'Advance Payment';elseif($current_url == '/taxivaxi/getVendorBillDetails') echo 'Invoice Validation' ?>
+    </div>
+    <div style="margin-left:470px; font-weight:bold; font-size:16px;"><br /></div>
+
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/operator-self-invoices/1" class="btn <?php if($type == '1') echo "btn-info"; else echo "btn-default"; ?>">Operator Invoice Data</a>
+        <a href="/taxivaxi/getAllBookingAdvancePayment" class="btn <?php if($current_url == '/taxivaxi/getAllBookingAdvancePayment') echo "btn-info"; else echo "btn-default"; ?>">Advance Payments</a>
+        <a href="/taxivaxi/getVendorBillDetails" class="btn <?php if($current_url == '/taxivaxi/getVendorBillDetails') echo "btn-info"; else echo "btn-default"; ?>">Invoice Validation</a>
+        <a href="/taxivaxi/operator-self-invoices/2" class="btn <?php if($type == '2') echo "btn-info"; else echo "btn-default"; ?>">Pending OP Level 2</a>
+        <a href="/taxivaxi/operator-self-invoices/3" class="btn <?php if($type == '3') echo "btn-info"; else echo "btn-default"; ?>">Pending For Approval</a>
+        <!-- <a href="/taxivaxi/operator-self-invoices-bill/3" class="btn btn-default">Pending for Payment</a>
+        <a href="/taxivaxi/operator-self-invoices-bill/4" class="btn btn-default">Partial Payment</a>
+        <a href="/taxivaxi/operator-self-invoices-bill/5" class="btn btn-default">Paid Bill</a> -->
+        <br />
+        <hr />
+    </div>
+
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <div class="box-tools">
+                    </div>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_invoices">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th> ID</th>
+                                <th>Booking ID</th>
+                                <th>Payment Date</th>
+                                <th>Payment Amount</th>
+                                <th>Payment Slip</th>
+                                <th>Paid By</th>
+                                <th>Comment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$paymentsCount; $i++){ $payment=$paymentData['response']['Payments'][$i]; ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $payment[$i]['id'] ?>">
+                                <td><?php echo $payment['id'] ?></td>
+
+                                <td><?php echo $payment['reference_no'] ?></td>
+
+                                <td> <?php echo ($payment['payment_date'] != '0000-00-00') ? date("d M Y", strtotime($payment['payment_date'])) : 'NA'; ?></td>
+
+								<td><a href="/businesstaxivaxi/accounts/outflow/taxis/show-vouchers-details/<?php echo $payment['voucher_id']; ?>"><?php echo $payment['payment_amount'] ?>  </a></td>
+
+                                <td><?php if (!empty($payment['payment_slip'])) { ?> <a href="<?php echo $payment['payment_slip']; ?>" target="_blank" >Download</a><?php } else echo 'N/A' ?></td>
+
+                                <td><?php echo $payment['username']; ?></td>
+
+								<td><?php if(!empty($payment['comment'])) echo $payment['comment'];else echo 'N/A' ?></td>
+						                        
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+                                </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    var type = '<?php echo $this->type; ?>';
+    $('#table_invoices').DataTable({
+        	'paging': true,
+            'sort' : false,
+            "stateSave": true
+        });
+
+
+    $(".js-basic-single").select2();
+});
+</script>

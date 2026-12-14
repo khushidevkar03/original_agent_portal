@@ -1,0 +1,655 @@
+<?php
+    $peopleData = json_decode($this->employees, true);
+    $employees = array();
+    if(isset($peopleData['response']))
+    {
+        $employees = $peopleData['response']['People'];        
+    }
+    
+    $spocData = json_decode($this->spocs, true);
+    $spocs = array();
+    if(isset($spocData['response'])){
+        $spocs = $spocData['response']['Employees'];
+    }
+    
+    $citiesData = json_decode($this->cities, true);
+    $cities = array();
+    if(isset($citiesData['response'])){
+        $cities = $citiesData['response']['Cities'];
+    }
+?>
+
+<?php echo $this->mess ;?>
+
+<!-- Start Employee Page -->
+
+<div class="row rate-row"> 
+	<div id="tagging_success" style="display: none" class="success-alert-box">
+        <p id="tagging_success_msg"></p>
+	</div>
+	<div id="tagging_error" style="display: none" class="error-alert-box">
+            <p id="tagging_error_msg"></p>
+	</div>
+	<div class="head-rate-cont-1 svg-img">
+		<h4><img src="/new_design/images/employee-icon2.svg" width="30" height="30"> Taxi Employees</h4>
+	</div>
+
+	<div class="head-rate-cont-2">
+
+		<ul class="nav nav-tabs" role="tablist">
+			<li role="presentation" class="active">
+				<a href="#group_table" aria-controls="acode_table" role="tab" data-toggle="tab">Table</a>
+			</li>
+			<!--<li role="presentation">
+				<a href="#group_add-user" aria-controls="group_add-user" role="tab" data-toggle="tab">Add new Employee</a>
+			</li>-->
+		</ul>
+          
+        
+                
+            
+            
+		<?php if(isset($_COOKIE['success'])) { ?>
+		    <div class="alert alert-success alert-dismissable">
+		        <i class="fa fa-check"></i>
+		        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+		        <?php echo $_COOKIE['success'] ?>
+		    </div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		    <div class="alert alert-danger alert-dismissable">
+		        <i class="fa fa-cross"></i>
+		        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+		        <?php echo $_COOKIE['fail'] ?>
+		    </div>
+		<?php } ?>
+		<div class="tab-content">
+			<div role="tabpanel" class="tab-pane active" id="group_table">
+				<div class="row">
+					<div class="pull-right">
+						<a href="/businessadmin/download/employees">
+							<span><i class="fa fa-download" aria-hidden="true" style="padding-right:5px;"></i></span>
+							Download Employee List</a> 	
+					</div>
+				</div>
+		
+				<table class="table table-bordered" id="table-data">
+					<thead>
+						<tr>
+							<th>Employee Name</th>
+							<th>Employee ID</th>
+							<th>Employee Email</th>
+							<th>Employee Mobile</th>
+							<th>Age</th>
+							<th>Group Name</th>
+							<th>Region</th>
+							<th>SPOC Name</th>
+							<th>Start Date</th>
+							<th>End Date</th>
+							<th>Is Active</th>
+							<th>Service Dates</th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach($employees as $employee) { ?>
+						<tr>
+							<td id="td_people_name_<?php echo $employee['id']; ?>"><?php echo $employee['people_name'] ?></td>
+							<td id="td_people_cid_<?php echo $employee['id']; ?>"><?php echo $employee['people_cid'] ?></td>
+							<td id="td_people_email_<?php echo $employee['id']; ?>"><?php if($employee['people_email'] == '') echo "NA"; else echo $employee['people_email']; ?></td>
+							<td id="td_people_contact_<?php echo $employee['id']; ?>"><?php echo $employee['people_contact'] ?></td>
+							<td id="td_people_age_<?php echo $employee['id']; ?>"><?php echo $employee['age'] ?></td>
+							<td id="td_group_name_<?php echo $employee['id']; ?>"><?php echo $employee['group_name'] ?></td>
+							<td id="td_subgroup_name_<?php echo $employee['id']; ?>"><?php echo $employee['subgroup_name'] ?></td>
+							<td id="td_spoc_name_<?php echo $employee['id']; ?>"><?php echo $employee['spoc_name'] ?></td>
+							<td id="td_tagging_start_date_<?php echo $employee['id']; ?>"><?php if($employee['tagging_start_date'] == NULL) echo ""; else echo date('d-m-Y',strtotime($employee['tagging_start_date'])); ?></td>
+							<td id="td_tagging_end_date_<?php echo $employee['id']; ?>"><?php if($employee['tagging_start_date'] == NULL) echo ""; else echo date('d-m-Y',strtotime($employee['tagging_end_date'])); ?></td>
+							<td id="td_is_active_<?php echo $employee['id']; ?>"><?php if ($employee['is_active'] == '1') echo '<strong style="color:green">Active</strong>'; else echo '<strong style="color:red">Deactive</strong>'; ?></td>
+							<td class="edit-col">
+								<a href="#" title="Add Service Date" style="color:#444; padding: 3px; font-size: 15px" class="edit_employee_button" data-toggle="modal" data-target="#employee_modal_edit" id="<?php echo $employee['id']; ?>">
+									<i class="fa fa-plus" aria-hidden="true"></i>
+								</a>
+                                                            <a href="#" title="Show All Tagging" class="btn_show_service_date" style="color:#444; padding: 3px; font-size: 15px" data-toggle="modal" data-target="#modal_service_date_show" id="<?php echo $employee['id'] ?>" employee_label="<?php echo $employee['people_name'] ?> (<?php echo $employee['people_cid'] ?>) Tagging Dates">
+									<i class="far fa-eye" aria-hidden="true"></i>
+								</a>
+							</td>
+						</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div><!-- End Tab Panel -->
+
+			<div role="tabpanel" class="tab-pane" id="group_add-user">
+				<form class="acode-form" method="post" action="/businessadmin/add-tcs-taxi-employee">
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="emp_name">Employee Name<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="people_name" class="form-control" data-validate-length-range="6" name="people_name" required type="text" placeholder="Employee Name">
+							</div>
+    					</div>
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="people_cid">Employee ID<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="people_cid" class="form-control" data-validate-length-range="6" data-validate-words="1" name="people_cid" required type="text" placeholder="Employee ID">
+							</div>
+    					</div>
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="date_of_birth">Date of Birth<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="date_of_birth" class="form-control" data-validate-length-range="6" data-validate-words="1" name="date_of_birth" required type="date" placeholder="Date of Birth">
+							</div>
+    					</div>
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="tagging_start_date">Tagging Start Date<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="add_tagging_start_date" class="form-control" data-validate-length-range="6" data-validate-words="1" name="tagging_start_date" required type="date" placeholder="Tagging Start Date">
+							</div>
+    					</div>
+					</div>	
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="people_contact">Employee Mobile<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="people_contact" class="form-control" data-validate-length-range="6" data-validate-words="1" name="people_contact" required="required" type="text" placeholder="Employee Mobile Number">
+							</div>
+    					</div>
+    					<div class="item form-group">
+							<label class="control-label col-xs-2" for="people_email">Employee Email<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="people_email" class="form-control" data-validate-length-range="6" data-validate-words="1" name="people_email" required="required" type="email" placeholder="Employee Email">
+							</div>
+    					</div>
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="gender">Gender<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<select id="gender" name="gender" class="form-control">
+									<option selected value="">Select</option>
+                                                                        <option value="Male">Male</option>
+                                                                        <option value="Female">Female</option>
+                                                                        <option value="Other">Other</option>
+                                                                </select>
+							</div>
+    					</div>
+                                            
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="tagging_end_date">Tagging End Date<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="add_tagging_end_date" class="form-control" data-validate-length-range="6" data-validate-words="1" name="tagging_end_date" required type="date" placeholder="Tagging End Date">
+							</div>
+    					</div>
+					</div>
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="user_id">Select SPOC<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<select id="user_id" name="user_id" class="form-control">
+									<option selected value="">Select</option>
+		                            <?php foreach($spocs as $spoc) { ?>
+		                            <?php if($spoc['status'] == '1' ) { ?>
+		                            	<option value="<?php echo $spoc['id'] ?>"><?php echo $spoc['user_name']."(Subgroup-".$spoc['subgroup_name'].")"; ?></option>
+		                            <?php } ?>
+		                            <?php } ?>
+								</select>
+							</div>
+    					</div>
+                                            
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="home_city">Select Base location City<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<select id="home_city" name="home_city" class="form-control">
+								    <option selected value="">Select Base location City</option>
+                                                                    <?php foreach($cities as $city) { ?>
+
+                                                                        <option value="<?php echo $city['id'] ?>"><?php echo $city['name']; ?></option>
+
+                                                                    <?php } ?>
+								</select>
+							</div>
+    					</div>
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="aadhar_card_number">Aadhar Card Number<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="aadhar_card_number" class="form-control" data-validate-length-range="6" data-validate-words="1" name="aadhar_card_number" required type="text" placeholder="Aadhar Card Number">
+							</div>
+    					</div>
+					</div>
+                                    
+					<div class="row btn-row">
+						<div class="col-xs-12 text-center">
+							<input type="submit" class="btn save_btn" value="Add Employee" name="">
+						</div>
+					</div>	
+				</form>			
+			</div><!-- End Tab Panel -->
+		</div><!-- End Tab Content -->
+	</div><!-- End head-rate-cont-2 -->
+
+	<!-- Edit Employee Page Modal -->
+	<div class="modal fade" id="employee_modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<!--<form method="post" action="/admin/edit-employee">-->
+	  		<input type="hidden" id="edit_people_id" name="people_id">
+	    	<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Tagging Employee</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Employee ID</label>
+			      		</div>
+			      		<div class="col-xs-6">
+                            <input type="text" class="form-control" name="people_cid" id="edit_people_cid" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Name</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="people_name" id="edit_people_name" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Email</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="people_email" id="edit_people_email" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Contact number</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="people_contact" id="edit_people_contact" readonly>
+			      		</div>
+		      		</div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Gender</label>
+                        </div>
+                        <div class="col-xs-6">
+                        	<input id="edit_gender" name="gender" class="form-control" readonly />
+                        </div>
+                    </div>    
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Select SPOC</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select name="spoc_id" id="edit_spoc_id" data-rel="chosen" class="form-control js-basic-single" style="width: 100%">
+                                 <option selected value="0">Select</option>
+		                            <?php foreach($spocs as $spoc){ ?>
+		                            <?php if($spoc['status'] == '1' ) { ?>
+		                            	<option value="<?php echo $spoc['id'] ?>"><?php echo $spoc['user_name']."(Subgroup-".$spoc['subgroup_name'].")"; ?></option>
+		                            <?php } ?>
+		                            <?php } ?>
+                            </select>
+			      		</div>
+		      		</div>
+                                    
+                    <div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Tagging Start Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+                            <input type="date" class="form-control" name="tagging_start_date" id="tagging_start_date" required>
+			      		</div>
+                    </div>
+                            
+                	<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Tagging End Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="tagging_end_date" id="tagging_end_date" required>
+			      		</div>
+                    </div>
+                                
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Is Active</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="edit_is_active" name="is_active" data-rel="chosen" class="form-control js-basic-single">
+								<option value="1">Yes</option>
+								<option value="0">No</option>
+							</select>
+			      		</div>
+		      		</div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+		        	<button type="button" class="btn save_btn" id="btn_save_edit_employee">Save changes</button>
+		      	</div>
+	    	</div>
+	    	<!--</form>-->
+	  	</div>
+	</div>
+	
+	<!-- End Employee Page Modal -->
+        
+        <div class="modal fade" id="modal_service_date_show" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<input type="hidden" id="service_date_assessment_id" name="assessment_id">
+	    	<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="employeeModalLabel">All Employee Tagging Date</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+                                    <div class="col-xs-12">
+                                            <table style="font-size: 12px;" class="table table-bordered table-striped" id="table-data">
+					<thead>
+						<tr>
+                                                    <th>Sr.No</th>
+                                                    <th>Region Name</th>
+                                                    <th>Spoc Name</th>
+                                                    <th>Tagging Start Date</th>
+                                                    <th>Tagging End Date</th>
+                                                    <th>Status</th>
+						</tr>
+					</thead>
+                                        <tbody id="service_date_row">
+                                        
+                                        </tbody>
+                                            </table>
+                                    </div>
+		      		</div>
+		      		
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+		        	
+		      	</div>
+	    	</div>
+	  	</div>
+	</div>
+
+</div><!-- End Employee -->
+<script>
+	
+	//Edit Employee
+	$('.edit_employee_button').on('click touchstart',function(){
+		//alert("here");
+        var pi = parseInt($(this).attr('id'));
+        //alert(pi);
+        global_people_id = pi;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/viewTcsTaxiPeople',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            people_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Employee found. Please select another');
+                            }
+                            else
+                            {
+                                $('#edit_people_id').val('');
+                                $('#edit_people_cid').val('');
+                                $('#edit_people_name').val('');
+                                $('#edit_people_email').val('');
+                                $('#edit_people_contact').val('');
+                                $('#edit_gender').val('');
+                                $('#edit_is_active').val('');
+                                $('#edit_aadhar_card_number').val('');
+                                $('#tagging_start_date').val('');
+                                $('#tagging_end_date').val('');
+                
+                                var People = data.response.People;
+
+                                global_spoc_user_id = People.user_id;
+                                //alert(People.user_id);
+                                $('#edit_people_id').val(People.id);
+                                $('#edit_people_cid').val(People.people_cid);
+                                $('#edit_people_name').val(People.people_name);
+                                $('#edit_people_contact').val(People.people_contact);
+                                $('#edit_people_email').val(People.people_email);
+                                $('#edit_gender').val(People.gender);
+                                $('#edit_is_active').val(People.is_active);
+                                $('#tagging_start_date').val(People.tagging_start_date);
+                                $('#tagging_end_date').val(People.tagging_end_date);
+                                $('#edit_aadhar_card_number').val(People.aadhar_card_number);
+                                
+                                $('#edit_date_of_birth').val(People.date_of_birth);
+                                $("#edit_spoc_id option").each(function()
+                                {
+                                    // Add $(this).val() to your list
+                                    if($(this).val() == People.user_id)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                });
+                                
+                                /*$("#edit_home_city option").each(function()
+                                {
+                                    // Add $(this).val() to your list
+                                    if($(this).val() == People.home_city)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                });
+                                $("#edit_gender option").each(function()
+                                {
+                                    // Add $(this).val() to your list
+                                    if($(this).val() == People.gender)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                });*/
+                                
+                                $("#edit_is_active option").each(function()
+                                {
+                                    // Add $(this).val() to your list
+                                    if($(this).val() == People.is_active)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                });
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+        //$('#employee-modal_edit').addClass("in");
+        // $('#add_group_form').hide();
+        // $('#edit_group_form').show(); 
+    });
+    
+    $('#btn_save_edit_employee').on('click touchstart',function(){
+        var people_id = $('#edit_people_id').val();
+        var people_name = $('#edit_people_name').val();
+        var people_cid = $('#edit_people_cid').val();
+        var people_email = $('#edit_people_email').val();
+        var people_contact = $('#edit_people_contact').val();
+        var spoc_id = $('#edit_spoc_id').val();
+        var is_active = $('#edit_is_active').val();
+        var tagging_start_date = $('#tagging_start_date').val();
+        var tagging_end_date = $('#tagging_end_date').val();
+        var date_of_birth = $('#edit_date_of_birth').val();
+        var gender = $('#edit_gender').val();
+        var home_city = $('#edit_home_city').val();
+        var aadhar_card_number = $('#edit_aadhar_card_number').val();
+        
+        var access_token = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var edit_employee = (function(access_token,people_id,people_name,people_cid,people_email,people_contact,spoc_id,
+                is_active,tagging_start_date,tagging_end_date,date_of_birth,gender,home_city,aadhar_card_number){
+                    
+            jQuery.ajax({
+                        url: '/api/editTcsTaxiPeople',
+                        type: 'post',
+                        data: {
+                            access_token: access_token,
+                            people_id: people_id,
+                            people_name: people_name,
+                            people_cid: people_cid,
+                            people_email: people_email,
+                            people_contact: people_contact,
+                            spoc_id: spoc_id,
+                            is_active: is_active,
+                            tagging_start_date:tagging_start_date,
+                            tagging_end_date:tagging_end_date,
+                            date_of_birth:date_of_birth,
+                            gender:gender,
+                            home_city:home_city,
+                            aadhar_card_number:aadhar_card_number
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                //alert(data.error);
+                                $('#employee_modal_edit').modal('hide');
+                                $('#tagging_error').show();
+                                $('#tagging_error_msg').text(data.error);
+                                $('.error-alert-box').fadeOut(5000);
+                                
+                            }
+                            else
+                            {
+                                $('#tagging_error').hide();
+                                $('#tagging_success').show();
+                                $('#tagging_success_msg').text(data.response.message);
+                            	$('#employee_modal_edit').modal('hide');
+                            	$('.success-alert-box').fadeOut(5000);
+                                //alert("Employee Updated Successfully!!!");
+                                var People = data.response.People;
+                                $('#td_people_cid_'+people_id).html(People.people_cid);
+                                $('#td_people_name_'+people_id).html(People.people_name);
+                                $('#td_people_contact_'+people_id).html(People.people_contact);
+                                $('#td_people_email_'+people_id).html(People.people_email);
+                                $('#td_group_name_'+people_id).html(People.group_name);
+                                $('#td_subgroup_name_'+people_id).html(People.subgroup_name);
+                                $('#td_spoc_name_'+people_id).html(People.spoc_name);
+                                $('#td_tagging_start_date_'+people_id).html(tagging_start_date);
+                                $('#td_tagging_end_date_'+people_id).html(tagging_end_date);
+                                
+                                if(People.is_active == '1')
+                                	$('#td_is_active_'+people_id).html('<strong style="color: green">Active</strong>');
+                                else
+                                	$('#td_is_active_'+people_id).html('<strong style="color: red">Deactive</strong>');
+                            }
+                        },
+                        error: function(data)
+                        {
+                        	alert("Error");
+                        }
+                    });
+        });
+        edit_employee(access_token,people_id,people_name,people_cid,people_email,people_contact,spoc_id,is_active,tagging_start_date,tagging_end_date,date_of_birth,gender,home_city,aadhar_card_number);
+    });
+    
+    $('.btn_show_service_date').click(function(){
+        var aid = parseInt($(this).attr('id'));
+        var employee_label = $(this).attr('employee_label');
+        //alert(pi);
+        //alert(employee_label);
+        $("#employeeModalLabel").text(employee_label);
+        global_aid = aid;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		
+        getAllTCSEmployeeTaggingDates(at, aid);
+        
+    });
+    
+    var getAllTCSEmployeeTaggingDates = (function(at, aid){
+                    //alert(aid);
+            jQuery.ajax({
+                        url: '/api/getAllTCSEmployeeTaggingDates',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            employee_id: aid
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                //alert('No such Tagging Date found. Please add');
+                                $("#service_date_row").empty();
+                            }
+                            else
+                            {
+                                //console.log(data.response);
+                                var Dates = data.response.Dates;
+                                var i;
+                                $("#service_date_row").empty();
+                                //console.log(Dates);
+                                for (i = 0; i < Dates.length; i++) {
+                                    var status ;
+                                    if(Dates[i].is_expired == 0){
+                                        //status = "<strong style='color:green'>Active<strong>";
+                                        status = '<input type="checkbox" name="update_stats" id="update_chk" checked data-toggle="toggle" data-onstyle="success" data-offstyle="danger" data-on="Active" data-off="Inactive" data-id="'+Dates[i].id+'" data-emp_id="'+Dates[i].employee_id+'" class="status_checks btn-success" value="1"><strong style="color:green">Active<strong>';
+                                    }else{
+                                        //status = "<strong style='color:red'>Inactive<strong>";
+                                        status = '<input type="checkbox" name="update_stats" id="update_chk" data-toggle="toggle" data-onstyle="success" data-offstyle="danger" data-on="Active" data-off="Inactive" data-id="'+Dates[i].id+'" data-emp_id="'+Dates[i].employee_id+'" class="status_checks btn-success" value="0"><strong style="color:red">Inactive<strong>';
+                                    }
+                                    $("#service_date_row").append("<tr><td>"+(i+1)+"</td><td>"+Dates[i].region_name+"</td><td>"+Dates[i].spoc_name+"</td><td>"+Dates[i].tagging_start_date+"</td><td>"+Dates[i].tagging_end_date+"</td><td>"+status+"</td></tr>");
+                                }
+                            }
+                        },
+                        error: function(data)
+                        {
+                        	alert("No such Assessment Service Date found!!!");
+                        }
+                    });
+        });
+    
+  $(document).on('change', '.status_checks', function() {
+  var val = $(this).val();
+  var status = '1';
+  var selector = $(this).is(":checked");
+  var id = $(this).data('id');
+  var emp_id = $(this).data('emp_id');
+  var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+  var selected_val = 0;
+  if(selector)
+      selected_val = 0;
+  else
+      selected_val = 1;
+//  alert(selected_val);
+    $.ajax({
+            type: "post",
+            dataType: "json",
+            url: '/api/changeEmployeeServiceDateStatus',
+            data: {selected_val: selected_val, id: id, access_token: at},
+            success: function(data)
+            {
+              console.log(data.success);
+              var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+              getAllTCSEmployeeTaggingDates(at, emp_id);
+            }
+        });
+
+});
+</script>

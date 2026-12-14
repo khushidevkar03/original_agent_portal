@@ -1,0 +1,190 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $idsDetails = json_decode($this->ids, true);
+    $ids = array();
+    if(isset($idsDetails['response'])){
+        $ids = $idsDetails['response']['Logins'];
+        
+    }
+    
+?>
+<?php echo $this->mess ;?>
+
+<style>
+.modify_btn{
+  background-color:#e2e2e2;
+}
+</style>
+
+<div class="col-xs-12 box" style="padding:1% 0;">
+  <div class="box-header">
+    <h2 class="box-title">Add</h2>
+  </div>
+  <form>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="username" id="username" placeholder="Username(Must be unique)" required>
+    </div>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="password" id="password" placeholder="Password" required>
+    </div>
+    <div class="col-xs-2">
+      <input type="number" class="form-control" name="usage_limit" id="usage_limit" placeholder="Usage Limit (Blank, if no limit)">
+    </div>
+    <button class="add_btn_self btn btn-primary"><i class="glyphicon glyphicon-ok"></i></button>
+  </form>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+      Trains Key-store | Available
+    </div>
+
+    <div class="col-xs-12 text-center">
+      <a href="/businesstaxivaxi/train/loginIds" class="btn modify_btn active">Available</a>
+      <a href="/businesstaxivaxi/train/loginIds/unavailable" class="btn modify_btn">Unavailable</a>
+    </div><br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Username</th>
+                                <th>Password</th>
+                                <th>Month Usage Limit</th>
+                                <th>Month Usage</th>
+                                <th>Month Usage Left</th>
+                                <th>Month Bookings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($ids as $id){
+                                if($id['is_used'] == '0') { 
+                              ?>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td><?= $id['username']; ?></td>
+                                <td><?= $id['password']; ?></td>
+                                <td><?= $id['usage_limit']; ?></td>
+								<td><?= $id['monthly_usage_count']; ?></td>
+								<td><?= $id['usage_left']; ?></td>
+                                <td>
+                                  <?php
+                                  	$booking_ids = $id['booking_ids'];
+                                  	$bids = explode(',',$booking_ids);
+                                    foreach ($bids as $value) {
+                                      echo "<a href='/businesstaxivaxi/viewTrainBooking/$value'>$value</a>".", ";
+                                    }
+                                  ?>
+                                </td>
+                            </tr>
+                            <?php }} ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': true,
+        "stateSave": true
+    });
+
+    $('#table_booking').on('click', '.assign_btn_self', function() {
+      var id = $(this).attr('id');
+      var used_by = "#used_by_"+id;
+
+      var conf = confirm("Are you sure you want to assign this id?");
+
+      if(conf) {
+        jQuery.ajax({
+          url: '<?php echo API_TRN_URL ?>' + 'assignTrainId',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            login_id: id,
+            used_by: $(used_by).val()
+          },
+          dataType: 'json',
+          success: function (data) {
+              if(data.success == '0')
+              {
+                alert('Error Assigning Request');
+              }
+              else
+              {
+                alert('Id Assigned Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {
+          }
+        });
+      }
+
+      return false;
+
+    });
+
+    $('.add_btn_self').click(function() {
+      if($('#username').val() && $('#password').val()) {
+        jQuery.ajax({
+          url: '<?php echo API_TRN_URL ?>' + 'addTrainId',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            username: $('#username').val(),
+            password: $('#password').val(),
+            usage_limit: $('#usage_limit').val()
+          },
+          dataType: 'json',
+          success: function (data) {
+              if(data.success == '0')
+              {
+                alert(data.error);
+                location.reload(true);
+              }
+              else
+              {
+                alert('Id Added Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {}
+        });
+        return false;
+      }
+      else {
+        alert('All field must be filled');
+        return false;
+      }
+    });
+
+});
+</script>

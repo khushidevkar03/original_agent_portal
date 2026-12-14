@@ -1,0 +1,226 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+
+    $billsData = json_decode($this->bills, true);
+
+    if(isset($billsData['response'])){
+        $billsCount = count($billsData['response']['Bills']);
+    }
+    else{
+        $billsCount = 0;
+    }
+
+?>
+
+<?php echo $this->mess ;?>
+
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        <?php if($type=='0'){echo 'Unpaid-Bills';} else echo 'Paid Bills'; ?>
+    </div>
+    <div style="margin-left:470px; font-weight:bold; font-size:16px;"></div>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <div class="box-tools">
+                        <?php if($type == '1') { ?>
+                            <div class="input-group">
+                                <!--<button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="multiple_button">Mark as Paid</button>-->
+                            </div>
+                        <?php } ?>
+                    </div>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_bills">
+                        <thead>
+                            <tr style="width:100%; font-size:12px">
+                                <th>BILL ID</th>
+                                <th>Operator Name</th>
+                                <th>No. of Invoices</th>
+                                <th>Bill Date</th>
+                                <th>Bill Amount</th>
+                                <th>Bill Receipt</th>
+                                <th>Payment Date</th>
+                                <th>Payment Amount</th>
+                                <th>Payment Mode</th>
+                                <th>Payment Reference No</th>
+                                <?php if($type == '0') { ?>
+                                	<th>Edit Bill</th>
+                                    <th>Mark as Payment Done</th>
+                                <?php } ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$billsCount; $i++){ ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $billsData['response']['Bills'][$i]['id'] ?>">
+                                <td><?php echo $billsData['response']['Bills'][$i]['bill_reference_no']; ?></td>
+                                <td><?php echo $billsData['response']['Bills'][$i]['operator_name']; ?></td>
+                                <td><?php echo $billsData['response']['Bills'][$i]['invoice_count']; ?></td>
+                                <td class="bill_date"><?php echo date("d M Y", strtotime($billsData['response']['Bills'][$i]['created'])); ?></td>
+                                <td style="text-align:right">
+                                   <a id="viewbill_group_button" href="<?php echo '/taxivaxi/view-operator-bill/'.$billsData['response']['Bills'][$i]['id']; ?>">
+                                            <?php echo "Rs.".number_format((float)$billsData['response']['Bills'][$i]['bill_amount'], 2, '.', ''); ?>
+                                        </a>
+
+                                </td>
+                                <td><?php if($billsData['response']['Bills'][$i]['bill_receipt']) { ?><a href="<?php echo $billsData['response']['Bills'][$i]['bill_receipt'];  ?>" target="_blank">Open</a><?php } ?></td>
+                                <?php if($type=='0') { ?>
+                                <td>
+                                    <input type="date" class="form-control" name="payment_date" style="width: 150px"
+                                    id="payment_date_<?php echo $billsData['response']['Bills'][$i]['id']; ?>" value="<?php echo date('Y-m-d') ?>" required>
+                                </td>
+                                <td style="text-align:right">
+                                    <input type="number" style="width: 120px" class="form-control" name="payment_amount"  id="payment_amount_<?php echo $billsData['response']['Bills'][$i]['id']; ?>" placeholder="Payment Amount" step="0.01" required>
+                                </td>
+                                <td>
+                                    <input type="text" style="width: 120px" class="form-control" name="payment_mode" size="20"
+                                    id="payment_mode_<?php echo $billsData['response']['Bills'][$i]['id']; ?>" placeholder="Payment Mode" required>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control" name="payment_account_no" style="width: 120px"
+                                    id="payment_account_no_<?php echo $billsData['response']['Bills'][$i]['id']; ?>" placeholder="Payment Account No" required>
+                                </td>
+                                <td>
+                                    <a href="/taxivaxi/edit-operator-bill/<?php echo $billsData['response']['Bills'][$i]['id']; ?>">Edit</a>
+                                </td>
+                                <td>
+                                    <button class="paid_bill" id="paid_bill_<?php echo $billsData['response']['Bills'][$i]['id']; ?>">
+                                        Paid
+                                    </button>
+                                </td>
+                                <?php }else{ ?>
+                                    <td style="text-align:left"><?php echo date("d M Y", strtotime($billsData['response']['Bills'][$i]['payment_date'])); ?></td>
+                                    <td style="text-align:right"><?php echo number_format((float)$billsData['response']['Bills'][$i]['payment_amount'], 2, '.', ''); ?></td>
+                                    <td style="text-align:left"><?php echo $billsData['response']['Bills'][$i]['payment_mode'] ?></td>
+                                    <td style="text-align:left"><?php echo $billsData['response']['Bills'][$i]['payment_account_no'] ?></td>
+                                <?php } ?>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    var type = '<?php echo $this->type; ?>';
+    if(type=='1')
+    {
+        $('#table_bills').DataTable({
+            'paging': true,
+            'sort' : false,
+            'scrollX' : false,
+            "stateSave": true,
+            "columns": [
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"}
+                ]
+        });
+    }
+    else
+    {
+        $('#table_bills').DataTable({
+            'paging': true,
+            'sort' : false,
+            'scrollX' : false,
+            "stateSave": true,
+            "columns": [
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"}
+                ]
+        });
+    }
+
+    var fun = (function(at, bill_id, payment_date, payment_amount, payment_mode, payment_account_no){
+            jQuery.ajax({
+                url: '<?php echo API_OP_URL ?>' + 'billStatusPaid',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    bill_id: bill_id,
+                    payment_date: payment_date,
+                    payment_amount: payment_amount,
+                    payment_mode: payment_mode,
+                    payment_account_no: payment_account_no
+                },
+                dataType: 'json',
+                success: function (data) {
+                	if(data.success == '0')
+                    {
+                    	alert(data.error);
+
+                    }
+                    else
+                    {
+						alert("Bill Status Changed Successfully");
+					}
+                },
+                error: function(data)
+                {
+                	alert("Error in Processing. Please Try Again.");
+                }
+            });
+        });
+
+
+
+   //For Multiple Operation Button
+    $('.paid_bill').click(function () {
+    	var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ; ?>';
+        var url = '/api/operator/billStatusPaid';
+
+        var bill_id = $(this).attr('id').split("_")[2];
+        var payment_date = $('#payment_date_'+bill_id).val();
+        var payment_amount = $('#payment_amount_'+bill_id).val();
+        var payment_mode = $('#payment_mode_'+bill_id).val();
+        var payment_account_no = $('#payment_account_no_'+bill_id).val();
+
+        //alert(payment_account_no);
+
+        fun(at, bill_id, payment_date, payment_amount, payment_mode, payment_account_no);
+        setTimeout(function(){ location.reload(); }, 1000);
+    });
+
+});
+</script>

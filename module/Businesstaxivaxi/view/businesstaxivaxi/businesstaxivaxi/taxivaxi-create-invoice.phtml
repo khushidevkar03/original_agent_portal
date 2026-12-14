@@ -1,0 +1,1438 @@
+<?php 
+
+    $citiesData = json_decode($this->cities, true);
+    $cities = $citiesData['response']['Cities'];
+    
+    $operatorsData = json_decode($this->operators, true);
+    $operators = $operatorsData['response']['Operators'];
+
+?>
+
+<?php if($this->err != "") { ?>
+
+<div class="box-content alerts" style="width:200px; margin:0 auto;">
+    <div class="alert alert-danger">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->err ?></strong>
+    </div>
+</div>
+<?php } ?>
+
+<?php if($this->mess != "") { ?>
+
+<div class="box-content alerts" style="width:400px; margin-left:435px;">
+    <div class="alert alert-success">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->mess ?></strong>
+    </div>
+</div>
+<?php } ?>
+<form action="/businesstaxivaxi/add_invoice" method="POST" enctype="multipart/form-data" id="taxi_invoice_form">
+    <style>
+        .booking-summary-highlight {
+            background: #f5fbff;
+            border: 1px solid #b9dff6;
+            border-left: 4px solid #2b8cc4;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        .duty-slip-ai-status {
+            border-radius: 4px;
+            display: none;
+            font-size: 12px;
+            line-height: 1.4;
+            margin-top: 8px;
+            padding: 8px 10px;
+        }
+        .duty-slip-ai-status.is-loading {
+            background: #eef6ff;
+            border: 1px solid #b8d8f5;
+            color: #245b85;
+        }
+        .duty-slip-ai-status.is-success {
+            background: #edf9f0;
+            border: 1px solid #b9dfc3;
+            color: #246b36;
+        }
+        .duty-slip-ai-status.is-error {
+            background: #fff1f0;
+            border: 1px solid #f0c2be;
+            color: #a12622;
+        }
+        .duty-slip-ai-retry {
+            display: none;
+            margin-top: 7px;
+        }
+        .duty-slip-ai-filled {
+            background-color: #fff9df !important;
+            border-color: #e6c75c !important;
+            transition: background-color 0.5s ease, border-color 0.5s ease;
+        }
+        .duty-slip-inline-preview {
+            background: #f8fafc;
+            border: 1px solid #d9e0e8;
+            border-radius: 6px;
+            display: none;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        .duty-slip-inline-preview__header {
+            align-items: center;
+            background: #eef3f8;
+            border-bottom: 1px solid #d9e0e8;
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+            padding: 8px 10px;
+        }
+        .duty-slip-inline-preview__name {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .duty-slip-inline-preview img {
+            display: none;
+            height: auto;
+            max-height: 420px;
+            object-fit: contain;
+            width: 100%;
+        }
+        .duty-slip-inline-preview iframe {
+            border: 0;
+            display: none;
+            height: 460px;
+            width: 100%;
+        }
+        .duty-slip-document-fallback {
+            color: #52606d;
+            display: none;
+            padding: 28px 15px;
+            text-align: center;
+        }
+        .invoice-review-modal .modal-dialog {
+            margin: 12px auto;
+            max-width: 1100px;
+            width: calc(100% - 30px);
+        }
+        .invoice-review-modal .modal-content {
+            border: 0;
+            border-radius: 8px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .24);
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 24px);
+            overflow: hidden;
+        }
+        .invoice-review-modal .modal-header {
+            background: #f5f9fc;
+            border-bottom: 1px solid #dce4ec;
+            flex: 0 0 auto;
+            padding: 12px 16px 10px;
+        }
+        .invoice-review-modal .modal-title {
+            font-weight: 700;
+        }
+        .invoice-review-modal .modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 12px 15px 4px;
+        }
+        .invoice-review-modal .modal-footer {
+            background: #fff;
+            border-top: 1px solid #dce4ec;
+            flex: 0 0 auto;
+            margin-top: 0;
+            padding: 9px 15px;
+        }
+        .invoice-review-section {
+            border: 1px solid #e0e6ed;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+        .invoice-review-section h5 {
+            background: #f6f8fa;
+            border-bottom: 1px solid #e0e6ed;
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0;
+            padding: 7px 10px;
+        }
+        .invoice-review-table {
+            margin: 0;
+        }
+        .invoice-review-table > tbody > tr > th,
+        .invoice-review-table > tbody > tr > td {
+            line-height: 1.25;
+            padding: 6px 8px;
+        }
+        .invoice-review-table th {
+            color: #596675;
+            font-size: 12px;
+            width: 44%;
+        }
+        .invoice-review-table td {
+            font-size: 12px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+        .invoice-review-duty-slip {
+            background: #f8fafc;
+            border: 1px solid #e0e6ed;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            padding: 8px 10px;
+        }
+        @media (max-width: 767px) {
+            .invoice-review-modal .modal-dialog {
+                margin: 6px;
+                width: calc(100% - 20px);
+            }
+            .invoice-review-modal .modal-content {
+                max-height: calc(100vh - 12px);
+            }
+            .duty-slip-inline-preview iframe {
+                height: 360px;
+            }
+        }
+    </style>
+    <div class="row" style="font-size:12px">
+        <h3 id="invoice_page_heading" style="text-align: center">Add Invoice</h3>
+        <div class="col-md-12" id="top_booking_summary_wrapper" style="display:none;">
+            <div class="box booking-summary-highlight" style="margin-bottom: 12px;">
+                <div class="box-body" style="padding: 10px 15px;">
+                    <div class="row">
+                        <div class="col-sm-2"><strong>Booking ID:</strong> <span id="summary_booking_id">-</span></div>
+                        <div class="col-sm-2"><strong>Client:</strong> <span id="summary_client_name">-</span></div>
+                        <div class="col-sm-2"><strong>City:</strong> <span id="summary_city_name">-</span></div>
+                        <div class="col-sm-2"><strong>Operator:</strong> <span id="summary_operator_name">-</span></div>
+                        <div class="col-sm-2"><strong>Package:</strong> <span id="summary_operator_package">-</span></div>
+                        <div class="col-sm-2"><strong>Pickup:</strong> <span id="summary_pickup_datetime">-</span></div>
+                    </div>
+                    <div class="row" style="margin-top:6px;">
+                        <div class="col-sm-12"><strong>Booking Status:</strong> <span id="summary_booking_status">-</span></div>
+                    </div>
+                    <div class="row" style="margin-top:6px; display:none;" id="summary_duty_slip_row">
+                        <div class="col-sm-12">
+                            <strong>Duty Slip:</strong> <span id="summary_duty_slip"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="box">
+                <div class="box-header" data-original-title="" style="text-align: center">
+                    <h4 style="font-weight: bold">Booking Details</h4>
+                </div>
+                <div class="box-body">
+
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>Booking Id</th>
+                            <td>
+                                <div class="form-group">
+                            <input id="booking_id" name="booking_id" type="text" class="form-control" autocomplete="off" required  />
+                            <small id="booking_id_status" style="display:none; color:#d9534f; font-weight:600; margin-top:4px;">Cancelled</small>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Client Name</th>
+                            <td>
+                                <div class="form-group">
+                                <input id="client_name" name="client_name" type="text" class="form-control" readonly  />
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>City Name</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="city_name" name="city_name" type="text" class="form-control" readonly />
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Pickup Location</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="pickup_location" name="pickup_location" type="text" class="form-control" readonly />
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Drop Location</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="drop_location" name="drop_location" type="text" class="form-control" readonly />
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Pickup Datetime</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="pickup_datetime" name="pickup_datetime" type="text" class="form-control"
+                                value="" readonly/>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Operator Name</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="operator_name" name="operator_name" type="text" class="form-control" value="" readonly  />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                         <tr>
+                            <th>Operator Package</th>
+                            <td>
+                                <div class="form-group">
+                                   <input id="operator_package" name="operator_package" type="text" class="form-control" value="" readonly />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Duty Slip</th>
+                            <td>
+                                <div class="form-group">
+                                   <input id="duty_slip" name="duty_slip" type="file" class="form-control" value="" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx" required />
+                                   <div id="duty_slip_ai_status" class="duty-slip-ai-status" role="status" aria-live="polite"></div>
+                                   <button type="button" id="duty_slip_ai_retry" class="btn btn-default btn-xs duty-slip-ai-retry">
+                                       <i class="fa fa-refresh" aria-hidden="true"></i> Read Duty Slip Again
+                                   </button>
+                                   <div id="duty_slip_preview_wrapper" style="display:none; margin-top:6px;">
+                                       <a id="duty_slip_preview_link" href="#" target="_blank" style="color:#3c8dbc">View Uploaded Duty Slip</a>
+                                   </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="box">
+                <div class="box-header" data-original-title="" style="text-align: center">
+                    <h4 style="font-weight: bold">Client Usage Details</h4>
+                </div>
+                <div class="box-body">
+
+                    <table class="table table-striped table-bordered">
+                         <tr>
+                            <th>Pickup Date Time</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="pickup_dateTime" name="pickup_dateTime" type="text" class="form-control"  value="" required/>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!--<tr>-->
+                        <!--    <th>Pickup Time</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--            <input id="pickup_time" name="pickup_time" type="text" class="form-control" required/>-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+                        
+                        <tr>
+                            <th>Drop Date Time</th>
+                            <td>
+                                <div class="form-group">
+                                 <input id="drop_datetime" name="drop_datetime" type="text" class="form-control" value="" required />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!--<tr>-->
+                        <!--    <th>Drop Time</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--            <input id="drop_time" name="drop_time" type="time" class="form-control" required/>-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+                        
+                        <tr>
+                            <th>Start KM</th>
+                            <td>
+                                <div class="form-group">
+                                   <input id="start_km" name="start_km" type="number" class="form-control" value="" required />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>End KM</th>
+                            <td>
+                                <div class="form-group">
+                                   <input id="end_km" name="end_km" type="number" class="form-control" value="" required  />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Others</th>
+                            <td>
+                                <div class="form-group">
+                                   <input id="extras" name="extras" type="number" class="form-control" value="" />
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                </div>
+            </div>
+            <div id="duty_slip_inline_preview" class="duty-slip-inline-preview">
+                <div class="duty-slip-inline-preview__header">
+                    <span id="duty_slip_preview_name" class="duty-slip-inline-preview__name">Duty Slip</span>
+                    <a id="duty_slip_open_preview" href="#" target="_blank" rel="noopener">Open full size</a>
+                </div>
+                <img id="duty_slip_image_preview" alt="Uploaded duty slip preview" />
+                <iframe id="duty_slip_pdf_preview" title="Uploaded duty slip PDF preview"></iframe>
+                <div id="duty_slip_document_fallback" class="duty-slip-document-fallback">
+                    <i class="fa fa-file-text-o fa-2x" aria-hidden="true"></i>
+                    <div style="margin-top:8px;">Preview is unavailable for Word files. Use “Open full size” to review the document.</div>
+                </div>
+            </div>
+        </div>
+        
+            <div class="col-md-4">
+            <div class="box">
+                <div class="box-header" data-original-title="" style="text-align: center">
+                    <h4 style="font-weight: bold">Operator Usage Details</h4>
+                </div>
+                <div class="box-body">
+
+                    <table class="table table-striped table-bordered">
+                         <tr>
+                            <th>Pickup Date Time</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="op_pickup_datetime" name="op_pickup_datetime" type="text" class="form-control" required step="0.01" />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!--<tr>-->
+                        <!--    <th>Pickup Time</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--            <input id="op_pickup_time" name="op_pickup_time" type="time" class="form-control" required/>-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+                        
+                        <tr>
+                            <th>Drop Date Time</th>
+                            <td>
+                                <div class="form-group">
+                                 <input id="op_drop_datetime" name="op_drop_datetime" type="text" class="form-control" value="" required/>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!--<tr>-->
+                        <!--    <th>Drop Time</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--          <input id="op_drop_time" name="op_drop_time" type="time" class="form-control" required/>-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+                        
+                        <tr>
+                            <th>Start KM</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="op_start_km" name="op_start_km" type="number" class="form-control" value="" required  />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>End Km</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="op_end_km" name="op_end_km" type="number" class="form-control" value="" required />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Base Package Charge</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="recorded_base_package" name="recorded_base_package" type="number" class="form-control" required value="0" step="0.01" />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Extra Kms Charge</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="recorded_extra_kms_charge" name="recorded_extra_kms_charge" type="number" class="form-control" value="0" required step="0.01" />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Extra Hours Charge</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="recorded_extra_hours_charge" name="recorded_extra_hours_charge" type="number" class="form-control" value="0" required step="0.01" />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                         <tr>
+                            <th>Driver Allowance</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="recorded_driver_allowance" name="recorded_driver_allowance" type="number" class="form-control" value="0" required step="0.01" />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                         <tr>
+                            <th>Fuel Charge</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="recorded_fuel_charge" name="recorded_fuel_charge" type="number" class="form-control" value="0" required step="0.01" />
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr style="display:none">
+                            <th>Adjustment Amount</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="adjustment_level_1" name="adjustment_level_1" type="hidden" class="form-control" value="0" step="0.01" />
+                                  <input id="adjustment_level_2" name="adjustment_level_2" type="number" value="0"  step="0.01" class="form-control"/>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        
+                        <!--<tr>-->
+                        <!--    <th>Comment</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--            <input id="comment_level_1" name="comment_level_1" type="hidden" class="form-control" >-->
+                        <!--          <textarea id="comment_level_2" name="comment_level_2" type="text" class="form-control" value=""></textarea>-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+
+                        <tr>
+                            <th>Others</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="op_extras" name="op_extras" type="number" class="form-control" value="0" required/>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>GST</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="operator_gst" name="operator_gst" type="number" class="form-control" value="0" step="0.01" required/>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Operator Bill Amount</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="billed_by_operator" name="billed_by_operator" type="number" value="0" step="0.01" class="form-control"/>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!--<tr>-->
+                        <!--    <th>SGST</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--          <input id="operator_sgst" name="operator_sgst" type="number" class="form-control" value="0" step="0.01" />-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+                        
+                        <!--<tr>-->
+                        <!--    <th>IGST</th>-->
+                        <!--    <td>-->
+                        <!--        <div class="form-group">-->
+                        <!--          <input id="operator_igst" name="operator_igst" type="number" class="form-control" value="0" step="0.01" />-->
+                        <!--        </div>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+
+                        <tr>
+                            <th>Final Bill Amount</th>
+                            <td>
+                                <div class="form-group">
+                                    <input id="amount_payable_level_2" name="amount_payable_level_2" type="number" class="form-control" value="" required step="0.01" />
+                                
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Bill Number</th>
+                            <td>
+                                <div class="form-group">
+                                  <input id="bill_number" name="bill_number" type="text" class="form-control" value=""  />
+                                </div>
+                            </td>
+                        </tr>
+</table>
+                    <input id="operator_tds" name="operator_tds" type="hidden" value="" />
+                    <input id="operator_bill_date" name="operator_bill_date" type="hidden" />
+                    <input id="is_operator_slip_provided" name="is_operator_slip_provided" type="hidden" value="" />
+                    <input id="is_operator_bill_provided" name="is_operator_bill_provided" type="hidden" value="" />
+                    <input id="billing_state_id" name="billing_state_id" type="hidden" value="" />
+                    <input id="operator_gst_state_id" name="operator_gst_state_id" type="hidden" value="" />
+                    <input id="duty_slip_learning_token" name="duty_slip_learning_token" type="hidden" value="" />
+                    <input id="duty_slip_edited_fields" name="duty_slip_edited_fields" type="hidden" value="[]" />
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4"></div>
+        <div class="col-md-4" style="text-align: center"><button type="submit" class="btn btn-primary btn-lg">Add
+                Invoice</button></div>
+        <div class="col-md-4"></div>
+    </div>
+
+</form>
+
+<div class="modal fade invoice-review-modal" id="invoice_review_modal" tabindex="-1" role="dialog" aria-labelledby="invoice_review_title" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="invoice_review_title">Review Invoice Information</h4>
+                <p class="text-muted" style="margin:4px 0 0;">Confirm the details below before adding the invoice.</p>
+            </div>
+            <div class="modal-body">
+                <div id="invoice_review_duty_slip" class="invoice-review-duty-slip"></div>
+                <div class="row" id="invoice_review_sections"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">
+                    <i class="fa fa-pencil" aria-hidden="true"></i> Back to Edit
+                </button>
+                <button type="button" class="btn btn-primary" id="confirm_add_invoice">
+                    <i class="fa fa-check" aria-hidden="true"></i> Confirm &amp; Add Invoice
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+$(document).ready(function() {
+    function normalizeDateTime(value) {
+        if (!value) return '';
+        var m = moment(value, ['YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm', 'DD-MM-YYYY HH:mm', 'DD-MM-YYYY H:mm'], true);
+        if (!m.isValid()) {
+            m = moment(value);
+        }
+        return m.isValid() ? m.format('DD-MM-YYYY HH:mm') : '';
+    }
+    function getQueryParam(name) {
+        var params = new URLSearchParams(window.location.search);
+        return params.get(name);
+    }
+    function resolvePrefillBookingId() {
+        return (getQueryParam('booking_id') || '').replace(/\D+/g, '');
+    }
+    function updateDutySlipUI(dutySlipUrl) {
+        if (dutySlipUrl) {
+            $('#duty_slip_preview_wrapper').show();
+            $('#duty_slip_preview_link').attr('href', dutySlipUrl);
+            $('#duty_slip').prop('required', false);
+            if (typeof window.renderDutySlipPreview === 'function') {
+                window.renderDutySlipPreview(dutySlipUrl, 'Uploaded Duty Slip', '');
+            }
+        } else {
+            $('#duty_slip_preview_wrapper').hide();
+            $('#duty_slip_preview_link').attr('href', '#');
+            $('#duty_slip').prop('required', true);
+            if (typeof window.clearDutySlipPreview === 'function') {
+                window.clearDutySlipPreview();
+            }
+        }
+    }
+    function resolveDutySlipUrl(result) {
+        var raw = '';
+        if (result && typeof result.duty_slip !== 'undefined' && result.duty_slip !== null) raw = result.duty_slip;
+        else if (result && typeof result.dutySlip !== 'undefined' && result.dutySlip !== null) raw = result.dutySlip;
+        else if (result && typeof result['Duty Slip'] !== 'undefined' && result['Duty Slip'] !== null) raw = result['Duty Slip'];
+
+        raw = String(raw || '').trim();
+        if (!raw) return '';
+
+        if (/^https?:\/\//i.test(raw) || raw.indexOf('//') === 0) return raw;
+        if (raw.charAt(0) === '/') return raw;
+        return '/' + raw;
+    }
+    function hasOperatorSelfInvoiceData(result) {
+        if (!result || typeof result !== 'object') return false;
+        var fieldsToCheck = [
+            'operator_bill_number',
+            'operator_bill_date',
+            'amount_payable_level_2',
+            'operator_pickup_date',
+            'operator_pickup_time',
+            'operator_drop_date',
+            'operator_drop_time',
+            'recorded_base_package'
+        ];
+        for (var i = 0; i < fieldsToCheck.length; i++) {
+            var value = result[fieldsToCheck[i]];
+            if (value !== null && value !== undefined && String(value).trim() !== '' && String(value).trim() !== '0') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    $(".js-basic-single").select2();
+
+	function appendPackages(operator_id) {
+    jQuery.ajax({
+        url: '<?php echo API_TAXI_URL ?>' + 'getDistinctOperatorPackages',
+        type: 'post',
+        data: {
+            operator_id: operator_id,
+        },
+        dataType: 'json',
+        success: function (data) {
+            if(data.success == '0')
+            {}
+            else
+            {
+                for(key in data.response.Packages) {
+                $('#operator_package').append($("<option value='"+data.response.Packages[key].package_name+"'>"+data.response.Packages[key].package_name+"</option>"));
+                }
+            }
+        },
+        error: function(data)
+        {
+        }
+    });
+    }
+
+$('#operator_id').change(function() {
+  var operator_id = $(this).val();
+  $('#operator_package').find('option').remove();
+  $('#operator_package').append($("<option value=''>Select Package</option>"));
+  $("#operator_package").select2("val", ""); 
+
+  appendPackages(operator_id);
+});
+
+appendPackages($('#operator_id').val());
+
+    $("#booking_id").change(function() {
+        jQuery.ajax({
+	           url: '<?php echo API_TAXI_URL ?>' + 'viewBookingTaxivaxi',
+	           type: 'post',
+	           data: {
+	               booking_id: $("#booking_id").val().replace(/\D+/g, '')
+	           },
+	           dataType: 'json',
+	           success: function (data) {
+	               console.log("data",data)
+	               let result=data.response.BookingDetail;
+	               console.log("result",result)
+	               $('#invoice_page_heading').text(hasOperatorSelfInvoiceData(result) ? 'Edit Invoice' : 'Add Invoice');
+	               $('#pickup_datetime').val(normalizeDateTime(result.pickup_datetime));
+	               $('#client_name').val(result.corporate_name);
+	               if (result.reference_no) {
+	                   $('#booking_id').val(result.reference_no);
+	               }
+	               $('#summary_booking_id').text(result.reference_no || $("#booking_id").val() || '-');
+	               $('#summary_client_name').text(result.corporate_name || '-');
+	               $('#summary_city_name').text(result.city_name || result.city || '-');
+	               $('#summary_operator_name').text(result.operator_name || '-');
+	               $('#summary_operator_package').text(result.operator_package || '-');
+	               $('#summary_pickup_datetime').text(normalizeDateTime(result.pickup_datetime) || '-');
+	               var isCancelledBooking = (String(result.operator_invoice_is_cancelled || result.is_cancelled || '0') === '1');
+	               if (isCancelledBooking) {
+	                   $('#summary_booking_status').html('<span style="color:#d9534f;font-weight:600;">Cancelled</span>');
+                       $('#booking_id_status').show();
+	               } else {
+	                   $('#summary_booking_status').html('<span style="color:#008d4c;font-weight:600;">Active</span>');
+                       $('#booking_id_status').hide();
+	               }
+	               var dutySlipUrl = resolveDutySlipUrl(result);
+	               if (dutySlipUrl) {
+	                   $('#summary_duty_slip_row').show();
+	                   $('#summary_duty_slip').html('<a href="' + dutySlipUrl + '" target="_blank" style="color:#3c8dbc">View Duty Slip</a>');
+	               } else {
+	                   $('#summary_duty_slip_row').hide();
+	                   $('#summary_duty_slip').text('');
+	               }
+	               updateDutySlipUI(dutySlipUrl);
+	               $('#pickup_location').val(result.pickup_location);
+	               $('#drop_location').val(result.drop_location);
+
+	               $('#operator_name').val(result.operator_name);
+	                $('#operator_package').val(result.operator_package);
+	                $('#pickup_date').val(result.pickup_date);
+	                $('#pickup_time').val(result.pickup_time);
+	                $('#pickup_dateTime').val(normalizeDateTime(result.pickup_date && result.pickup_time ? result.pickup_date + ' ' + result.pickup_time : ''));
+	                $('#drop_datetime').val(normalizeDateTime(result.drop_date && result.drop_time ? result.drop_date + ' ' + result.drop_time : ''));
+	                $('#op_pickup_datetime').val(normalizeDateTime(result.operator_pickup_date+" "+result.operator_pickup_time));
+	                $('#op_drop_datetime').val(normalizeDateTime(result.operator_drop_date+" "+result.operator_drop_time));
+	                
+	                if(result.pickup_date==null || result.pickup_date==''){
+	                   var fallbackDate = normalizeDateTime(result.pickup_datetime);
+	                   $('#pickup_dateTime').val(fallbackDate);
+	                   $('#drop_datetime').val(fallbackDate);
+	                   $('#op_pickup_datetime').val(fallbackDate);
+	                   $('#op_drop_datetime').val(fallbackDate);
+
+	                }
+	               
+	                $('#city_name').val(result.city);
+	                $('#extras').val(result.extras);
+	                $('#billing_state_id').val(result.billing_state_id);
+	                $('#operator_gst_state_id').val(result.gst_id && result.gst_id.trim().length >= 2 ? result.gst_id.trim().slice(0, 2) : '');
+	                $('#start_km').val(result.start_km);
+	                $('#end_km').val(result.end_km);
+	                $('#op_start_km').val(result.operator_start_km);
+	                $('#op_end_km').val(result.operator_end_km);
+	                $('#recorded_base_package').val(result.recorded_base_package);
+	                $('#recorded_extra_hours_charge').val(result.recorded_extra_hours_charge);
+	                $('#recorded_extra_kms_charge').val(result.recorded_extra_kms_charge);
+	                $('#recorded_fuel_charge').val(result.recorded_fuel_charge);
+	                $('#recorded_driver_allowance').val(result.recorded_driver_allowance);
+	                $('#op_extras').val(result.operator_extras);
+	                $('#operator_gst').val(Number(result.operator_igst) +Number(result.operator_cgst) +Number(result.operator_sgst));
+	                $('#billed_by_operator').val(result.operator_bill_amount);
+	                $('#amount_payable_level_2').val(result.amount_payable_level_2);
+	                $('#bill_number').val(result.operator_bill_number);
+	                 $('#operator_bill_date').val(result.operator_bill_date ? result.operator_bill_date.split(' ')[0]: '');
+	                 
+                    // if (Number(result.operator_end_km) > 0) {
+                    //     $('#end_km').prop('readonly', true);   
+                    //     $('#start_km').prop('readonly', true);
+                    //     $('#pickup_dateTime').prop('readonly', true);
+                    //     $('#drop_datetime').prop('readonly', true);
+                    // } else {
+                    //     $('#end_km').prop('readonly', false);  
+                    //     $('#start_km').prop('readonly', false);
+                    //     $('#pickup_dateTime').prop('readonly', false);
+                    //     $('#drop_datetime').prop('readonly', false);
+                    // }
+	               },
+	           error: function(data) {  }
+	   });                            
+    });
+
+    // Prefill after handler bind so auto-load always runs.
+    var prefillBookingId = resolvePrefillBookingId();
+    if (prefillBookingId !== '') {
+        $('#top_booking_summary_wrapper').show();
+        if (!$('#booking_id').val()) {
+            $('#booking_id').val(prefillBookingId).trigger('change');
+        }
+        // Remove booking_id from URL so hard refresh doesn't keep forcing prefill.
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    } else {
+        $('#top_booking_summary_wrapper').hide();
+        updateDutySlipUI('');
+    }
+})
+
+</script>
+<script>
+var dutySlipPreviewObjectUrl = '';
+
+window.clearDutySlipPreview = function () {
+    if (dutySlipPreviewObjectUrl) {
+        window.URL.revokeObjectURL(dutySlipPreviewObjectUrl);
+        dutySlipPreviewObjectUrl = '';
+    }
+
+    $('#duty_slip_inline_preview').hide();
+    $('#duty_slip_image_preview').hide().attr('src', '');
+    $('#duty_slip_pdf_preview').hide().attr('src', '');
+    $('#duty_slip_document_fallback').hide();
+    $('#duty_slip_open_preview').attr('href', '#');
+};
+
+window.renderDutySlipPreview = function (url, fileName, mimeType) {
+    if (!url) {
+        window.clearDutySlipPreview();
+        return;
+    }
+
+    var normalizedName = String(fileName || 'Duty Slip');
+    var extensionSource = normalizedName.indexOf('.') !== -1 ? normalizedName : String(url).split('?')[0];
+    var extension = extensionSource.split('.').pop().toLowerCase();
+    var isImage = /^image\//i.test(mimeType || '') || ['jpg', 'jpeg', 'png', 'webp', 'gif'].indexOf(extension) !== -1;
+    var isPdf = mimeType === 'application/pdf' || extension === 'pdf';
+
+    $('#duty_slip_preview_name').text(normalizedName);
+    $('#duty_slip_open_preview').attr('href', url);
+    $('#duty_slip_image_preview').hide().attr('src', '');
+    $('#duty_slip_pdf_preview').hide().attr('src', '');
+    $('#duty_slip_document_fallback').hide();
+
+    if (isImage) {
+        $('#duty_slip_image_preview').attr('src', url).show();
+    } else if (isPdf) {
+        $('#duty_slip_pdf_preview').attr('src', url).show();
+    } else {
+        $('#duty_slip_document_fallback').show();
+    }
+
+    $('#duty_slip_inline_preview').show();
+};
+
+window.renderLocalDutySlipPreview = function (file) {
+    window.clearDutySlipPreview();
+    dutySlipPreviewObjectUrl = window.URL.createObjectURL(file);
+    window.renderDutySlipPreview(dutySlipPreviewObjectUrl, file.name, file.type || '');
+};
+
+$(document).ready(function () {
+    var dutySlipExtractionInProgress = false;
+    var dutySlipApplyingExtraction = false;
+    var dutySlipLearningTrackingEnabled = false;
+    var dutySlipEditedFields = {};
+    var dutySlipLearningFieldSelectors = {
+        pickup_datetime: '#pickup_dateTime',
+        drop_datetime: '#drop_datetime',
+        start_km: '#start_km',
+        end_km: '#end_km',
+        extras: '#extras',
+        operator_pickup_datetime: '#op_pickup_datetime',
+        operator_drop_datetime: '#op_drop_datetime',
+        operator_start_km: '#op_start_km',
+        operator_end_km: '#op_end_km',
+        base_package_charge: '#recorded_base_package',
+        extra_kms_charge: '#recorded_extra_kms_charge',
+        extra_hours_charge: '#recorded_extra_hours_charge',
+        driver_allowance: '#recorded_driver_allowance',
+        fuel_charge: '#recorded_fuel_charge',
+        operator_extras: '#op_extras',
+        gst_amount: '#operator_gst',
+        operator_bill_amount: '#billed_by_operator',
+        final_bill_amount: '#amount_payable_level_2',
+        bill_number: '#bill_number'
+    };
+
+    function setDutySlipLearningToken(token) {
+        $('#duty_slip_learning_token').val(token || '');
+    }
+
+    function resetDutySlipLearning() {
+        dutySlipEditedFields = {};
+        $('#duty_slip_edited_fields').val('[]');
+        setDutySlipLearningToken('');
+    }
+
+    function syncDutySlipEditedFields() {
+        $('#duty_slip_edited_fields').val(JSON.stringify(Object.keys(dutySlipEditedFields)));
+    }
+
+    $.each(dutySlipLearningFieldSelectors, function (fieldName, selector) {
+        $(selector).on('input apply.daterangepicker', function () {
+            if (!dutySlipLearningTrackingEnabled || dutySlipApplyingExtraction) return;
+            dutySlipEditedFields[fieldName] = true;
+            syncDutySlipEditedFields();
+        });
+    });
+
+    function setDutySlipAiStatus(type, message) {
+        $('#duty_slip_ai_status')
+            .removeClass('is-loading is-success is-error')
+            .addClass('is-' + type)
+            .text(message)
+            .show();
+    }
+
+    function normalizeExtractedDateTime(value) {
+        if (!value) return '';
+
+        var parsed = moment(
+            value,
+            [
+                'DD-MM-YYYY HH:mm',
+                'DD-MM-YYYY H:mm',
+                'YYYY-MM-DD HH:mm',
+                'YYYY-MM-DD HH:mm:ss',
+                'DD/MM/YYYY HH:mm',
+                'DD/MM/YYYY H:mm'
+            ],
+            true
+        );
+
+        return parsed.isValid() ? parsed.format('DD-MM-YYYY HH:mm') : '';
+    }
+
+    function normalizeExtractedNumber(value) {
+        if (value === null || typeof value === 'undefined') return '';
+
+        var normalized = String(value)
+            .replace(/,/g, '')
+            .replace(/[^\d.\-]/g, '')
+            .trim();
+
+        return /^-?\d+(?:\.\d+)?$/.test(normalized) ? normalized : '';
+    }
+
+    function updateDatePicker(selector, value) {
+        var picker = $(selector).data('daterangepicker');
+        var parsed = moment(value, 'DD-MM-YYYY HH:mm', true);
+        if (!picker || !parsed.isValid()) return;
+
+        picker.setStartDate(parsed);
+        picker.setEndDate(parsed);
+        picker.updateView();
+        picker.updateCalendars();
+    }
+
+    function setExtractedField(selector, value, type) {
+        if (value === null || typeof value === 'undefined' || String(value).trim() === '') {
+            return false;
+        }
+
+        var normalized = type === 'datetime'
+            ? normalizeExtractedDateTime(value)
+            : (type === 'number' ? normalizeExtractedNumber(value) : String(value).trim());
+
+        if (normalized === '') return false;
+
+        var $field = $(selector);
+        if (!$field.length) return false;
+
+        $field.val(normalized).trigger('change');
+        $field.addClass('duty-slip-ai-filled');
+
+        if (type === 'datetime') {
+            updateDatePicker(selector, normalized);
+        }
+
+        return true;
+    }
+
+    function fillDutySlipFields(fields) {
+        fields = fields || {};
+        dutySlipApplyingExtraction = true;
+
+        // Client and operator usage normally describe the same completed trip.
+        // Use explicitly extracted operator values when present, otherwise copy
+        // the corresponding actual trip value into both invoice sections.
+        fields.operator_pickup_datetime = fields.operator_pickup_datetime || fields.pickup_datetime;
+        fields.operator_drop_datetime = fields.operator_drop_datetime || fields.drop_datetime;
+        fields.operator_start_km = fields.operator_start_km || fields.start_km;
+        fields.operator_end_km = fields.operator_end_km || fields.end_km;
+
+        if (!fields.operator_extras && fields.extras) {
+            fields.operator_extras = fields.extras;
+        }
+
+        var mappings = [
+            ['#pickup_dateTime', 'pickup_datetime', 'datetime'],
+            ['#drop_datetime', 'drop_datetime', 'datetime'],
+            ['#start_km', 'start_km', 'number'],
+            ['#end_km', 'end_km', 'number'],
+            ['#extras', 'extras', 'number'],
+            ['#op_pickup_datetime', 'operator_pickup_datetime', 'datetime'],
+            ['#op_drop_datetime', 'operator_drop_datetime', 'datetime'],
+            ['#op_start_km', 'operator_start_km', 'number'],
+            ['#op_end_km', 'operator_end_km', 'number'],
+            ['#recorded_base_package', 'base_package_charge', 'number'],
+            ['#recorded_extra_kms_charge', 'extra_kms_charge', 'number'],
+            ['#recorded_extra_hours_charge', 'extra_hours_charge', 'number'],
+            ['#recorded_driver_allowance', 'driver_allowance', 'number'],
+            ['#recorded_fuel_charge', 'fuel_charge', 'number'],
+            ['#op_extras', 'operator_extras', 'number'],
+            ['#operator_gst', 'gst_amount', 'number'],
+            ['#billed_by_operator', 'operator_bill_amount', 'number'],
+            ['#amount_payable_level_2', 'final_bill_amount', 'number'],
+            ['#bill_number', 'bill_number', 'text'],
+            ['#operator_bill_date', 'operator_bill_date', 'text']
+        ];
+
+        var filledCount = 0;
+        $.each(mappings, function (_, mapping) {
+            if (setExtractedField(mapping[0], fields[mapping[1]], mapping[2])) {
+                filledCount++;
+            }
+        });
+        dutySlipApplyingExtraction = false;
+
+        window.setTimeout(function () {
+            $('.duty-slip-ai-filled').removeClass('duty-slip-ai-filled');
+        }, 8000);
+
+        return filledCount;
+    }
+
+    function extractDutySlip() {
+        var input = document.getElementById('duty_slip');
+        var file = input && input.files ? input.files[0] : null;
+
+        if (!file) {
+            setDutySlipAiStatus('error', 'Please choose a duty-slip file first.');
+            return;
+        }
+
+        if (file.size > (15 * 1024 * 1024)) {
+            setDutySlipAiStatus('error', 'Duty slips must be smaller than 15 MB.');
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('duty_slip', file);
+        formData.append('client_name', $('#client_name').val() || '');
+        formData.append('operator_name', $('#operator_name').val() || '');
+        formData.append('city_name', $('#city_name').val() || '');
+
+        resetDutySlipLearning();
+        dutySlipLearningTrackingEnabled = true;
+        dutySlipExtractionInProgress = true;
+        $('#duty_slip_ai_retry').hide().prop('disabled', true);
+        setDutySlipAiStatus('loading', 'Reading the duty slip with AI… Please wait.');
+
+        $.ajax({
+            url: '/businesstaxivaxi/extract-duty-slip',
+            type: 'POST',
+            data: formData,
+            dataType: 'json',
+            processData: false,
+            contentType: false,
+            timeout: 150000
+        }).done(function (response) {
+            setDutySlipLearningToken(response && response.learning_token);
+
+            if (!response || response.success !== true) {
+                setDutySlipAiStatus('error', (response && response.error) || 'The duty slip could not be read.');
+                $('#duty_slip_ai_retry').show();
+                return;
+            }
+
+            var filledCount = fillDutySlipFields(response.fields);
+            if (filledCount === 0) {
+                setDutySlipAiStatus('error', 'No reliable invoice values were found. Please enter the details manually.');
+                $('#duty_slip_ai_retry').show();
+                return;
+            }
+
+            setDutySlipAiStatus(
+                'success',
+                filledCount + ' field' + (filledCount === 1 ? ' was' : 's were') +
+                ' filled from the duty slip.' +
+                (response.learning_examples_used > 0
+                    ? ' Previous verified corrections for a similar slip were also considered.'
+                    : '') +
+                ' Please review the highlighted values.'
+            );
+            $('#duty_slip_ai_retry').show();
+        }).fail(function (xhr) {
+            var response = xhr.responseJSON || {};
+            setDutySlipLearningToken(response.learning_token);
+            var message = response.error || (
+                xhr.status === 401
+                    ? 'Your session has expired. Please sign in again.'
+                    : 'The duty slip could not be read. Please retry or enter the details manually.'
+            );
+            setDutySlipAiStatus('error', message);
+            $('#duty_slip_ai_retry').show();
+        }).always(function () {
+            dutySlipExtractionInProgress = false;
+            $('#duty_slip_ai_retry').prop('disabled', false);
+        });
+    }
+
+    $('#duty_slip').on('change', function () {
+        $('.duty-slip-ai-filled').removeClass('duty-slip-ai-filled');
+        if (this.files && this.files.length) {
+            window.renderLocalDutySlipPreview(this.files[0]);
+            extractDutySlip();
+        } else {
+            window.clearDutySlipPreview();
+            dutySlipLearningTrackingEnabled = false;
+            resetDutySlipLearning();
+        }
+    });
+
+    $('#duty_slip_ai_retry').on('click', extractDutySlip);
+
+    var invoiceForm = document.getElementById('taxi_invoice_form');
+    if (invoiceForm) {
+        invoiceForm.addEventListener('submit', function (event) {
+            if (!dutySlipExtractionInProgress) return;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            setDutySlipAiStatus('loading', 'Please wait until the duty slip has finished processing.');
+        }, true);
+    }
+
+    $(window).on('beforeunload', function () {
+        if (dutySlipPreviewObjectUrl) {
+            window.URL.revokeObjectURL(dutySlipPreviewObjectUrl);
+        }
+    });
+});
+</script>
+<script>
+$(document).ready(function () {
+    var invoiceReviewConfirmed = false;
+    var invoiceForm = document.getElementById('taxi_invoice_form');
+
+    var reviewSections = [
+        {
+            title: 'Booking Details',
+            fields: [
+                ['Booking ID', '#booking_id'],
+                ['Client Name', '#client_name'],
+                ['City Name', '#city_name'],
+                ['Pickup Location', '#pickup_location'],
+                ['Drop Location', '#drop_location'],
+                ['Booked Pickup', '#pickup_datetime'],
+                ['Operator Name', '#operator_name'],
+                ['Operator Package', '#operator_package']
+            ]
+        },
+        {
+            title: 'Client Usage Details',
+            fields: [
+                ['Pickup Date Time', '#pickup_dateTime'],
+                ['Drop Date Time', '#drop_datetime'],
+                ['Start KM', '#start_km'],
+                ['End KM', '#end_km'],
+                ['Others', '#extras']
+            ]
+        },
+        {
+            title: 'Operator Usage Details',
+            fields: [
+                ['Pickup Date Time', '#op_pickup_datetime'],
+                ['Drop Date Time', '#op_drop_datetime'],
+                ['Start KM', '#op_start_km'],
+                ['End KM', '#op_end_km'],
+                ['Base Package Charge', '#recorded_base_package'],
+                ['Extra KMs Charge', '#recorded_extra_kms_charge'],
+                ['Extra Hours Charge', '#recorded_extra_hours_charge'],
+                ['Driver Allowance', '#recorded_driver_allowance'],
+                ['Fuel Charge', '#recorded_fuel_charge'],
+                ['Others', '#op_extras'],
+                ['GST', '#operator_gst'],
+                ['Operator Bill Amount', '#billed_by_operator'],
+                ['Final Bill Amount', '#amount_payable_level_2'],
+                ['Bill Number', '#bill_number'],
+                ['Operator Bill Date', '#operator_bill_date']
+            ]
+        }
+    ];
+
+    function getReviewValue(selector) {
+        var value = $(selector).val();
+        if (value === null || typeof value === 'undefined' || String(value).trim() === '') {
+            return '—';
+        }
+        return String(value).trim();
+    }
+
+    function buildReviewSection(section) {
+        var $column = $('<div>').addClass('col-md-4');
+        var $section = $('<div>').addClass('invoice-review-section');
+        var $table = $('<table>').addClass('table table-striped table-bordered invoice-review-table');
+        var $body = $('<tbody>');
+
+        $section.append($('<h5>').text(section.title));
+
+        $.each(section.fields, function (_, field) {
+            var $row = $('<tr>');
+            $row.append($('<th>').text(field[0]));
+            $row.append($('<td>').text(getReviewValue(field[1])));
+            $body.append($row);
+        });
+
+        $table.append($body);
+        $section.append($table);
+        $column.append($section);
+        return $column;
+    }
+
+    function renderInvoiceReview() {
+        var $sections = $('#invoice_review_sections').empty();
+        $.each(reviewSections, function (_, section) {
+            $sections.append(buildReviewSection(section));
+        });
+
+        var fileInput = document.getElementById('duty_slip');
+        var selectedFile = fileInput && fileInput.files ? fileInput.files[0] : null;
+        var existingSlipUrl = $('#duty_slip_preview_link').attr('href');
+        var slipDescription = selectedFile
+            ? selectedFile.name + ' (' + Math.max(1, Math.round(selectedFile.size / 1024)) + ' KB)'
+            : (existingSlipUrl && existingSlipUrl !== '#' ? 'Previously uploaded duty slip' : 'No duty slip selected');
+
+        $('#invoice_review_duty_slip')
+            .empty()
+            .append($('<strong>').text('Duty Slip: '))
+            .append(document.createTextNode(slipDescription));
+    }
+
+    if (invoiceForm) {
+        invoiceForm.addEventListener('submit', function (event) {
+            if (invoiceReviewConfirmed) {
+                invoiceReviewConfirmed = false;
+                $('#confirm_add_invoice')
+                    .prop('disabled', true)
+                    .html('<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Adding Invoice…');
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            renderInvoiceReview();
+            $('#invoice_review_modal').modal('show');
+        }, true);
+    }
+
+    $('#confirm_add_invoice').on('click', function () {
+        if (!invoiceForm) return;
+
+        invoiceReviewConfirmed = true;
+        $('#invoice_review_modal').modal('hide');
+
+        if (typeof invoiceForm.requestSubmit === 'function') {
+            invoiceForm.requestSubmit();
+            return;
+        }
+
+        var temporarySubmit = document.createElement('button');
+        temporarySubmit.type = 'submit';
+        temporarySubmit.style.display = 'none';
+        invoiceForm.appendChild(temporarySubmit);
+        temporarySubmit.click();
+        invoiceForm.removeChild(temporarySubmit);
+    });
+
+    $('#invoice_review_modal').on('hidden.bs.modal', function () {
+        $('#confirm_add_invoice')
+            .prop('disabled', false)
+            .html('<i class="fa fa-check" aria-hidden="true"></i> Confirm &amp; Add Invoice');
+    });
+});
+</script>
+<script>
+$(document).ready(function () {
+    function parsePickerDate(value) {
+        if (!value) return null;
+        var m = moment(value, ['DD-MM-YYYY HH:mm', 'DD-MM-YYYY H:mm', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DD HH:mm:ss'], true);
+        return m.isValid() ? m : null;
+    }
+
+    function syncPickerValue(selector, value) {
+        var picker = $(selector).data('daterangepicker');
+        var parsed = parsePickerDate(value);
+        if (!picker || !parsed) return;
+        picker.setStartDate(parsed);
+        picker.setEndDate(parsed);
+        picker.updateView();
+        picker.updateCalendars();
+    }
+
+    function initPicker(selector, mirrorSelector = null) {
+
+        $(selector).daterangepicker({
+            singleDatePicker: true,
+            timePicker: true,
+            timePicker24Hour: true,
+            autoUpdateInput: false,
+            locale: { format: 'DD-MM-YYYY HH:mm' }
+        });
+
+        // 🔥 IMPORTANT: when picker opens
+        $(selector).on('show.daterangepicker', function (ev, picker) {
+            let val = $(this).val();
+            let parsed = parsePickerDate(val);
+            if (parsed) {
+                picker.setStartDate(parsed);
+                picker.setEndDate(parsed);
+                picker.updateView();
+                picker.updateCalendars();
+            }
+        });
+
+        // Apply
+        $(selector).on('apply.daterangepicker', function (ev, picker) {
+            let finalVal = picker.startDate.format('DD-MM-YYYY HH:mm');
+            $(this).val(finalVal);
+
+            if (mirrorSelector) {
+                $(mirrorSelector).val(finalVal);
+                syncPickerValue(mirrorSelector, finalVal);
+            }
+        });
+
+        $(selector).on('change', function () {
+            syncPickerValue(selector, $(this).val());
+        });
+    }
+
+    initPicker('#pickup_dateTime', '#op_pickup_datetime');
+    initPicker('#drop_datetime', '#op_drop_datetime');
+    initPicker('#op_pickup_datetime');
+    initPicker('#op_drop_datetime');
+
+    syncPickerValue('#pickup_dateTime', $('#pickup_dateTime').val());
+    syncPickerValue('#drop_datetime', $('#drop_datetime').val());
+    syncPickerValue('#op_pickup_datetime', $('#op_pickup_datetime').val());
+    syncPickerValue('#op_drop_datetime', $('#op_drop_datetime').val());
+
+    $('#start_km').on('input change', function () {
+        $('#op_start_km').val(this.value);
+    });
+
+    $('#end_km').on('input change', function () {
+        $('#op_end_km').val(this.value);
+    });
+
+    $('form[action="/businesstaxivaxi/add_invoice"]').on('submit', function () {
+        ['#pickup_dateTime', '#drop_datetime', '#op_pickup_datetime', '#op_drop_datetime'].forEach(function (selector) {
+            var value = $(selector).val();
+            if (!value) return;
+            var parsed = moment(value, ['DD-MM-YYYY HH:mm', 'DD-MM-YYYY H:mm', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DD HH:mm:ss'], true);
+            if (parsed.isValid()) {
+                $(selector).val(parsed.format('YYYY-MM-DD HH:mm'));
+            }
+        });
+    });
+
+});
+</script>

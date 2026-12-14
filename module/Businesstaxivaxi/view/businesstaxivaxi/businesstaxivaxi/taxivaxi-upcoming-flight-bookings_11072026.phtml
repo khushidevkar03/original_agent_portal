@@ -1,0 +1,631 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+
+$bookingsCount = 0;
+$bookings = array();
+
+// var_dump($bookingsData);
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+// var_dump($bookings);die;
+} else {
+    $bookingsCount = 0;
+}
+
+?>
+
+<style>
+.modal_row {
+    margin-bottom: 10px;
+}
+
+.airport_options,
+.to_airport_options {
+    z-index: 1050;
+}
+
+.modal_row {
+    position: relative;
+}
+
+.approved-flight {
+    border: 3px solid green !important;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+<!-- Modal Download Flight Report -->
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="alert alert-danger alert-dismissable" id="error_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div class="modal fade" role="dialog" id="addBoardingPass">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Add Boarding Pass</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form action="/taxivaxi/add-boarding-pass" method="post" id="addboardingPassForm"
+                enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="booking_id" id="booking_id" value="">
+                <input type="hidden" name="flight_booking_flight_id" id="flight_booking_flight_id" value="">
+                <input type="hidden" name="no_of_seats" id="no_of_seats" value="">
+
+                <div class="modal-body">
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="applyToAllCheckbox">
+                        <label class="form-check-label" for="applyToAllCheckbox">
+                            Upload same boarding pass for all passengers
+                        </label>
+                    </div>
+
+                    <div id="collectiveBoardingPassContainer" class="mb-3" style="display: none;">
+                        <table class="table table-bordered">
+                            <tr>
+                                <th style="width:32%;">Upload Collective Boarding Pass</th>
+                                <td><input type="file" name="collective_boarding_pass" class="form-control"
+                                        id="collective_boarding_pass" accept="application/pdf"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <table class="table table-striped table-bordered" id="boarding_pass_table">
+                        <thead>
+                            <tr>
+                                <th style="width:32%;">Passenger Name</th>
+                                <th>Upload Boarding Pass</th>
+                            </tr>
+                        </thead>
+                        <tbody id="boarding_pass_table_body"></tbody>
+                    </table>
+                    
+                    <div id="contact_no_container" class="mb-3">
+                        <table class="table table-bordered">
+                            <tr>
+                                <th style="width:32%;">Contact No</th>
+                                <td><input type="text" name="contact_no" class="form-control" id="contact_no"></td>
+                            </tr>
+                        </table>
+                    </div>
+                     <div class="form-check mb-3" id="merge_boarding_pass_div">
+                        <input type="checkbox" class="form-check-input" name="merge_boarding_pass" id="merge_boarding_pass" checked>
+                        <label class="form-check-label" for="merge_boarding_pass">
+                            Send Merged Boarding Pass
+                        </label>
+                    </div>
+
+                    
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="viewBoardingPass">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status" id="view_boarding_pass_modal_title"></h4>
+            </div>
+
+            <div class="modal-body">
+
+                <table class="table table-striped table-bordered" id="view_boarding_pass_table">
+                    <thead>
+                        <tr>
+                            <th>Passenger Name</th>
+                            <th>Boarding Pass</th>
+                        </tr>
+                    </thead>
+                    <tbody id="view_boarding_pass_table_body"></tbody>
+                </table>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="modalViewPrices" class="modal fade" role="dialog">
+    <div class="modal-dialog" style="width:700px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" style="text-align-last: left" id="modal_title"></h4>
+            </div>
+            <div class="modal-body">
+                <form id="advance_payment_request_form" class="advancePaymentVoucherForm"
+                    action="/businesstaxivaxi/voucher/advance/payment" method="post" enctype="multipart/form-data">
+
+                    <table class="table table-striped table-bordered">
+                    </table>
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Upcoming Next 2-3 Days Bookings | Boarding Pass
+        Pending</div>
+    <br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Booking Date</th>
+                                <th>Assessment Code</th>
+                                <th>Booking Reason/Remark</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Trip Type</th>
+                                <th>Departure Date</th>
+                                <th>Arrival Date</th>
+                                <th>Usage Type</th>
+                                <th>Seat Type</th>
+                                <th>Flight No.</th>
+                                <th>SPOC Details</th>
+                                <th>Passenger Details</th>
+                                <th>No. Of Seats</th>
+                                <th>Status</th>
+
+                                <th>Tracking Status</th>
+
+                                <th>View Price</th>
+                               
+                                <th>View Boarding Pass</th>
+                                <th>Add Boarding Pass</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bookings as $booking) {   ?>
+                            <tr style="font-size:11px; <?php if ($booking['status_auth_taxivaxi'] == '4') {
+    echo 'background-color: #b3ffff';
+}
+    ?>" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <?php
+$status_taxivaxi = $booking['status_auth_taxivaxi'];
+    ?>
+                                <td><a id="viewbooking_group_button"
+                                        href="/businesstaxivaxi/viewFlightBooking/<?php echo $booking['id']; ?>"
+                                        style=""> <?php echo $booking['reference_no']; ?>
+                                    </a> <?php echo ' (' . $booking['corporate_name'] . ')' ?>
+                                </td>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['booking_datetime'])); ?></td>
+                                <td><?php echo $booking['assessment_code'] ?></td>
+                                <td>
+                                    <?php echo $booking['reason_of_booking']; if($this->type == '6' && $booking['splitted_booking_date'] != 'NA') echo " (Actual Booking Date: <b>".$booking['splitted_booking_date']."</b>)"; ?>
+                                </td>
+                                <td><?php echo $booking['from_city'] ?></td>
+                                <td><?php echo $booking['to_city'] ?></td>
+                                <td><?php echo $booking['trip_type'] ?></td>
+                                <td><?php 
+                                    echo date("d M Y | H:i", strtotime($booking['departure_datetime']));
+                                ?></td>
+                                <td><?php 
+        echo date("d M Y | H:i", strtotime($booking['arrival_datetime']));
+    ?></td>
+                                <td><?php echo $booking['usage_type']; ?></td>
+                                <td><?php echo $booking['seat_type']; ?></td>
+                                <td><?php echo $booking['flight_no']; ?></td>
+                                <td>
+                                    <?php echo $booking['spoc_name'] . " (" . $booking['spoc_contact'] . ")"; ?>
+                                </td>
+                                <td>
+                                    <?php
+                                  echo $booking['passenger_details'];
+                                ?>
+                                </td>
+                                <td><?php echo $booking['no_of_seats']; ?></td>
+                                <td>
+                                    <?php echo $booking['status']; ?>&nbsp;<?php if ($booking['accepted_by_name']) {
+                                        echo '<span style="color: blue">(' . $booking['accepted_by_name'] . ')</span>';
+                                    }  ?>
+                                    <?php if ($type == '1' && $booking['flight_option_count']>0) { ?>
+                                    <?php $passengersDatas = $booking['People'];
+                                          $passenger_ids = [];
+                                        foreach ($passengersDatas as $index => $passengerData) { 
+                                        $passenger_ids[] =$passengerData['people_id'];
+                                         } ?>
+
+                                    <?php } ?>
+
+                                </td>
+
+                                <td>
+                                    <?php if (!empty($booking['last_tracking_status'])) {
+                                            echo $booking['last_tracking_status']."<br>";
+                                    } else { echo ''; }  ?>
+
+                                    <?php $l1 = $booking['id'];?>
+
+                                </td>
+
+                                
+                                 <?php if ($booking['departure_datetime'] >= date('Y-m-d H:i:s')) { ?>
+                                <td>
+                                      Paid By Taxivaxi - ₹ <?php echo $booking['paid_by_taxivaxi']; echo '<br/>'; ?>
+                                    <a href="#" class="fa-trash viewPriceClass"
+                                        data-booking_id="<?php echo $booking['reference_no']; ?>"
+                                        data-origin="<?php echo $booking['from_city']; ?>"
+                                        data-destination="<?php echo $booking['to_city']; ?>"
+                                        data-departure_date="<?php echo $booking['departure_datetime']; ?>"
+                                        data-flight_no="<?php echo $booking['flight_no']; ?>"
+                                        data-departure_datetime="<?php echo $booking['departure_datetime']; ?>"
+                                        data-no_of_seats="<?php echo $booking['no_of_seats']; ?>"
+                                       data-paid_by_taxivaxi="<?php echo $booking['paid_by_taxivaxi']; ?>"
+                                       data-flight_name="<?php echo $booking['flight_name']; ?>"
+                                        data-seat_type="<?php echo $booking['seat_type']; ?>">
+                                        
+                                   
+                                        View Current Price
+                                    </a>
+                                </td>
+                                <?php } else{ ?>
+                                <td></td>
+                                <?php } ?>
+
+                                <td>
+                                    <?php if(!empty($booking['boarding_pass'])) { ?>
+                                    <a href="#" style="color:white" data-target="#viewBoardingPass"
+                                        class="btn btn-success" data-booking_id="<?php echo $booking['id']; ?>"
+                                        data-from_city="<?php echo $booking['from_city']; ?>"
+                                        data-to_city="<?php echo $booking['to_city']; ?>"
+                                        data-flight_booking_flight_id="<?php echo $booking['flight_booking_flight_id'] ?>"
+                                        data-toggle="modal" style="margin: 5px;">View</a>
+                                    <?php } else { ?>
+                                    NA
+                                    <?php } ?>
+                                </td>
+
+                                <td><?php   $cleanPeople = array_map(function ($p) {
+
+                    return [
+                        'id'           => $p['people_id'],
+                        'people_name'  => $p['employee_name']
+                    ];
+                }, $booking['People']);
+            ?> <a href="#" data-target="#addBoardingPass" class="btn btn-primary"
+                                        data-no_of_seats="<?php echo $booking['no_of_seats']; ?>"
+                                        data-booking_id="<?php echo $booking['id']; ?>"
+                                        data-flight_booking_flight_id="<?php echo $booking['flight_booking_flight_id'] ?>"
+                                        data-people='<?= htmlspecialchars(json_encode($cleanPeople), ENT_QUOTES, "UTF-8"); ?>'
+                                        data-toggle="modal" style="margin: 5px;">Add</a></td>
+
+                                <td>
+                                    <?php $l = $booking['id'];
+                                    $f_l = $booking['flight_booking_flight_id'];?>
+                                    <a id="viewbooking_group_button" class="fa-trash"
+                                        href="/businesstaxivaxi/viewUpcomingFlightBooking/<?php echo $l ?>/<?php echo $f_l; ?>"
+                                        style="margin-left:20px;">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi"
+                                    value="<?php echo $booking['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_assign" id="is_assign"
+                                    value="<?php echo $booking['is_assign']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice"
+                                    value="<?php echo $booking['is_invoice']; ?>">
+
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+
+        setTimeout(function() {
+
+            $('.loader').fadeOut();
+
+        }, 100);
+
+    });
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+});
+</script>
+
+<script>
+$('#merge_boarding_pass').on('click', function (e) {
+    e.preventDefault(); // user cannot uncheck
+});
+
+
+$('#addBoardingPass').on('show.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+    var count = button.data('no_of_seats');
+    var people = button.data('people');
+    var booking_id = button.data('booking_id');
+    var flight_booking_flight_id = button.data('flight_booking_flight_id');
+
+    $('#boarding_pass_table_body').empty();
+    $('#applyToAllCheckbox').prop('checked', false);
+    $('#collectiveBoardingPassContainer').hide();
+    $('#boarding_pass_table').show();
+    $('#collective_boarding_pass').prop('required', false);
+    $('#booking_id').val(booking_id);
+    $('#no_of_seats').val(count);
+    $('#flight_booking_flight_id').val(flight_booking_flight_id);
+
+    for (let i = 0; i < count; i++) {
+        let name = people[i]?.people_name || `Passenger ${i + 1}`;
+        let row = `
+            <tr>
+                <input type="hidden" name="people_id_${i}" value="${people[i]?.id}">
+                <td>${name}</td>
+                <td>
+                    <input class="form-control individual-boarding-pass" type="file" name="boarding_pass_${i}" required accept="application/pdf">
+                </td>
+            </tr>`;
+        $('#boarding_pass_table_body').append(row);
+    }
+});
+
+$('#applyToAllCheckbox').on('change', function() {
+    if ($(this).is(':checked')) {
+        $('#collectiveBoardingPassContainer').show();
+        $('#collective_boarding_pass').prop('disabled', false).prop('required', true);
+        $('.individual-boarding-pass').prop('disabled', true).prop('required', false);
+        $('#boarding_pass_table').hide();
+        $('#merge_boarding_pass_div').hide();
+    } else {
+        $('#collectiveBoardingPassContainer').hide();
+        $('#collective_boarding_pass').prop('disabled', true).prop('required', false);
+        $('.individual-boarding-pass').prop('disabled', false).prop('required', true);
+        $('#boarding_pass_table').show();
+        $('#merge_boarding_pass_div').show();
+    }
+});
+</script>
+
+<script>
+$('#viewBoardingPass').on('show.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+    var booking_id = button.data('booking_id');
+    var from_city = button.data('from_city');
+    var to_city = button.data('to_city');
+    var flight_booking_flight_id = button.data('flight_booking_flight_id');
+
+    $('#view_boarding_pass_table_body').empty();
+    $('#view_boarding_pass_modal_title').text('View Boarding Pass [ ' + booking_id + ' - ' + from_city +
+        ' to ' + to_city + " ]");
+    $('#view_boarding_pass_table').show();
+
+    $.ajax({
+        type: "POST",
+        url: "<?php echo API_FLIGHT_URL ?>" + 'getBoardingPass',
+        data: {
+            booking_id: booking_id,
+            flight_booking_flight_id: flight_booking_flight_id
+        },
+        dataType: "JSON",
+        success: function(data) {
+
+            if (data.success == '1') {
+                $.map(data.response, function(peopleData, indexOfArray) {
+                    let boardingPass = peopleData.emp_boarding_pass ?
+                        `<a href="${peopleData.emp_boarding_pass}" target="_blank">View</a>` :
+                        'NA';
+
+                    let row = `<tr>
+                                <td>${peopleData.people_name}</td>
+                                <td>${boardingPass}</td>
+                            </tr>`;
+                    $('#view_boarding_pass_table_body').append(row);
+                });
+            } else {
+                let row = ` <tr colspan="2">
+                        <td>No Result Found</td>
+                        </tr>`;
+                $('#view_boarding_pass_table_body').append(row);
+            }
+
+        },
+        error: function(data) {}
+    });
+
+});
+</script>
+
+<script>
+$('.viewPriceClass').on('click', function(event) {
+    $('.loader').fadeIn();
+    var button = $(this);
+    var booking_id = button.data('booking_id');
+    var no_of_seats = button.data('no_of_seats');
+    var paid_by_taxivaxi = button.data('paid_by_taxivaxi');
+    var flight_name = button.data('flight_name');
+
+    var flight_no = button.data('flight_no');
+
+    var departure_datetime = button.data('departure_datetime');
+    let flightDetailArray = [{
+        FlightNumber: flight_no.split(" ")[1],
+        DepTime: departure_datetime
+    }]
+
+    const regex = /\(([^)]+)\)/;
+
+    let origin = button.data('origin').match(regex)[1];
+    let destination = button.data('destination').match(regex)[1];
+    var cabinClass = button.data('seat_type');
+    if(cabinClass == 'First Class')
+    cabinClass='First';
+    if(cabinClass == 'Corporate Economy')
+    cabinClass='Economy';
+    if(cabinClass == 'Premium Economy')
+    cabinClass='Economy/Premium Economy';
+    
+    let requestData = {
+        origin: origin,
+        destination: destination,
+        departureDate: button.data('departure_date').split(/[T ]/)[0],
+        adultCount:no_of_seats,
+        childCount:0,
+        infantCount:0,
+        cabinClass: cabinClass,
+        flighNumbers: flightDetailArray
+    }
+
+
+    $.ajax({
+        type: "POST",
+        url: '<?php echo API_FLIGHT_URL ?>' + 'externalSearchCall',
+        data: JSON.stringify(requestData), 
+        contentType: "application/json",
+        dataType: "json",
+        success: function(data) {
+            console.log(data)
+ 
+            let parseData=JSON.parse(data.response);
+
+            $('.loader').fadeOut();
+            if (parseData.Status === true) {
+                let BestFare = parseData.BestFare;
+    
+                let BestPrice=BestFare.TotalPrice * no_of_seats;
+                let html = `
+                <tbody>
+                 <tr><td style="font-weight: bold;">Route</td><td>${button.data('origin')} To ${button.data('destination')}</td></tr>
+                        <tr><td style="font-weight: bold;">No of Seats</td><td>${no_of_seats}</td></tr>
+                         <tr><td style="font-weight: bold;">Airline Name</td><td>${flight_name}</td></tr>
+                    <tr>
+                        <td style="font-weight: bold;">Cabin Class</td>
+                        <td>${BestFare.CabinClass || 'Economy'}</td>
+                    </tr>
+                    <tr><td style="font-weight: bold;">Paid By Taxivaxi</td><td>₹ ${paid_by_taxivaxi}</td></tr>
+                    <tr>
+                        <td style="font-weight: bold;">Current Updated Price</td>
+                        <td><span class="label label-success" style="font-size: 16px;">₹ ${BestPrice}</span></td>
+                    </tr>
+                   
+                </tbody>`;
+
+                $('#modal_title').html(
+                    `Current Updated Price [ ${booking_id} | ${flight_no}]`
+                    );
+                $('#modalViewPrices table').html(html);
+                $('#modalViewPrices').modal('show');
+                 updateFlightPrice(booking_id,BestPrice,'');
+                
+            } else {
+                updateFlightPrice(booking_id,'',parseData.message);
+              alert(parseData.message);
+
+            }
+
+        },
+        error: function(data) {
+            $('.loader').fadeOut();
+
+        }
+    });
+    
+    function updateFlightPrice(booking_id,price,message){
+        $.ajax({
+            url: '<?php echo API_FLIGHT_URL ?>' + 'updateBookingFlightPrices',
+            method: 'post',
+            data: {
+                booking_id: booking_id,
+                price: price,
+                message: message
+            }, 
+            dataType: "dataType",
+            success: function (data) {console.log(data) },
+            error: function (data) { console.log(data) }
+        });
+
+    }
+
+});
+</script>

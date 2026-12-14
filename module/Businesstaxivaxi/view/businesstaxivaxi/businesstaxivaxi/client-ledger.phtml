@@ -1,0 +1,214 @@
+<style>
+.ledger-loading-shell {
+    margin: 12px 15px;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #dce4ea;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.ledger-loading-status {
+    margin-bottom: 18px;
+    text-align: center;
+}
+.ledger-loading-status .fa {
+    color: #3c8dbc;
+    font-size: 27px;
+}
+.ledger-loading-status h4 {
+    margin: 9px 0 4px;
+    color: #34495e;
+}
+.ledger-loading-status p {
+    margin: 0;
+    color: #7f8c8d;
+}
+.ledger-loading-progress {
+    height: 4px;
+    margin-bottom: 18px;
+    overflow: hidden;
+    background: #e8edf1;
+    border-radius: 3px;
+}
+.ledger-loading-progress span {
+    display: block;
+    width: 35%;
+    height: 100%;
+    background: #3c8dbc;
+    border-radius: 3px;
+    animation: ledger-loading-progress 1.4s ease-in-out infinite;
+}
+.ledger-skeleton-filter {
+    height: 112px;
+    margin-bottom: 14px;
+    background: #f6f8fa;
+    border: 1px solid #e4e9ed;
+    border-radius: 4px;
+}
+.ledger-skeleton-cards {
+    display: flex;
+    margin: 0 -5px 14px;
+}
+.ledger-skeleton-card {
+    width: 16.6667%;
+    height: 78px;
+    margin: 0 5px;
+    background: #eef1f4;
+    border-radius: 3px;
+    animation: ledger-skeleton-pulse 1.25s ease-in-out infinite;
+}
+.ledger-skeleton-table {
+    padding: 12px;
+    border: 1px solid #e4e9ed;
+}
+.ledger-skeleton-line {
+    height: 15px;
+    margin-bottom: 11px;
+    background: #eef1f4;
+    border-radius: 3px;
+    animation: ledger-skeleton-pulse 1.25s ease-in-out infinite;
+}
+.ledger-loading-error {
+    display: none;
+    margin: 15px 0 0;
+}
+@keyframes ledger-loading-progress {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(320%); }
+}
+@keyframes ledger-skeleton-pulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+@media (max-width: 767px) {
+    .ledger-loading-shell { margin: 10px 5px; padding: 13px; }
+    .ledger-skeleton-filter { height: 210px; }
+    .ledger-skeleton-cards { flex-wrap: wrap; }
+    .ledger-skeleton-card { width: calc(50% - 10px); margin-bottom: 10px; }
+}
+</style>
+
+<div id="client_ledger_async_root">
+    <div class="row rate-row">
+        <div class="head-rate-cont-1">
+            <h4><i class="fa fa-book" aria-hidden="true"></i> Client Ledger</h4>
+        </div>
+        <div class="head-rate-cont-2">
+            <div class="ledger-loading-shell" id="ledger_loading_shell">
+                <div class="ledger-loading-status">
+                    <i class="fa fa-circle-o-notch fa-spin"></i>
+                    <h4>Preparing client ledger</h4>
+                    <p>
+                        <span id="ledger_loading_stage">Loading clients and billing entities…</span>
+                        <br><small>Elapsed time: <span id="ledger_loading_elapsed">00:00</span></small>
+                    </p>
+                </div>
+                <div class="ledger-loading-progress"><span></span></div>
+                <div class="ledger-skeleton-filter"></div>
+                <div class="ledger-skeleton-cards">
+                    <?php for ($card = 0; $card < 6; $card++) { ?>
+                        <div class="ledger-skeleton-card"></div>
+                    <?php } ?>
+                </div>
+                <div class="ledger-skeleton-table">
+                    <?php for ($line = 0; $line < 9; $line++) { ?>
+                        <div class="ledger-skeleton-line"
+                             style="width: <?php echo 100 - (($line % 3) * 7); ?>%;"></div>
+                    <?php } ?>
+                </div>
+                <div class="alert alert-danger ledger-loading-error" id="ledger_loading_error">
+                    <span></span>
+                    <button type="button" class="btn btn-danger btn-sm pull-right" id="retry_ledger_load">
+                        <i class="fa fa-refresh"></i> Retry
+                    </button>
+                    <div class="clearfix"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    var ledgerLoadUrl = <?php echo json_encode(
+        $this->url('businesstaxivaxi-client-ledger-data')
+    ); ?>;
+    var ledgerLoadParameters = {
+        from_date: <?php echo json_encode($this->from_date); ?>,
+        to_date: <?php echo json_encode($this->to_date); ?>,
+        client_id: <?php echo (int) $this->client_id; ?>,
+        billing_entity_id: <?php echo (int) $this->billing_entity_id; ?>,
+        outstanding_only: <?php echo $this->outstanding_only ? '1' : '0'; ?>
+    };
+    var ledgerLoadStartedAt;
+    var ledgerLoadTimer;
+    var ledgerStageIndex;
+    var ledgerStages = [
+        'Loading clients and billing entities…',
+        'Calculating opening and carry-forward balances…',
+        'Calculating billed and unbilled amounts…',
+        'Reconciling payments, TDS and outstanding balances…',
+        'Preparing ageing analysis and ledger view…'
+    ];
+
+    function startLedgerTimer() {
+        ledgerLoadStartedAt = new Date().getTime();
+        ledgerStageIndex = 0;
+        window.clearInterval(ledgerLoadTimer);
+        ledgerLoadTimer = window.setInterval(function() {
+            var seconds = Math.floor((new Date().getTime() - ledgerLoadStartedAt) / 1000);
+            var minutes = Math.floor(seconds / 60);
+            $('#ledger_loading_elapsed').text(
+                (minutes < 10 ? '0' : '') + minutes + ':'
+                + (seconds % 60 < 10 ? '0' : '') + (seconds % 60)
+            );
+            if (seconds > 0 && seconds % 5 === 0) {
+                ledgerStageIndex = Math.min(ledgerStageIndex + 1, ledgerStages.length - 1);
+                $('#ledger_loading_stage').text(ledgerStages[ledgerStageIndex]);
+            }
+        }, 1000);
+    }
+
+    function showLedgerLoadError(message) {
+        window.clearInterval(ledgerLoadTimer);
+        $('.ledger-loading-status .fa').removeClass('fa-spin');
+        $('#ledger_loading_stage').text('The ledger could not be loaded.');
+        $('#ledger_loading_error span').text(message);
+        $('#ledger_loading_error').show();
+    }
+
+    function loadClientLedger() {
+        $('#ledger_loading_error').hide();
+        $('.ledger-loading-status .fa').addClass('fa-spin');
+        $('#ledger_loading_stage').text(ledgerStages[0]);
+        $('#ledger_loading_elapsed').text('00:00');
+        startLedgerTimer();
+
+        $.ajax({
+            url: ledgerLoadUrl,
+            type: 'GET',
+            dataType: 'html',
+            timeout: 1800000,
+            cache: false,
+            data: ledgerLoadParameters
+        }).done(function(html) {
+            if (!html || !$.trim(html)) {
+                showLedgerLoadError('The ledger service returned an empty response.');
+                return;
+            }
+            window.clearInterval(ledgerLoadTimer);
+            $('#ledger_loading_stage').text('Ledger ready. Opening results…');
+            $('#client_ledger_async_root').replaceWith(html);
+        }).fail(function(xhr) {
+            var message = $.trim(xhr.responseText || '');
+            if (!message || message.charAt(0) === '<') {
+                message = 'The ledger request could not be completed. Please retry or use a shorter date range.';
+            }
+            showLedgerLoadError(message);
+        });
+    }
+
+    $('#retry_ledger_load').on('click', loadClientLedger);
+    loadClientLedger();
+});
+</script>

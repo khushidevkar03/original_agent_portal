@@ -1,0 +1,657 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    $bookings = array();
+    
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+    	$bookings = $bookingsData['response']['Bookings'];
+      $TBAPendingBookingCount = $bookingsData['response']['TBAPendingBookingCount'];
+      $TBAUpdateBookingCount = $bookingsData['response']['TBAUpdateBookingCount'];
+      $NonTCSBookCount = $bookingsData['response']['NonTCSBookCount'];
+      $allBookingCount = $bookingsData['response']['allBookingCount'];
+      $activeTBAPendCount = $bookingsData['response']['activeTBAPendCount'];
+      $activeTBAUpdatedCount = $bookingsData['response']['activeTBAUpdatedCount'];
+      $activeNonTCSBookingCount = $bookingsData['response']['activeNonTCSBookingCount'];
+      $activeAllBookingCount = $bookingsData['response']['activeallBookingCount'];
+        $bookingsCount = count($bookings);
+
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+    // var_dump($ratesData);
+    if(isset($companiesData['response']))
+    {
+        $companies = $companiesData['response']['Companies'];
+    }
+
+    $trackingData = json_decode($this->tracking_status, true);
+    $trackings = array();
+    if(isset($trackingData['response']))
+    {
+        $trackings = $trackingData['response']['Trackings'];
+    }
+
+    $agentsData = json_decode($this->agents, true);
+    if(isset($agentsData['response'])){
+      $agentsCount = count($agentsData['response']['Agents']);
+    }
+    else{
+        $agentsCount = 0;
+    }
+    
+    $assessment_code_Data = json_decode($this->assessment_codes, true);
+    $assessment_codes = array();
+     //var_dump($assessment_codes); die;
+    if(isset($assessment_code_Data['response']))
+    {
+        $assessment_codes = $assessment_code_Data['response']['AssCodes'];
+    }
+?>
+<?php echo $this->mess ;?>
+
+
+<div class="modal fade" role="dialog" id="modalAddHotelStatus">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Enter Booking Current Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/add-hotel-booking-status" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="status_booking_id" id="status_booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="booking_reason_lbl"> Enter Status </th>
+            <td>
+            <textarea class="form-control" name="booking_status" id="booking_status" placeholder="Enter Status" required> </textarea>
+            </td>
+          </tr>
+        
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Add</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+<!-- End Modal Add Hotel Status -->
+
+
+<div class="modal fade" role="dialog" id="modalAddHotelAssignTo">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Enter Booking Current Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/add-hotel-booking-assign-to" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="booking_id" id="booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="booking_reason_lbl"> Enter Status </th>
+            <td>
+            <textarea class="form-control" name="booking_status" id="booking_status" placeholder="Enter Status" required> </textarea>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_reason_lbl"> Select Agent</th>
+            <td>
+             <select name="agent_id" id="agent_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">  Select Agent </option>
+                    <?php
+                    $jj=0;
+                    for($j=0; $j<$agentsCount; $j++){
+                        $agent = $agentsData['response']['Agents'][$j];
+                        ?>
+                                            <option value="<?php echo $agent['id']; ?>">
+                                                <?php echo $agent['username']; ?>
+                                            </option>
+                
+                <?php }?>
+                
+                </select>
+            </td>
+          </tr>
+
+        
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Add</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+<!-- Modal Download Hotel Report -->
+
+<div class="modal fade" role="dialog" id="modalDownloadBusReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="booking_download_form" action="/hotel-booking-download-report/<?php echo $this->type; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+            	<option value="">--Select--</option>
+                <option value="0">Booking Date</option>
+                <option value="1">Service Date</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_status"> Booking Status </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_status" id="booking_status" style="width:100%">
+                <option value="" >All</option>
+                <option value="1" <?php if($type=='1'){echo 'selected';} ?>>Active Hotel Bookings (UnAssigned)</option>
+                <option value="10" <?php if($type=='10'){echo 'selected';} ?>>Active Hotel Bookings (UnAssigned) - Tango April 2023</option>
+                <option value="2" <?php if($type=='2'){echo 'selected';} ?>>Active Hotel Bookings (Assigned)</option>
+                <option value="3" <?php if($type=='3'){echo 'selected';} ?>>Archived Hotel Bookings (UnAssigned)</option>
+                <option value="4" <?php if($type=='4'){echo 'selected';} ?>>Archived Hotel Bookings (Assigned)</option>
+                <option value="5" <?php if($type=='5'){echo 'selected';} ?>>Cancelled Hotel Bookings</option>
+                <option value="6" <?php if($type=='6'){echo 'selected';} ?>>Active check-insg</option>
+                <option value="7" <?php if($type=='7'){echo 'selected';} ?>>Active check-outs</option>
+                <option value="8" <?php if($type=='8'){echo 'selected';} ?>>TBA Hotel Bookings (UnAssigned)</option>
+                <option value="9" <?php if($type=='9'){echo 'selected';} ?>>TBA Hotel Bookings (Assigned)</option>
+                <option value="1-0" <?php if($type=='1-0'){echo 'selected';} ?>>Active TBA-Pending Hotel Bookings (UnAssigned)</option>
+                <option value="1-1" <?php if($type=='1-1'){echo 'selected';} ?>>Active TBA-Updated Hotel Bookings (UnAssigned)</option>
+                <option value="1-2" <?php if($type=='1-2'){echo 'selected';} ?>>Active Non-TCS Hotel Bookings (UnAssigned)</option>
+                <option value="3-0" <?php if($type=='3-0'){echo 'selected';} ?>>Archived TBA-Pending Hotel Bookings (UnAssigned)</option>
+                <option value="3-1" <?php if($type=='3-1'){echo 'selected';} ?>>Archived TBA-Updated Hotel Bookings (UnAssigned)</option>
+                <option value="3-2" <?php if($type=='3-2'){echo 'selected';} ?>>Archived Non-TCS Hotel Bookings (UnAssigned)</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th id=""> Select Company </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_company_id" id="booking_company_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+          <tr>
+          	<th>Assessment Code</th>
+          	<td>
+          		<select class="form-control js-basic-single" name="assessment_code" id="assessment_code" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($assessment_codes as $assessment_code) {
+                    echo '<option value='.$assessment_code['assessment_code'].'>'.$assessment_code['assessment_code'].'</option>';
+                } ?>
+              </select>
+          	</td>
+          </tr>
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="div-alert-success" class="alert alert-success alert-dismissable" style="display: none">
+	<i class="fa fa-check"></i>
+	<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+	<span id="span-alert-success"></span>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+    	<?php
+    		switch($this->type)
+    		{
+				case '1': echo "Active Hotel Bookings (UnAssigned)"; break;
+				case '10': echo "Active Hotel Bookings (UnAssigned) - Tango April 2023"; break;
+				case '2': echo "Active Hotel Bookings (Assigned)"; break;
+				case '3': echo "Archived Hotel Bookings (UnAssigned)"; break;
+				case '4': echo "Archived Hotel Bookings (Assigned)"; break;
+				case '5': echo "Cancelled Hotel Bookings"; break;
+		    case '6': echo "Active check-ins"; break;
+		    case '7': echo "Active check-outs"; break;
+		    case '8': echo "TBA Hotel Bookings (UnAssigned)"; break;
+				case '9': echo "TBA Hotel Bookings (Assigned)"; break;
+        case '1-0': echo "Active TBA-Pending Hotel Bookings (UnAssigned)"; break;
+        case '1-1': echo "Active TBA-Updated Hotel Bookings (UnAssigned)"; break;
+        case '1-2': echo "Active Non-TCS Hotel Bookings (UnAssigned)"; break;
+        case '3-0': echo "Archived TBA-Pending Hotel Bookings (UnAssigned)"; break;
+        case '3-1': echo "Archived TBA-Updated Hotel Bookings (UnAssigned)"; break;
+        case '3-2': echo "Archived Non-TCS Hotel Bookings (UnAssigned)"; break;
+			}
+
+        ?>
+    </div>
+     <!--<div style="text-align:right; float: right;">
+        <a href="/taxivaxi/download/unassigned/booking/report"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download</button></a>
+    </div> -->
+    <div style="text-align:right; float: right;margin-top:22px">
+    <a href="#" data-toggle="modal" data-target="#modalDownloadBusReport">
+      <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button>
+    </a>
+  </div>
+  <?php if($type=='1' || $type=='1-0' || $type=='1-1' || $type=='1-2') { ?>
+       <div style="margin-top:22px;">
+    <a href="/businesstaxivaxi/hotel-bookings/1-0">
+        <button class="btn btn-primary tab-button" style="margin-left:145px;margin-right:140px;padding:11px;width:153px">TBA Pending - <?php echo $activeTBAPendCount ?></button>
+    </a>
+    <a href="/businesstaxivaxi/hotel-bookings/1-1">
+        <button class="btn btn-primary tab-button" style="margin-right:140px;padding:11px;width:193px">TBA Updated / Not in TBA - <?php echo $activeTBAUpdatedCount ?></button>
+    </a>
+    <a href="/businesstaxivaxi/hotel-bookings/1-2">
+        <button class="btn btn-primary tab-button" style="margin-right:140px;padding:11px;width:150px">NON- TCS - <?php echo $activeNonTCSBookingCount ?></button>
+    </a>
+    <a href="/businesstaxivaxi/hotel-bookings/1">
+        <button class="btn btn-primary tab-button" id="allBookingsButton" style="padding:11px;width:150px">All Bookings - <?php echo $activeAllBookingCount ?></button>
+    </a>
+</div>
+    <?php } ?>
+
+    <?php if($type=='1' || $type=='1-0' || $type=='1-1' || $type=='1-2' || $type=='1-3') { ?>
+   <div style="margin-top:6px;">
+  <a href="/hotel-booking-download-report/1-0"><button class="btn btn-success" style="margin-left:165px;margin-right:200px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <a href="/hotel-booking-download-report/1-1"><button class="btn btn-success" style="margin-right:202px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <a href="/hotel-booking-download-report/1-2"><button class="btn btn-success" style="margin-right:184px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <a href="/hotel-booking-download-report/1-3"><button class="btn btn-success" style="margin-right:100px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <div>
+    <?php } ?>
+
+    <?php if($type=='3' || $type=='3-0' || $type=='3-1' || $type=='3-2') { ?>
+  <div style="margin-top:22px;">
+  <a href="/businesstaxivaxi/hotel-bookings/3-0"><button class="btn btn-primary tab-button" style="margin-left:145px;margin-right:140px;padding:11px;width:150px">TBA Pending-<?php echo $TBAPendingBookingCount ?></button></a>
+  <a href="/businesstaxivaxi/hotel-bookings/3-1"><button class="btn btn-primary tab-button" style="margin-right:140px;padding:11px;width:193px">TBA Updated / Not in TBA - <?php echo $TBAUpdateBookingCount ?></button></a>
+  <a href="/businesstaxivaxi/hotel-bookings/3-2"><button class="btn btn-primary tab-button" style="margin-right:140px;padding:11px;width:150px">NON- TCS-<?php echo $NonTCSBookCount ?></button></a>
+  <a href="/businesstaxivaxi/hotel-bookings/3"><button class="btn btn-primary tab-button" style="padding:11px;width:150px">All Bookings-<?php echo $allBookingCount ?></button></a>
+  <div>
+    <?php } ?>
+
+    <?php if($type=='3' || $type=='3-0' || $type=='3-1' || $type=='3-2' || $type=='3-3') { ?>
+  <div style="margin-top:6px;">
+  <a href="/hotel-booking-download-report/3-0"><button class="btn btn-success" style="margin-left:165px;margin-right:200px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <a href="/hotel-booking-download-report/3-1"><button class="btn btn-success" style="margin-right:202px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <a href="/hotel-booking-download-report/3-2"><button class="btn btn-success" style="margin-right:184px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <a href="/hotel-booking-download-report/3-3"><button class="btn btn-success" style="margin-right:100px;"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button></a>
+  <div>
+    <?php } ?>
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <!--<th>From City</th>-->
+                                <th>City/Area</th>
+                                <th>Nearby Location</th>
+                                <th>Hotel Name</th>
+                                <th>Booking DateTime</th>
+                                <th>TBA Update Date / Status</th>
+                                <th>Assessment Code</th>
+                                <th>Check-In Date</th>
+                                <th>Check-Out Date</th>
+                                <th>Nights</th>
+                                <th>Room Occupancy</th>
+                                <!--<th>Room Type Requested</th>-->
+                                <th>SPOC Details</th>
+                                <th>Passenger Details</th>
+                                <th>Status</th>
+                                <!--<th>Bucket Requested For Approval</th>-->
+                                <th>Room Type Assigned</th>
+                                <?php if($this->type == 2 || $this->type == 4 || $this->type == 7) { ?>
+                                <th>Portal Used</th>
+                                <th>Payment Status</th>
+                                <?php } ?>
+                                <th>Accept</th>
+                                <th>Reject / Request Higher Bucket</th>
+                                <th>Assign</th>
+                                <!--<th>Tracking Status</th>
+                                <th>Assign To</th>-->
+                                <th>Copy Details</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($bookings as $booking) {?>
+							<tr style="font-size:11px;  <?php
+							if ($booking['no_of_seats'] != '0')
+								echo 'background-color: #7FFFC5' ?>" class="my_row" id="<?php echo $booking['id'] ?>">
+
+                                <td><?php $l = $booking['id']; ?>
+                                    <a href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="color: #000000">
+                                    <?php echo $booking['reference_no'] .' ('.$booking['corporate_name'].')' ?>
+
+                                    </a>
+                                    </td>
+								<td><?php echo $booking['city'] ?></td>
+								<td><?php echo $booking['nearby_location'] ?></td>
+								<td><?php echo $booking['assigned_hotel'] ?></td>
+                                <td><?php echo date("d M Y - H:i", strtotime($booking['auth_accept_time'])); ?></td>
+                                <td><?php if($booking['tba_update_date']) echo "TBA Updated ". date("d M Y - H:i", strtotime($booking['tba_update_date'])); elseif($booking['is_tba_booking'] == '1' || $booking['no_of_seats'] == '0') echo "TBA Pending Update"; else echo "Not in TBA"; ?></td>
+								<td><?php echo $booking['ass_code'] ?></td>
+                                <td><?php echo date("d M Y - H:i", strtotime($booking['arrival_datetime'])); ?></td>
+
+								<td><?php echo date("d M Y - H:i", strtotime($booking['dep_datetime'])); ?></td>
+								<td><?php echo $booking['days'] ?></td>
+								<td><?php echo $booking['room_occupancy'] ?></td>
+                                <!--<td>
+                                	<?php echo $booking['room_type_name']; ?> (1)<br>
+                                	<?php echo $booking['room_type_name2']; ?> (2)
+                                </td>-->
+								<td>
+                                	<?php echo $booking['spoc_name']. " (".$booking['spoc_contact'].")"; ?>
+                                </td>
+                                <td>
+                                	<?php echo $booking['passenger_details']; ?>
+                                </td>
+                                <td>
+                                    <?php if($booking['status_auth_taxivaxi'] == '0'){ ?>
+                                    	<?php if($booking['is_offline'] == '1' && !$booking['booking_email'] && $booking['admin_id'] == '1') { ?>
+                                    	<span style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>Offline Booking-NOM Approval Mail needed</span>
+                                    	<?php } else { ?>
+                                        <span style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>Pending</span>
+                                    <?php } ?>   
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '1') { ?>
+                                        <span style="color:blue"><i class="fa fa-circle green" style="margin-right:5px"></i>Accepted</span><?php if($booking['accepted_by_name']) echo ' ('.$booking['accepted_by_name'].')'; ?>
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '2') { ?>
+                                        <span style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>Rejected</span>
+                                     <?php }elseif ($booking['status_auth_taxivaxi'] == '3') { ?>
+                                        <span style="color:green"><i class="fa fa-circle green" style="margin-right:5px"></i>Assigned</span>
+                                    <?php }else{?>
+                                        <span style="color:#ff9900"><i class="fa fa-circle green" style="margin-right:5px"></i>Requested Bucket Approval</span>
+                                    <?php }?>
+                                </td>
+								<!--<td>
+                                	<?php echo $booking['new_bucket_requested']; ?>
+                                </td>-->
+                                <td>
+                                	<?php echo $booking['assigned_room_type']; ?>
+                                </td>
+                                <?php if($this->type == 2 || $this->type == 4 || $this->type == 7) { ?>
+                                <td><?php echo $booking['portal_used']; ?></td>
+                                <td><?php if ($booking['is_payment_complete'] == '1') echo "<b style='color: green'>Complete</b>"; else echo "<b style='color: orange'>Pending</b>"; ?> </td>
+                                <?php } ?>
+                               <td>
+                                    <?php if(($booking['status_auth_taxivaxi'] != '1' && $booking['status_auth_taxivaxi'] != '3') && !($booking['is_offline'] == '1' && !$booking['booking_email'] && $booking['admin_id'] == '1')) { ?>
+                                    <?php $l = $booking['id']; ?>
+                                    <a style="cursor: pointer;" id="accept_group_button"  onclick="Confirm.render('Accept this Booking?', ' \/taxivaxihotelbooking\/accept\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-ok icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+
+                                <td>
+                                    <?php if($booking['status_auth_taxivaxi'] != '2' && $booking['status_auth_taxivaxi'] != '3') { ?>
+                                    <?php $l = $booking['id']; ?>
+                                    <a style="cursor: pointer" id="reject_group_button"  onclick="Confirm.render('Reject this Booking?', ' \/taxivaxihotelbooking\/rejectreason\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-remove icon-green"></i>
+                                    </a> <br>
+                                    <?php if($booking['status_auth_taxivaxi'] != '4') { ?>
+                                    <a style="cursor: pointer" href="/taxivaxi/request-bucket-approval/<?php echo $l ?>">Request Bucket Approval
+                                    </a>
+                                    <?php } ?>
+                                    <?php } ?>
+                                </td>
+
+                                <td>
+                                	<?php if($booking['status_auth_taxivaxi'] == '1' || $booking['status_auth_taxivaxi'] == '3') { ?>
+                                    <a id="assign_group_button"  href="/taxivaxi/assign/hotel-booking/<?php echo $booking['id']; ?>">
+                                        <i class="glyphicon glyphicon-pencil icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+
+                                <!--<td>
+                                
+                                <?php
+                                if(!empty($booking['taxi_booking_status'])){
+                                    echo $booking['taxi_booking_status'];
+                                }else{
+                                    echo '';
+                                }
+                                 ?>
+
+                                    <?php $l1 = $booking['id']; ?>
+                                    <a href="" class="fa-trash" data-toggle="modal" data-target="#modalAddHotelStatus" data-status_booking_id="<?php echo $l1 ; ?>">
+                                    <button class="btn-flat btn-primary">ADD</button>
+                                    </a>
+                                </td>-->
+
+                                <!--<td>  
+                                <?php 
+                                if($booking['assign_to_name']){
+                                    if(empty($booking['assign_by_name'])){
+                                        echo 'Assigned by :<b>Self</b><br/>Assigned to :<b>'.$booking['assign_to_name'].'</b>';
+                                    }else{
+                                        echo 'Assigned by :<b>'.$booking['assign_by_name'].'</b><br/>Assigned to :<b>'.$booking['assign_to_name'].'</b>';
+                                    }
+                                    
+                                }
+                               
+                                if ($_SESSION['is_super_admin'] == '1' || $_SESSION['taxivaxi_user_id'] == $booking['assigned_to']){ ?>
+                                
+                                    <a href="" data-toggle="modal" data-target="#modalAddHotelAssignTo" data-status_booking_id="<?php echo $l1 ; ?>"> <button class="btn-flat btn-primary">ASSIGN</button> </a>
+                                
+                                   
+                                <?php } ?>
+                                </td>-->
+
+								<td><button data-id="<?php echo $booking['id'] ?>" class="copy_details btn btn-primary btn-xs">Copy</button></td>
+                                <td>
+                                    <?php $l = $booking['id']; ?>
+                                    <a id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $booking['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $booking['is_assign']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $booking['is_invoice']; ?>">
+								<input type="hidden" id="idd" value="<?php echo $booking['id'] ?>">
+								<input type="hidden" name="bid" id="bid_<?php echo $booking['id'] ?>" value="<?php echo $booking['reference_no'] .'('.$booking['corporate_name'].')' ?>">
+								<input type="hidden" name="city" id="city_<?php echo $booking['id'] ?>" value="<?php echo $booking['city']; ?>">
+								<input type="hidden" name="nearby_location" id="nearby_location_<?php echo $booking['id'] ?>" value="<?php echo $booking['nearby_location']; ?>">
+								<input type="hidden" name="checkin" id="checkin_<?php echo $booking['id'] ?>" value="<?php echo date("d M Y - h:i a", strtotime($booking['arrival_datetime'])); ?>">
+								<input type="hidden" name="checkout" id="checkout_<?php echo $booking['id'] ?>" value="<?php echo date("d M Y - h:i a", strtotime($booking['dep_datetime'])); ?>">
+								<input type="hidden" name="room_occupancy" id="room_occupancy_<?php echo $booking['id'] ?>" value="<?php echo $booking['room_occupancy']; ?>">
+								<input type="hidden" name="nights" id="nights_<?php echo $booking['id'] ?>" value="<?php echo $booking['days']; ?>">
+								<input type="hidden" name="email" id="ename_<?php echo $booking['id'] ?>" value="<?php $oes = $booking['passenger_details'];
+                             $passenger_details = str_replace("<br>",", ",$oes);
+                             echo $passenger_details; 
+                                  ?>">
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+    $('#download_to_date, #download_from_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": false,
+					"timePicker24Hour": false,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD'
+					},
+                });
+                
+$('#modalAddHotelStatus').on('show.bs.modal', function (event) {
+
+var button = $(event.relatedTarget); // Button that triggered the modal
+var status_booking_id = button.data('status_booking_id'); // Extract info from data-* attributes
+
+var modal = $(this);
+modal.find('#status_booking_id').val(status_booking_id);
+
+});
+
+
+$('#modalAddHotelAssignTo').on('show.bs.modal', function (event) {
+
+var button = $(event.relatedTarget); // Button that triggered the modal
+var status_booking_id = button.data('status_booking_id'); // Extract info from data-* attributes
+
+var modal = $(this);
+modal.find('#booking_id').val(status_booking_id);
+
+});                
+});
+
+$( ".copy_details" ).click(function(event) {
+    var idd = $(this).data('id');
+    var id = $('#bid_'+idd).val();
+    var city = $('#city_'+idd).val();
+	var nearby_location = $('#nearby_location_'+idd).val();
+	var checkin = $('#checkin_'+idd).val();
+	var checkout = $('#checkout_'+idd).val();
+	var room_occupancy = $('#room_occupancy_'+idd).val();
+	var nights = $('#nights_'+idd).val();
+    var pass1 = $('#ename_'+idd).val();
+    var pass = pass1.trim();
+	var data = "Booking ID: "+id+ "\nCity: " + city+ "\nNearby Location: " +nearby_location+ "\nCheck-In: "+checkin+"\nCheck-Out: "+checkout+"\nNights: "+nights+"\nRoom Occupancy: "+room_occupancy+"\nPassenger Details: "+pass;
+    copyToClipboard(data);
+    //alert(data);
+    $("#div-alert-success").css('display','block');
+    $("#span-alert-success").html('Booking Details Copied!!!');
+    setTimeout(function() {
+        $('#div-alert-success').fadeOut('slow');
+        }, 3000);
+    });
+    
+function copyToClipboard(text) {
+  var dummy = document.createElement("textarea");
+  document.body.appendChild(dummy);
+  dummy.value = text;
+  dummy.select();
+  document.execCommand("copy");
+  document.body.removeChild(dummy);
+}
+
+var currentUrl = window.location.pathname;
+
+var idColors = ['1-0', '1-1', '1-2', '1','3-0', '3-1', '3-2', '3'];
+
+for (var id of idColors) {
+  var regex = new RegExp('/' + id + '$'); 
+  if (regex.test(currentUrl)) {
+    var buttons = document.querySelectorAll('a[href="/businesstaxivaxi/hotel-bookings/' + id + '"] button');
+    buttons.forEach(function(button) {
+      button.style.backgroundColor = '#f0ec4d';
+      button.style.color = 'black';
+    });
+  }
+}
+
+</script>

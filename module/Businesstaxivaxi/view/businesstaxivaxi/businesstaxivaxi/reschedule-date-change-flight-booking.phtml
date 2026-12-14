@@ -1,0 +1,3279 @@
+<?php
+//echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+//echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+$bookingData = json_decode($this->booking, true);
+$booking = $bookingData['response']['BookingDetail'];
+// var_dump($booking['Flights']);die;
+$airlineData = json_decode($this->airlines, true);
+$airlines = $airlineData['response']['Airlines'];
+
+$taxivaxiAdminData = json_decode($this->taxivaxi_admin, true);
+$taxivaxiAdmin = $taxivaxiAdminData['response'];
+
+$portalData = json_decode($this->portals, true);
+$portals = array();
+if (isset($portalData['response'])) {
+    $portals = $portalData['response']['Portals'];
+}
+
+?>
+
+<?php
+$selectedJourney = isset($journey) ? $journey : [];
+if (empty($selectedJourney) && !empty($_GET['journey'])) {
+    $selectedJourney = explode(',', $_GET['journey']);
+}
+$selectedPeopleIds = [];
+if (!empty($_GET['people_ids'])) {
+    $selectedPeopleIds = explode(',', $_GET['people_ids']);
+}
+if (!empty($selectedPeopleIds)) {
+    $filteredPeople = array_values(array_filter($booking['People'], function ($person) use ($selectedPeopleIds) {
+        return in_array($person['id'], $selectedPeopleIds);
+    }));
+} else {
+    $filteredPeople = $booking['People'];
+}
+$showOnward = in_array('onward', $selectedJourney);
+$showReturn = in_array('return', $selectedJourney);
+$isSingleRoute = (count($selectedJourney) == 1);
+$singleRouteValue = $isSingleRoute ? $selectedJourney[0] : null;
+$effectiveTripType = $booking['trip_type'];
+if ($booking['trip_type'] == 'Round Trip' && $isSingleRoute) {
+    $effectiveTripType = 'One Way';
+}
+$primaryFlight = ($isSingleRoute && $singleRouteValue == 'return')
+    ? $booking['ReturnFlights'][0]
+    : $booking['Flights'][0];
+$showReturnBox = $showReturn && !$isSingleRoute;
+$primaryPassengerData = $primaryFlight['passenger_data'] ?? [];
+
+
+
+?>
+
+<?php
+
+$totalBookingPassengers = count($booking['People']); 
+
+$selected_people_ids = [];
+
+if (!empty($_GET['people_ids'])) {
+    $selected_people_ids = explode(',', $_GET['people_ids']);
+}
+
+$selectedPeople = [];
+
+foreach ($booking['People'] as $index => $person) {
+    if (empty($selected_people_ids) || in_array($person['id'], $selected_people_ids)) {
+        $person['original_index'] = $index;
+        $selectedPeople[] = $person;
+    }
+}
+
+$selectedPassengerCount = count($selectedPeople);
+
+$booking['People'] = $selectedPeople;
+$booking['no_of_seats'] = $selectedPassengerCount;
+
+/* OLD PRICE CALCULATION */
+$oldClientTicketPrice = '';
+
+if (
+    $booking['trip_type'] == 'One Way'
+    || ($booking['trip_type'] == 'Round Trip' && !$isSingleRoute)
+) {
+    if ($totalBookingPassengers > 0) {
+        $perPassengerPrice = $booking['total'] / $totalBookingPassengers;
+        $oldClientTicketPrice = round(
+            $perPassengerPrice * $selectedPassengerCount,
+            2
+        );
+    }
+}
+?>
+
+<?php
+$selected_people_ids = array();
+
+if (!empty($_GET['people_ids'])) {
+    $selected_people_ids = explode(',', $_GET['people_ids']);
+}
+
+$selectedPeople = array();
+
+foreach ($booking['People'] as $index => $person) {
+    if (empty($selected_people_ids) || in_array($person['id'], $selected_people_ids)) {
+        $person['original_index'] = $index;
+        $selectedPeople[] = $person;
+    }
+}
+
+$booking['People'] = $selectedPeople;
+$booking['no_of_seats'] = count($selectedPeople);
+?>
+
+<style>
+.is-invalid {
+    border: 1px solid red !important;
+}
+</style>
+
+
+
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<?php if (isset($_COOKIE['error'])) {?>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $_COOKIE['error'] ?></strong>
+    </div>
+</div>
+
+
+<?php }?>
+
+<div class="modal fade" role="dialog" id="check_eligibility">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Flight Travel Policies</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="payment_voucher_id" id="payment_voucher_id">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="eligibility_table">
+                        <thead>
+                            <tr>
+                                <th>Sr. No. </th>
+                                <th>Trip Type</th>
+                                <th>Allowed Class</th>
+                                <th>Maximum Budget</th>
+                            </tr>
+                        </thead>
+                        
+                        <tbody>
+                            <!-- Content will be dynamically added here -->
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+
+<section class="content" style="font-size: 12px">
+
+<div class="row">
+        <div class="col-md-12">
+            <div class="alert alert-info" style="padding:8px 12px; margin-bottom:15px;">
+    <strong>Reschedule / Date Change</strong> -
+    Update flight details, fare and applicable reschedule charges for selected passengers.
+</div>
+        </div>
+    </div>
+  
+    <form id="assign-train-form" action="/taxivaxi/postRescheduleDateChangeFlightBooking" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="no_of_seats" id="no_of_seats" value="<?php echo count($booking['People']); ?>" />
+        <div class="row">
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Booking Details: <?php echo $booking['reference_no']; ?>
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Booking Reference No</th>
+                                <td><?php echo $booking['reference_no']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Booking Email</th>
+                                <td>
+                                    <?php if ($booking['booking_email']) {?><a
+                                        href="<?php echo $booking['booking_email'] ?>" target="_blank">Click to
+                                        Open</a><?php } else {
+    echo "<strong style='color: red'>Not Available</strong>";
+}
+?>
+                                </td>
+                            </tr>
+                        <tr>
+    <th>From</th>
+    <td><?php echo $primaryFlight['from_city']; ?></td>
+</tr>
+<tr>
+    <th>To</th>
+    <td><?php echo $primaryFlight['to_city']; ?></td>
+</tr>
+                            <tr>
+                                <th>Booking Date</th>
+                                <td><?php echo date("d M Y - H:i", strtotime($booking['auth_accept_time'])); ?></td>
+                            </tr>
+                            <tr>
+                                <th>Departure Date</th>
+                                <td>
+                                    <?php echo date("d M Y", strtotime($booking['departure_date'])); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Seat Type</th>
+                                <td><?php echo $booking['seat_type']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Preferred Flight</th>
+                                <td><?php echo $booking['preferred_flight']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Any Other Preferrence</th>
+                                <td><?php echo $booking['spoc_comment']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Status</th>
+                                <td><?php echo $booking['status']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Assessment Code</th>
+                                <td><?php echo $booking['assessment_code']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Reason for Booking</th>
+                                <td><?php echo $booking['reason_of_booking']; ?></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Onward Flight Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Booked By</th>
+                                <td>           
+                                <select name="booked_by[]" id="booked_by" class="form-control js-basic-single" style="width: 100%;"  multiple required> 
+                                        <option value="">Select User</option>
+                                        <?php $selectedUsers = explode(',', $booking['booked_by']);
+                                        foreach ($taxivaxiAdmin as $taxivaxi_admin) { 
+                                         $selected = in_array($taxivaxi_admin['id'], $selectedUsers) ? 'selected' : '';
+                                         ?>
+                                            <option value="<?php echo $taxivaxi_admin['id']; ?>" <?php echo $selected; ?>>
+                                                <?php echo $taxivaxi_admin['username']; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Flight Type</th>
+                                <td>
+                                    <select  style="pointer-events:none; background-color:#eee;" tabindex="-1" id="flight_type" name="flight_type" class="form-control">
+                                        <option value="Domestic" <?php if ($booking['flight_type'] == 'Domestic') {
+    echo 'selected';
+}
+?>>Domestic</option>
+                                        <option value="International" <?php if ($booking['flight_type'] == 'International') {
+    echo 'selected';
+}
+?>>International</option>
+                                    </select>
+                                </td>
+                            </tr>
+    <tr>
+    <th>Trip Type</th>
+    <td>
+        <select id="trip_type" name="trip_type" class="form-control" style="pointer-events:none; background-color:#eee;" tabindex="-1">
+    <option value="One Way" <?php if ($effectiveTripType == 'One Way') { echo 'selected'; } ?>>One Way</option>
+    <option value="Round Trip" <?php if ($effectiveTripType == 'Round Trip') { echo 'selected'; } ?>>Round Trip</option>
+    <option value="Multicity" <?php if ($effectiveTripType == 'Multicity') { echo 'selected'; } ?>>Multicity</option>
+</select>
+    </td>
+</tr>
+                            <input type="hidden" name="transit_visa_confirmation" id="transit_visa_confirmation" value="">
+                            <tr>
+                                <th>Fare Type</th>
+                                <td>
+                                    <select style="pointer-events:none; background-color:#eee;" tabindex="-1" id="fare_type" name="fare_type" class="form-control">
+                                        <option value="">--Select--</option>
+                                        <option value="Refundable"
+                                            <?php if ($booking['fare_type'] == 'Refundable') {
+    echo 'selected';
+}
+?>>
+                                            Refundable</option>
+                                        <option value="Non Refundable"
+                                            <?php if ($booking['fare_type'] == 'Non Refundable') {
+    echo 'selected';
+}
+?>>Non
+                                            Refundable</option>
+                                        <option value="Partially Refundable"
+                                            <?php if ($booking['fare_type'] == 'Partially Refundable') {
+    echo 'selected';
+}
+?>>
+                                            Partially Refundable</option>
+                                    </select>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Is Extra Baggage Included</th>
+                                <td>
+                                    <select style="pointer-events:none; background-color:#eee;" tabindex="-1" id="is_extra_baggage_included" name="is_extra_baggage_included"
+                                        class="form-control">
+                                        <option value="">--Select--</option>
+                                        <option value="0"
+                                            <?php if ($booking['is_extra_baggage_included'] == '0') {
+    echo 'selected';
+}
+?>>
+                                            No</option>
+                                        <option value="1"
+                                            <?php if ($booking['is_extra_baggage_included'] == '1') {
+    echo 'selected';
+}
+?>>
+                                            Yes</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Extra Baggage</th>
+                                <td>
+                                    <input style="pointer-events:none; background-color:#eee;" tabindex="-1" type="text" class="form-control" name="extra_baggage" id="extra_baggage"
+                                        placeholder="Extra Baggage Details (E.g. 15kg [1])"
+                                        value="<?php echo $booking['extra_baggage']; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>No. Of Stops</th>
+                                <td>
+                                    <select id="no_of_stops" name="no_of_stops" class="form-control no_of_stop_return">
+                                        <option value="0" <?php if ($booking['no_of_stops'] == '0') {
+    echo 'selected';
+}
+?>>
+                                            Non Stop</option>
+                                        <option value="1" <?php if ($booking['no_of_stops'] == '1') {
+    echo 'selected';
+}
+?>>1
+                                            Stop</option>
+                                        <option value="2" <?php if ($booking['no_of_stops'] == '2') {
+    echo 'selected';
+}
+?>>2
+                                            Stops</option>
+                                        <option value="3" <?php if ($booking['no_of_stops'] == '3') {
+    echo 'selected';
+}
+?>>3
+                                            Stops</option>
+
+                                    </select>
+
+
+                                </td>
+                            </tr>
+
+                         <tr>
+    <th>From*</th>
+    <td>
+        <div class="form-group" style="clear:left;">
+            <input type="text" class="form-control" name="from_0" id="from_0"
+                placeholder="From"
+                value="<?php if ($booking['is_assign'] == '1') { echo $primaryFlight['from_city']; } ?>"
+                required>
+        </div>
+    </td>
+</tr>
+<tr>
+    <th>To*</th>
+    <td>
+        <div class="form-group" style="clear:left;">
+            <input type="text" class="form-control" name="to_0" id="to_0" placeholder="To"
+                value="<?php if ($booking['is_assign'] == '1') { echo $primaryFlight['to_city']; } ?>"
+                required>
+        </div>
+    </td>
+</tr>
+                            <tr>
+                                <th>Departure Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="depart_0" id="depart_0"
+                                        placeholder="Departure Time"
+                                        value=""
+                                        required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Arrival Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="arrival_0" id="arrival_0"
+                                        placeholder="Arrival Time"
+                                        value=""
+                                        required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Flight Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                    <?php if ($booking['is_assign'] == '1') {?>
+                                        <!-- <input type="text" class="form-control" name="flight_name_0" id="flight_name_0" placeholder="Flight Name" value="<?php echo $booking['flight_name']; ?>" required> -->
+                                      <select name="flight_name_0" id="flight_name_0" data-rel="chosen"
+        class="form-control js-basic-single" style="width:100%" required>
+        <option value="">Select Airline</option>
+        <?php foreach ($airlines as $airline) { ?>
+        <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>"
+            <?php
+            if ($primaryFlight['flight_name'] == $airline['airline_short_name']." (".$airline['flightType'].")") {
+                echo 'selected';
+            } else if ($primaryFlight['flight_name'] == $airline['airline_short_name']) {
+                echo 'selected';
+            }
+            ?>>
+            <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+        </option>
+        <?php } ?>
+    </select>
+                                    <?php } else{?>
+                                        <!-- <input type="text" class="form-control" name="flight_name_0" id="flight_name_0" placeholder="Flight Name" value="<?php echo $booking['flight_name']; ?>" required> -->
+                                        <select name="flight_name_0" id="flight_name_0" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>">
+                                                <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                    <?php } ?>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="checked_baggage_0">
+                                <th>Checked-In Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    function extract_baggage_info($value) {
+                                        // Normalize the value by removing extra spaces and converting to lowercase
+                                        $value = strtolower(trim($value));
+                                        
+                                        // Match numeric part and unit part (kg or piece) with optional space
+                                        if (preg_match('/^(\d+)\s*(kg|piece)?$/', $value, $matches)) {
+                                            return [
+                                                'numeric' => $matches[1], // Numeric part
+                                                'unit' => isset($matches[2]) ? strtoupper($matches[2]) : '' // Unit part (kg or piece)
+                                            ];
+                                        }
+                                        return [
+                                            'numeric' => '', // Default empty
+                                            'unit' => ''     // Default empty
+                                        ];
+                                    }
+                                
+                                    $baggage_value = $primaryFlight['checked_in_luggage']; // was $booking['Flights'][0]
+    $baggage_info = extract_baggage_info($baggage_value);
+    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                ?>
+                                
+                                    <input  type="text" class="form-control" name="checked_bg_0" 
+                                        value="<?php echo $numeric_value;?>">
+                                        <br>
+                                        <select name="checked_bg_wtp_0" class="form-control">
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php } else{?>
+                                    <input  type="text" class="form-control" name="checked_bg_0" id="checked_bg_0"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="checked_bg_wtp_0" name="checked_bg_wtp_0" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php } ?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="cabin_baggage_0">
+                                <th>Cabin Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['Flights'][0]['cabin_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input  type="text" class="form-control" name="cabin_bg_0"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select name="cabin_bg_wtp_0" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                    <?php }else{?>
+                                        <input   type="text" class="form-control" name="cabin_bg_0" id="cabin_bg_0"
+                                            value=""
+                                            >
+                                            <br>
+                                            <select id="cabin_bg_wtp_0" name="cabin_bg_wtp_0" class="form-control" >
+                                                <option value="">--Baggage in KG/Piece--</option>
+                                                <option value="KG">KG</option>
+                                                <option value="Piece">Piece</option>
+                                            </select>
+                                    <?php }?>
+
+                                </td>
+                                
+                            </tr>
+                            <tr>
+                                <th>Flight No.*</th>
+                                <td>
+                                   <input type="text" class="form-control" name="flight_no_0" id="flight_no_0"
+    placeholder="Flight Number"
+    value="<?php if ($booking['is_assign'] == '1') { echo $primaryFlight['flight_no']; } ?>"
+    required>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>PNR Number*</th>
+                                <td>
+                                   <input type="text" class="form-control" name="pnr_no_0" id="pnr_no_0"
+    placeholder="PNR Number"
+    value="<?php if ($booking['is_assign'] == '1') { echo $primaryFlight['pnr_no']; } ?>"
+    required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Seat Type*</th>
+                                <td>
+                                    <select id="seat_type_0" name="seat_type_0" class="form-control" required>
+                                        <option value="">--Select--</option>
+                                        <option value="Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Economy') {
+    echo 'selected';
+}
+?>>
+                                            Economy Regular</option>
+                                        <option value="Corporate Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Corporate Economy') {
+    echo 'selected';
+}
+?>>
+                                            Corporate Economy</option>
+                                        <option value="Premium Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Premium Economy') {
+    echo 'selected';
+}
+?>>
+                                            Premium Economy</option>
+                                        <option value="Business"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Business') {
+    echo 'selected';
+}
+?>>
+                                            Business</option>
+                                        <option value="First Class"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'First Class') {
+    echo 'selected';
+}
+?>>
+                                            First Class</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Passenger Details*</th>
+                                <td>
+                                    <a id="passenger_details" name="passenger_details" data-toggle="modal"
+                                        data-target="#add_passenger_details" style="cursor:pointer">Add Passenger
+                                        Details</a>
+                                </td>
+                            </tr>
+
+                            <?php for ($i = 1; $i <= 5; $i++) {?>
+                            <div id="output">
+                                <tr id="tr_<?php echo $i ?>" style="display: none">
+                                    <th colspan="2"><?php echo $i ?>.</th>
+                                </tr>
+                                <tr id="tr_from_<?php echo $i ?>" style="display: none">
+                                    <th>From*</th>
+                                    <td>
+                                        <div class="form-group" style="clear:left;">
+                                            <input type="text" class="form-control" name="from_<?php echo $i ?>"
+                                                id="from_<?php echo $i ?>"
+                                                value="<?php if ($booking['no_of_stops'] > $i - 1) {
+    echo $booking['Flights'][$i]['from_city'];
+}
+    ?>"
+                                                placeholder="From">
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr id="tr_to_<?php echo $i ?>" style="display: none">
+                                    <th>To*</th>
+                                    <td>
+                                        <div class="form-group" style="clear:left;">
+                                            <input type="text" class="form-control" name="to_<?php echo $i ?>"
+                                                id="to_<?php echo $i ?>"
+                                                value="<?php if ($booking['no_of_stops'] > $i - 1) {
+        echo $booking['Flights'][$i]['to_city'];
+    }
+    ?>"
+                                                placeholder="To">
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr id="tr_depart_<?php echo $i ?>" style="display: none">
+                                    <th>Departure Time*</th>
+                                    <td>
+                                        <input type="text" class="form-control" name="depart_<?php echo $i ?>"
+                                            id="depart_<?php echo $i ?>" placeholder="Departure Time"
+                                            value="">
+                                    </td>
+                                </tr>
+                                <tr id="tr_arrival_<?php echo $i ?>" style="display: none">
+                                    <th>Arrival Time*</th>
+                                    <td>
+                                        <input type="text" class="form-control" name="arrival_<?php echo $i ?>"
+                                            id="arrival_<?php echo $i ?>" placeholder="Arrival Time"
+                                            value="">
+                                    </td>
+                                </tr>
+                                <tr id="tr_flight_name_<?php echo $i ?>" style="display: none">
+                                    <th>Flight Name*</th>
+                                    <td>
+                                        <div class="form-group" style="clear:left;">
+                                        <?php if ($booking['is_assign'] == '1') {?>
+                                            <select name="flight_name_<?php echo $i ?>"
+                                                id="flight_name_<?php echo $i ?>" data-rel="chosen"
+                                                class="form-control js-basic-single" style="width:100%">
+                                                <option value="">Select Airline</option>
+                                                <?php foreach ($airlines as $airline) {?>
+                                                <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>"
+                                                    <?php if ($booking['Flights'][$i]['flight_name'] == $airline['airline_short_name']." (".$airline['flightType'].")") {
+        echo 'selected';
+    }
+        ?>>
+                                                    <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                                </option>
+                                                <?php }?>
+                                            </select>
+                                        <?php }else {?>
+                                       
+                                            <select name="flight_name_<?php echo $i ?>"
+                                                id="flight_name_<?php echo $i ?>" data-rel="chosen"
+                                                class="form-control js-basic-single" style="width:100%">
+                                                <option value="">Select Airline</option>
+                                                <?php foreach ($airlines as $airline) {?>
+                                                <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>">
+                                                    <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                                </option>
+                                                <?php }?>
+                                            </select>
+                                        <?php }?>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr id="checked_baggage_<?php echo $i ?>" style="display:none;">
+                                    <th>Checked-In Baggage*</th>
+                                    
+                                    <td>
+                                    <?php if ($booking['is_assign'] == '1') {
+                                        $baggage_value = $booking['Flights'][$i]['checked_in_luggage'];
+                                        $baggage_info = extract_baggage_info($baggage_value);
+                                        $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                        $unit_value = htmlspecialchars($baggage_info['unit']);
+                                        ?>
+                                        <input readonly type="text" class="form-control" name="checked_bg_<?php echo $i ?>" 
+                                            value="<?php echo $numeric_value;?>"
+                                            >
+                                        <br>
+                                        <select readonly  name="checked_bg_wtp_<?php echo $i ?>" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                    <?php }else{?>
+                                        <input readonly type="text" class="form-control" name="checked_bg_<?php echo $i ?>" id="checked_bg_<?php echo $i ?>"
+                                            value=""
+                                            >
+                                        <br>
+                                        <select readonly id="checked_bg_wtp_<?php echo $i ?>" name="checked_bg_wtp_<?php echo $i ?>" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                    <?php } ?>
+                                    </td>
+                                </tr>
+                                <tr id="cabin_baggage_<?php echo $i ?>" style="display:none;">
+                                    <th>Cabin Baggage*</th>
+                                    <td>
+                                    <?php if ($booking['is_assign'] == '1') {
+                                        $baggage_value = $booking['Flights'][$i]['cabin_luggage'];
+                                        $baggage_info = extract_baggage_info($baggage_value);
+                                        $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                        $unit_value = htmlspecialchars($baggage_info['unit']);
+                                        ?>
+                                        <input type="text" class="form-control" name="cabin_bg_<?php echo $i ?>"
+                                            value="<?php echo $numeric_value;?>"
+                                            >
+                                        <br>
+                                        <select name="cabin_bg_wtp_<?php echo $i ?>" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                    <?php }else{ ?>
+                                        <input type="text" class="form-control" name="cabin_bg_<?php echo $i ?>" id="cabin_bg_<?php echo $i ?>"
+                                            value=""
+                                            >
+                                        <br>
+                                        <select id="cabin_bg_wtp_<?php echo $i ?>" name="cabin_bg_wtp_<?php echo $i ?>" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                    <?php } ?>
+                                    </td>
+                                </tr>
+                                <tr id="tr_flight_no_<?php echo $i ?>" style="display: none">
+                                    <th>Flight No.*</th>
+                                    <td>
+                                        <input type="text" class="form-control" name="flight_no_<?php echo $i ?>"
+                                            id="flight_no_<?php echo $i ?>" placeholder="Flight Number"
+                                            value="<?php if ($booking['no_of_stops'] > $i - 1) {
+        echo $booking['Flights'][$i]['flight_no'];
+    }
+    ?>">
+
+                                    </td>
+                                </tr>
+                                <tr id="tr_pnr_no_<?php echo $i ?>" style="display: none">
+                                    <th>PNR Number*</th>
+                                    <td>
+                                        <input type="text" class="form-control" name="pnr_no_<?php echo $i ?>"
+                                            id="pnr_no_<?php echo $i ?>" placeholder="PNR Number"
+                                            value="<?php if ($booking['no_of_stops'] > $i - 1) {
+        echo $booking['Flights'][$i]['pnr_no'];
+    }
+    ?>">
+                                    </td>
+                                </tr>
+                                <tr id="tr_seat_type_<?php echo $i ?>" style="display: none">
+                                    <th>Seat Type*</th>
+                                    <td>
+                                        <select id="seat_type_<?php echo $i ?>" name="seat_type_<?php echo $i ?>"
+                                            class="form-control">
+                                            <option value="">--Select--</option>
+                                            <option value="Economy"
+                                                <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                                Economy Regular</option>
+                                            <option value="Corporate Economy"
+                                                <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Corporate Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                                Corporate Economy</option>
+                                            <option value="Premium Economy"
+                                                <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Premium Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                                Premium Economy</option>
+                                            <option value="Business"
+                                                <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Business') {
+        echo 'selected';
+    }
+    ?>>
+                                                Business</option>
+                                            <option value="First Class"
+                                                <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'First Class') {
+        echo 'selected';
+    }
+    ?>>
+                                                First Class</option>
+                                        </select>
+                                    </td>
+                                </tr>
+
+                                <tr id="tr_passenger_<?php echo $i ?>" style="display: none">
+                                    <th>Passenger Details*</th>
+                                    <td>
+                                        <a id="passenger_details_<?php echo $i ?>" data-toggle="modal"
+                                            data-target="#add_passenger_details_<?php echo $i ?>"
+                                            style="cursor:pointer">Add Passenger
+                                            Details</a>
+                                    </td>
+                                </tr>
+
+                                <!-- modal to add passenger details -->
+                                <div class="modal fade add_passenger_details"
+                                    id="add_passenger_details_<?php echo $i ?>" tabindex="-1" role="dialog"
+                                    aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document" style="width:800px">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title text-center" id="exampleModalLabel">Add Passenger
+                                                    Details</h5>
+                                            </div>
+                                            <div class="modal-body">
+   <?php foreach ($filteredPeople as $index => $person) {
+        $oldIndex = $person['original_index'];
+    ?>
+    <div class="row form-group">
+        <div class="col-xs-4">
+            <label for="passenger_id_<?php echo $i ?>_<?php echo $index ?>">Passenger Name:</label>
+            <input type="hidden" class="form-control"
+                name="passenger_id_<?php echo $i ?>_<?php echo $index ?>"
+                id="passenger_id_<?php echo $i ?>_<?php echo $index ?>"
+                value="<?php echo $person['id'] ?>">
+            <input type="text" class="form-control"
+                name="passenger_name_<?php echo $i ?>_<?php echo $index ?>"
+                id="passenger_name_<?php echo $i ?>_<?php echo $index ?>"
+                value="<?php echo $person['people_name'] ?>">
+        </div>
+        <div class="col-xs-4">
+            <label for="ticket_no_<?php echo $i ?>_<?php echo $index ?>">Ticket No* :</label>
+            <input type="text" class="form-control"
+                name="ticket_no_<?php echo $i ?>_<?php echo $index ?>"
+                id="ticket_no_<?php echo $i ?>_<?php echo $index ?>"
+                value=""
+                placeholder="Ticket No">
+        </div>
+        <div class="col-xs-4">
+            <label for="meal_include_<?php echo $i ?>_<?php echo $index ?>">Add Ons(eg. Meal)* :</label>
+            <input type="text" class="form-control"
+                name="meal_include_<?php echo $i ?>_<?php echo $index ?>"
+                id="meal_include_<?php echo $i ?>_<?php echo $index ?>"
+                value=""
+                placeholder="Add Ons">
+        </div>
+    </div>
+    <?php } ?>
+
+
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button"
+                                                    class="btn btn-primary btn_save_passenger_details1">Add</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php }?>
+
+                         <tr>
+    <th>Client Ticket Price Old (All Inclusive)*</th>
+    <td>
+      <input
+    type="number"
+    class="form-control"
+    name="old_total"
+    id="old_total"
+    placeholder="Total (With Tax)"
+    value="<?php echo $oldClientTicketPrice; ?>"
+    style="border:1px solid green"
+    step="0.01"
+    <?php
+    if (
+        $booking['trip_type'] == 'One Way'
+        || ($booking['trip_type'] == 'Round Trip' && !$isSingleRoute)
+    ) {
+        echo 'readonly';
+    }
+    ?>
+    required>
+    </td>
+</tr>
+                            <tr>
+                                <th>Client Ticket Price New (All Inclusive)*</th>
+                                <td>
+                                    <input type="number" class="form-control" name="new_fare" id="new_fare"
+                                        placeholder="Total (With Tax)"
+                                        value=""
+                                        style="border:1px solid green" step="0.01" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <!-- <th>Client Ticket Price (Exclude Taxes and Other Charges)*</th> -->
+                                <th>Airfare Charges*</th>
+                                <td>
+                                    <input type="number" class="form-control" name="total_ex_tax_fees"
+                                        id="total_ex_tax_fees" placeholder="Airfare Charges"
+                                        value="0"
+                                        style="border:1px solid green" step="0.01" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>GST/K3 Tax*</th>
+                                <td>
+                                    <input type="number" class="form-control" name="gst_k3" id="gst_k3"
+                                        placeholder="GST/K3 Tax"
+                                        value="0"
+                                        style="border:1px solid green" step="0.01" required>
+                                </td>
+                            </tr>
+
+                            <tr>
+                    <th>Date Change/Reschedule Charges*</th>
+                    <td>
+                        <input type="number" class="form-control" name="date_change_charges" id="date_change_charges" required  placeholder="Date Change/Reschedule charges" value="">
+                    </td>
+</tr>
+
+
+        <tr>
+            <th> Seat Charges</th>
+            <td>
+            <input type="number" class="form-control" name="seat_charges" id="seat_charges" placeholder="Seat Charges" value="0">
+            </td>
+
+        </tr>
+
+        <tr>
+            <th>Meal Charges</th>
+            <td>
+            <input type="number" class="form-control" name="meal_charges" id="meal_charges" placeholder="Meal Charges" value="0">
+            </td>
+        </tr>
+
+        <tr>
+            <th> Extra Baggage Charges</th>
+            <td>
+            <input type="number" class="form-control" name="extra_baggage_charges" id="extra_baggage_charges" placeholder="Extra Baggage Charges" value="0">
+            </td>
+        </tr>
+
+        <tr>
+            <th> Fast Forward Charges</th>
+            <td>
+            <input type="number" class="form-control" name="fast_forward_charges" id="fast_forward_charges" placeholder="Fast Forward Charges" value="0">
+            </td>
+        </tr>
+
+        <tr>
+            <th> Welcome Service/VIP Service charges</th>
+            <td>
+            <input type="number" class="form-control" name="vip_service_charges" id="vip_service_charges" placeholder="Welcome Service/VIP Service Charges" value="0">
+            </td>
+        </tr>
+
+                            <tr>
+                                <th>Taxes and Fees (Include Airport Charges, taxes & Misc. Fees)*</th>
+                                <td>
+                                    <input type="number" class="form-control" name="tax_and_fees" id="tax_and_fees"
+                                        placeholder="Taxes and Fees"
+                                        value="0"
+                                        style="border:1px solid green" step="0.01" required>
+                                </td>
+                            </tr>
+                             <tr>
+                                <th>Portal Used*</th>
+                                <td>
+                                    <!--<input class="form-control" id="portal_used" name="portal_used"
+                                        placeholder="Portal Used (E.g. Goibibo)"
+                                        value="<?php echo $booking['portal_used']; ?>" required />-->
+                                  <select id="portal_used" name="portal_used" class="form-control js-basic-single">
+                                    <option value="">--Select Portal--</option>
+                                    <?php foreach ($portals as $portal) { ?>
+                                        <option value="<?= htmlspecialchars($portal['name']) ?>"
+                                            <?= ($booking['portal_used'] == $portal['name']) ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($portal['name']) ?>
+                                        </option>
+                                    <?php } ?>
+                                </select>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Cost to TaxiVaxi*</th>
+                                <td>
+                                    <input type="number" step="0.01" class="form-control" id="paid_by_taxivaxi" name="paid_by_taxivaxi"
+                                        placeholder="Cost to TaxiVaxi"
+                                        value="" required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Vendor Bill No.*</th>
+                                <td>
+                                    <input class="form-control" id="vendor_bill_no" name="vendor_bill_no"
+                                        placeholder="Vendor Bill No."
+                                        value="<?php if ($booking['is_assign'] == '1') {
+    echo $booking['vendor_bill_no'];
+}
+?>"
+                                        required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Vendor Ticket
+                                </th>
+                                <td>
+                                    <?php if ($booking['is_invoice'] == '1') {?>
+                                    <div class="form-group">
+                                        <label for="ticket">Ticket: </label>
+                                        <span><?php if ($booking['vendor_ticket']) {?><a
+                                                href="<?php echo $booking['vendor_ticket'] ?>" target="_blank">Click to
+                                                Open</a><?php } else {
+    echo "<strong style='color: red'>Ticket Not Available</strong>";
+}
+    ?></span>
+                                    </div>
+                                    <input type="hidden" name="vendor_ticket_old"
+                                        value="<?php echo $booking['vendor_ticket'] ?>">
+                                    <?php }?>
+                                    <input class="btn btn-default btn-sm" type="file" name="vendor_ticket"
+                                        id="vendor_ticket" accept="image/*,.pdf,.doc,.docx">
+                                </td>
+                            </tr>
+
+
+                            <tr style="display: none">
+                                <th>Display Price to Client</th>
+                                <td>
+                                    <div class="btn-group btn-toggle" id="is_pricing_display">
+                                        <button class="btn btn-sm " value="1">YES</button>
+                                        <button class="btn btn-sm btn-primary" value="0">NO</button>
+                                    </div>
+                                    <input type="hidden" name="is_pricing_display" id="is_pricing_display" value="0">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Comment for Taxivaxi</th>
+                                <td>
+                                    <textarea id="comment" name="comment" class="form-control"
+                                        style="width: 100%">NA</textarea>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Terms & Conditions</th>
+                                <td>
+                                    <a data-toggle="modal" data-target="#terms_and_conditions_modal"
+                                        style="cursor:pointer">Add Terms & Conditions</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>MMT Fare</th>
+                                <td>
+                                <input type="number" class="form-control" name="mmt_fare" id="mmt_fare" placeholder="MMT Fare" value="<?php echo isset($booking['mmt_fare']) ? $booking['mmt_fare'] : '0'; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Client Fare (If Any)</th>
+                                <td>
+                                <input type="number" class="form-control" name="client_fare" id="client_fare" placeholder="Client Fare" value="<?php echo isset($booking['client_fare']) ? $booking['client_fare'] : '0'; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Fare Screenshot
+                                </th>
+                                <td>
+                                    <?php if ($booking['is_invoice'] == '1') {?>
+                                    <div class="form-group">
+                                        <label for="fare_screenshot">Fare Screenshot: </label>
+                                        <span><?php if ($booking['fare_screenshot']) {?><a
+                                                href="<?php echo $booking['fare_screenshot'] ?>" target="_blank">Click to
+                                                Open</a><?php } else {
+    echo "<strong style='color: red'>Screenshot Not Available</strong>";
+}
+    ?></span>
+                                    </div>
+                                    <input type="hidden" name="fare_screenshot_old"
+                                        value="<?php echo $booking['fare_screenshot'] ?>">
+                                    <?php }?>
+                                    <input class="btn btn-default btn-sm" type="file" name="fare_screenshot"
+                                        id="fare_screenshot" accept="image/*,.pdf,.doc,.docx">
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+
+            </div>
+            <div class="col-md-3">
+                <?php if ($showReturnBox) { ?>
+                <?php if ($booking['trip_type'] == 'Round Trip') {?>
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Return Flight Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped">
+                            <tr>
+                                <th>No. Of Stops*</th>
+                                <td>
+                                    <select id="no_of_stops_return" name="no_of_stops_return" class="form-control">
+                                        <option value="0"
+                                            <?php if ($booking['no_of_stops_return'] == '0') {
+    echo 'selected';
+}
+    ?>>Non Stop
+                                        </option>
+                                        <option value="1"
+                                            <?php if ($booking['no_of_stops_return'] == '1') {
+        echo 'selected';
+    }
+    ?>>1 Stop
+                                        </option>
+                                        <option value="2"
+                                            <?php if ($booking['no_of_stops_return'] == '2') {
+        echo 'selected';
+    }
+    ?>>2 Stops
+                                        </option>
+                                        <option value="3"
+                                            <?php if ($booking['no_of_stops_return'] == '3') {
+        echo 'selected';
+    }
+    ?>>3 Stops
+                                        </option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>From*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="from_0_return" id="from_0_return"
+                                            placeholder="From"
+                                            value="<?php if ($booking['is_assign'] == '1') {
+        echo $booking['ReturnFlights'][0]['from_city'];
+    }
+    ?>"
+                                            required>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>To*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="to_0_return" id="to_0_return"
+                                            placeholder="To"
+                                            value="<?php if ($booking['is_assign'] == '1') {
+        echo $booking['ReturnFlights'][0]['to_city'];
+    }
+    ?>"
+                                            required>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Departure Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="depart_0_return" id="depart_0_return"
+                                        placeholder="Departure Time"
+                                        value=""
+                                        required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Arrival Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="arrival_0_return"
+                                        id="arrival_0_return" placeholder="Arrival Time"
+                                        value=""
+                                        required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Flight Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                    <?php if ($booking['is_assign'] == '1') {?>
+
+                                        <select name="flight_name_0_return" id="flight_name_0_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>"
+                                                <?php if ($booking['ReturnFlights'][0]['flight_name'] == $airline['airline_short_name']." (".$airline['flightType'].")") {
+        echo 'selected';
+    }
+        ?>>
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                        <?php }else {?>
+                                            <select name="flight_name_0_return" id="flight_name_0_return" data-rel="chosen"
+                                                class="form-control js-basic-single" style="width:100%" required>
+                                                <option value="">Select Airline</option>
+                                                <?php foreach ($airlines as $airline) {?>
+                                                <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>" >
+                                                    <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                                </option>
+                                                <?php }?>
+                                            </select>
+                                        <?php }?>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <tr id="checked_baggage_0_return" style="display:none;">
+                                <th>Checked-In Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                   $baggage_value = $booking['ReturnFlights'][0]['checked_in_luggage'];
+                                   $baggage_info = extract_baggage_info($baggage_value);
+                                   $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                   $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="checked_bg_0_return"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select readonly name="checked_bg_wtp_0_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                    <?php }else{?>
+                                        <input type="text" class="form-control" name="checked_bg_0_return" id="checked_bg_0_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="checked_bg_wtp_0_return" name="checked_bg_wtp_0_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+
+                                    <?php } ?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="cabin_baggage_0_return" style="display:none;">
+                                <th>Cabin Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['ReturnFlights'][0]['cabin_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="cabin_bg_0_return"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select name="cabin_bg_wtp_0_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php }else{?>
+                                    <input type="text" class="form-control" name="cabin_bg_0_return" id="cabin_bg_0_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="cabin_bg_wtp_0_return" name="cabin_bg_wtp_0_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php } ?>
+                                </td>
+                                
+                            </tr>
+                            <tr>
+                                <th>Flight No.*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="flight_no_0_return"
+                                        id="flight_no_0_return" placeholder="Flight Number"
+                                        value="<?php if ($booking['is_assign'] == '1') {
+        echo $booking['ReturnFlights'][0]['flight_no'];
+    }
+    ?>"
+                                        required>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>PNR Number*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="pnr_no_0_return" id="pnr_no_0_return"
+                                        placeholder="PNR Number"
+                                        value="<?php if ($booking['is_assign'] == '1') {
+        echo $booking['ReturnFlights'][0]['pnr_no'];
+    }
+    ?>"
+                                        required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Seat Type*</th>
+                                <td>
+                                    <select id="seat_type_0_return" name="seat_type_0_return" class="form-control"
+                                        required>
+                                        <option value="">--Select--</option>
+                                        <option value="Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Economy Regular</option>
+                                        <option value="Corporate Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Corporate Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Corporate Economy</option>
+                                        <option value="Premium Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Premium Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Premium Economy</option>
+                                        <option value="Business"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Business') {
+        echo 'selected';
+    }
+    ?>>
+                                            Business</option>
+                                        <option value="First Class"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'First Class') {
+        echo 'selected';
+    }
+    ?>>
+                                            First Class</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_passenger_0_return">
+                                <th>Passenger Details*</th>
+                                <td>
+                                    <a id="passenger_details_0" name="passenger_details_0" data-toggle="modal"
+                                        data-target="#add_passenger_details_0_return" style="cursor:pointer">Add
+                                        Passenger
+                                        Details</a>
+                                </td>
+                            </tr>
+
+                            <tr id="tr_1_return" style="display: none">
+                                <th colspan="2">1.</th>
+                            </tr>
+                            <tr id="tr_from_1_return" style="display: none">
+                                <th>From*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="from_1_return" id="from_1_return"
+                                            value="<?php if ($booking['no_of_stops_return'] > 0) {
+        echo $booking['ReturnFlights'][1]['from_city'];
+    }
+    ?>"
+                                            placeholder="From">
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="tr_to_1_return" style="display: none">
+                                <th>To*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="to_1_return" id="to_1_return"
+                                            value="<?php if ($booking['no_of_stops_return'] > 0) {
+        echo $booking['ReturnFlights'][1]['to_city'];
+    }
+    ?>"
+                                            placeholder="To">
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="tr_depart_1_return" style="display: none">
+                                <th>Departure Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="depart_1_return" id="depart_1_return"
+                                        placeholder="Departure Time"
+                                        value="">
+                                </td>
+                            </tr>
+                            <tr id="tr_arrival_1_return" style="display: none">
+                                <th>Arrival Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="arrival_1_return"
+                                        id="arrival_1_return" placeholder="Arrival Time"
+                                        value="">
+                                </td>
+                            </tr>
+                            <tr id="tr_flight_name_1_return" style="display: none">
+                                <th>Flight Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                    <?php if ($booking['is_assign'] == '1') {?>
+                                        <select name="flight_name_1_return" id="flight_name_1_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>"
+                                                <?php if ($booking['ReturnFlights'][1]['flight_name'] == $airline['airline_short_name']." (".$airline['flightType'].")") {
+        echo 'selected';
+    }
+        ?>>
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                    <?php }else{?>
+                                            <select name="flight_name_1_return" id="flight_name_1_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>">
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                    <?php }?>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="checked_baggage_1_return" style="display:none;">
+                            <th>Checked-In Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                   $baggage_value = $booking['ReturnFlights'][1]['checked_in_luggage'];
+                                   $baggage_info = extract_baggage_info($baggage_value);
+                                   $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                   $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="checked_bg_1_return"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select readonly name="checked_bg_wtp_1_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php } else { ?>
+                                    <input type="text" class="form-control" name="checked_bg_1_return" id="checked_bg_1_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="checked_bg_wtp_1_return" name="checked_bg_wtp_1_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php }?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="cabin_baggage_1_return" style="display:none;">
+                                <th>Cabin Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['ReturnFlights'][1]['cabin_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="cabin_bg_1_return"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select name="cabin_bg_wtp_1_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php } else { ?>
+                                    <input type="text" class="form-control" name="cabin_bg_1_return" id="cabin_bg_1_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="cabin_bg_wtp_1_return" name="cabin_bg_wtp_1_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php }?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="tr_flight_no_1_return" style="display: none">
+                                <th>Flight No.*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="flight_no_1_return"
+                                        id="flight_no_1_return" placeholder="Flight Number"
+                                        value="<?php if ($booking['no_of_stops_return'] > 0) {
+        echo $booking['ReturnFlights'][1]['flight_no'];
+    }
+    ?>">
+
+                                </td>
+                            </tr>
+                            <tr id="tr_pnr_no_1_return" style="display: none">
+                                <th>PNR Number*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="pnr_no_1_return" id="pnr_no_1_return"
+                                        placeholder="PNR Number"
+                                        value="<?php if ($booking['no_of_stops_return'] > 0) {
+        echo $booking['ReturnFlights'][1]['pnr_no'];
+    }
+    ?>">
+                                </td>
+                            </tr>
+                            <tr id="tr_seat_type_1_return" style="display: none">
+                                <th>Seat Type*</th>
+                                <td>
+                                    <select id="seat_type_1_return" name="seat_type_1_return" class="form-control"
+                                        required>
+                                        <option value="">--Select--</option>
+                                        <option value="Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Economy Regular</option>
+                                        <option value="Corporate Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Corporate Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Corporate Economy</option>
+                                        <option value="Premium Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Premium Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Premium Economy</option>
+                                        <option value="Business"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Business') {
+        echo 'selected';
+    }
+    ?>>
+                                            Business</option>
+                                        <option value="First Class"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'First Class') {
+        echo 'selected';
+    }
+    ?>>
+                                            First Class</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_passenger_1_return" style="display: none">
+                                <th>Passenger Details*</th>
+                                <td>
+                                    <a id="passenger_details_1" name="passenger_details_1" data-toggle="modal"
+                                        data-target="#add_passenger_details_1_return" style="cursor:pointer">Add Passenger
+                                        Details</a>
+                                </td>
+                            </tr>
+
+                            <tr id="tr_2_return" style="display: none">
+                                <th colspan="2">2.</th>
+                            </tr>
+                            <tr id="tr_from_2_return" style="display: none">
+                                <th>From*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="from_2_return" id="from_2_return"
+                                            value="<?php if ($booking['no_of_stops_return'] > 1) {
+        echo $booking['ReturnFlights'][2]['from_city'];
+    }
+    ?>"
+                                            placeholder="From">
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="tr_to_2_return" style="display: none">
+                                <th>To*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="to_2_return" id="to_2_return"
+                                            value="<?php if ($booking['no_of_stops_return'] > 1) {
+        echo $booking['ReturnFlights'][2]['to_city'];
+    }
+    ?>"
+                                            placeholder="To">
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="tr_depart_2_return" style="display: none">
+                                <th>Departure Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="depart_2_return" id="depart_2_return"
+                                        placeholder="Departure Time"
+                                        value="">
+                                </td>
+                            </tr>
+                            <tr id="tr_arrival_2_return" style="display: none">
+                                <th>Arrival Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="arrival_2_return"
+                                        id="arrival_2_return" placeholder="Arrival Time"
+                                        value="">
+                                </td>
+                            </tr>
+                            <tr id="tr_flight_name_2_return" style="display: none">
+                                <th>Flight Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                    <?php if ($booking['is_assign'] == '1') {?>
+                                        <select name="flight_name_2_return" id="flight_name_2_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>"
+                                                <?php if ($booking['ReturnFlights'][2]['flight_name'] == $airline['airline_short_name']." (".$airline['flightType'].")") {
+        echo 'selected';
+    }
+        ?>>
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                    <?php }else {?>
+                                            <select name="flight_name_2_return" id="flight_name_2_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>" >
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                    <?php }?>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="checked_baggage_2_return" style="display:none;">
+                                <th>Checked-In Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['ReturnFlights'][2]['checked_in_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="checked_bg_2_return" 
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select readonly name="checked_bg_wtp_2_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php } else {?>
+                                    <input type="text" class="form-control" name="checked_bg_2_return" id="checked_bg_2_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="checked_bg_wtp_2_return" name="checked_bg_wtp_2_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php } ?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="cabin_baggage_2_return" style="display:none;">
+                                <th>Cabin Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['ReturnFlights'][2]['cabin_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="cabin_bg_2_return"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select name="cabin_bg_wtp_2_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                    </select>
+                                <?php }else {?>
+                                    <input type="text" class="form-control" name="cabin_bg_2_return" id="cabin_bg_2_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="cabin_bg_wtp_2_return" name="cabin_bg_wtp_2_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php }?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="tr_flight_no_2_return" style="display: none">
+                                <th>Flight No.*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="flight_no_2_return"
+                                        id="flight_no_2_return" placeholder="Flight Number"
+                                        value="<?php if ($booking['no_of_stops_return'] > 1) {
+        echo $booking['ReturnFlights'][2]['flight_no'];
+    }
+    ?>">
+
+                                </td>
+                            </tr>
+                            <tr id="tr_pnr_no_2_return" style="display: none">
+                                <th>PNR Number*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="pnr_no_2_return" id="pnr_no_2_return"
+                                        placeholder="PNR Number"
+                                        value="<?php if ($booking['no_of_stops_return'] > 1) {
+        echo $booking['ReturnFlights'][2]['pnr_no'];
+    }
+    ?>">
+                                </td>
+                            </tr>
+                            <tr id="tr_seat_type_2_return" style="display: none">
+                                <th>Seat Type*</th>
+                                <td>
+                                    <select id="seat_type_2_return" name="seat_type_2_return" class="form-control"
+                                        required>
+                                        <option value="">--Select--</option>
+                                        <option value="Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Economy Regular</option>
+                                        <option value="Corporate Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Corporate Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Corporate Economy</option>
+                                        <option value="Premium Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Premium Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Premium Economy</option>
+                                        <option value="Business"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Business') {
+        echo 'selected';
+    }
+    ?>>
+                                            Business</option>
+                                        <option value="First Class"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'First Class') {
+        echo 'selected';
+    }
+    ?>>
+                                            First Class</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_passenger_2_return" style="display: none">
+                                <th>Passenger Details*</th>
+                                <td>
+                                    <a id="passenger_details_2" name="passenger_details_2" data-toggle="modal"
+                                        data-target="#add_passenger_details_2_return" style="cursor:pointer">Add Passenger
+                                        Details</a>
+                                </td>
+                            </tr>
+
+                            <tr id="tr_3_return" style="display: none">
+                                <th colspan="2">3.</th>
+                            </tr>
+                            <tr id="tr_from_3_return" style="display: none">
+                                <th>From*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="from_3_return" id="from_3_return"
+                                            value="<?php if ($booking['no_of_stops_return'] > 2) {
+        echo $booking['ReturnFlights'][3]['from_city'];
+    }
+    ?>"
+                                            placeholder="From">
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="tr_to_3_return" style="display: none">
+                                <th>To*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <input type="text" class="form-control" name="to_3_return" id="to_3_return"
+                                            value="<?php if ($booking['no_of_stops_return'] > 2) {
+        echo $booking['ReturnFlights'][3]['to_city'];
+    }
+    ?>"
+                                            placeholder="To">
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="tr_depart_3_return" style="display: none">
+                                <th>Departure Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="depart_3_return" id="depart_3_return"
+                                        placeholder="Departure Time"
+                                        value="">
+                                </td>
+                            </tr>
+                            <tr id="tr_arrival_3_return" style="display: none">
+                                <th>Arrival Time*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="arrival_3_return"
+                                        id="arrival_3_return" placeholder="Arrival Time"
+                                        value="">
+                                </td>
+                            </tr>
+                            <tr id="tr_flight_name_3_return" style="display: none">
+                                <th>Flight Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                    <?php if ($booking['is_assign'] == '1') {?>
+                                        <select name="flight_name_3_return" id="flight_name_3_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%">
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>"
+                                                <?php if ($booking['ReturnFlights'][3]['flight_name'] == $airline['airline_short_name']." (".$airline['flightType'].")") {
+        echo 'selected';
+    }
+        ?>>
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                        <?php } else{?>
+                                            <select name="flight_name_3_return" id="flight_name_3_return" data-rel="chosen"
+                                            class="form-control js-basic-single" style="width:100%">
+                                            <option value="">Select Airline</option>
+                                            <?php foreach ($airlines as $airline) {?>
+                                            <option value="<?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>">
+                                                 <?php echo $airline['airline_short_name']." (".$airline['flightType'].")"; ?>
+                                            </option>
+                                            <?php }?>
+                                        </select>
+                                        <?php }?>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="checked_baggage_3_return" style="display:none;">
+                                <th>Checked-In Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['ReturnFlights'][3]['checked_in_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    
+                                    <input type="text" class="form-control" name="checked_bg_3_return"
+                                        value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select readonly name="checked_bg_wtp_3_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php }else{?>
+                                    <input type="text" class="form-control" name="checked_bg_3_return" id="checked_bg_3_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="checked_bg_wtp_3_return" name="checked_bg_wtp_3_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php }?>
+                                </td>
+                                
+                            </tr>
+                            <tr id="cabin_baggage_3_return" style="display:none;">
+                                <th>Cabin Baggage*</th>
+                                <td>
+                                <?php if ($booking['is_assign'] == '1') {
+                                    $baggage_value = $booking['ReturnFlights'][3]['cabin_luggage'];
+                                    $baggage_info = extract_baggage_info($baggage_value);
+                                    $numeric_value = htmlspecialchars($baggage_info['numeric']);
+                                    $unit_value = htmlspecialchars($baggage_info['unit']);
+                                    ?>
+                                    <input type="text" class="form-control" name="cabin_bg_3_return"
+                                       value="<?php echo $numeric_value;?>"
+                                        >
+                                        <br>
+                                        <select name="cabin_bg_wtp_3_return" class="form-control" >
+                                            <option value="" <?php if ($unit_value === '') echo 'selected'; ?>>--Baggage in KG/Piece--</option>
+                                            <option value="KG" <?php if ($unit_value === 'KG') echo 'selected'; ?>>KG</option>
+                                            <option value="Piece" <?php if ($unit_value === 'PIECE') echo 'selected'; ?>>Piece</option>
+                                        </select>
+                                <?php } else{?>
+                                    <input type="text" class="form-control" name="cabin_bg_3_return" id="cabin_bg_3_return"
+                                        value=""
+                                        >
+                                        <br>
+                                        <select id="cabin_bg_wtp_3_return" name="cabin_bg_wtp_3_return" class="form-control" >
+                                            <option value="">--Baggage in KG/Piece--</option>
+                                            <option value="KG">KG</option>
+                                            <option value="Piece">Piece</option>
+                                        </select>
+                                <?php }?>
+
+                                </td>
+                                
+                            </tr>
+                            <tr id="tr_flight_no_3_return" style="display: none">
+                                <th>Flight No.*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="flight_no_3_return"
+                                        id="flight_no_3_return" placeholder="Flight Number"
+                                        value="<?php if ($booking['no_of_stops_return'] > 2) {
+        echo $booking['ReturnFlights'][3]['flight_no'];
+    }
+    ?>">
+
+                                </td>
+                            </tr>
+                            <tr id="tr_pnr_no_3_return" style="display: none">
+                                <th>PNR Number*</th>
+                                <td>
+                                    <input type="text" class="form-control" name="pnr_no_3_return" id="pnr_no_3_return"
+                                        placeholder="PNR Number"
+                                        value="<?php if ($booking['no_of_stops_return'] > 2) {
+        echo $booking['ReturnFlights'][3]['pnr_no'];
+    }
+    ?>">
+                                </td>
+                            </tr>
+                            <tr id="tr_seat_type_3_return" style="display: none">
+                                <th>Seat Type*</th>
+                                <td>
+                                    <select id="seat_type_3_return" name="seat_type_3_return" class="form-control">
+                                        <option value="">--Select--</option>
+                                        <option value="Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Economy Regular</option>
+                                        <option value="Corporate Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Corporate Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Corporate Economy</option>
+                                        <option value="Premium Economy"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Premium Economy') {
+        echo 'selected';
+    }
+    ?>>
+                                            Premium Economy</option>
+                                        <option value="Business"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'Business') {
+        echo 'selected';
+    }
+    ?>>
+                                            Business</option>
+                                        <option value="First Class"
+                                            <?php if ($booking['is_assign'] == '1' && $booking['seat_type'] == 'First Class') {
+        echo 'selected';
+    }
+    ?>>
+                                            First Class</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_passenger_3_return" style="display: none">
+                                <th>Passenger Details*</th>
+                                <td>
+                                    <a id="passenger_details_3" name="passenger_details_3" data-toggle="modal"
+                                        data-target="#add_passenger_details_3_return" style="cursor:pointer">Add Passenger
+                                        Details</a>
+                                </td>
+                            </tr>
+
+                        </table>
+                    </div>
+                </div>
+                <?php }?>
+              <?php } ?>
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title"> Billing Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <?php if ($booking['is_invoice'] == '12') {?>
+                        <table class="table table-striped">
+                            <tr>
+                                <th>Ticket Price</th>
+                                <td><?php echo $booking['total'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Management Fee</th>
+                                <td><?php echo $booking['taxivaxi_charge'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Service Tax</th>
+                                <td><?php echo $booking['taxivaxi_tax_charge'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Sub Total</th>
+                                <td><a href="/taxivaxibooking/viewFlightInvoice/<?php echo $booking['invoice_id'] ?>"
+                                        target="_blank"><?php echo $booking['sub_total'] ?></a></td>
+                            </tr>
+                            <tr>
+                                <th>Voucher</th>
+                                <td><?php if ($booking['voucher']) {?><a href="<?php echo $booking['voucher'] ?>"
+                                        target="_blank">Click to
+                                        Open</a><?php } else {
+    echo "<strong style='color: red'>Voucher Not Available</strong>";
+}
+    ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Ticket</th>
+                                <td><?php if ($booking['ticket']) {?><a href="<?php echo $booking['ticket'] ?>"
+                                        target="_blank">Click to
+                                        Open</a><?php } else {
+        echo "<strong style='color: red'>Ticket Not Available</strong>";
+    }
+    ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Vendor Ticket</th>
+                                <td><?php if ($booking['vendor_ticket']) {?><a
+                                        href="<?php echo $booking['vendor_ticket'] ?>" target="_blank">Click to
+                                        Open</a><?php } else {
+        echo "<strong style='color: red'>Ticket Not Available</strong>";
+    }
+    ?>
+                                </td>
+                            </tr>
+                            
+                        </table>
+                        <?php }?>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="col-md-3">
+
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Passenger Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <?php for ($i = 1; $i <= count($booking['People']); $i++) {?>
+                            <tr>
+                                <th>Employee Id</th>
+                                <td><?php echo $booking['People'][$i - 1]['people_cid'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Name</th>
+                                <td><?php echo $booking['People'][$i - 1]['people_name'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Contact Email</th>
+                                <td><?php echo $booking['People'][$i - 1]['people_email'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Contact No</th>
+                                <td><?php echo $booking['People'][$i - 1]['people_contact'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Age</th>
+                                <td><?php echo $booking['People'][$i - 1]['age'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Gender</th>
+                                <td><?php echo $booking['People'][$i - 1]['gender'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>ID Proof Type</th>
+                                <td><?php echo $booking['People'][$i - 1]['id_proof_type'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>ID Proof No.</th>
+                                <td><?php echo $booking['People'][$i - 1]['id_proof_no'] ?></td>
+                            </tr>
+                            
+                                <tr>
+                                        <th> Designation</th>
+                                        <td>
+                                            <?php echo !empty($booking['People'][$i - 1]['desigantion']) ? $booking['People'][$i - 1]['desigantion'] : 'NA'; ?>
+                                        </td>
+                                </tr>
+                                <tr>
+                                    <th> Travel Policies</th>
+                                    <td>
+                                        <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#check_eligibility" data-people_id="<?php echo $booking['People'][$i - 1]['id']; ?>">Travel Policies </a>
+                                    </td>
+                                </tr>
+                                
+                            <tr>
+                                <td colspan="2">&nbsp;</td>
+                            </tr>
+                            <?php }?>
+
+                        </table>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Spoc Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+                                <th>Spoc Name</th>
+                                <td><?php echo $booking['user_name'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Spoc Contact Email</th>
+                                <td><?php echo $booking['user_email'] ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Spoc Contact No</th>
+                                <td><?php echo $booking['user_contact'] ?></td>
+                            </tr>
+
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+            <!--/span-->
+        </div>
+        <!--/row-->
+
+
+
+        <div class="row text-center required_field_alert"
+            style="padding:1%;border-top:1px solid #dadada;font-weight:bold; background-color:#f2dede;color:red;font-size:16px;display:none;margin-left:auto;margin-right:auto">
+            <div class="required_field_alert">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="box">
+                    <div class="box-body" style="text-align: center">
+                        <input type="hidden" name="booking_id" value="<?php echo $booking['id']; ?>">
+                        <button type="submit" class="btn-block btn-lg btn-primary"
+                            id="assign_booking"><?php if ($booking['status_auth_taxivaxi'] == '3') {
+    echo 'Submit';
+} else {
+    echo 'Submit';
+}
+?></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <?php echo $this->mess; ?>
+
+        <div class="modal fade add_passenger_details" id="add_passenger_details" tabindex="-1" role="dialog"
+            aria-labelledby="exampleModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document" style="width:800px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title text-center" id="exampleModalLabel">Add Passenger Details
+                        </h4>
+                    </div>
+             <div class="modal-body">
+<?php
+// Build lookup from the correct leg's passenger_data
+$passengerDataByPeopleId = [];
+foreach ($primaryFlight['passenger_data'] as $pd) {
+    $passengerDataByPeopleId[$pd['people_id']] = $pd;
+}
+
+foreach ($filteredPeople as $index => $person) {
+    $pData = isset($passengerDataByPeopleId[$person['id']])
+        ? $passengerDataByPeopleId[$person['id']]
+        : ['ticket_no' => '', 'meal_include' => ''];
+?>
+<div class="row form-group">
+    <div class="col-xs-4">
+        <label>Passenger Name:</label>
+        <input type="hidden" class="form-control"
+            name="passenger_id_0_<?php echo $index; ?>"
+            value="<?php echo $person['id']; ?>">
+        <input type="text" class="form-control"
+            name="passenger_name_0_<?php echo $index; ?>"
+            value="<?php echo $person['people_name']; ?>">
+    </div>
+<div class="col-xs-4">
+    <label>Ticket No* :</label>
+    <input type="text" class="form-control ticket_no_field"
+        name="ticket_no_0_<?php echo $index; ?>"
+        value="">
+</div>
+<div class="col-xs-4">
+    <label>Add Ons(eg. Meal)* :</label>
+    <input type="text" class="form-control meal_include_field"
+        name="meal_include_0_<?php echo $index; ?>"
+        value="">
+</div>
+</div>
+<?php } ?>
+
+                        <div class="row form-group required_error" style="width:300px; margin:0 auto;display:none;">
+                            <div class="error-alert">
+                                <h5><strong style="color:red">Please Enter Seat Number and
+                                        Ticket
+                                        Number.</strong></h5>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary btn_save_passenger_details" style="">Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade add_passenger_details_return" id="add_passenger_details_0_return" tabindex="-1"
+            role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document" style="width:800px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title text-center" id="exampleModalLabel">Add Passenger Details
+                        </h4>
+                    </div>
+                   <div class="modal-body">
+<?php
+// Build lookup from the correct leg's passenger_data (respects onward/return selection)
+$passengerDataByPeopleId = [];
+foreach ($primaryFlight['passenger_data'] as $pd) {
+    $passengerDataByPeopleId[$pd['people_id']] = $pd;
+}
+
+foreach ($filteredPeople as $index => $person) {
+    $pData = isset($passengerDataByPeopleId[$person['id']])
+        ? $passengerDataByPeopleId[$person['id']]
+        : ['ticket_no' => '', 'meal_include' => ''];
+?>
+<div class="row form-group">
+    <div class="col-xs-4">
+        <label>Passenger Name:</label>
+        <input type="hidden" class="form-control"
+            name="passenger_id_0_<?php echo $index; ?>"
+            value="<?php echo $person['id']; ?>">
+        <input type="text" class="form-control"
+            name="passenger_name_0_<?php echo $index; ?>"
+            value="<?php echo $person['people_name']; ?>">
+    </div>
+    <div class="col-xs-4">
+        <label>Ticket No* :</label>
+        <input type="text" class="form-control"
+            name="ticket_no_0_<?php echo $index; ?>_return"
+            value="">
+    </div>
+    <div class="col-xs-4">
+        <label>Add Ons(eg. Meal)* :</label>
+        <input type="text" class="form-control"
+           name="meal_include_0_<?php echo $index; ?>_return"
+            value="">
+    </div>
+</div>
+<?php } ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary btn_save_return_passenger_details">Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+
+
+        <div class="modal fade add_passenger_details_return" id="add_passenger_details_1_return" tabindex="-1"
+            role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document" style="width:800px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title text-center" id="exampleModalLabel">Add Passenger Details
+                        </h4>
+                    </div>
+                    <div class="modal-body">
+                        <?php foreach ($booking['People'] as $index => $person) {
+    $oldIndex = $person['original_index'];
+?>
+<div class="row form-group">
+    <div class="col-xs-4">
+        <label>Passenger Name:</label>
+        <input type="hidden" class="form-control"
+            name="passenger_id_0_<?php echo $index; ?>"
+            value="<?php echo $person['id']; ?>">
+
+        <input type="text" class="form-control"
+            name="passenger_name_0_<?php echo $index; ?>"
+            value="<?php echo $person['people_name']; ?>">
+    </div>
+
+    <div class="col-xs-4">
+        <label>Ticket No* :</label>
+        <input type="text" class="form-control"
+          name="ticket_no_1_<?php echo $index; ?>_return"
+            value="">
+    </div>
+
+    <div class="col-xs-4">
+        <label>Add Ons(eg. Meal)* :</label>
+        <input type="text" class="form-control"
+          name="meal_include_1_<?php echo $index; ?>_return"
+            value="">
+    </div>
+</div>
+<?php } ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary btn_save_return_passenger_details" >Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade add_passenger_details_return" id="add_passenger_details_2_return" tabindex="-1"
+            role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document" style="width:800px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title text-center" id="exampleModalLabel">Add Passenger Details
+                        </h4>
+                    </div>
+                    <div class="modal-body">
+                       <?php foreach ($booking['People'] as $index => $person) {
+    $oldIndex = $person['original_index'];
+?>
+<div class="row form-group">
+    <div class="col-xs-4">
+        <label>Passenger Name:</label>
+        <input type="hidden" class="form-control"
+            name="passenger_id_2_<?php echo $index; ?>_return"
+            value="<?php echo $person['id']; ?>">
+
+        <input type="text" class="form-control"
+            name="passenger_name_2_<?php echo $index; ?>_return"
+            value="<?php echo $person['people_name']; ?>">
+    </div>
+
+    <div class="col-xs-4">
+        <label>Ticket No* :</label>
+        <input type="text" class="form-control"
+           name="ticket_no_2_<?php echo $index; ?>_return"
+            value="">
+    </div>
+
+    <div class="col-xs-4">
+        <label>Add Ons(eg. Meal)* :</label>
+        <input type="text" class="form-control"
+           name="meal_include_2_<?php echo $index; ?>_return"
+            value="">
+    </div>
+</div>
+<?php } ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary btn_save_return_passenger_details" >Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade add_passenger_details_return" id="add_passenger_details_3_return" tabindex="-1"
+            role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document" style="width:800px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title text-center" id="exampleModalLabel">Add Passenger Details
+                        </h4>
+                    </div>
+                    <div class="modal-body">
+                        <?php foreach ($booking['People'] as $index => $person) {
+    $oldIndex = $person['original_index'];
+?>
+<div class="row form-group">
+    <div class="col-xs-4">
+        <label>Passenger Name:</label>
+        <input type="hidden" class="form-control"
+            name="passenger_id_3_<?php echo $index; ?>_return"
+            value="<?php echo $person['id']; ?>">
+
+        <input type="text" class="form-control"
+            name="passenger_name_3_<?php echo $index; ?>_return"
+            value="<?php echo $person['people_name']; ?>">
+    </div>
+
+    <div class="col-xs-4">
+        <label>Ticket No* :</label>
+        <input type="text" class="form-control"
+           name="ticket_no_3_<?php echo $index; ?>_return"
+            value="">
+    </div>
+
+    <div class="col-xs-4">
+        <label>Add Ons(eg. Meal)* :</label>
+        <input type="text" class="form-control"
+           name="meal_include_3_<?php echo $index; ?>_return"
+            value="">
+    </div>
+</div>
+<?php } ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary btn_save_return_passenger_details" >Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="refund_warning_modal" tabindex="-1" role="dialog" aria-labelledby="refundWarningModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border: 2px solid #d9534f;">
+            <div class="modal-header" style="background-color:#f2dede; border-bottom:1px solid #d9534f;">
+                <h4 class="modal-title" id="refundWarningModalLabel" style="color:#a94442;">
+                    <i class="fa fa-exclamation-triangle" style="color:#d9534f; margin-right:6px;"></i>
+                    Refund Amount Warning
+                </h4>
+            </div>
+            <div class="modal-body" style="font-size:14px; line-height:1.6;">
+                <p id="refund_warning_message" style="color:#a94442; font-weight:bold;"></p>
+                <p id="refund_warning_confirm_text" style="color:#333; margin-top:15px;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" id="btn_refund_warning_close" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" id="btn_refund_warning_ok">OK, Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="modal fade terms_and_conditions_modal" id="terms_and_conditions_modal" tabindex="-1" role="dialog"
+            aria-labelledby="exampleModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document" style="width:800px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title text-center" id="exampleModalLabel">Add Terms & Conditions
+                        </h4>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row form-group">
+                            <input type="hidden" id="terms_and_conditions" name="terms_and_conditions" />
+                            <textarea cols="80" id="editor2" name="editor2" rows="10">
+                                <?php echo $booking['terms_and_conditions'] ?>
+                            </textarea>
+                            <script>
+                            var editor = CKEDITOR.replace('editor2');
+                            </script>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" id="btn_add_terms_and_conditions"
+                            style="">Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="transit_visa_confirm_modal" tabindex="-1" role="dialog" aria-labelledby="transitVisaModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title" id="transitVisaModalLabel">Transit Visa Confirmation</h4>
+                    </div>
+                    <div class="modal-body" style="font-size:14px; line-height:1.6;">
+                        Is Transit Visa required in this case? In case transit visa is required, please infrom the passenger about the same.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-success" id="btn_transit_visa_yes">Yes</button>
+                        <button type="button" class="btn btn-danger" id="btn_transit_visa_no">No</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+</section>
+
+<script>
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+    var transitVisaSubmitLocked = false;
+
+    var trip_type = $('#trip_type').val();
+    if (trip_type == 'Round Trip') {
+        $('#tr_0_return').css("display", "table-row");
+        $('#tr_from_0_return').css("display", "table-row");
+        $('#tr_to_0_return').css("display", "table-row");
+        $('#tr_depart_0_return').css("display", "table-row");
+        $('#tr_arrival_0_return').css("display", "table-row");
+        $('#tr_flight_name_0_return').css("display", "table-row");
+        $('#checked_baggage_0_return').css("display", "table-row");
+        $('#cabin_baggage_0_return').css("display", "table-row");
+        $('#tr_flight_no_0_return').css("display", "table-row");
+        $('#tr_pnr_no_0_return').css("display", "table-row");
+        $('#tr_seat_type_0_return').css("display", "table-row");
+
+        $('#from_0_return').attr("required", true);
+        $('#to_0_return').attr("required", true);
+        $('#depart_0_return').attr("required", true);
+        $('#arrival_0_return').attr("required", true);
+        $('#flight_name_0_return').attr("required", true);
+        $('#flight_no_0_return').attr("required", true);
+        $('#pnr_no_0_return').attr("required", true);
+        $('#seat_type_0_return').attr("required", true);
+    } else {
+        $('#tr_0_return').css("display", "none");
+        $('#tr_from_0_return').css("display", "none");
+        $('#tr_to_0_return').css("display", "none");
+        $('#tr_depart_0_return').css("display", "none");
+        $('#tr_arrival_0_return').css("display", "none");
+        $('#tr_flight_name_0_return').css("display", "none");
+        $('#checked_baggage_0_return').css("display", "none");
+        $('#cabin_baggage_0_return').css("display", "none");
+        $('#tr_flight_no_0_return').css("display", "none");
+        $('#tr_pnr_no_0_return').css("display", "none");
+        $('#tr_seat_type_0_return').css("display", "none");
+
+        $('#from_0_return').attr("required", false);
+        $('#to_0_return').attr("required", false);
+        $('#depart_0_return').attr("required", false);
+        $('#arrival_0_return').attr("required", false);
+        $('#flight_name_0_return').attr("required", false);
+        $('#flight_no_0_return').attr("required", false);
+        $('#pnr_no_0_return').attr("required", false);
+        $('#seat_type_0_return').attr("required", false);
+    }
+
+
+    $("#trip_type").change(function() {
+        var trip_type = $("#trip_type").val();
+        var no_of_stops = $("#no_of_stops");
+        if (trip_type == "Multicity") {
+            no_of_stops.find("option[value='3']").after(
+                '<option value="4" <?php if ($booking["no_of_stops"] == "4") {
+    echo "selected";
+}
+?>>4 Stops</option><option value="5" <?php if ($booking["no_of_stops"] == "5") {
+    echo "selected";
+}
+?>>5 Stops</option>'
+            );
+        } else {
+            no_of_stops.find("option[value='4']").remove();
+            no_of_stops.find("option[value='5']").remove();
+        }
+    });
+
+    var options = {
+        types: []
+    };
+    var input = document.getElementById('return_point_taxivaxi');
+    var autocomplete = new google.maps.places.Autocomplete(input, options);
+
+
+    $("#passenger_details").click(function() {
+        var no_of_seats = $("#no_of_seats").val();
+    });
+
+
+$('#depart_0,#depart_1,#depart_2,#depart_3,#depart_4,#depart_5,#arrival_0,#arrival_1,#arrival_2,#arrival_3,#arrival_4,#arrival_5').daterangepicker({
+    singleDatePicker: true,
+    autoUpdateInput: false,
+    timePicker: true,
+    timePicker24Hour: true,
+    timePickerIncrement: 5,
+    locale: {
+        format: 'YYYY-MM-DD HH:mm'
+    }
+});
+
+$('#depart_0,#depart_1,#depart_2,#depart_3,#depart_4,#depart_5,#arrival_0,#arrival_1,#arrival_2,#arrival_3,#arrival_4,#arrival_5').on('apply.daterangepicker', function(ev, picker) {
+    $(this).val(picker.startDate.format('YYYY-MM-DD HH:mm'));
+});
+
+$('#depart_0_return,#depart_1_return,#arrival_0_return,#arrival_1_return').daterangepicker({
+    singleDatePicker: true,
+    autoUpdateInput: false,
+    timePicker: true,
+    timePicker24Hour: true,
+    timePickerIncrement: 5,
+    locale: {
+        format: 'YYYY-MM-DD HH:mm'
+    }
+});
+
+$('#depart_0_return,#depart_1_return,#arrival_0_return,#arrival_1_return').on('apply.daterangepicker', function(ev, picker) {
+    $(this).val(picker.startDate.format('YYYY-MM-DD HH:mm'));
+});
+
+    editor.on('change', function(evt) {
+        var terms_and_conditions = CKEDITOR.instances["editor2"].document.$.body.innerHTML;
+        $('#terms_and_conditions').val(terms_and_conditions);
+    });
+
+    $("#no_of_stops").change(function() {
+        
+        changes_no_of_stops();
+    });
+    // loading 
+
+    
+
+    $("#no_of_stops_return").change(function() {
+        changes_no_of_stops_return();
+    });
+
+    
+
+    $("#gst_k3,#total_ex_tax_fees,#new_fare,#date_change_charges,#meal_charges,#seat_charges,#extra_baggage_charges,#fast_forward_charges,#vip_service_charges").change(function() {
+        var new_fare = parseFloat($("#new_fare").val()).toFixed(2);
+        var total_ex_tax_fees = parseFloat($("#total_ex_tax_fees").val()).toFixed(2);
+        var gst_k3 = parseFloat($("#gst_k3").val()).toFixed(2);
+        var date_change_charges = $("#date_change_charges").val();
+        var seat_charges = $("#seat_charges").val();
+        var meal_charges = $("#meal_charges").val();
+        var extra_baggage_charges = $("#extra_baggage_charges").val();
+        var fast_forward_charges = $("#fast_forward_charges").val();
+        var vip_service_charges = $("#vip_service_charges").val();
+
+        var tax_and_fees = new_fare - total_ex_tax_fees - gst_k3 - date_change_charges - seat_charges - meal_charges - extra_baggage_charges - fast_forward_charges - vip_service_charges;
+        $("#tax_and_fees").val(tax_and_fees);
+    });
+
+    $("#total,#taxivaxi_charge,#taxivaxi_tax_rate").change(function() {
+        var no_of_seats = parseInt($('#no_of_seats').val());
+        var total = parseFloat($('#total').val()).toFixed(2);
+        var taxivaxi_charge = parseFloat($('#taxivaxi_charge').val()).toFixed(2);
+        var taxivaxi_tax_rate = parseFloat($('#taxivaxi_tax_rate').val()).toFixed(2);
+        var taxivaxi_tax_charge = parseFloat($('#taxivaxi_tax_charge').val()).toFixed(2);
+        var sub_total = parseFloat($('#sub_total').val()).toFixed(2);
+
+
+        if (!isNaN(parseInt(taxivaxi_tax_rate)) && !isNaN(parseInt(total))) {
+            //$('#taxivaxi_charge').val(taxivaxi_charge * parseInt(no_of_seats));
+            taxivaxi_tax_charge = parseFloat((parseFloat(taxivaxi_charge) * parseFloat(
+                taxivaxi_tax_rate)) / 100).toFixed(2);
+
+            $('#taxivaxi_tax_charge').val(taxivaxi_tax_charge);
+
+            sub_total = parseFloat(parseFloat(total) + parseFloat(taxivaxi_charge) + parseFloat(
+                taxivaxi_tax_charge)).toFixed(2);
+            $('#sub_total').val(sub_total);
+        }
+    });
+
+    function changes_no_of_stops() {
+        var no_of_stops = parseInt($('#no_of_stops').val());
+
+        for (var i = 1; i <= no_of_stops; i++) {
+            $('#tr_' + i).css("display", "table-row");
+            $('#tr_from_' + i).css("display", "table-row");
+            $('#tr_to_' + i).css("display", "table-row");
+            $('#tr_depart_' + i).css("display", "table-row");
+            $('#tr_arrival_' + i).css("display", "table-row");
+            $('#tr_flight_name_' + i).css("display", "table-row");
+            $('#checked_baggage_' + i).css("display", "table-row");
+            $('#cabin_baggage_' + i).css("display", "table-row");
+            $('#tr_flight_no_' + i).css("display", "table-row");
+            $('#tr_pnr_no_' + i).css("display", "table-row");
+            $('#tr_seat_type_' + i).css("display", "table-row");
+            $('#tr_passenger_' + i).css("display", "table-row");
+
+            $('#from_' + i).attr("required", true);
+            $('#to_' + i).attr("required", true);
+            $('#depart_' + i).attr("required", true);
+            $('#arrival_' + i).attr("required", true);
+            $('#flight_name_' + i).attr("required", true);
+            $('#flight_no_' + i).attr("required", true);
+            $('#seat_type_' + i).attr("required", true);
+            $('#pnr_no_' + i).attr("required", true);
+
+        }
+        for (j = i; j <= 2; j++) //For max 2 no. of stops
+        {
+            $('#tr_' + j).css("display", "none");
+            $('#tr_from_' + j).css("display", "none");
+            $('#tr_to_' + j).css("display", "none");
+            $('#tr_depart_' + j).css("display", "none");
+            $('#tr_arrival_' + j).css("display", "none");
+            $('#tr_flight_name_' + j).css("display", "none");
+            $('#checked_baggage_' + j).css("display", "none");
+            $('#cabin_baggage_' + j).css("display", "none");
+            $('#tr_flight_no_' + j).css("display", "none");
+            $('#tr_pnr_no_' + j).css("display", "none");
+            $('#tr_seat_type_' + j).css("display", "none");
+            $('#tr_passenger_' + j).css("display", "none");
+
+            $('#from_' + j).attr("required", false);
+            $('#to_' + j).attr("required", false);
+            $('#depart_' + j).attr("required", false);
+            $('#arrival_' + j).attr("required", false);
+            $('#flight_name_' + j).attr("required", false);
+            $('#flight_no_' + j).attr("required", false);
+            $('#pnr_no_' + j).attr("required", false);
+            $('#seat_type_' + j).attr("required", false);
+        }
+    }
+
+    function changes_no_of_stops_return() {
+        var no_of_stops = parseInt($('#no_of_stops_return').val());
+
+        for (i = 0; i <= no_of_stops; i++) {
+            $('#tr_' + i + '_return').css("display", "table-row");
+            $('#tr_from_' + i + '_return').css("display", "table-row");
+            $('#tr_to_' + i + '_return').css("display", "table-row");
+            $('#tr_depart_' + i + '_return').css("display", "table-row");
+            $('#tr_arrival_' + i + '_return').css("display", "table-row");
+            $('#tr_flight_name_' + i + '_return').css("display", "table-row");
+            $('#checked_baggage_' + i + '_return').css("display", "table-row");
+            $('#cabin_baggage_' + i + '_return').css("display", "table-row");
+            $('#tr_flight_no_' + i + '_return').css("display", "table-row");
+            $('#tr_pnr_no_' + i + '_return').css("display", "table-row");
+            $('#tr_seat_type_' + i + '_return').css("display", "table-row");
+            $('#tr_passenger_' + i + '_return').css("display", "table-row");
+
+            $('#from_' + i + '_return').attr("required", true);
+            $('#to_' + i + '_return').attr("required", true);
+            $('#depart_' + i + '_return').attr("required", true);
+            $('#arrival_' + i + '_return').attr("required", true);
+            $('#flight_name_' + i + '_return').attr("required", true);
+            $('#flight_no_' + i + '_return').attr("required", true);
+            $('#pnr_no_' + i + '_return').attr("required", true);
+            $('#seat_type_' + i + '_return').attr("required", true);
+
+        }
+
+        for (j = i; j <= 2; j++) //For max 2 no. of stops
+        {
+            $('#tr_' + j + '_return').css("display", "none");
+            $('#tr_from_' + j + '_return').css("display", "none");
+            $('#tr_to_' + j + '_return').css("display", "none");
+            $('#tr_depart_' + j + '_return').css("display", "none");
+            $('#tr_arrival_' + j + '_return').css("display", "none");
+            $('#tr_flight_name_' + j + '_return').css("display", "none");
+            $('#checked_baggage_' + j + '_return').css("display", "none");
+            $('#cabin_baggage_' + j + '_return').css("display", "none");
+            $('#tr_flight_no_' + j + '_return').css("display", "none");
+            $('#tr_pnr_no_' + j + '_return').css("display", "none");
+            $('#tr_seat_type_' + j + '_return').css("display", "none");
+            $('#tr_passenger_' + j + '_return').css("display", "none");
+
+            $('#from_' + j + '_return').attr("required", false);
+            $('#to_' + j + '_return').attr("required", false);
+            $('#depart_' + j + '_return').attr("required", false);
+            $('#arrival_' + j + '_return').attr("required", false);
+            $('#flight_name_' + j + '_return').attr("required", false);
+            $('#flight_no_' + j + '_return').attr("required", false);
+            $('#pnr_no_' + j + '_return').attr("required", false);
+            $('#seat_type_' + j + '_return').attr("required", false);
+        }
+    }
+
+    changes_no_of_stops();
+    changes_no_of_stops_return();
+
+    //  add modal infut field vaule to form
+    var passengerData = '';
+    $('#add_passenger_details_0 .form-control').each(function() {
+        var inputName = $(this).attr('name');
+        var inputValue = $(this).val();
+        passengerData += inputName + '=' + encodeURIComponent(inputValue) + '&';
+    });
+    $('#assign-train-form').append('<input type="hidden" name="passenger_data_0" value="' +
+        encodeURIComponent(passengerData) + '">');
+
+
+    $('#add_passenger_details_<?php echo $i ?> .form-control').each(function() {
+        var inputName = $(this).attr('name');
+        var inputValue = $(this).val();
+        passengerData += inputName + '=' + encodeURIComponent(inputValue) + '&';
+    });
+    $('#assign-train-form').append('<input type="hidden" name="passenger_data_<?php echo $i ?>" value="' +
+        encodeURIComponent(passengerData) + '">');
+
+    $('#add_passenger_details_return .form-control').each(function() {
+        var inputName = $(this).attr('name');
+        var inputValue = $(this).val();
+        passengerData += inputName + '=' + encodeURIComponent(inputValue) + '&';
+    });
+    $('#assign-train-form').append('<input type="hidden" name="passenger_data_0_return" value="' +
+        encodeURIComponent(passengerData) + '">');
+
+
+    $('#add_passenger_details_<?php echo $i ?>return .form-control').each(function() {
+        var inputName = $(this).attr('name');
+        var inputValue = $(this).val();
+        passengerData += inputName + '=' + encodeURIComponent(inputValue) + '&';
+    });
+    $('#assign-train-form').append(
+        '<input type="hidden" name="passenger_data_<?php echo $i ?>_return" value="' +
+        encodeURIComponent(passengerData) + '">');
+
+
+       
+
+
+    //  display message if required field in modal not fill
+    $(".btn_save_passenger_details").on("click", function() {
+        var allFilled = true;
+        $("#add_passenger_details input[required]").each(function() {
+            if ($(this).val() === "") {
+                allFilled = false;
+                return false;
+            }
+        });
+
+        if (allFilled) {
+            $("#add_passenger_details").modal("hide");
+        } else {
+            $(".required_error").show();
+        }
+    });
+
+    $(".btn_save_passenger_details1").on("click", function() {
+        $(".add_passenger_details").modal("hide");
+    });
+    $(".btn_save_return_passenger_details").on("click", function() {
+        $(".add_passenger_details_return").modal("hide");
+    });
+
+
+    $("#assign-train-form").submit(function(event) {
+        var flightTypeForVisa = $('#flight_type').val();
+        var noOfStopsForVisa = parseInt($('#no_of_stops').val() || '0', 10);
+        var tripTypeForVisa = $('#trip_type').val();
+        var noOfStopsReturnForVisa = parseInt($('#no_of_stops_return').val() || '0', 10);
+        var isConnectingForVisa = (noOfStopsForVisa > 0) || (tripTypeForVisa === 'Round Trip' && noOfStopsReturnForVisa > 0);
+        var shouldAskTransitVisa = (flightTypeForVisa === 'International' && isConnectingForVisa);
+
+        if (shouldAskTransitVisa && !transitVisaSubmitLocked) {
+            event.preventDefault();
+            $('#transit_visa_confirm_modal').modal({backdrop: 'static', keyboard: false});
+            return false;
+        }
+
+        var no_of_stops = parseInt($('#no_of_stops').val());
+        var no_of_seats = parseInt($('#no_of_seats').val());
+
+        var field_empty = false;
+
+        for (i = 0; i <= no_of_stops; i++) {
+            for (j = 0; j <= no_of_seats; j++) {
+                var ticket_no_i_j = 'ticket_no_' + i + '_' + j;
+                var seat_no_i_j = 'seat_no_' + i + '_' + j;
+                var meal_include_i_j = 'meal_include_' + i + '_' + j;
+
+                if ($('#' + ticket_no_i_j).val() == '') {
+                    $('.required_field_alert').show();
+                    $('.required_field_alert').html('Please Enter Ticket Number of ' + (j + 1) +
+                        ' Passenger of Stop ' + i);
+                    field_empty = true;
+                // } else if ($('#' + seat_no_i_j).val() == '') {
+                //     $('.required_field_alert').show();
+                //     $('.required_field_alert').html('Please Enter Seat Number of ' + (j + 1) +
+                //         ' Passenger of Stop ' + i);
+                //     field_empty = true;
+                } else if ($('#' + meal_include_i_j).val() == '') {
+                    $('.required_field_alert').show();
+                    $('.required_field_alert').html('Please Enter Meal Include or Not for Passenger ' +
+                        (j + 1) + ' of ' + i + ' Stop If not Please enter NA.');
+                    field_empty = true;
+                }
+            }
+        }
+
+
+   
+
+        var trip_type = $('#trip_type').val();
+            if (trip_type == 'Round Trip') {
+                var no_of_stops_return = parseInt($('#no_of_stops_return').val());
+
+                for (i = 0; i <= no_of_stops_return; i++) {
+                    for (j = 0; j <= no_of_seats; j++) {
+                        var ticket_no_i_j = 'ticket_no_' + i + '_' + j + '_return';
+                        var seat_no_i_j = 'seat_no_' + i + '_' + j + '_return';
+                        var meal_include_i_j = 'meal_include_' + i + '_' + j + '_return';
+
+                        if ($('#' + ticket_no_i_j).val() == '') {
+                            $('.required_field_alert').show();
+                            $('.required_field_alert').html('Please Enter Ticket Number of ' + (j + 1) +
+                                ' Passenger of Stop ' + i + ' of return flight');
+                            field_empty = true;
+                        // } else if ($('#' + seat_no_i_j).val() == '') {
+                        //     $('.required_field_alert').show();
+                        //     $('.required_field_alert').html('Please Enter Seat Number of ' + (j + 1) +
+                        //         ' Passenger of Stop ' + i + ' of return flight');
+                        //     field_empty = true;
+                        } else if ($('#' + meal_include_i_j).val() == '') {
+                            $('.required_field_alert').show();
+                            $('.required_field_alert').html(
+                                'Please Enter Meal Include or Not for Passenger ' +
+                                (j + 1) + ' of ' + i + ' Stop of return flight. If not Please enter NA.'
+                                );
+                            field_empty = true;
+                        }
+                    }
+                }
+            }
+
+        for (i = 0; i <= no_of_seats; i++) {
+            var ticket_no_0_i = 'ticket_no_0_' + i;
+            var seat_no_0_i = 'seat_no_0_' + i;
+            var meal_include_0_i = 'meal_include_0_' + i;
+
+            if ($('#' + ticket_no_0_i).val() == '') {
+                $('.required_field_alert').show();
+                $('.required_field_alert').html('Please Enter Ticket Number of ' + (i + 1) +
+                    ' Passenger');
+                field_empty = true;
+            // } else if ($('#' + seat_no_0_i).val() == '') {
+            //     $('.required_field_alert').show();
+            //     $('.required_field_alert').html('Please Enter Seat Number of ' + (i + 1) +
+            //         ' Passenger');
+            //     field_empty = true;
+            } else if ($('#' + meal_include_0_i).val() == '') {
+                $('.required_field_alert').show();
+                $('.required_field_alert').html('Please Enter Meal Include or Not for Passenger ' + (i +
+                    1) + ' If not Please enter NA.');
+                field_empty = true;
+            }
+        }
+
+        if (field_empty) {
+            event.preventDefault(); // Prevent form submission
+            return false;
+        }
+    });
+
+    $('#btn_add_terms_and_conditions').on("click", function() {
+        $('#terms_and_conditions_modal').modal('hide');
+    });
+
+
+    if ($('#is_pricing_display').val() == '1') {
+        $('#is_pricing_display button[value="1"]').addClass('active btn-primary').siblings().removeClass(
+            'active btn-primary');
+    } else if ($('#is_pricing_display').val() == '0') {
+        $('#is_pricing_display button[value="0"]').addClass('active btn-primary').siblings().removeClass(
+            'active btn-primary');
+    }
+
+    $('#is_pricing_display button').click(function() {
+        $('input[name="is_pricing_display"]').val($(this).val());
+        $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+    });
+
+
+
+    // Listen for click event of toggle button
+    const is_pricing_display = document.getElementById('is_pricing_display');
+    is_pricing_display.addEventListener('click', (event) => {
+        event.preventDefault();
+    });
+
+
+});
+</script>
+
+
+<script>
+    function resetValues() {
+        $("#checked_bg_0").val('');
+            $("#checked_bg_1").val('');
+            $("#checked_bg_2").val('');
+            $("#checked_bg_3").val('');
+            $("#checked_bg_0_return").val('');
+            $("#checked_bg_1_return").val('');
+            $("#checked_bg_2_return").val('');
+            $("#checked_bg_3_return").val('');
+            $("#cabin_bg_0").val('');
+            $("#cabin_bg_1").val('');
+            $("#cabin_bg_2").val('');
+            $("#cabin_bg_3").val('');
+            $("#cabin_bg_0_return").val('');
+            $("#cabin_bg_1_return").val('');
+            $("#cabin_bg_2_return").val('');
+            $("#cabin_bg_3_return").val('');
+            $("#checked_bg_wtp_0").val('');
+            $("#checked_bg_wtp_1").val('');
+            $("#checked_bg_wtp_2").val('');
+            $("#checked_bg_wtp_3").val('');
+            $("#checked_bg_wtp_0_return").val('');
+            $("#checked_bg_wtp_1_return").val('');
+            $("#checked_bg_wtp_2_return").val('');
+            $("#checked_bg_wtp_3_return").val('');
+            $("#cabin_bg_wtp_0").val('');
+            $("#cabin_bg_wtp_1").val('');
+            $("#cabin_bg_wtp_2").val('');
+            $("#cabin_bg_wtp_3").val('');
+            $("#cabin_bg_wtp_0_return").val('');
+            $("#cabin_bg_wtp_1_return").val('');
+            $("#cabin_bg_wtp_2_return").val('');
+            $("#cabin_bg_wtp_3_return").val(''); 
+
+            // $("#cabin_bg_wtp_0").options['KG'].selected = true;
+            
+    }
+        function domesticeValues(){
+            $("#checked_bg_0").val(15);
+            $("#checked_bg_1").val(15);
+            $("#checked_bg_2").val(15);
+            $("#checked_bg_3").val(15);
+            $("#checked_bg_0_return").val(15);
+            $("#checked_bg_1_return").val(15);
+            $("#checked_bg_2_return").val(15);
+            $("#checked_bg_3_return").val(15);
+            $("#cabin_bg_0").val(7);
+            $("#cabin_bg_1").val(7);
+            $("#cabin_bg_2").val(7);
+            $("#cabin_bg_3").val(7);
+            $("#cabin_bg_0_return").val(7);
+            $("#cabin_bg_1_return").val(7);
+            $("#cabin_bg_2_return").val(7);
+            $("#cabin_bg_3_return").val(7);
+            $("#checked_bg_wtp_0").val("KG");
+            $("#checked_bg_wtp_1").val("KG");
+            $("#checked_bg_wtp_2").val("KG");
+            $("#checked_bg_wtp_3").val("KG");
+            $("#checked_bg_wtp_0_return").val("KG");
+            $("#checked_bg_wtp_1_return").val("KG");
+            $("#checked_bg_wtp_2_return").val("KG");
+            $("#checked_bg_wtp_3_return").val("KG");
+            $("#cabin_bg_wtp_0").val("KG");
+            $("#cabin_bg_wtp_1").val("KG");
+            $("#cabin_bg_wtp_2").val("KG");
+            $("#cabin_bg_wtp_3").val("KG");
+            $("#cabin_bg_wtp_0_return").val("KG");
+            $("#cabin_bg_wtp_1_return").val("KG");
+            $("#cabin_bg_wtp_2_return").val("KG");
+            $("#cabin_bg_wtp_3_return").val("KG");
+        }
+    var flight_type = $('#flight_type').val();
+        if(flight_type === "International"){
+           resetValues();
+        }else{
+            domesticeValues();
+        }
+    $('#flight_type').change(function() {
+        var flight_type = $(this).val();
+        if(flight_type === "International"){
+            resetValues();
+        }else{
+            domesticeValues();
+        }
+        toggleTransitVisaConfirmation();
+    });
+
+    $('#btn_transit_visa_yes').on('click', function() {
+        $('#transit_visa_confirmation').val('1');
+        transitVisaSubmitLocked = true;
+        $('#transit_visa_confirm_modal').modal('hide');
+        $('#assign-train-form')[0].submit();
+    });
+
+    $('#btn_transit_visa_no').on('click', function() {
+        $('#transit_visa_confirmation').val('0');
+        transitVisaSubmitLocked = true;
+        $('#transit_visa_confirm_modal').modal('hide');
+        $('#assign-train-form')[0].submit();
+    });
+    
+    
+     $('#check_eligibility').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var people_id = button.data('people_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            
+            
+
+            jQuery.ajax({
+                url: '/api/flights/getFlightTravelPolicyByPeople',
+                type: 'post',
+                data: {
+                    people_id: people_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    $('#eligibility_table tbody').empty();
+                    // console.log(data);
+                    if (data.success == '0') {
+                        $('#eligibility_table').append("<tr><td colspan='4'>No eligibility details available.</td></tr>");
+                    } else {
+                        // Populate the table with fetched eligibility data
+                        var eligibilities = data.result;
+                        var tableContent = '';  // Initialize an empty string to hold all rows
+                
+                        eligibilities.forEach(function(eligibility,index) {
+                            
+                            let flight_trip_type = (eligibility.flight_trip_type === null || eligibility.flight_trip_type === '') ? 'NA' : eligibility.flight_trip_type;
+                            let flight_eligibility = (eligibility.flight_eligibility === null || eligibility.flight_eligibility === 'No Limit') ? 'NA' : eligibility.flight_eligibility;
+                            let flight_budget = (eligibility.flight_budget === null || eligibility.flight_budget === '') ? 'No Limit' : eligibility.flight_budget;
+                            
+                            
+                            tableContent += `
+                                <tr>
+                                    <td>${index + 1}</td>
+                                    <td>${flight_trip_type}</td>
+                                    <td>${flight_eligibility}</td>
+                                    <td>${flight_budget}</td>
+                                </tr>
+                            `;
+                        });
+                
+                        // Append all the rows to the table at once
+                        $('#eligibility_table tbody').append(tableContent);
+                    }
+                },
+                error: function (data)
+                {
+                    alert("No Logs found!!!");
+                }
+            });
+
+        });
+    
+</script>
+<script>
+       $("#booked_by").on("change", function () {
+        let selected = $(this).val();
+    
+        if (selected.length > 2) {
+            selected.pop();
+            $(this).val(selected);
+            alert("You cannot select more than 2 users.");
+        }
+    });
+</script>
+
+<script>
+$(document).ready(function () {
+    var refundWarningAcknowledged = false;
+
+    $('#assign-train-form').on('submit', function (e) {
+
+        // ---- STEP 1: Ticket No / Meal validation (pehle ye check hoga) ----
+        var isValid = true;
+        var firstInvalid = null;
+
+        $('.ticket_no_field, .meal_include_field').removeClass('is-invalid');
+
+        $('.ticket_no_field').each(function () {
+            if ($.trim($(this).val()) === '') {
+                isValid = false;
+                $(this).addClass('is-invalid');
+                if (!firstInvalid) firstInvalid = $(this);
+            }
+        });
+
+        $('.meal_include_field').each(function () {
+            if ($.trim($(this).val()) === '') {
+                isValid = false;
+                $(this).addClass('is-invalid');
+                if (!firstInvalid) firstInvalid = $(this);
+            }
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            alert('Please, Ticket No and Meal No are required.');
+            if (firstInvalid) {
+                firstInvalid.focus();
+            }
+            return false; // yahin ruk jao, refund modal check hi nahi hoga
+        }
+
+        // ---- STEP 2: Ticket/Meal sab sahi hai, ab refund difference check karo ----
+        if (refundWarningAcknowledged) {
+            return true;
+        }
+
+        var oldTotal = parseFloat($('#old_total').val()) || 0;
+        var newFare  = parseFloat($('#new_fare').val()) || 0;
+        var difference = newFare - oldTotal;
+
+   if (difference < 0) {
+    e.preventDefault();
+    var refundAmount = difference.toFixed(2); // Math.abs() hata diya, ab minus sign ke saath aayega
+
+    $('#refund_warning_message').html(
+        'New fare (₹' + newFare.toFixed(2) + ') is less than the old ticket price (₹' + oldTotal.toFixed(2) + '). ' +
+        'An amount of <strong>₹' + refundAmount + '</strong> needs to be returned to the client.'
+    );
+
+    $('#refund_warning_confirm_text').html(
+        'Are you sure you want to continue with this refund amount to the client? ' +
+        'If not sure, click <strong>Close</strong> to check and change the new fare amount.'
+    );
+
+    $('#refund_warning_modal').modal({backdrop: 'static', keyboard: false});
+    return false;
+}
+        // difference >= 0 -> normal submit ho jayega
+    });
+
+    $('#btn_refund_warning_ok').on('click', function () {
+        refundWarningAcknowledged = true;
+        $('#refund_warning_modal').modal('hide');
+        $('#assign-train-form').submit();
+    });
+
+    $('#btn_refund_warning_close').on('click', function () {
+        $('#refund_warning_modal').modal('hide');
+        // form submit nahi hoga, user price change kar sakta hai
+    });
+});
+</script>
+

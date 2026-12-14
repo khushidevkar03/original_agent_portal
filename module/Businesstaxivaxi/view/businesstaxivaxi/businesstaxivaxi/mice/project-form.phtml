@@ -1,0 +1,178 @@
+<?php
+$p=(array)$this->project; $v=function($k)use($p){return isset($p[$k])?$p[$k]:'';};
+$clients=isset($this->masters['clients'])?$this->masters['clients']:array(); $events=isset($this->masters['events'])?$this->masters['events']:array();
+$cities=isset($this->masters['cities'])?$this->masters['cities']:array(); $assessmentCodes=isset($this->masters['assessment_codes'])?$this->masters['assessment_codes']:array();
+$spocs=isset($this->masters['spocs'])?$this->masters['spocs']:array(); $employees=isset($this->masters['employees'])?$this->masters['employees']:array(); $billingEntities=isset($this->masters['billing_entities'])?$this->masters['billing_entities']:array();
+$taxiTypes=isset($this->masters['taxi_types'])?$this->masters['taxi_types']:array();
+$masterNames=function($key){$rows=isset($this->masters[$key])?$this->masters[$key]:array();return array_values(array_unique(array_filter(array_map(function($row){return isset($row['name'])?$row['name']:'';},$rows))));};
+$selectedEmployees=isset($p['employee_ids'])?(is_array($p['employee_ids'])?$p['employee_ids']:json_decode($p['employee_ids'],true)):array(); if(!is_array($selectedEmployees))$selectedEmployees=array();
+$selectedServices=array();
+if(isset($p['services'])&&is_array($p['services'])) $selectedServices=$p['services'];
+elseif(!empty($p['selected_services'])) { $decoded=json_decode($p['selected_services'],true); if(is_array($decoded))$selectedServices=$decoded; }
+$serviceOptions=array(
+ 'Hotel'=>array('fa-hotel','Stay, rooms and venue'), 'Flight'=>array('fa-plane','Domestic or international air'), 'Taxi'=>array('fa-taxi','Local and outstation movement'),
+ 'Train'=>array('fa-train','Rail travel and passengers'), 'Bus'=>array('fa-bus','Group surface transport'), 'Land Package'=>array('fa-map-o','Activities and ground package'),
+ 'Visa'=>array('fa-cc-visa','Multiple travellers/applicants'), 'Insurance'=>array('fa-shield','Travel protection'), 'Tour Manager'=>array('fa-user','On-ground tour support')
+);
+?>
+<div class="mice-wrap">
+<?php echo $this->partial('businesstaxivaxi/businesstaxivaxi/mice/_header.phtml',array('successMessages'=>$this->successMessages)); ?>
+<div class="mice-hero"><div class="mice-hero-content"><div class="mice-eyebrow"><?php echo $this->editing?'Project workspace':'New engagement'; ?></div><h1><?php echo $this->editing?'Edit MICE Project':'Create a MICE Project'; ?></h1><p>Choose the client and travellers first, then add one or more service booking requests.</p></div><div class="mice-hero-actions"><a class="btn btn-default" href="<?php echo $this->editing?'/taxivaxi/mice/projects/'.(int)$v('id'):'/taxivaxi/mice/projects'; ?>"><i class="fa fa-times"></i> Cancel</a></div></div>
+<?php if($this->errors): ?><div class="alert alert-danger"><b><i class="fa fa-exclamation-circle"></i> Please correct the following:</b><ul style="margin:7px 0 0"><?php foreach($this->errors as $e): ?><li><?php echo $this->escapeHtml($e); ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<form method="post"><input type="hidden" name="csrf_token" value="<?php echo $this->escapeHtmlAttr($this->csrfToken); ?>">
+<div class="mice-box"><div class="mice-box-head"><span><i class="fa fa-file-text-o"></i> Project brief</span><small class="text-muted">Required fields are marked *</small></div><div class="mice-box-body">
+ <div class="mice-form-section mice-service-picker"><div class="mice-section-title"><i class="fa fa-th-large"></i> What are you offering the client? <span class="required">*</span></div>
+  <p class="text-muted">Select a service to open its booking request below. Use “Add another” for multiple bookings of the same service.</p>
+  <div class="mice-service-grid"><?php foreach($serviceOptions as $service=>$meta): $checked=in_array($service,$selectedServices,true); ?><label class="mice-service-choice <?php echo $checked?'is-selected':''; ?>"><input type="checkbox" name="services[]" value="<?php echo $this->escapeHtmlAttr($service); ?>" <?php echo $checked?'checked':''; ?>><span class="mice-service-icon"><i class="fa <?php echo $meta[0]; ?>"></i></span><span><b><?php echo $this->escapeHtml($service); ?></b><small><?php echo $this->escapeHtml($meta[1]); ?></small></span><i class="fa fa-check-circle mice-service-check"></i></label><?php endforeach; ?></div>
+ </div>
+ <div class="mice-form-section"><div class="mice-section-title"><i class="fa fa-briefcase"></i> Client &amp; event</div><div class="row">
+  <div class="form-group col-md-4"><label>Project ID</label><div class="input-group"><span class="input-group-addon"><i class="fa fa-hashtag"></i></span><input class="form-control" name="trip_code" value="<?php echo $this->escapeHtmlAttr($v('trip_code')); ?>" placeholder="Auto-generated if blank"></div></div>
+  <div class="form-group col-md-4"><label>Client <span class="required">*</span></label><div class="input-group"><span class="input-group-addon"><i class="fa fa-building-o"></i></span><select class="form-control" required name="client_admin_id" id="mice_client"><option value="">Select client</option><?php foreach($clients as $client): ?><option value="<?php echo (int)$client['id']; ?>" data-name="<?php echo $this->escapeHtmlAttr($client['corporate_name']); ?>" <?php echo (int)$v('client_admin_id')===(int)$client['id']?'selected':''; ?>><?php echo $this->escapeHtml($client['corporate_name']); ?><?php echo !empty($client['corporate_code'])?' · '.$this->escapeHtml($client['corporate_code']):''; ?></option><?php endforeach; ?></select></div><input type="hidden" name="client_name" id="mice_client_name" value="<?php echo $this->escapeHtmlAttr($v('client_name')); ?>"></div>
+  <div class="form-group col-md-4"><label>Event <span class="required">*</span></label><div class="input-group"><span class="input-group-addon"><i class="fa fa-calendar"></i></span><select class="form-control" data-tags="true" required name="event_id" id="mice_event"><?php if($v('event_id')&&$v('event_name')): ?><option selected value="<?php echo (int)$v('event_id'); ?>"><?php echo $this->escapeHtml($v('event_name')); ?></option><?php endif; ?></select></div><small class="help-block">Search an existing event, or type a name to add a new event.</small><input type="hidden" name="event_name" id="mice_event_name" value="<?php echo $this->escapeHtmlAttr($v('event_name')); ?>"></div>
+  <div class="form-group col-md-4"><label>Assessment / Project code <span class="required">*</span></label><select class="form-control" required name="assessment_code" id="mice_assessment_code"><option value="">Select assessment code</option><?php foreach($assessmentCodes as $code): ?><option value="<?php echo $this->escapeHtmlAttr($code['assessment_code']); ?>" data-admin="<?php echo (int)$code['admin_id']; ?>" <?php echo $v('assessment_code')===$code['assessment_code']?'selected':''; ?>><?php echo $this->escapeHtml($code['assessment_code']); ?><?php echo !empty($code['code_desc'])?' · '.$this->escapeHtml($code['code_desc']):''; ?></option><?php endforeach; ?></select></div>
+  <div class="form-group col-md-4"><label>MICE category</label><select class="form-control" name="category"><?php foreach(array('MICE Group','Bulk Hotel','Individual (FIT)') as $o): ?><option <?php echo $v('category')===$o?'selected':''; ?>><?php echo $o; ?></option><?php endforeach; ?></select></div>
+  <div class="form-group col-md-4"><label>Project status</label><select class="form-control" name="status"><?php foreach(array('Draft','Proposal','Confirmed','In Progress','Completed','Cancelled') as $o): ?><option <?php echo $v('status')===$o?'selected':''; ?>><?php echo $o; ?></option><?php endforeach; ?></select></div>
+  <div class="form-group col-md-4"><label>Expected participants</label><div class="input-group"><span class="input-group-addon"><i class="fa fa-users"></i></span><input type="number" min="0" class="form-control" name="participants" value="<?php echo $this->escapeHtmlAttr($v('participants')); ?>" placeholder="0"></div></div>
+ </div></div>
+ <div class="mice-form-section"><div class="mice-section-title"><i class="fa fa-users"></i> SPOC &amp; travellers</div><div class="row">
+  <div class="form-group col-md-6"><label>SPOC <span class="required">*</span></label><select required class="form-control" name="spoc_id" id="mice_spoc"><option value="">Select SPOC</option><?php foreach($spocs as $row): ?><option value="<?php echo (int)$row['id']; ?>" data-admin="<?php echo (int)$row['admin_id']; ?>" <?php echo (int)$v('spoc_id')===(int)$row['id']?'selected':''; ?>><?php echo $this->escapeHtml($row['user_name']); ?><?php echo !empty($row['email'])?' · '.$this->escapeHtml($row['email']):''; ?></option><?php endforeach; ?></select></div>
+  <div class="form-group col-md-6"><label>Billing entity</label><select class="form-control" name="billing_entity_id" id="mice_billing"><option value="">Select billing entity</option><?php foreach($billingEntities as $row): ?><option value="<?php echo (int)$row['id']; ?>" data-admin="<?php echo (int)$row['admin_id']; ?>" <?php echo (int)$v('billing_entity_id')===(int)$row['id']?'selected':''; ?>><?php echo $this->escapeHtml($row['entity_name']); ?></option><?php endforeach; ?></select></div>
+  <div class="form-group col-md-12"><label>Employees / Travellers <span class="required">*</span></label><select required multiple class="form-control" name="employee_ids[]" id="mice_employees" data-placeholder="Search and select employees"><?php foreach($employees as $row): ?><option value="<?php echo (int)$row['id']; ?>" data-admin="<?php echo (int)$row['admin_id']; ?>" data-spoc="<?php echo (int)$row['user_id']; ?>" <?php echo in_array((int)$row['id'],array_map('intval',$selectedEmployees),true)?'selected':''; ?>><?php echo $this->escapeHtml($row['people_name']); ?><?php echo !empty($row['people_cid'])?' · '.$this->escapeHtml($row['people_cid']):''; ?></option><?php endforeach; ?></select><small class="help-block"><span id="mice_employee_count"><?php echo count($selectedEmployees); ?></span> employee(s) selected</small></div>
+ </div></div>
+ <div class="mice-form-section"><div class="mice-section-title"><i class="fa fa-map-marker"></i> Destination &amp; schedule</div><div class="row">
+  <div class="form-group col-md-3"><label>City / Destination <span class="required">*</span></label><select class="form-control" required name="city_id" id="mice_city"><?php if($v('city_id')&&$v('city')): ?><option selected value="<?php echo (int)$v('city_id'); ?>"><?php echo $this->escapeHtml($v('city')); ?></option><?php endif; ?></select><input type="hidden" name="city" id="mice_city_name" value="<?php echo $this->escapeHtmlAttr($v('city')); ?>"></div>
+  <div class="form-group col-md-3"><label>Venue</label><input class="form-control" name="venue" value="<?php echo $this->escapeHtmlAttr($v('venue')); ?>" placeholder="Hotel, resort or venue"></div>
+  <div class="form-group col-md-3"><label>Start date</label><input type="date" class="form-control" name="start_date" value="<?php echo $this->escapeHtmlAttr($v('start_date')); ?>"></div>
+  <div class="form-group col-md-3"><label>End date</label><input type="date" class="form-control" name="end_date" value="<?php echo $this->escapeHtmlAttr($v('end_date')); ?>"></div>
+ </div></div>
+ <div class="mice-form-section"><div class="mice-section-title"><i class="fa fa-file-text-o"></i> Client requirements</div><div class="row">
+  <div class="form-group col-md-4"><label>Booking date</label><input type="date" class="form-control" name="booking_date" value="<?php echo $this->escapeHtmlAttr($v('booking_date')?:date('Y-m-d')); ?>"></div>
+  <div class="form-group col-md-4"><label>Booking time</label><input type="time" class="form-control" name="booking_time" value="<?php echo $this->escapeHtmlAttr($v('booking_time')?:date('H:i')); ?>"></div>
+  <div class="form-group col-md-4"><label>Booking reason / remarks</label><input class="form-control" name="booking_reason" value="<?php echo $this->escapeHtmlAttr($v('booking_reason')); ?>" placeholder="Same reason for all service requests"></div>
+  <div class="form-group col-md-12"><label>Notes / Client requirements</label><textarea class="form-control" rows="4" name="notes" placeholder="Key requirements, inclusions, preferences, approvals or special instructions..."><?php echo $this->escapeHtml($v('notes')); ?></textarea></div>
+ </div></div>
+ <div class="mice-booking-wait alert alert-info"><i class="fa fa-info-circle"></i> <span id="mice_booking_wait_text">Select a client. Booking forms will become available after its SPOCs, billing entities and employees are loaded.</span></div>
+ <div id="mice_inline_bookings" class="mice-form-section" style="display:none"><div class="mice-section-title"><i class="fa fa-ticket"></i> Service booking requests</div><p class="text-muted">Each card is a separate booking linked with this MICE project, client, event, SPOC and selected travellers.</p><div id="mice_booking_sections"></div></div>
+</div></div>
+<div class="mice-form-actions"><a class="btn btn-default" href="<?php echo $this->editing?'/taxivaxi/mice/projects/'.(int)$v('id'):'/taxivaxi/mice/projects'; ?>">Cancel</a><button class="btn btn-primary" type="submit"><i class="fa fa-check-circle"></i> <?php echo $this->editing?'Update Project':'Create Project'; ?></button></div>
+</form></div>
+<script>
+jQuery(function($){
+  var $client=$('#mice_client'),$event=$('#mice_event'),$city=$('#mice_city'),$code=$('#mice_assessment_code'),$spoc=$('#mice_spoc'),$billing=$('#mice_billing'),$employees=$('#mice_employees');
+  var mastersReady=false,masterRequestId=0,apiToken=<?php echo json_encode(isset($_SESSION['access_token_business_taxivaxi'])?$_SESSION['access_token_business_taxivaxi']:''); ?>;
+  var initial={event:<?php echo json_encode((string)$v('event_id')); ?>,eventName:<?php echo json_encode((string)$v('event_name')); ?>,spoc:<?php echo json_encode((string)$v('spoc_id')); ?>,billing:<?php echo json_encode((string)$v('billing_entity_id')); ?>,code:<?php echo json_encode((string)$v('assessment_code')); ?>,employees:<?php echo json_encode(array_map('strval',$selectedEmployees)); ?>};
+  if($city.hasClass('select2-hidden-accessible'))$city.select2('destroy');
+  $city.select2({width:'100%',placeholder:'Search city',minimumInputLength:0,ajax:{url:'/api/mice/portal',type:'POST',dataType:'json',delay:250,cache:true,data:function(params){return{access_token:apiToken,operation:'city_search',search:params.term||''};},processResults:function(res){var rows=(res&&res.response&&res.response.data)||[];return{results:$.map(rows,function(r){return{id:String(r.id),text:r.name};})};}}});
+  function option(row,valueKey,textKey,attrs){var $o=$('<option>').val(row[valueKey]).text(row[textKey]||'');$.each(attrs||{},function(k,v){$o.attr('data-'+k,row[v]||'');});return $o;}
+  function masterNames(rows){return $.map(rows||[],function(row){return row&&row.name?row.name:null;});}
+  function applyServiceMasters(d){
+    bookingSelects['Hotel|Room Category']=masterNames(d.room_types);
+    bookingSelects['Flight|Airline']=masterNames(d.airlines);
+    bookingSelects['Flight|Origin']=bookingSelects['Flight|Destination']=masterNames(d.service_cities);
+    bookingSelects['Train|Origin']=bookingSelects['Train|Destination']=masterNames(d.service_cities);
+    bookingSelects['Bus|Origin']=bookingSelects['Bus|Destination']=masterNames(d.service_cities);
+    bookingSelects['Visa|Destination Country']=masterNames(d.countries);
+    bookingSelects['Visa|Visa Type']=masterNames(d.visa_types);
+    bookingSelects['Visa|Type of Entry']=masterNames(d.visa_entries);
+    bookingSelects['Visa|Duration of Stay']=masterNames(d.visa_durations);
+    bookingSelects['Vehicle Type']=masterNames(d.taxi_types);
+  }
+  function reset($el,label){$el.empty().append($('<option>').val('').text(label));}
+  function responseError(xhr,fallback){var message=fallback;if(xhr.responseJSON&&xhr.responseJSON.error)message+='\n'+xhr.responseJSON.error;else if(xhr.responseText){try{var parsed=JSON.parse(xhr.responseText);if(parsed.error)message+='\n'+parsed.error;}catch(e){message+='\nHTTP '+xhr.status;}}return message;}
+  function applyEventData(data){if(!data)return;var value=String(data.id||'');$('#mice_event_name').val(value.indexOf('new:')===0?value.substr(4):(data.event_name||data.text||''));if(data.city_id){if(!$city.find('option[value="'+data.city_id+'"]').length)$city.append(new Option(data.city_name||'Selected city',String(data.city_id),true,true));$city.val(String(data.city_id)).trigger('change');}if(data.event_location&&!$('input[name="venue"]').val())$('input[name="venue"]').val(data.event_location);if(data.event_start_date&&!$('input[name="start_date"]').val())$('input[name="start_date"]').val(String(data.event_start_date).substr(0,10));if(data.event_end_date&&!$('input[name="end_date"]').val())$('input[name="end_date"]').val(String(data.event_end_date).substr(0,10));}
+  function setupEventSearch(id,requestId){
+    var selectedEventId=initial.event,selectedEventName=initial.eventName;
+    if($event.hasClass('select2-hidden-accessible'))$event.select2('destroy');
+    $event.empty().prop('disabled',false).select2({width:'100%',placeholder:'Search or type a new event',minimumInputLength:0,tags:true,createTag:function(params){var term=$.trim(params.term);return term?{id:'new:'+term,text:'Add new event: '+term,event_name:term,newTag:true}:null;},ajax:{url:'/api/mice/portal',type:'POST',dataType:'json',delay:250,cache:true,data:function(params){return{access_token:apiToken,operation:'event_search',client_admin_id:id,search:params.term||''};},processResults:function(res){var rows=(res&&res.response&&res.response.data)||[];return{results:$.map(rows,function(r){return{id:String(r.id),text:r.event_name+(r.event_code?' · '+r.event_code:''),event_name:r.event_name,city_id:r.city_id,city_name:r.city_name,event_location:r.event_location,event_start_date:r.event_start_date,event_end_date:r.event_end_date};})};}}});
+    $event.off('select2:select.mice').on('select2:select.mice',function(e){applyEventData(e.params.data);});
+    if(selectedEventId){$.ajax({url:'/api/mice/portal',type:'POST',dataType:'json',timeout:15000,data:{access_token:apiToken,operation:'event_search',client_admin_id:id,ids:selectedEventId}}).done(function(res){if(requestId!==masterRequestId)return;var rows=(res&&res.response&&res.response.data)||[];if(rows.length){var r=rows[0],text=r.event_name+(r.event_code?' · '+r.event_code:'');$event.append(new Option(text,String(r.id),true,true)).trigger('change');applyEventData($.extend({text:text},r));}else if(selectedEventName){$event.append(new Option(selectedEventName,selectedEventId,true,true)).trigger('change');}});}
+  }
+  function setupEmployeeSearch(id,requestId){
+    var selectedIds=(initial.employees||[]).slice(0);
+    if($employees.hasClass('select2-hidden-accessible'))$employees.select2('destroy');
+    $employees.empty().prop('disabled',false).select2({width:'100%',placeholder:'Search employees by name, ID, email or phone',multiple:true,minimumInputLength:0,ajax:{url:'/api/mice/portal',type:'POST',dataType:'json',delay:250,cache:true,data:function(params){return{access_token:apiToken,operation:'employee_search',client_admin_id:id,search:params.term||''};},processResults:function(res){var rows=(res&&res.response&&res.response.data)||[];return{results:$.map(rows,function(r){return{id:String(r.id),text:r.people_name+(r.people_cid?' · '+r.people_cid:'')};})};}}});
+    function ready(){if(requestId!==masterRequestId)return;initial={event:'',spoc:'',billing:'',code:'',employees:[]};mastersReady=true;syncEmployees();refreshBookingForms();$('.mice-master-loading').hide();}
+    if(!selectedIds.length){ready();return;}
+    $.ajax({url:'/api/mice/portal',type:'POST',dataType:'json',timeout:15000,data:{access_token:apiToken,operation:'employee_search',client_admin_id:id,ids:selectedIds.join(',')}})
+      .done(function(res){if(requestId!==masterRequestId)return;var rows=(res&&res.response&&res.response.data)||[];$.each(rows,function(_,r){$employees.append(new Option(r.people_name+(r.people_cid?' · '+r.people_cid:''),String(r.id),true,true));});$employees.trigger('change');ready();})
+      .fail(function(){ready();});
+  }
+  function loadClientMasters(id){
+    if(!id||String($client.data('masters-loaded')||'')===String(id))return;
+    var requestId=++masterRequestId;mastersReady=false;$('#mice_booking_wait_text').text('Loading events and client details…');$('.mice-booking-wait').show();$('#mice_inline_bookings').hide();if($event.hasClass('select2-hidden-accessible'))$event.select2('destroy');reset($event,'Loading events…');reset($code,'Loading assessment codes…');reset($spoc,'Loading SPOCs…');reset($billing,'Loading billing entities…');$employees.empty().append($('<option>').val('').text('Waiting for client details…')).prop('disabled',true);$event.add($code).add($spoc).add($billing).add($employees).prop('disabled',true);$client.data('masters-loaded',id);$('.mice-master-loading').show();
+    $.ajax({url:'/api/mice/portal',type:'POST',dataType:'json',timeout:20000,data:{access_token:apiToken,operation:'masters',client_admin_id:id,master_scope:'core'}})
+      .done(function(res){
+        if(requestId!==masterRequestId)return;
+        if(!res.success||String(res.success)!=='1'){alert(res.error||'Unable to load client data.');$client.removeData('masters-loaded');return;}
+        var d=(res.response&&res.response.data)||{};
+        $code.add($spoc).add($billing).prop('disabled',false);reset($code,'Select assessment code');$.each(d.assessment_codes||[],function(_,r){$code.append($('<option>').val(r.assessment_code).text(r.assessment_code+(r.code_desc?' · '+r.code_desc:'')));});reset($spoc,'Select SPOC');$.each(d.spocs||[],function(_,r){$spoc.append($('<option>').val(r.id).text(r.user_name+(r.email?' · '+r.email:'')));});reset($billing,'Select billing entity');$.each(d.billing_entities||[],function(_,r){$billing.append(option(r,'id','entity_name'));});$code.val(initial.code).trigger('change.select2');$spoc.val(initial.spoc).trigger('change.select2');$billing.val(initial.billing).trigger('change.select2');setupEventSearch(id,requestId);
+        $.ajax({url:'/api/mice/portal',type:'POST',dataType:'json',timeout:20000,data:{access_token:apiToken,operation:'masters',client_admin_id:id,master_scope:'services'}})
+          .done(function(masterRes){if(requestId!==masterRequestId)return;var serviceData=(masterRes&&masterRes.response&&masterRes.response.data)||{};applyServiceMasters(serviceData);})
+          .always(function(){if(requestId===masterRequestId)setupEmployeeSearch(id,requestId);});
+      })
+      .fail(function(xhr){if(requestId!==masterRequestId)return;alert(responseError(xhr,'Unable to load events and client data. Please try again.'));$client.removeData('masters-loaded');$('#mice_booking_wait_text').text('Client data could not be loaded. Select the client again to retry.');$('.mice-master-loading').hide();});
+  }
+  function syncClient(){var o=$client.find(':selected'),id=String($client.val()||'');$('#mice_client_name').val(o.data('name')||'');if(id)loadClientMasters(id);else{masterRequestId++;mastersReady=false;$client.removeData('masters-loaded');reset($event,'Select a client first');reset($code,'Select a client first');reset($spoc,'Select a client first');reset($billing,'Select a client first');$employees.empty();$event.add($code).add($spoc).add($billing).add($employees).prop('disabled',true).trigger('change.select2');$('#mice_booking_wait_text').text('Select a client. Booking forms will become available after its SPOCs, billing entities and employees are loaded.');$('.mice-booking-wait').show();$('#mice_inline_bookings').hide();}}
+  function syncEmployees(){$('#mice_employee_count').text(($employees.val()||[]).length);}
+  function syncCity(){var o=$city.find(':selected');$('#mice_city_name').val(o.text()||'');}
+  function syncEvent(){var o=$event.find(':selected'),value=String($event.val()||'');if(value.indexOf('new:')===0)$('#mice_event_name').val(value.substr(4));else if(o.length&&!$('#mice_event_name').val())$('#mice_event_name').val(o.text()||'');}
+  $client.on('change',syncClient);$employees.on('change',syncEmployees);$event.on('change',syncEvent);$city.on('change',syncCity);syncClient();syncEmployees();syncCity();syncEvent();
+  $(window).on('pageshow',function(){if($client.val()&&!$client.data('masters-loaded'))syncClient();});
+  setTimeout(function(){if($client.val()&&!$client.data('masters-loaded'))syncClient();},200);
+
+  var bookingSeed=<?php echo json_encode(isset($p['service_bookings'])&&is_array($p['service_bookings'])?$p['service_bookings']:array(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>;
+  var bookingFields={
+    'Hotel':['Hotel Name','Check-in Date','Check-out Date','Room Category','Number of Rooms','Room Nights','Meal Plan'],
+    'Flight':['Airline','Origin','Destination','Departure Date','Return Date','Class'],
+    'Taxi':['Trip Type','Vehicle Type','Vehicle Count','Pickup Date','Pickup Time','Pickup Location','Drop Location','Package'],
+    'Train':['Train Number','Origin','Destination','Journey Date','Class'],
+    'Bus':['Operator','Origin','Destination','Journey Date','Bus Type'],
+    'Land Package':['Destination','Package Name','Start Date','End Date','Inclusions'],
+    'Visa':['Destination Country','Visa Type','Type of Entry','Duration of Stay'],
+    'Insurance':['Insurer','Policy Type','Policy Number','Coverage Start Date','Coverage End Date'],
+    'Tour Manager':['Manager Name','Profile / Role','Contact Details','Deployment Location','Deployment Start Date','Deployment End Date','Profile Notes']
+  };
+  var dateFields=['Check-in Date','Check-out Date','Departure Date','Return Date','Pickup Date','Journey Date','Start Date','End Date','Coverage Start Date','Coverage End Date','Deployment Start Date','Deployment End Date'];
+  var numberFields=['Number of Rooms','Room Nights','Vehicle Count'];
+  var bookingSelects={
+    'Hotel|Room Category':<?php echo json_encode($masterNames('room_types'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Flight|Airline':<?php echo json_encode($masterNames('airlines'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Flight|Origin':<?php echo json_encode($masterNames('service_cities'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Flight|Destination':<?php echo json_encode($masterNames('service_cities'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Flight|Class':['Economy','Premium Economy','Business','First'],
+    'Train|Origin':<?php echo json_encode($masterNames('service_cities'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Train|Destination':<?php echo json_encode($masterNames('service_cities'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Train|Class':['SL','3A','2A','1A','CC','EC','2S'],
+    'Bus|Origin':<?php echo json_encode($masterNames('service_cities'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Bus|Destination':<?php echo json_encode($masterNames('service_cities'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Visa|Destination Country':<?php echo json_encode($masterNames('countries'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Visa|Visa Type':<?php echo json_encode($masterNames('visa_types'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Visa|Type of Entry':<?php echo json_encode($masterNames('visa_entries'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Visa|Duration of Stay':<?php echo json_encode($masterNames('visa_durations'),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,
+    'Bus Type':['AC Seater','AC Sleeper','NON AC Seater','NON AC Sleeper'],
+    'Trip Type':['Radio','Local','Outstation'],
+    'Vehicle Type':<?php echo json_encode(array_values(array_map(function($row){return isset($row['name'])?$row['name']:'';},$taxiTypes)),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>
+  };
+  var bookingCounts={};
+  function esc(value){return $('<div>').text(value==null?'':value).html();}
+  function key(service){return service.replace(/[^A-Za-z0-9_-]/g,'_');}
+  function detailInput(service,index,label,value){var name='service_bookings['+esc(service)+']['+index+'][details]['+esc(label)+']',options=bookingSelects[service+'|'+label]||bookingSelects[label];if(options&&options.length){var html='<div class="form-group col-md-3"><label>'+esc(label)+'</label><select class="form-control" name="'+name+'"><option value="">Select '+esc(label)+'</option>';$.each(options,function(_,choice){if(choice)html+='<option'+(String(value||'')===String(choice)?' selected':'')+'>'+esc(choice)+'</option>';});return html+'</select></div>';}var type=$.inArray(label,dateFields)>=0?'date':($.inArray(label,numberFields)>=0?'number':(label==='Pickup Time'?'time':'text'));var step=type==='number'?' min="0" step="1"':'';return '<div class="form-group col-md-3"><label>'+esc(label)+'</label><input class="form-control" type="'+type+'"'+step+' name="'+name+'" value="'+esc(value||'')+'"></div>';}
+  function addBooking(service,data){data=data||{};var details=data.details||{},index=bookingCounts[service]||0;bookingCounts[service]=index+1;var id='mice-'+key(service)+'-'+index;var html='<div class="mice-booking-card" id="'+id+'"><div class="mice-booking-head"><div><b>'+esc(service)+' request #'+(index+1)+'</b><small>Separate '+esc(service)+' booking</small></div><button type="button" class="btn btn-link text-danger mice-remove-booking"><i class="fa fa-trash"></i> Remove</button></div><div class="row">';
+    $.each(bookingFields[service]||[],function(_,label){html+=detailInput(service,index,label,details[label]);});
+    html+='</div></div>';$('#mice-bookings-'+key(service)+' .mice-booking-list').append(html);
+  }
+  function showBookingSection(service){var sectionId='mice-bookings-'+key(service),$section=$('#'+sectionId);if(!$section.length){$('#mice_booking_sections').append('<div class="mice-service-bookings" id="'+sectionId+'"><div class="mice-service-bookings-title"><h4><i class="fa fa-ticket"></i> '+esc(service)+' bookings</h4><button type="button" class="btn btn-default btn-sm mice-add-booking" data-service="'+esc(service)+'"><i class="fa fa-plus"></i> Add another '+esc(service)+'</button></div><div class="mice-booking-list"></div></div>');$section=$('#'+sectionId);var rows=bookingSeed[service]||[];if(rows.length){$.each(rows,function(_,row){addBooking(service,row);});}else addBooking(service,{});} $section.show().find(':input').prop('disabled',false);}
+  function hideBookingSection(service){$('#mice-bookings-'+key(service)).hide().find(':input').prop('disabled',true);}
+  function refreshBookingForms(){if(!mastersReady){$('.mice-booking-wait').show();$('#mice_inline_bookings').hide();return;}if(!$('.mice-service-choice input:checked').length){$('#mice_booking_wait_text').text('Client data is ready. Select one or more services above.');$('.mice-booking-wait').show();$('#mice_inline_bookings').hide();return;}$('.mice-booking-wait').hide();$('#mice_inline_bookings').show();$('.mice-service-choice input').each(function(){if(this.checked)showBookingSection(this.value);else hideBookingSection(this.value);});}
+  $(document).on('change','.mice-service-choice input',function(){if(!mastersReady){$('.mice-booking-wait').show();return;}refreshBookingForms();});
+  $(document).on('click','.mice-add-booking',function(){addBooking($(this).data('service'),{});});
+  $(document).on('click','.mice-remove-booking',function(){var $list=$(this).closest('.mice-booking-list');$(this).closest('.mice-booking-card').remove();if(!$list.children().length)addBooking($list.closest('.mice-service-bookings').find('.mice-add-booking').data('service'),{});});
+});
+</script>
+<style>
+.mice-wrap .input-group{width:100%;table-layout:fixed}.mice-wrap .select2-container{width:100%!important;max-width:100%}
+.mice-service-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.mice-service-choice{position:relative;display:flex;align-items:center;gap:9px;min-height:58px;margin:0;padding:9px 30px 9px 10px;border:1px solid #dbe6ee;border-radius:10px;background:#fff;cursor:pointer;transition:.2s}.mice-service-choice:hover{border-color:#27a9d1;box-shadow:0 4px 12px rgba(26,92,125,.08)}.mice-service-choice input{position:absolute;opacity:0}.mice-service-choice.is-selected{border:2px solid #24a8d1;background:#eefaff;padding:8px 29px 8px 9px}.mice-service-icon{flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#edf5f9;color:#167ca5;display:flex;align-items:center;justify-content:center;font-size:16px}.mice-service-choice b,.mice-service-choice small{display:block}.mice-service-choice b{font-size:13px;line-height:17px}.mice-service-choice small{overflow:hidden;color:#7a8b99;margin-top:1px;font-size:10px;line-height:13px;white-space:nowrap;text-overflow:ellipsis}.mice-service-check{display:none;position:absolute;right:9px;color:#20a6ce;font-size:15px}.mice-service-choice.is-selected .mice-service-check{display:block}
+.mice-service-bookings{margin:18px 0 26px;padding:18px;border:1px solid #cfe0ea;border-radius:14px;background:#f8fcfe}.mice-service-bookings-title,.mice-booking-head{display:flex;align-items:center;justify-content:space-between;gap:15px}.mice-service-bookings-title h4{margin:0;color:#185d7d}.mice-booking-card{margin-top:15px;padding:18px;border:1px solid #dce8ef;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(25,79,105,.05)}.mice-booking-head{margin:-5px 0 16px;padding-bottom:12px;border-bottom:1px solid #edf2f5}.mice-booking-head b,.mice-booking-head small{display:block}.mice-booking-head small{margin-top:3px;color:#81919d}
+@media(max-width:1199px){.mice-service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:767px){.mice-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mice-service-choice small{display:none}}
+</style>
+<script>jQuery(function($){$('.mice-service-choice input').on('change',function(){$(this).closest('.mice-service-choice').toggleClass('is-selected',this.checked);});});</script>

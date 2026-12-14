@@ -1,0 +1,624 @@
+<?php
+    //echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+    $booking = $bookingData['response']['BookingDetail'];
+?>
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<?php if(isset($_COOKIE['error'])) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['error'] ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+
+<?php
+    //echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+    $portalData = json_decode($this->ids, true);
+    $portals = array();
+	if(isset($portalData['response']))
+	{
+		$portals = $portalData['response']['Logins'];
+	}
+?>
+<section class="content" style="font-size: 12px">
+<form id="add-operator-form" action="/postAddAssignBusBooking" method="POST" enctype="multipart/form-data">
+<input type="hidden" name="bus_mgmt_fee" id="bus_mgmt_fee" value="<?php echo $booking['bus_mgmt_fee']; ?>" />
+<input type="hidden" name="no_of_seats" id="no_of_seats" value="<?php echo $booking['no_of_seats']; ?>" />
+<div class="row">
+    <div class="col-md-3">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Booking Details: <?php echo $booking['reference_no']; ?>
+                </h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Booking Reference No</th>
+                        <td><?php echo $booking['reference_no']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Tour Type</th>
+                        <td>Bus</td>
+                    </tr>
+                    <tr>
+                        <th>From City</th>
+                        <td><?php echo $booking['pickup_city']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>To City</th>
+                        <td><?php echo $booking['drop_city']; ?></td>
+                    </tr>
+                     <tr>
+                        <th>Booking Date</th>
+                        <td><?php echo date("d M Y - H:i", strtotime($booking['created'])); ?></td>
+                    </tr>
+                    <tr>
+                        <th>Journey DateTime (Requested)</th>
+                        <td><?php  echo date("d M Y - H:i", strtotime(explode("::",$booking['time_range'])[1])); ?><br>To<br>
+                                    <?php echo date("d M Y - H:i", strtotime(explode("::",$booking['time_range'])[0])); ?>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Bus Type (Priorities)</th>
+                        <td><?php echo $booking['bus_type_priority_1']; ?><br><?php echo $booking['bus_type_priority_2']; ?><br>
+                                    <?php echo $booking['bus_type_priority_3'];?>
+                        </td>
+                    </tr>
+                    <tr>
+						<th>Preferred Bus</th>
+						<td><?php echo $booking['preferred_bus']; ?></td>
+					</tr>
+
+                    <tr>
+                        <th>Status</th>
+                        <td><?php if($booking['status_auth_taxivaxi'] == '0'){ ?><span class="label label-warning">Pending</span>
+                            <?php }elseif ($booking['status_auth_taxivaxi'] == '1') { ?><span class="label label-primary">Accepted</span>
+                            <?php }elseif ($booking['status_auth_taxivaxi'] == '2') { ?><span class="label label-danger">Rejected</span>
+                            <?php }else{?><span class="label label-success">Assigned</span>
+                            <?php }?>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Assessment Code</th>
+                        <td><?php echo $booking['assessment_code']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Reason for Booking</th>
+                        <td><?php echo $booking['reason_of_booking']; ?></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+ <div class="col-md-3">
+
+    <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Bus Details</h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Ticket Number</th>
+                    <td>
+                        <div class="form-group" style="clear:left;">
+                            <input type="text" class="form-control" name="ticket_number" id="ticket_number" placeholder="Ticket Number" value="<?php echo $booking['ticket_number']; ?>" required>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>PNR Number</th>
+                    <td> <div class="form-group" style="clear:left;">
+
+                    <input type="text" class="form-control" name="pnr_number" id="pnr_number" placeholder="PNR Number" value="<?php echo $booking['pnr_number']; ?>" required>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Bus Type</th>
+                    <td><div class="form-group" style="clear:left;">
+
+                    <input type="text" class="form-control" name="bus_type_allocated" id="bus_type_allocated" placeholder="Bus Type" value="<?php echo $booking['bus_type_priority_1']; ?>" required>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Operator Name</th>
+                    <td><div class="form-group" style="clear:left;">
+
+                    <input type="text" class="form-control" name="operator_name" id="operator_name" placeholder="Operator Name" value="<?php echo $booking['operator_name']; ?>" required>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Operator Contact</th>
+                    <td><div class="form-group" style="clear:left;">
+
+                    <input type="text" class="form-control" name="operator_contact" id="operator_contact" placeholder="Operator Contact" value="<?php echo $booking['operator_contact']; ?>" required>
+                </div></td>
+                </tr>
+	            <!--<tr>
+                    <th>Seat Number</th>
+                    <td><div class="form-group" style="clear:left;">
+                        <input type="text" class="form-control" name="seat_number" id="seat_number" placeholder="Seat Number" value="<?php echo $booking['seat_number']; ?>" required>
+                    </div></td>
+                </tr>-->
+                <tr>
+                	<th>Send SMS</th>
+                	<td>
+                		<select name="send_sms">
+                        	<option value="1">Yes</option>
+                        	<option value="0">No</option>
+                        </select>
+                	</td>
+                </tr>
+                <tr>
+                	<th>Send Email</th>
+                	<td>
+                		<select name="send_email">
+                        	<option value="1">Yes</option>
+                        	<option value="0">No</option>
+                        </select>
+                	</td>
+                </tr>
+                <tr>
+                	<th>Portal Used</th>
+                	<td>
+                		<select name="account_used" class="form-control" required>
+                    	<option value="">Select</option>
+                    	<?php foreach($portals as $portal) {?>
+                        <option value="<?= $portal['name'] ?>" <?php if($booking['portal_used'] == $portal['name']) echo 'selected'; ?> ><?= $portal['name'] ?></option>
+                      <?php } ?>
+                    </select>
+                	</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title">Spoc Details</h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+
+                <tr>
+                    <th>Spoc Name</th>
+                    <td><?php echo $booking['user_name'] ?></td>
+                </tr>
+                <tr>
+                    <th>Spoc Contact Email</th>
+                    <td><?php echo $booking['user_email'] ?></td>
+                </tr>
+
+                <tr>
+                    <th>Spoc Contact No</th>
+                    <td><?php echo $booking['user_contact'] ?></td>
+                </tr>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+ <div class="col-md-3">
+	
+    <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title"> Billing Details</h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped">
+                        <input type="hidden" name="booking_id" value="<?php echo $this->booking_id; ?>"/>
+                        <div class="form-group">
+                            <label for="pickup_location">Operator Ticket Price (Including Tax)</label>
+                            <input type="number" class="form-control" name="operator_total" id="operator_total" placeholder="Operator Total (With Tax)" value="<?php if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['operator_total']; ?>"
+                            style="border:1px solid green" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">Operator Commission</label>
+                            <input type="number" class="form-control" name="operator_commission" id="operator_commission" placeholder="Operator Commission" value="<?php if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['operator_commission']; ?>"
+                            style="border:1px solid green" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">Operator Commission Type</label>
+                            <select class="form-control" name="operator_commission_is_percent" id="operator_commission_is_percent" required>
+                              <option <?php if($booking['is_invoice'] == '1'){if($booking['InvoiceDetail'][0]['operator_commission_is_percent'] == '1') echo 'selected';} ?> value="1">Percent</option>
+                              <option <?php if($booking['is_invoice'] == '1'){if($booking['InvoiceDetail'][0]['operator_commission_is_percent'] == '0') echo 'selected';} ?> value="0">Fixed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">Ticket Price (Including Tax)</label>
+                            <input type="number" class="form-control" name="total" id="total" placeholder="Total (With Tax)" value="<?php if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['total']; ?>"
+                            style="border:1px solid green" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">Management Fee</label>
+                            <input type="number" class="form-control" name="taxivaxi_charge" id="taxivaxi_charge" value="<?php if($booking['is_invoice'] == '0') echo $booking['bus_mgmt_fee'] * $booking['no_of_seats']; else echo $booking['InvoiceDetail'][0]['taxivaxi_charge']; ?>" readonly required step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">GST Rate</label>
+                            <input type="number" class="form-control" name="taxivaxi_tax_rate" id="taxivaxi_tax_rate" placeholder="Tax" value="18"  step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">GST</label>
+                            <input type="number" class="form-control" name="taxivaxi_tax_charge" id="taxivaxi_tax_charge" value="<?php if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['taxivaxi_tax_charge']; ?>" placeholder="Taxivaxi Tax" readonly  step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">Sub Total = Total + Management Fee + Service Tax</label>
+                            <input type="number" class="form-control" name="sub_total" id="sub_total" value="<?php if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['sub_total']; ?>" placeholder="Sub Total" readonly
+                            style="border:1px solid green" step="0.01">
+                        </div>
+                        <div class="form-group">
+                        	<label for="generate_ticket">Generate System Ticket </label>
+                        	<select class="form-control" id="generate_ticket" name="generate_ticket">
+                        		<option value="0">No</option>
+                        		<option value="1">Yes</option>
+                        	</select>
+                        </div>
+                        <div class="form-group" id="bus_ticket">
+                            Browse Bus Ticket:
+                            <input class="btn btn-default" type="file" name="image" id="imgInp">
+                        </div>
+                        <div class="form-group" id="vendor_ticket">
+                            Browse Vendor Ticket:
+                            <input class="btn btn-default" type="file" name="vendor_ticket" id="vendor_ticket">
+                        </div>
+                </table>
+            </div>
+        </div>
+	
+
+	<div class="box" style="display: none">
+					<div class="box-header" data-original-title="">
+						<h2 class="box-title">
+							Vendor Billing Details
+						</h2>
+					</div>
+					<div class="box-body">
+						<table class="table table-striped table-bordered">
+							<tr>
+								<th>
+									Is Vendor Registered?
+								</th>
+								<td>
+									<select id="is_vendor_registered" name="is_vendor_registered" class="form-control">
+										<option value="1" <?php
+ if($booking['is_invoice'] == '1' && $booking['InvoiceDetail'][0]['is_vendor_registered'] == '1') echo 'selected'; ?>>
+											Yes
+										</option>
+										<option value="0" <?php
+ if($booking['is_invoice'] == '1' && $booking['InvoiceDetail'][0]['is_vendor_registered'] == '0') echo 'selected'; ?>>
+											No
+										</option>
+									</select>
+								</td>
+							</tr>
+							<tr>
+								<th>
+									Vendor GSTIN
+								</th>
+								<td>
+									<div class="form-group">
+										<input type="text" class="form-control" name="vendor_gst_id" id="vendor_gst_id" placeholder="Vendor GSTIN" value="<?php if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['vendor_gst_id']; else echo "NA"; ?>" required>
+									</div>
+								</td>
+							</tr>
+							<tr>
+								<th>
+									HSC/SAC Code
+								</th>
+								<td>
+									<input type="text" class="form-control" name="sac_code" id="sac_code" placeholder="SAC Code" value="996422" required>
+
+								</td>
+							</tr>
+							<tr>
+								<th>
+									Vendor Bill No.
+								</th>
+								<td>
+									<input type="text" class="form-control" name="vendor_bill_no" id="vendor_bill_no" placeholder="Vendor Bill No." value="<?php
+									if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['vendor_bill_no']; else echo "NA"; ?>" required>
+								</td>
+							</tr>
+							<tr>
+								<th>
+									Vendor Bill Date
+								</th>
+								<td>
+									<div class="form-group">
+										<input type="text" class="form-control" name="vendor_bill_date" id="vendor_bill_date" placeholder="Vendor Bill Date" value="<?php
+										if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['vendor_bill_date'];
+										else echo date('Y-m-d', time()); ?>" required>
+									</div>
+								</td>
+							</tr>
+							<tr>
+								<th>
+									Taxable Amount
+								</th>
+								<td>
+									<input type="text" class="form-control" name="total_ex_tax" id="total_ex_tax" placeholder="Taxable Amount" value="<?php
+									if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['total_ex_tax']; else echo "0"; ?>" required>
+								</td>
+							</tr>
+							<tr>
+								<th>
+									GST Paid
+								</th>
+								<td>
+									<input type="text" class="form-control" name="vendor_tax_amount" id="vendor_tax_amount" placeholder="GST paid" value="<?php
+									if($booking['is_invoice'] == '1') echo $booking['InvoiceDetail'][0]['vendor_tax_amount']; else echo "0"; ?>" required>
+								</td>
+							</tr>
+						</table>
+					</div>
+				</div>
+
+    </div>
+
+
+ <div class="col-md-3">
+    <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Boarding Details</h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Boarding Point</th>
+                    <td>
+                        <div class="form-group" style="clear:left;"><br>
+                            <input type="text" class="form-control" name="boarding_point_taxivaxi" id="boarding_point_taxivaxi" placeholder="Boarding Point" value="<?php if($booking['is_assign'] == '0') echo $booking['boarding_point']; else echo $booking['boarding_point_taxivaxi']; ?>" required>
+                         </div>
+                     </td>
+                </tr>
+                <tr>
+                    <th>Boarding Time</th>
+                    <td>
+                        <div class="form-group">
+                            <input type="text" class="form-control" name="pickup_datetime_taxivaxi" id="pickup_datetime_taxivaxi" placeholder="Pickup Time" value="<?php if($booking['is_assign'] == '0') echo $booking['date_of_journey']; else echo $booking['pickup_datetime_taxivaxi']; ?>" required>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title">Passenger Details</h2>
+    </div>
+    <div class="box-body">
+    <table class="table table-striped table-bordered">
+
+    <?php for($i=1; $i<=(int)$booking['no_of_seats']; $i++){ ?>
+    <tr>
+        <th>Employee Id</th>
+        <td><?php echo $booking['People'][$i-1]['people_cid'] ?></td>
+    </tr>
+    <tr>
+        <th>Name</th>
+        <td><?php echo $booking['People'][$i-1]['people_name'] ?></td>
+    </tr>
+    
+    <tr>
+        <th>Contact Email</th>
+        <td><?php echo $booking['People'][$i-1]['people_email'] ?></td>
+    </tr>
+    <tr>
+        <th>Contact No</th>
+        <td><?php echo $booking['People'][$i-1]['people_contact'] ?></td>
+    </tr>
+    <tr>
+        <th>Age</th>
+        <td><?php echo $booking['People'][$i-1]['age'] ?></td>
+    </tr>
+    <tr>
+        <th>Gender</th>
+        <td><?php echo $booking['People'][$i-1]['gender'] ?></td>
+    </tr>
+    <tr>
+        <th>ID Proof Type</th>
+        <td><?php echo $booking['People'][$i-1]['id_proof_type'] ?></td>
+    </tr>
+     <tr>
+        <th>ID Proof No.</th>
+        <td><?php echo $booking['People'][$i-1]['id_proof_no'] ?></td>
+    </tr>
+    
+    <tr>
+    	<th>Seat No.</th>
+    	<td>
+    		<input class="form-control" type="text" id="seat_no_<?php echo $i ?>" name="seat_no_<?php echo $i ?>" value="<?php echo $booking['People'][$i-1]['seat_no'] ?>" placeholder="Seat No" required />
+    	</td>
+    </tr>
+    <?php } ?>
+    
+    <!--<tr>
+        <th>Employee Id</th>
+        <td><?php echo $booking['People'][0]['people_cid'] ?></td>
+    </tr>
+    <tr>
+        <th>Name</th>
+        <td><?php echo $booking['People'][0]['people_name'] ?></td>
+    </tr>
+    
+    <tr>
+        <th>Contact Email</th>
+        <td><?php echo $booking['People'][0]['people_email'] ?></td>
+    </tr>
+    <tr>
+        <th>Contact No</th>
+        <td><?php echo $booking['People'][0]['people_contact'] ?></td>
+    </tr>
+    <tr>
+        <th>Age</th>
+        <td><?php echo $booking['age'] ?></td>
+    </tr>
+    <tr>
+        <th>Gender</th>
+        <td><?php echo $booking['gender'] ?></td>
+    </tr>
+    <tr>
+        <th>ID Proof Type</th>
+        <td><?php echo $booking['People'][0]['id_proof_type'] ?></td>
+    </tr>
+     <tr>
+        <th>ID Proof No.</th>
+        <td><?php echo $booking['People'][0]['id_proof_no'] ?></td>
+    </tr>
+    
+    <tr>
+    	<td colspan="2">&nbsp;</td>
+    </tr>-->
+
+    </table>
+    </div>
+    </div>
+    </div>
+<!--/span-->
+</div><!--/row-->
+<div class="row">
+	<div class="col-md-12">
+		<div class="box">
+			<div class="box-body" style="text-align: center">
+				 <input type="hidden" name="booking_id" value="<?php echo $booking['id']; ?>">
+
+                 <button type="submit" class="btn-block btn-lg btn-primary"><?php if($booking['status_auth_taxivaxi'] == '3') echo 'Re-Assign'; else echo 'Assign'; ?></button>
+			</div>
+		</div>
+	</div>
+</div>
+
+    <?php echo $this->mess ;?>
+</form>
+</section>
+
+<script>
+$(document).ready(function() {
+    var options = {
+        types: []
+    };
+    var input = document.getElementById('boarding_point_taxivaxi');
+    //var autocomplete = new google.maps.places.Autocomplete(input, options);
+    
+    var no_of_seats = '<?php echo $booking["no_of_seats"]; ?>';
+    //alert(no_of_seats);
+
+    $('#pickup_datetime_taxivaxi').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": true,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale: {
+          format: 'YYYY-MM-DD HH:mm:ss'
+        }
+    });
+    
+    $('#vendor_bill_date').daterangepicker({
+        "singleDatePicker": true,
+        "defaultDate": new Date(),
+        locale: {
+          format: 'YYYY-MM-DD'
+        }
+    });
+
+    $('#generate_ticket').change(function()
+    {
+    	if($('#generate_ticket').val() == '1')
+    		$('#bus_ticket').hide();
+    	else
+    		$('#bus_ticket').show();
+    });
+    
+    $('#is_vendor_registered').change(function()
+	{
+		var is_vendor_registered = $("#is_vendor_registered").val();
+		if(is_vendor_registered == '1')
+			$("#vendor_gst_id").attr('required',true);
+		else
+			$("#vendor_gst_id").attr('required',false);
+	});
+
+    function autoCalculate() {
+      var total = parseFloat($('#total').val()).toFixed(2);
+      var taxivaxi_charge = parseFloat($('#taxivaxi_charge').val()).toFixed(2);
+      var taxivaxi_tax_rate = parseFloat($('#taxivaxi_tax_rate').val()).toFixed(2);
+      var taxivaxi_tax_charge = parseFloat($('#taxivaxi_tax_charge').val()).toFixed(2);
+      var sub_total = parseFloat($('#sub_total').val()).toFixed(2);
+
+      var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+
+
+      if(!isNaN(parseInt(taxivaxi_tax_rate))&&!isNaN(parseInt(total)))
+      {
+          taxivaxi_tax_charge = parseFloat((parseFloat(taxivaxi_charge)*parseFloat(taxivaxi_tax_rate))/100).toFixed(2);
+
+          $('#taxivaxi_tax_charge').val(taxivaxi_tax_charge);
+
+          sub_total = parseFloat(parseFloat(total)+parseFloat(taxivaxi_charge)+parseFloat(taxivaxi_tax_charge)).toFixed(2);
+          $('#sub_total').val(sub_total);
+      }
+    }
+
+    $("#total, #taxivaxi_tax_rate").change(function()
+    {
+        autoCalculate();
+    });
+
+    $('#operator_name, #operator_total').change(function() {
+        var operator_name = $('#operator_name').val();
+        var operator_total = $('#operator_total').val();
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        // console.log('a');
+        if(operator_name!='' && operator_total!= '') {
+          jQuery.ajax({
+            url: '<?php echo API_BUS_URL ?>' + 'operatorRecentMargin',
+            type: 'post',
+            data: {
+              access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+              operator_name: $('#operator_name').val(),
+              pickup_city: '<?php echo $bookingData["response"]["BookingDetail"]["pickup_city"]; ?>',
+              drop_city: '<?php echo $bookingData["response"]["BookingDetail"]["drop_city"]; ?>',
+              operator_total: $('#operator_total').val()
+            },
+            dataType: 'json',
+            success: function (data) {
+                if(data.success == '0')
+                {
+                  $('#operator_commission').val('');
+                  $('#operator_commission_is_percent').val('1');
+                  $('#total').val('');
+                }
+                else
+                {
+                  $('#operator_commission').val(data.response.operator_commission);
+                  $('#operator_commission_is_percent').val(data.response.operator_commission_is_percent);
+                  $('#total').val(data.response.total);
+                  autoCalculate();
+                }
+            },
+            error: function(data)
+            {
+            }
+          });
+        }
+    });
+
+});
+</script>

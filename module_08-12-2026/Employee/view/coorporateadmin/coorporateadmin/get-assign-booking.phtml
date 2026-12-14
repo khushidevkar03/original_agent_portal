@@ -1,0 +1,164 @@
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+    $bookingData = json_decode($this->booking, true);
+    $save;
+    $taxiData = json_decode($this->taximodels, true);
+    if(isset($taxiData['response'])){
+        $taxiCount = count($taxiData['response']['TaxiModels']);
+        // echo $this->taximodels."----------";
+    }
+    else{
+        $taxiCount = 0;
+    }
+
+
+?>
+
+<?php for($x=0; $x<$taxiCount; $x++){ 
+        if($taxiData['response']['TaxiModels'][$x]['model_id'] == $bookingData['response']['BookingDetail']['taxi_model_id']) {$save = $x;} ?>
+<?php } ?>
+
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<div class="row">
+    <div class="box col-md-12">
+        <div class="box-inner">
+            <div class="box-header well" data-original-title="">
+                <h2><i class="glyphicon glyphicon-edit"></i> Form Booking</h2>
+                <div class="box-icon">
+                    <a href="#" class="btn btn-setting btn-round btn-default"><i
+                            class="glyphicon glyphicon-cog"></i></a>
+                    <a href="#" class="btn btn-minimize btn-round btn-default"><i
+                            class="glyphicon glyphicon-chevron-up"></i></a>
+                    <a href="#" class="btn btn-close btn-round btn-default"><i
+                            class="glyphicon glyphicon-remove"></i></a>
+                </div>
+            </div>
+            <div class="box-content">
+                <form id="add-operator-form" role="form" action="/postAssignBooking" method="POST">
+                    <input type="hidden" name="booking_id" id="booking_id" value="<?php echo $this->booking_id ;?>">
+
+                    <div class="form-group">
+                                <label for="pickup_location">Company Name</label>
+                                <input type="text" class="form-control" name="name" id="name" placeholder="Booking Date" value="<?php echo $bookingData['response']['BookingDetail']['company_name'] ?>"
+                                readonly>
+                            </div> 
+
+                    <div class="form-group">
+                                <label for="pickup_location">Driver Name</label>
+                                <input type="text" class="form-control" name="driver_name" id="driver_name" placeholder="Driver Name" required value="<?php echo $bookingData['response']['BookingDetail']['driver_name'] ?>">
+                            </div> 
+
+                    <div class="form-group">
+                        <label for="contact_no">Driver Contact No </label><br><br>
+                        <input type="text" class="form-control" value="+91" disabled style="width:50px; float:left;">
+
+                        <input  style="width:95%; float:right;" class="form-control" name="driver_contact" id="driver_contact" placeholder="Contact No" required type="text" onkeypress='return event.charCode >= 48 && event.charCode <= 57' maxlength="10" value="<?php echo $bookingData['response']['BookingDetail']['driver_contact'] ?>">
+                    </div>
+
+                    <div class="form-group" style="clear:left;"><br>
+                                <label for="pickup_location">Taxi Requested</label>
+                                <input type="text" class="form-control" name="taxi_requested" id="taxi_requested" placeholder="Driver Name" required value="<?php echo $taxiData['response']['TaxiModels'][$save]['car_company_name'] . " " . 
+                                                            $taxiData['response']['TaxiModels'][$save]['taxi_model'] ?>">
+                            </div>
+
+                    <div class="control-group">
+                                <label class="control-label" for="selectError">Taxi To assign</label><br>
+                                <div class="controls">
+                                    <select name="taxi_model_id" id="taxi_model_id" data-rel="chosen" required>
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$taxiCount; $x++){ ?>
+                                                            <option value="<?php echo $taxiData['response']['TaxiModels'][$x]['model_id'] ?>"
+
+                                                            <?php
+                                                    if($save == $x) { echo " selected";} ?>
+                                                    ><?php echo $taxiData['response']['TaxiModels'][$x]['car_company_name'] . " " . 
+                                                            $taxiData['response']['TaxiModels'][$x]['taxi_model'] ?>
+                                                        </option>
+                                                          <?php } ?>
+                                    </select>
+                                </div>
+                            </div><br> 
+
+                    <div class="form-group">
+                                <label for="pickup_location">Taxi Registration No</label>
+                                <input type="number" class="form-control" name="taxi_reg_no" id="taxi_reg_no" placeholder="Taxi Registration No" required value="<?php echo $bookingData['response']['BookingDetail']['taxi_reg_no'] ?>">
+                            </div> 
+
+                    <div class="form-group">
+                                <label for="pickup_location">Tour Type</label>
+                                <input type="text" class="form-control" name="name" id="name" placeholder="Booking Date" <?php if($bookingData['response']['BookingDetail']['tour_type'] == 0){?>
+                                    value="Local" <?php } else { ?> value="Outstation" <?php } ?> 
+                                readonly>
+                            </div> 
+
+                    <div class="form-group">
+                                <label for="pickup_location">Pickup Location</label>
+                                <input type="text" class="form-control" name="pickup_location" readonly id="pickup_location" placeholder="Pickup Location" value="<?php echo $bookingData['response']['BookingDetail']['pickup_location'] ?>">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Booking Date</label>
+                                <input type="text" class="form-control" name="booking_date" id="booking_date" placeholder="Booking Date" value="<?php echo $bookingData['response']['BookingDetail']['booking_date'] ?>" readonly>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Pickup Date and Time</label>
+                                <input type="text" class="form-control" name="pickup_datetime" id="pickup_datetime" placeholder="Pickup Time" value="<?php echo $bookingData['response']['BookingDetail']['pickup_datetime'] ?>" readonly>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">No of Seats</label>
+                                <input type="number" class="form-control" name="no_of_seats" id="no_of_seats" placeholder="No of Seats" min="1" value="<?php echo $bookingData['response']['BookingDetail']['no_of_seats'] ?>" readonly>
+                            </div>  
+
+                    <button type="submit" class="btn btn-default">Assign Booking</button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    <!--/span-->
+
+</div><!--/row-->
+
+
+
+
+
+
+    <?php echo $this->mess ;?>
+
+
+<script>
+    $("#edit-city-form").validate({
+        rules: {
+            city_code: "required",
+            std_code: "required",
+            latitude: "required",
+            longitude: "required",
+            name: "required"
+        }
+    });
+
+    var input = document.getElementById('pickup_location');
+    var options = {
+        types: []
+    };
+    var autocomplete = new google.maps.places.Autocomplete(input, options);
+
+    $(document).ready(function() {
+
+        jQuery('#booking_date').datetimepicker({
+            timepicker:false,
+            format:'Y-m-d'
+        });
+
+        jQuery('#pickup_datetime').datetimepicker({
+            datepicker:true,
+            format:'Y-m-d H:i:s'
+        });
+    });
+    
+    </script>

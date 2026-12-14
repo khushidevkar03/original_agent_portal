@@ -1,0 +1,370 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+
+<?php
+$queryData = json_decode($this->search_query, true);
+
+$search_querys = array();
+if (isset($queryData['data'])) {
+    $search_querys = $queryData['data'];
+}
+
+
+?>
+
+<style>
+    #emailModal .modal-body {
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+</style>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">All Search Query</div>
+    <br>
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                
+                                <th>Comapany Name</th>
+                                <th>Trip Type</th>
+                                <th>Flight Type</th>
+                                <th>Seat Type</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Departure Date</th>
+                                <th>Return Date</th>
+                                <th>No. of Seats</th>
+                                <th>Flight Options</th>
+                                <th>Book</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($search_querys as $search_query) { ?>
+                                <tr style="font-size:11px;" class="my_row" >
+
+                                    <td><?php echo $search_query['id'] ?></td>
+
+                                    <td><?php echo $search_query['corporate_name'] ?></td>
+
+                                    <td><?php echo $search_query['trip_type'] ?></td>
+
+                                    <td><?php echo $search_query['flight_type'] ?></td>
+
+                                    <td><?php echo $search_query['seat_type'] ?></td>
+
+                                    <td><?php echo empty($search_query['from_city']) ? 'NA' : $search_query['from_city'] ?></td>
+
+                                    <td><?php echo empty($search_query['to_city']) ? 'NA' : $search_query['to_city'] ?></td>
+
+                                    <td><?php echo ($search_query['departure_date'] == '0000-00-00') ? 'NA' : date("d M Y", strtotime($search_query['departure_date'])) ?></td>
+
+                                    <td><?php echo ($search_query['return_date'] == '0000-00-00') ? 'NA' : date("d M Y", strtotime($search_query['return_date'])) ?></td>
+
+                                    <td><?php echo $search_query['no_of_seats'] ?></td>
+
+                                    <td><a href="" data-toggle="modal" data-target="#showFlightOptionModal" data-search_query_id="<?php echo $search_query['id'] ?>">View Flight Option</a></td>
+
+                                    <td>
+                                    <form id="search_form_<?php echo $search_query['id']; ?>" action="" method="POST"
+                                        onsubmit="submitForm(event, this)">
+
+                                        <input class="form-control" type="hidden" name="request_type" id="request_type"
+                                            value="book">
+
+                                        <input type="hidden" name="search_query_id" value="<?php echo $search_query['id'] ?>">
+
+                                        <input type="hidden" name="from_city" id="from_city"
+                                            value="<?php echo $search_query['from_city'] ?>">
+                                        <input type="hidden" name="to_city" id="to_city"
+                                            value="<?php echo $search_query['to_city'] ?>">
+                                        <input type="hidden" name="no_of_seats" id="no_of_seats"
+                                            value="<?php echo $search_query['no_of_seats'] ?>">
+                                        <input type="hidden" name="departure_date" id="departure_date"
+                                            value="<?php echo $search_query['departure_date'] ?>">
+                                        <input type="hidden" name="bookingtype" id="bookingtype" value="Book">
+                                        <input type="hidden" name="return_date" id="return_date" value="<?php echo $search_query['return_date'] ?>">
+                                        <input type="hidden" name="PassengerCodeADT" id="PassengerCodeADT" value="">
+                                        <input type="hidden" name="PassengerCodeINF" id="PassengerCodeINF" value="0">
+                                        <input type="hidden" name="PassengerCodeCNN" id="PassengerCodeCNN" value="0">
+                                        <input type="hidden" name="seat_type" id="seat_type" value="<?php echo $search_query['seat_type'] ?>">
+                                        <input type="hidden" name="trip_type" id="trip_type" value="<?php echo $search_query['trip_type'] ?>">
+                                        <input type="hidden" name="flight_type" id="flight_type" value="Domestic">
+
+                                        <input type="hidden" name="access_token" value="<?php echo $_SESSION['access_token_business_taxivaxi']; ?>">
+                                
+                                        <input type="hidden" name="is_approved" value="<?php echo $booking['status_approver'] ?>">
+                                        <input type="hidden" name="agent_id" value="<?php echo $_SESSION['taxivaxi_user_id'] ?>">  
+                                    </form>
+
+                                    <a id="search_flight_button_<?php echo $search_query['id']; ?>" href="#" onclick="submitTableSearchForm('<?php echo $search_query['id']; ?>'); return false;">
+                                        <button class="btn btn-primary">Book</button>
+                                    </a>
+
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="showFlightOptionModal">
+    <div class="modal-dialog" style="width:1000px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status" id="showFlightOptionModalTitle"></h4>
+            </div>
+            <div class="modal-body ">
+                <table class="table table-bordered" id="flightOptionTableId">
+                    <thead>
+                        <tr style="background-color:#f3f4f5">
+                            <th>Flight</th>
+                            <th>Departure</th>
+                            <th>Arrival</th>
+                            <th>Via</th>
+                            <th>Duration</th>
+                            <th>Total Price</th>
+                            <th>Book</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $('#table_booking').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+    });
+</script>
+
+<script>
+
+jQuery(document).ready(function() {
+    $('#showFlightOptionModal').on('show.bs.modal', function(event) {
+        var button = $(event.relatedTarget);
+        var search_query_id = button.data('search_query_id');
+
+        $('#showFlightOptionModalTitle').text('Flight Options');
+
+        $.ajax({
+            type: "post",
+            url: '<?php echo API_FLIGHT_URL ?>' + 'getSearchQueryFlightOption',
+            data: {
+                access_token: '<?php echo $_SESSION['access_token_business_taxivaxi'] ?>',
+                search_query_id: search_query_id
+            },
+            dataType: "JSON",
+            success: function(data) {
+    
+                var flightOptions = data.data;
+                console.log("flightOptions",flightOptions)
+                
+                var tbody = $('#flightOptionTableId tbody');
+                tbody.empty();
+
+                var options = [];
+
+                $.each(flightOptions, function(index, flight) {
+                    options.push(flight);
+                });
+
+                var formatDate = function(date) {
+                    if (date instanceof Date && !isNaN(date.getTime())) {
+                        var year = date.getFullYear();
+                        var month = (date.getMonth() + 1).toString().padStart(2, '0');
+                        var day = date.getDate().toString().padStart(2, '0');
+                        var hours = date.getHours().toString().padStart(2, '0');
+                        var minutes = date.getMinutes().toString().padStart(2, '0');
+                        var seconds = date.getSeconds().toString().padStart(2, '0');
+                        return `${day}-${month}-${year} ${hours}:${minutes}`;
+                    }
+                    return 'Invalid Date';
+                };
+
+                var appendFlightRow = function(srNo, flight, isApproved) {
+                    var fare_details = JSON.parse(flight.fare_details);
+
+                    var departureDate = new Date(flight.departure_time);
+                    var arrivalDate = new Date(flight.arrival_time);
+
+                    var formattedDepartureDate = formatDate(departureDate);
+                    var formattedArrivalDate = formatDate(arrivalDate);
+                    var carrier = flight.carrier.split(',').map(c => c.trim()); // Split and trim
+                    var uniqCarrier = [...new Set(carrier)];
+
+                    var fareTypesAndPrices = '';
+                    $.each(fare_details, function(fareIndex, fare_detail) {
+                        if (fareIndex > 0) {
+                            fareTypesAndPrices += ' / ';
+                        }
+                        fareTypesAndPrices += fare_detail.fare_type + ' - ' + fare_detail.price.replace(/INR(\d+)/, 'INR $1');
+                    });
+
+                    fareTypesAndPrices += '<br><span style="color: gray;">' + (flight.is_refunadable == '0' ? 'Non Refundable' : 'Refundable') + '</span>';
+
+                    var flightData = {
+                        ...flight,
+                        Carrier: flight.carrier,
+                        provider_code: flight.provider_code,
+                        from_city:flight.from_city,
+                        to_city:flight.to_city
+                    };
+
+                    var bookNowButton = isApproved ?
+                        `<button class="btn btn-primary book-now-btn" target="_blank"
+                    data-flight='${JSON.stringify(flightData)}'>Book Now</button>` :
+                        '';
+
+                    return (
+                        '<tr style="" class="">' +
+                        '<td>' +
+                        '<div style="display: flex; align-items: center;">' +
+                        uniqCarrier.map(carrier =>
+                            '<img src="https://devapi.taxivaxi.com/airline_logo_images/' +
+                            carrier + '.png" ' +
+                            'alt="' + carrier + '" style="width:30px; margin-right:10px;"/>'
+                        ).join('') +
+                        '<div>' +
+                        flight.airline_name + '<br>' +
+                        '<span style="font-size: 12px; color: gray;">' + flight.flight_no +
+                        '</span>' +
+                        '</div>' +
+                        '</div>' +
+                        '</td>' +
+                        '<td>' + formattedDepartureDate + '<br>' +
+                        '<span style="color: #808080;">' + flight.from_city + '</span>' +
+                        '</td>' +
+                        '<td>' + formattedArrivalDate + '<br>' +
+                        '<span style="color: #808080;">' + flight.to_city + '</span>' +
+                        '</td>' +
+                        '<td>' + (flight.via == "''" || flight.via == '' ? 'Non Stop' : flight
+                            .via) + '</td>' +
+                        '<td>' + flight.duration + '</td>' +
+                        '<td>' + fareTypesAndPrices + '</td>' +
+                        '<td>' + bookNowButton + '</td>' +
+                        '</tr>'
+                    );
+                };
+
+                if (options.length > 0) {
+                    $.each(options, function(index, flight) {
+                        tbody.append(appendFlightRow(index + 1, flight, true));
+                    });
+                }
+
+                if (options.length === 0) {
+                    tbody.append('<tr><td colspan="10" class="text-center">No results found</td></tr>');
+                }
+            },
+            error: function(data) {
+                console.error("Error fetching flight options", data);
+            }
+        });
+    });
+
+    $(document).on('click', '.book-now-btn', function(event) {
+        event.preventDefault(); // Prevent default behavior
+
+        var flightData = $(this).data('flight');
+
+        if (flightData.json_option_data) {
+            delete flightData.json_option_data;
+        }
+
+        if (flightData.fare_details) {
+            const fareDetailsArray = JSON.parse(flightData.fare_details);
+            flightData.fare_type = fareDetailsArray.map(fare => fare.fare_type);
+        }
+console.log("flightData",flightData)
+        // var from_airport_country=$('#from_airport_country1').val();
+        // var to_airport_country=$('#to_airport_country1').val();
+        
+        // if(from_airport_country == to_airport_country)
+        // $('#flight_type').val('Domestic');
+        // else
+        // $('#flight_type').val('International');
+
+
+        delete flightData.created;
+        delete flightData.modified;
+        delete flightData.onward_flight_req_id;
+        delete flightData.carrier;
+        delete flightData.fare_details;
+        
+        console.log("flightData", flightData);
+
+        const encodedData = encodeURIComponent(JSON.stringify(flightData));
+
+        var newTab = window.open(`https://selfbooking.cotrav.co/BookFlow?taxivaxidata=${encodedData}`, '_blank');
+
+        if (!newTab || newTab.closed || typeof newTab.closed === 'undefined') {
+            alert("Popup blocked! Please allow popups for this site.");
+        }
+    });
+
+});
+
+</script>
+
+<script>
+function submitTableSearchForm(searchQueryId) {
+
+    var form = document.getElementById("search_form_" + searchQueryId);
+
+    const formData = new FormData(form);
+    const values = {};
+
+    for (const [key, value] of formData.entries()) {
+        values[key] = value;
+    }
+
+    const encodedData = encodeURIComponent(JSON.stringify(values));
+    console.log("values1", values)
+
+    window.open(`https://selfbooking.cotrav.co/FormTaxivaxi?taxivaxidata=${encodedData}`, '_blank');
+
+}
+</script>
+
+
+
+

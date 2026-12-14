@@ -1,0 +1,213 @@
+<?php
+if(isset($_COOKIE['fail'])) {
+?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-times"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+if(isset($_COOKIE['success'])) {
+?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php 
+$corporateName = isset($this->company['corporate_name']) 
+    ? $this->company['corporate_name'] 
+    : 'Not Available';
+?>
+
+<style>
+    .nav-tabs {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .nav-tabs .nav-link {
+        font-weight: bold;
+        color: #333;
+    }
+    .nav-tabs .nav-link.active {
+        background: #007bff !important;
+        color: #fff !important;
+    }
+    .sort-input {
+        width: 100px !important;   
+        text-align: center;
+        margin: auto;
+    }
+    .table th, .table td {
+        text-align: center;
+        vertical-align: middle;
+    }
+</style>
+
+<form action="/postAddReportSetting" method="POST" enctype="multipart/form-data" id="report_form">
+    <input type="hidden" name="client_id" value="<?php echo $admin_id; ?>">
+    <input type="hidden" name="service_type" id="service_type_input" value="Taxi"> <!-- default Taxi -->
+    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+    <div class="row text-center mb-3">
+        <div class="col-md-12">
+            <h2 class="box-title" style="font-size: 16px; font-weight: bold;">
+                Report Setting - <?php echo $corporateName; ?>
+            </h2>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" id="serviceTabs" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-service="Taxi" data-toggle="tab" href="#tabContent">Taxi</a></li>
+        <li class="nav-item"><a class="nav-link" data-service="Bus" data-toggle="tab" href="#tabContent">Bus</a></li>
+        <li class="nav-item"><a class="nav-link" data-service="Train" data-toggle="tab" href="#tabContent">Train</a></li>
+        <li class="nav-item"><a class="nav-link" data-service="Hotel" data-toggle="tab" href="#tabContent">Hotel</a></li>
+        <li class="nav-item"><a class="nav-link" data-service="Flight" data-toggle="tab" href="#tabContent">Flight</a></li>
+    </ul>
+
+    <div id="fields_container" class="row mt-4">
+        <div class="col-md-12 text-center">
+            <p>Select a service type to load fields.</p>
+        </div>
+    </div>
+
+    <div class="row mt-4" id="submit_container" style="display:none;">
+        <div class="col-md-12 text-center">
+            <button type="submit" class="btn btn-primary btn-lg">
+                Save Settings
+            </button>
+        </div>
+    </div>
+</form>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    $(".nav-tabs .nav-link").on("click", function(e) {
+        e.preventDefault();
+
+        $(".nav-tabs .nav-link").removeClass("active");
+        $(this).addClass("active");
+
+        var serviceType = $(this).data("service");
+        $("#service_type_input").val(serviceType); 
+
+        var client_id = "<?php echo $this->admin_id; ?>";
+        var token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+        $.ajax({
+            url: '<?php echo API_COMPANY_URL ?>getmisfield',
+            type: 'POST',
+            data: {
+                access_token: token,
+                client_id: client_id,
+                service_type: serviceType
+            },
+            success: function(response) {
+                var data = (typeof response === "string") ? JSON.parse(response) : response;
+
+                if (String(data.success) === "1") {
+                    var fields = data.response.Company;
+                    var total = fields.length;
+                    var third = Math.ceil(total / 3);
+
+                    var first = fields.slice(0, third);
+                    var second = fields.slice(third, 2*third);
+                    var thirdCol = fields.slice(2*third);
+
+                    var html = '<div class="row justify-content-center" style="margin-left:10px;">';
+                    html += generateColumn(first);  
+                    html += generateColumn(second);  
+                    html += generateColumn(thirdCol);  
+                    html += '</div>'; 
+
+                    $("#fields_container").html(html);
+                    $("#submit_container").show();
+
+                    $(".sort-input").on('change', function() {
+                        var currentVal = $(this).val();
+                        var duplicate = false;
+
+                        $(".sort-input").not(this).each(function(){
+                            if($(this).val() == currentVal && currentVal != "") {
+                                duplicate = true;
+                                return false; 
+                            }
+                        });
+
+                        if(duplicate) {
+                            alert("This sort number is already used! Please enter a unique number.");
+                            $(this).val(''); 
+                            return;
+                        }
+
+                        // Prevent negative numbers (for any field)
+                        if(currentVal !== "" && parseInt(currentVal) < 0){
+                            alert("Negative sort numbers are not allowed!");
+                            $(this).val('');
+                            return;
+                        }
+                    });
+
+                } else {
+                    $("#fields_container").html('<div class="col-md-12 text-center text-danger">'+data.error+'</div>');
+                    $("#submit_container").hide();
+                }
+            },
+            error: function(xhr, status, error) {
+                $("#fields_container").html('<div class="col-md-12 text-center text-danger">Error fetching fields.</div>');
+                $("#submit_container").hide();
+            }
+        });
+    });
+
+    function generateColumn(fields) {
+        var html = '<div class="col-md-4" style="margin-top:10px;">';
+        html += '<table class="table table-bordered">';
+        html += '<thead><tr><th>Field</th><th>Visible</th><th>Sort</th></tr></thead><tbody>';
+
+        $.each(fields, function(index, field){
+            var checked = (field.default_visible == "1") ? "checked" : "";
+            html += '<tr>';
+            // Textbox for editable field name
+            html += '<td><input type="text" class="form-control" name="custom_label['+field.id+']" value="'+field.default_label+'"></td>';
+            html += '<td><input type="checkbox" name="visible['+field.id+']" value="1" '+checked+'></td>';
+            html += '<td><input type="number" class="form-control sort-input" name="sort['+field.id+']" value="'+field.default_sort+'"></td>';
+            html += '</tr>';
+        });
+
+        html += '</tbody></table></div>';
+        return html;
+    }
+
+    $(".nav-tabs .nav-link.active").trigger("click");
+});
+
+$("#report_form").on("submit", function(e){
+    var valid = true;
+
+    $(".sort-input").each(function(){
+        var fieldId = $(this).attr("name").match(/\d+/)[0]; // extract field_id
+        var isChecked = $("input[name='visible["+fieldId+"]']").is(":checked");
+        var sortVal = $(this).val();
+
+        // If visible is checked, sort cannot be empty, 0 or negative
+        if(isChecked && (sortVal === "" || parseInt(sortVal) <= 0)){
+            alert("Please enter a positive sort number  for all checked fields.");
+            $(this).focus();
+            valid = false;
+            return false; // break loop
+        }
+    });
+
+    if(!valid){
+        e.preventDefault(); // prevent form submission
+    }
+});
+</script>
+

@@ -1,0 +1,387 @@
+ 
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+    $employeesData = json_decode($this->employees, true);
+    $employeesCount;
+    if(isset($employeesData['response'])){
+        $employeesCount = count($employeesData['response']['People']);
+    }
+    else{
+        $employeesCount = 0;
+    }
+
+?>
+ <div class="row rate-row"> 
+    <div class="head-rate-cont-1">
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+<h4><i class="fa fa-cutlery" aria-hidden="true"></i> Meals</h4>
+</div>
+
+    <div class="row">
+        <div class="pull-right grp2-table-row">
+            <a href="/businessspoc/addMealBooking">
+                <button class="btn save_btn" style="margin-right: 13px">Add Meal Booking</button>
+            </a>
+        </div>
+    </div>
+
+
+<?php echo $this->mess ;?>
+    <div class="head-rate-cont-2">
+
+        <div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#taxi-book" data-toggle="tab">Meals Bookings</a>
+                </li>
+              
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+
+    
+<div id="my_table">
+
+
+     
+         <div class="panel-body">
+            <div class="tab-content">
+
+                <div role="tabpanel" class="tab-pane active fade in" id="taxi-book">
+
+                    <ul class="nav nav-tabs sub-tabs" id="">
+                        <li <?php if($this->type == '1') echo "class='active'" ?> ><a href="/businessspoc/meal-bookings/1" >Active Meal Requests</a></li>
+                        <li  <?php if($this->type == '2') echo "class='active'" ?>><a href="/businessspoc/meal-bookings/2" >Archived Meal Requests</a></li>
+                        <li  <?php if($this->type == '3') echo "class='active'" ?>><a href="/businessspoc/meal-bookings/3" >Cancelled Meal Requests</a></li>
+                      
+                    </ul>
+
+
+                    <div class="tab-content">
+                        <div role="tabpanel" class="tab-pane fade in active" id="taxi-unassigned">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+                                        </div>
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+                                        </div>
+                                        <div class="col-xs-2">
+                                            <select name="date_type" id="date_type" class="form-control">
+                                                <option value="">--By--</option>
+                                                <option value="booking_date">Booking Date</option>
+                                                <option value="service_date">Service Date</option>
+                                            </select>
+                                        </div>
+                                            <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+                                      
+                                  <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>City</th>
+                                <th>Booking Date</th>
+                                <th>Delivery Date</th>
+                                <th>Meal Quantity</th>
+                                <th>Delivery Times</th>
+                                <?php if($_COOKIE['has_auth_level_business_spoc'] == '1') {?>
+                                    <th>Accepted/Rejected By(Approver)</th>
+                                <?php } ?>
+                                <th>TaxiVaxi Status</th>
+                                <th>Details</th>
+                                <th>Cancel</th>
+
+                               
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){  ?>
+                            <tr style="font-size:11px; cursor:pointer" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['reference_no'] ?></td>
+
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['city']; ?></td>
+
+                                <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['created'])); ?></td>
+
+                                <td><?php echo date("d M Y", strtotime($bookingsData['response']['Bookings'][$i]['delivery_date'])); ?></td>
+
+                                <td>
+                                    <?php $meals =  $bookingsData['response']['Bookings'][$i]['Meals']; 
+                                        foreach($meals as $meal)
+                                        {
+                                            echo $meal['meal_type']." - ".$meal['quantity']."<br>";
+                                        }
+                                    ?>  
+                                </td>
+
+                                <td>
+                                    <?php  
+                                        foreach($meals as $meal)
+                                        {
+                                            echo $meal['meal_type']." - ".$meal['delivery_time']."<br>";
+                                        }
+                                    ?>  
+                                </td>
+
+                                <?php if($_COOKIE['has_auth_level_business_spoc'] == '1') {?>
+                                    
+                                    <td>
+                                        <?php if($bookingsData['response']['Bookings'][$i]['status_approver'] == '0'){ ?>
+                                            <p style="color:orange">Pending</p>
+                                        <?php }elseif (
+                                            $bookingsData['response']['Bookings'][$i]['status_approver'] == '1') { ?>
+                                            <p style="color:blue">
+                                                <?php echo $bookingsData['response']['Bookings'][$i]['approved_by']; ?>
+                                            </p>
+                                        <?php }else{ ?>
+                                            <p style="color:red">
+                                            Cancelled
+                                            </p>
+                                        <?php }?>
+                                    </td>
+                                <?php } ?>
+                                <td>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '0'){ ?>
+                                    <p style="color: orange">Pending</p>
+                                    <?php } elseif($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '1') { ?>
+                                    <p style="color: blue">Accepted</p> 
+                                    <?php } elseif($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '2') { ?>
+                                    <p style="color: red">Cancelled</p> 
+                                    <?php } elseif($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '3') { ?>
+                                    <p style="color: green">Assigned</p>
+                                    <?php } ?>  
+                                </td>
+                                <td>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a id="viewbooking_group_button" href="/businessspoc/view-meal-booking/<?php echo $l ; ?>">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+
+                                <td>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '0' && $bookingsData['response']['Bookings'][$i]['status_spoc'] != '2' ) {?>
+                                    <a id="reject_group_button" style="" onclick="Confirm.render('Are you sure you want to reject this booking? The current cancellation shall have cancellation charges as per applicable terms.', ' \/spocmealbooking\/reject\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-remove icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                &nbsp;&nbsp;
+                                <?php if($bookingsData['response']['Bookings'][$i]['status_approver'] == '2'){?>
+                                    <a id="viewbooking_group_button" href="/businessspoc/view-meal-booking/<?php echo $l ; ?>">
+                                        <i class="glyphicon glyphicon-edit icon-white"></i>
+                                    </a>
+                                <?php } ?>
+
+                                </td>
+
+                               
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                    </div>    
+
+                 </div>
+              </div>
+             </div>
+           </div>
+         </div>
+
+
+
+
+    <div class="row" style="padding-top:50px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                  
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    var has_auth_level_business_spoc = '<?php echo $_COOKIE["has_auth_level_business_spoc"]; ?>';
+    if(has_auth_level_business_spoc == '1')
+    {
+        $('#table_booking').DataTable({
+            'paging': true,
+            'aaSorting' : [[5, "ASC"]],
+            "columns": [
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"}
+                ]
+        });
+    }
+    else
+    {
+        $('#table_booking').DataTable({
+            'paging': true,
+            'aaSorting' : [[5, "ASC"]],
+            "columns": [
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"}
+                ]
+        });
+    }
+
+
+    $('#add_group_form').hide();
+    $('#edit_group_form').hide();
+
+
+    $('a').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#add_group_button').click(function(){
+        var gc = parseInt('<?php echo $employeesCount; ?>');
+        if(gc > 0){
+            $('#my_table').hide();
+            $('#edit_group_form').hide();
+
+            $('#group_name').val('');
+            $('#budget').val();
+            $('#auth_name').val();
+            $('#auth_email').val();
+            $('#auth_password').val();
+            $('#is_radio').attr('checked', false);
+            $('#is_outstation').attr('checked', false);
+            $('#add_group_form').show();
+        }
+        else
+        {
+            alert('No Employees Yet to make booking!! Please add Employeed to make bookings.');
+            return false;
+        }
+    });
+
+    $('#cancel_group_button, #cancel_group_button2').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#r').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_radio_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_radio_extra').val('Yes');
+        }
+    });
+
+    $('#l').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_local_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_local_extra').val('Yes');
+        }
+    });
+
+    $('#o').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_outstation_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_outstation_extra').val('Yes');
+        }
+    });
+
+    $('.my_row').click(function(){
+    });
+    
+    //For Delete Button
+    /*$('.my_row').mouseover(function(){
+        //If accepted by taxivaxi cannot delete
+        if($(this).find('#status_auth_taxivaxi').val() != '1' && $(this).find('#status_auth_taxivaxi').val() != '3')
+        {
+            $(this).find('#delete_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#delete_group_button').hide();
+    });*/
+
+    //View Invoice Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#is_invoice').val() == '1')
+        {
+            $(this).find('#viewinvoice_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#viewinvoice_group_button').hide();
+    });*/
+    
+});
+</script>
+

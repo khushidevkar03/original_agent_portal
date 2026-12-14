@@ -1,0 +1,637 @@
+<?php
+echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+$companyData = json_decode($this->company, true);
+
+// var_dump($companyData['response']['Company']['id']);die;
+
+$entitiesData = json_decode($this->billing_entities, true);
+$billing_entities = array();
+if (isset($entitiesData['response'])) {
+    $billing_entities = $entitiesData['response']['BillingEntities'];
+}
+
+$omaccessData = json_decode($this->omaccess, true);
+$omaccess = array();
+if (isset($omaccessData['response'])) {
+    $omaccess = $omaccessData['response']['AccessDetails'];
+}
+
+$documentsData = json_decode($this->documents, true);
+$documents = array();
+if (isset($documentsData['response'])) {
+    $documents = $documentsData['response']['Documents'];
+}
+
+$citiesData = json_decode($this->cities, true);
+$cities = array();
+if(isset($citiesData['response'])){
+    $cities = $citiesData['response']['Cities'];
+}
+
+$categoriesData = json_decode($this->hotelcatogories, true);
+$hotelcatogories = array();
+if(isset($categoriesData['response'])){
+    $hotelcatogories = $categoriesData['response']['Catogories'];
+}
+// var_dump($cities);die;
+?>
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+    </div>
+    <?php } ?>
+
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['success'] ?>
+    </div>
+    <?php } ?>
+
+    <div class="modal fade" id="add_policy" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="policy">
+            <form method="post" action="/taxivaxi/add-budget-policies" enctype="multipart/form-data">
+                <input type="hidden" id="policy_admin_id" name="policy_admin_id">
+                <input type="hidden" id="service_id" name="service_id">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Policy</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row form-group">
+                        
+                            
+                                <table class="table table-striped table-bordered">           
+                                    <tr class="hotel_id" style="display:none">
+                                        <th>Select Tier</th>
+                                        <td>
+                                            <select name="city_tier" id ="city_tier" class="form-control js-basic-single" style="width: 100%;" >
+                                                <option value="">--Select Tier--</option>
+                                                <option value="1">Tier 1</option>
+                                                <option value="2">Tier 2</option>
+                                                <option value="3">Tier 3</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr class="hotel_id" style="display:none">
+                                        <th>Select Category</th>
+                                        <td>
+                                            <select name="hotel_category" id ="hotel_category" class="form-control js-basic-single" style="width: 100%;" >
+                                                <option value="">--Select Category--</option>
+                                                <?php foreach($hotelcatogories as $category) { ?>
+                                                    <option value="<?php echo $category['id']; ?>">
+                                                        <?php echo $category['hotel_category']; ?>
+                                                    </option>
+                                                <?php } ?>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr id="hotel_taxi_id" style="display:none">
+                                        <th>Select Cities</th>
+                                        <td>
+                                            <select name="city_id[]" id="city_id" class="form-control js-basic-single" style="width: 100%;"  multiple>
+                                            <option value="">--Select City--</option>
+                                            <?php foreach($cities as $city) { ?>
+                                                    <option value="<?php echo $city['id']; ?>"  <?php if(isset($service_type_id)){ if($service_type_id == $city['id']) echo 'selected';} ?>>
+                                                        <?php echo $city['name']; ?>
+                                                    </option>
+                                            <?php } ?>
+                                            </select>
+                                        </td>
+                                    </tr>                     
+                                    <!-- <tr id="train_id" style="display:none">
+                                            <th>Select Class</th>
+                                            <td>
+                                            <div class="form-group">
+                                                <select name="train_class" id="train_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                                    <option value="">Select Class</option>
+                                                    <option value="Tatkal">Tatkal</option>
+                                                    <option value="Premium Tatkal">Premium Tatkal</option>
+                                                    <option value="General">General</option>
+                                                </select>
+                                            </div>
+                                            </td>
+                                    </tr>
+                                    <tr id="flight_id" style="display:none">
+                                            <th>Select Class</th>
+                                            <td>
+                                            <div class="form-group">
+                                                <select name="flight_class" id="flight_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                                    <option value="">Select Class</option>
+                                                    <option value="Economy">Economy</option>
+                                                    <option value="Premium Economy">Premium Economy</option>
+                                                    <option value="Business">Business</option>
+                                                    <option value="First Class">First Class</option>
+                                                </select>
+                                            </div>
+                                            </td>
+                                    </tr> -->
+                                    <tr>
+                                            <th>Select Band</th>
+                                            <td>
+                                            
+                                                <select name="band_id" id="band_id" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                                    <option value="">Select Band</option>
+                                                    <option value="1">Band 1 </option>
+                                                    <option value="2">Band 2 </option>
+                                                </select>
+                                            
+                                            </td>
+                                    </tr>
+                                    <!-- <tr>
+                                            <th>
+                                                Minimum Budget
+                                            </th>
+                                            <td>
+                                                <input type="number" class="form-control" name="min_budget" id="min_budget" required>
+                                            </td>
+                                    </tr> -->
+                                    <tr>
+                                            <th>
+                                                Maximum Budget
+                                            </th>
+                                            <td>
+                                                <input type="number" class="form-control" name="max_budget" id="max_budget" required>
+                                            </td>
+                                    </tr>
+                                </table>    	
+                            
+                        
+                        </div>
+                       
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success">Add</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+<div class="row" style="font-size: 11px">
+    <div class="col-md-12" style="text-align: center">
+        <h2 class="box-title" style="font-size: 16px; font-weight: bold;">Company Details</h2>
+        <hr>
+    </div>
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">General Information</h3>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Corporate Name</th>
+                        <td><?php echo $companyData['response']['Company']['corporate_name']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Corporate Code</th>
+                        <td><?php echo $companyData['response']['Company']['corporate_code']; ?></td>
+                    </tr>
+                    <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                    <tr>
+                        <th>Contact Name</th>
+                        <td><?php echo $companyData['response']['Company']['contact_name']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Contact No</th>
+                        <td><?php echo $companyData['response']['Company']['contact_no']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Contact Email / Username</th>
+                        <td><?php echo $companyData['response']['Company']['email']; ?></td>
+                    </tr>
+                    <?php } ?>
+                </table>    	
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Billing Details</h3>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Billing Company Name</th>
+                        <td><?php echo $companyData['response']['Company']['billing_name']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>GSTIN</th>
+                        <td><?php echo $companyData['response']['Company']['gst_id']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Billing Address</th>
+                        <td><?php echo $companyData['response']['Company']['billing_address_line1'] . "<br>" . $companyData['response']['Company']['billing_address_line2'] . "<br>" . $companyData['response']['Company']['billing_address_line3'] ?></td>
+                    </tr>
+                    <tr>
+                        <th>Has Billing Spoc Approval Level</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['has_billing_spoc_auth_level'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Has Billing Admin Approval Level</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['has_billing_admin_auth_level'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                </table>    	
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Access Details</h3>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Has Booking Approval Levels</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['has_auth_level'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Has Assessment Codes</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['has_assessment_codes'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Radio Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_radio'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Local Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_local'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Outstation Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_outstation'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Bus Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_bus'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Train Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_train'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Hotel Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_hotel'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Flight Bookings</th>
+                        <td>
+                            <?php if ($companyData['response']['Company']['is_flight'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                        </td>
+                    </tr>
+                </table>    	
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Access Employee Details</h3>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Employee User Name</th>
+                        <th>Access Service Type</th>
+                    </tr>
+                    <?php foreach ($omaccess as $omacces) { ?>
+                        <tr style="font-size:11px;" class="my_row" >
+                            <td><?php echo $omacces['username'] ?></td>
+                            <td><?php echo $omacces['service_name'] ?></td>
+                        </tr>
+                    <?php } ?>
+
+
+                </table>    	
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Company Documents</h3>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Document Name</th>
+                        <th>Download</th>
+                    </tr>
+                    <?php foreach ($documents as $document) { ?>
+                        <tr style="font-size:11px;" class="my_row" >
+                            <td><?php echo $document['document_name'] ?></td>
+                            <td><a href="<?php echo $document['document'] ?>" target="_blank" download>Download</a></td>
+                        </tr>
+                <?php } ?>
+
+
+                </table>    	
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Policy Details</h3>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Hotel Policies</th>
+                        <td><a href="#" class="add_policy_button" data-toggle="modal" data-target="#add_policy" data-service ="Hotel" id="<?php echo $companyData['response']['Company']['id']; ?>">Add </a> / <a href="/taxivaxi/hotel-policies/<?php echo $companyData['response']['Company']['id'] ?>" target="_blank" >View </a> </td>
+                    </tr>
+                    <tr>
+                        <th>Train Policies</th>
+                        <td><a href="#" class="add_policy_button" data-toggle="modal" data-target="#add_policy" data-service ="Train" id="<?php echo $companyData['response']['Company']['id']; ?>" >Add </a> / <a href="/taxivaxi/train-policies/<?php echo $companyData['response']['Company']['id'] ?>" target="_blank" >View </a></td>
+                    </tr>
+                    <tr>
+                        <th>Bus Policies</th>
+                        <td><a href="#" class="add_policy_button" data-toggle="modal" data-target="#add_policy" data-service ="Bus" id="<?php echo $companyData['response']['Company']['id']; ?>" >Add </a> / <a href="/taxivaxi/bus-policies/<?php echo $companyData['response']['Company']['id'] ?>" target="_blank" >View </a></td>
+                    </tr>
+                    <tr>
+                        <th>Flight Policies</th>
+                        <td><a href="#" class="add_policy_button" data-toggle="modal" data-target="#add_policy" data-service ="Flight" id="<?php echo $companyData['response']['Company']['id']; ?>" >Add </a> / <a href="/taxivaxi/flight-policies/<?php echo $companyData['response']['Company']['id'] ?>" target="_blank" >View </a></td>
+                    </tr>
+
+
+                </table>    	
+            </div>
+        </div>
+    </div>
+
+
+    <div class="row">
+
+    <!-- Billing Entities -->
+    <div class="col-md-6">
+         <h2 class="box-title" style="font-size: 16px; font-weight: bold; text-align: center;">Billing Entities</h2>
+        <hr>
+        <div class="box-body table-responsive no-padding">
+            <table class="table table-striped table-bordered" style="text-align: left">
+                <thead>
+                    <tr style="width:100%; font-size:14px; font-weight: bold;">
+                        <th>Entity Name</th>
+                        <th>Contact Name</th>
+                        <th>Contact Phone</th>
+                        <th>Contact Email</th>
+                        <th>Address</th>
+                        <th>GSTIN</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($billing_entities as $billing_entity) { ?>
+                        <tr style="font-size:11px;" class="my_row" >
+                            <td><?php echo $billing_entity['entity_name'] ?></td>
+                            <td><?php echo $billing_entity['contact_name'] ?></td>
+                            <td><?php echo $billing_entity['contact_no'] ?></td>
+                            <td><?php echo $billing_entity['contact_email'] ?></td>
+                            <td>
+                                <?php if ($billing_entity['address_1']) echo $billing_entity['address_1'] . ",<br>"; ?>
+                                <?php if ($billing_entity['address_2']) echo $billing_entity['address_2'] . ",<br>"; ?>
+                                <?php if ($billing_entity['address_3']) echo $billing_entity['address_3']; ?>
+                            </td>
+                            <td><?php echo $billing_entity['gst_id'] ?></td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div><!-- /.box-body -->
+    </div>
+
+
+    <div class="col-md-6">
+        <h2 class="box-title" style="font-size: 16px; font-weight: bold; text-align: center;">Promo Codes</h2>
+        <hr>
+        <div class="box-body table-responsive no-padding">
+         <table class="table table-striped table-bordered" style="text-align: left">
+    <thead>
+        <tr style="width:100%; font-size:14px; font-weight: bold;">
+            <th>Airline</th>
+            <th>Promo Code</th>
+            <th>Created By</th>
+            <th>Created At</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php
+        $promoList = json_decode($promocode, true);
+        if (!empty($promoList['response']['promocode'])):
+            foreach ($promoList['response']['promocode'] as $promo):
+        ?>
+        <tr style="font-size:11px;" class="my_row">
+            <td><?= $promo['airline_name'] ?></td>
+            <td><?= $promo['promo_code'] ?></td>
+            <td><?= $promo['created_by_name'] ?></td>
+            <td><?= $promo['created_at'] ?></td>
+            <td>
+                <button class="btn btn-sm btn-primary editPromoBtn"
+                    data-id="<?= $promo['id'] ?>"
+                    data-airline-id="<?= $promo['airline_id'] ?>"
+                    data-code="<?= htmlspecialchars($promo['promo_code']) ?>"
+                >
+                    Edit
+                </button>
+            </td>
+        </tr>
+        <?php
+            endforeach;
+        else:
+        ?>
+            <tr><td colspan="5" style="text-align:center;">No Promo Codes Found</td></tr>
+        <?php endif; ?>
+    </tbody>
+</table>
+
+
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="editPromoModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="/postUpdatePromoCode" enctype="multipart/form-data" id="edit_promocode_form">
+            <input type="hidden" name="promo_id" id="edit_promo_id">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Promo Code</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Airline</label>
+                        <select class="form-control" name="airline_id" id="edit_airline_id" required>
+                            <option value="">Select Airline</option>
+                            <?php if (!empty($airlines['response']['Airlines'])): ?>
+                                <?php foreach ($airlines['response']['Airlines'] as $air): ?>
+                                    <option value="<?php echo $air['id']; ?>">
+                                        <?php echo htmlspecialchars($air['airline_short_name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Promo Code</label>
+                        <input type="text" class="form-control" name="promo_code" id="edit_promo_code" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+</div>
+<script>
+$(document).ready(function () {
+
+$(".js-basic-single").select2();
+
+$('.add_policy_button').on('click', function () {
+    var company_id = parseInt($(this).attr('id'));
+    var service_type = $(this).data('service');
+    $('#policy_admin_id').val(company_id);
+    $('#service_id').val(service_type);
+    
+    if(service_type === 'Hotel'){
+			$('#hotel_taxi_id').show();
+			$('.hotel_id').show();
+			$('#train_id').hide();
+			$('#flight_id').hide();
+
+			$('#city_id').prop('required', true);
+			$('#city_tier').prop('required', true);
+			$('#train_class').prop('required', false);
+			$('#flight_class').prop('required', false);
+
+		}else if(service_type === 'Taxi'){
+			$('#hotel_taxi_id').show();
+			$('.hotel_id').hide();
+			$('#train_id').hide();
+			$('#flight_id').hide();
+
+			$('#city_id').prop('required', true);
+			$('#city_tier').prop('required', false);
+			$('#train_class').prop('required', false);
+			$('#flight_class').prop('required', false);
+
+		}else if(service_type === 'Train'){
+			$('#hotel_taxi_id').hide();
+			$('.hotel_id').hide();
+			$('#train_id').show();
+			$('#flight_id').hide();
+
+			$('#city_id').prop('required', false);
+			$('#city_tier').prop('required', false);
+			$('#train_class').prop('required', true);
+			$('#flight_class').prop('required', false);
+
+		}else if(service_type === 'Flight'){
+			$('#hotel_taxi_id').hide();
+			$('.hotel_id').hide();
+			$('#train_id').hide();
+			$('#flight_id').show();
+
+			$('#city_id').prop('required', false);
+			$('#city_tier').prop('required', false);
+			$('#train_class').prop('required', false);
+			$('#flight_class').prop('required', true);
+
+		}else{
+			$('#hotel_taxi_id').hide();
+			$('.hotel_id').hide();
+			$('#train_id').hide();
+			$('#flight_id').hide();
+
+			$('#city_id').prop('required', false);
+			$('#city_tier').prop('required', false);
+			$('#train_class').prop('required', false);
+			$('#flight_class').prop('required', false);
+		}
+});
+
+
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    $('.editPromoBtn').click(function() {
+        var id = $(this).data('id');
+        var airlineId = $(this).data('airline-id');  // use airline_id
+        var code = $(this).data('code');
+
+        // Fill modal inputs
+        $('#edit_promo_id').val(id);
+        $('#edit_promo_code').val(code);
+
+        // Pre-select airline by value
+        $('#edit_airline_id').val(airlineId);
+
+        $('#editPromoModal').modal('show');
+    });
+});
+</script>
+
+
+
+
+

@@ -1,0 +1,109 @@
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+    $t_amt_requested = 0;
+    for($i=0; $i<$bookingsCount; $i++) {
+      $t_amt_requested = $t_amt_requested + $bookingsData['response']['Bookings'][$i]['advance_requested'];
+    }
+?>
+
+<style>
+.modify_btn{
+  background-color:#e2e2e2;
+}
+</style>
+
+<div id="my_table">
+
+  <div style="text-align:center; font-weight:bold; font-size:18px;">
+    <!-- No Action: Advance Request -->
+    <?php  echo "No Action: Advance Request (Rs. " . $t_amt_requested . ")";  ?>
+  </div><br>
+
+  <div class="col-xs-12 text-center">
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/noaction" class="btn modify_btn">No Action</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/noactionadvance" class="btn modify_btn active">No Action: Advance Request</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/unverified" class="btn modify_btn">Unverified</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/verified" class="btn modify_btn">Verified for Billing</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/partial/requested" class="btn modify_btn">Pending Payments:Requested</a>
+    <!--<a href="/businesstaxivaxi/accounts/outflow/taxis/partial/paid" class="btn modify_btn">Partial Payments:Paid</a>-->
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/complete" class="btn modify_btn">Complete Payments</a>
+  </div><br>
+
+  <div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title"></h3>
+          <div class="box-tools">
+          </div>
+        </div>
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_booking">
+            <thead>
+              <tr style="width:100%; font-size:11px">
+                <th>Booking ID</th>
+                <th>Pickup DT</th>
+                <th>Company Package (Car Type)</th>
+                <th>Operator Package</th>
+                <th>Operator Name</th>
+                <th>Advance Request Date</th>
+                <th>Amount Requested</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php for($i=0; $i<$bookingsCount; $i++){
+                $booking = $bookingsData['response']['Bookings'][$i];
+                $booking_id = $booking['id'];
+                $operator_id = $booking['operator_id']; ?>
+                <tr style="font-size:11px;" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                  <td><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>"><?php echo $booking['reference_no']; ?></a></td>
+                  <td><?php echo $booking['pickup_datetime']; ?></td>
+                  <td><?php echo $booking['comp_package_name']." (".$booking['co_taxi_type_name'].")";?></td>
+                  <td><?php echo $booking['operator_package']; ?></td>
+                  <td><?php echo $booking['operator_name']; ?></td>
+                  <td><?php if($booking['adva_request_date']) echo date('d-M-Y', strtotime($booking['adva_request_date'])); else echo 'NA'; ?></td>
+                  <td><?php echo number_format($booking['advance_requested'], 2); ?></td>
+                  <td><a href="/admintaxivaxi/taxis/advance/details/<?= $booking_id ?>">Details</a></td>
+                </tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+$(document).ready(function() {
+
+  $('#table_booking').DataTable({
+    'paging': true,
+    'sort': false,
+    "stateSave": true,
+    "columns": [
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"}
+    ]
+  });
+
+});
+</script>

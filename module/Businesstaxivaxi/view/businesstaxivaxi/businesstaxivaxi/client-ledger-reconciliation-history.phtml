@@ -1,0 +1,317 @@
+<?php
+$data = json_decode($this->history, true);
+$runs = array();
+$companies = array();
+$entities = array();
+$schedules = array();
+$scheduleLogs = array();
+$summary = array('run_count' => 0, 'issue_count' => 0, 'critical_count' => 0,
+    'verification_passed' => 0, 'verification_failed' => 0);
+$error = '';
+if (is_array($data) && isset($data['success']) && $data['success'] == '1') {
+    $response = $data['response'];
+    $runs = isset($response['Runs']) ? $response['Runs'] : array();
+    $companies = isset($response['Companies']) ? $response['Companies'] : array();
+    $entities = isset($response['BillingEntities']) ? $response['BillingEntities'] : array();
+    $schedules = isset($response['Schedules']) ? $response['Schedules'] : array();
+    $scheduleLogs = isset($response['ScheduleLogs']) ? $response['ScheduleLogs'] : array();
+    if (isset($response['Summary'])) {
+        $summary = array_merge($summary, $response['Summary']);
+    }
+} else {
+    $error = is_array($data) && !empty($data['error'])
+        ? $data['error'] : 'Unable to load reconciliation run history.';
+}
+$agentUrl = $this->url('businesstaxivaxi-client-ledger-reconciliation');
+$agentBackUrl = $agentUrl;
+if (!empty($runs)) {
+    $agentBackUrl .= '?' . http_build_query(array(
+        'run_id' => $runs[0]['id'],
+        'from_date' => date('d/m/Y', strtotime($runs[0]['from_date'])),
+        'to_date' => date('d/m/Y', strtotime($runs[0]['to_date'])),
+        'client_id' => $runs[0]['client_id'],
+        'billing_entity_id' => $runs[0]['billing_entity_id']
+    ));
+}
+?>
+
+<style>
+.history-toolbar, .history-filter { margin: 12px 15px 0; padding: 11px 13px; background: #fff; border: 1px solid #dce4ea; border-radius: 4px; }
+.history-filter { background: #f8fafc; }
+.history-filter .row { margin-left: -6px; margin-right: -6px; }
+.history-filter .filter-column { padding-left: 6px; padding-right: 6px; }
+.history-filter label { display: block; margin-bottom: 5px; color: #4d5d6c; font-size: 11px; font-weight: 600; }
+.history-filter .select2-container { display: block; width: 100% !important; }
+.history-filter .select2-selection--single { height: 34px !important; border-color: #d2d6de !important; border-radius: 0 !important; }
+.history-filter .select2-selection__rendered { line-height: 32px !important; }
+.history-filter .select2-selection__arrow { height: 32px !important; }
+.history-date .form-control { background: #fff; cursor: pointer; }
+.history-date .input-group-addon { color: #3c8dbc; background: #fff; cursor: pointer; }
+.history-filter-actions { padding-top: 20px; }
+.history-kpis { margin: 0 -5px 15px; }
+.history-kpi-column { padding: 0 5px; }
+.history-kpi { min-height: 76px; padding: 11px 12px; background: #fff; border: 1px solid #e2e7eb; border-radius: 3px; }
+.history-kpi .kpi-label { display: block; color: #7f8c8d; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+.history-kpi .kpi-value { display: block; margin-top: 5px; color: #2c3e50; font-size: 20px; font-weight: 600; }
+.kpi-runs { border-top: 3px solid #3c8dbc; }
+.kpi-issues { border-top: 3px solid #7f8c8d; }
+.kpi-critical { border-top: 3px solid #dd4b39; }
+.kpi-passed { border-top: 3px solid #00a65a; }
+.kpi-failed { border-top: 3px solid #f39c12; }
+.trend-badge { display: inline-block; min-width: 76px; padding: 4px 7px; border-radius: 11px; font-size: 10px; font-weight: 600; text-align: center; }
+.trend-improving { color: #3c763d; background: #dff0d8; }
+.trend-worsening { color: #a94442; background: #f2dede; }
+.trend-stable { color: #31708f; background: #d9edf7; }
+.trend-no-comparison { color: #666; background: #eee; }
+.delta-good { color: #008d4c; font-weight: 600; }
+.delta-bad { color: #c23321; font-weight: 600; }
+.delta-stable { color: #7f8c8d; }
+.scope-text { min-width: 180px; white-space: normal; }
+.workflow-text { min-width: 145px; white-space: normal; font-size: 11px; line-height: 1.6; }
+.scheduler-panel { margin-top: 18px; }
+.scheduler-panel .panel-heading { font-weight: 600; }
+.schedule-status { display:inline-block; padding:3px 7px; border-radius:10px; font-size:10px; font-weight:600; }
+.schedule-active { color:#3c763d; background:#dff0d8; }
+.schedule-paused { color:#666; background:#eee; }
+#schedule_modal .select2-container { width:100% !important; }
+#reconciliation_history td { vertical-align: middle; }
+@media (max-width: 767px) {
+    .history-toolbar, .history-filter { margin: 10px 5px 0; }
+    .history-toolbar .pull-right { float: none !important; display: block; margin-top: 8px; }
+    .history-filter .filter-column, .history-kpi-column { margin-bottom: 8px; }
+    .history-filter-actions { padding-top: 4px; }
+}
+@media print {
+    .history-toolbar .btn, .history-filter, .dataTables_filter, .dataTables_length,
+    .dataTables_paginate, .dataTables_info, .history-actions { display: none !important; }
+    .history-toolbar { border: 0; margin: 0; padding: 0 0 10px; }
+    .panel-body { padding: 0 !important; }
+    #reconciliation_history { font-size: 9px; }
+}
+</style>
+
+<div class="row rate-row">
+    <div class="head-rate-cont-1"><h4><i class="fa fa-history"></i> Reconciliation Run History</h4></div>
+    <div class="head-rate-cont-2">
+        <div class="history-toolbar clearfix">
+            <a href="<?php echo htmlspecialchars($agentBackUrl, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-default"><i class="fa fa-arrow-left"></i> Back to Latest Run</a>
+            <span class="pull-right history-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="add_schedule"><i class="fa fa-clock-o"></i> New Schedule</button>
+                <button type="button" class="btn btn-default btn-sm" id="export_history_csv"><i class="fa fa-download"></i> Export CSV</button>
+                <button type="button" class="btn btn-default btn-sm" id="print_history"><i class="fa fa-file-pdf-o"></i> Print / PDF</button>
+            </span>
+        </div>
+
+        <form method="get" action="" class="history-filter">
+            <div class="row">
+                <div class="col-md-2 col-sm-4 col-xs-12 filter-column">
+                    <label for="history_from_date">Run From Date</label>
+                    <div class="input-group history-date">
+                        <input type="text" class="form-control history-date-picker" id="history_from_date" name="from_date"
+                               value="<?php echo htmlspecialchars($this->from_date, ENT_QUOTES, 'UTF-8'); ?>" readonly>
+                        <span class="input-group-addon calendar-trigger" data-target="#history_from_date"><i class="fa fa-calendar"></i></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 filter-column">
+                    <label for="history_to_date">Run To Date</label>
+                    <div class="input-group history-date">
+                        <input type="text" class="form-control history-date-picker" id="history_to_date" name="to_date"
+                               value="<?php echo htmlspecialchars($this->to_date, ENT_QUOTES, 'UTF-8'); ?>" readonly>
+                        <span class="input-group-addon calendar-trigger" data-target="#history_to_date"><i class="fa fa-calendar"></i></span>
+                    </div>
+                </div>
+                <div class="col-md-4 col-sm-4 col-xs-12 filter-column">
+                    <label for="history_client_id">Company Scope</label>
+                    <select class="form-control history-select" id="history_client_id" name="client_id">
+                        <option value="0">All Companies</option>
+                        <?php foreach ($companies as $company) { ?>
+                            <option value="<?php echo (int) $company['id']; ?>" <?php echo (int) $this->client_id === (int) $company['id'] ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($company['corporate_name'], ENT_QUOTES, 'UTF-8'); ?>
+                            </option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 filter-column history-filter-actions">
+                    <button type="submit" class="btn save_btn"><i class="fa fa-filter"></i> Apply</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="panel-body">
+            <?php if ($error) { ?><div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php } ?>
+            <?php if (is_array($this->flash_message) && !empty($this->flash_message['message'])) { ?><div class="alert alert-<?php echo $this->flash_message['type'] === 'success' ? 'success' : 'danger'; ?> alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><?php echo htmlspecialchars($this->flash_message['message'], ENT_QUOTES, 'UTF-8'); ?></div><?php } ?>
+            <div class="row history-kpis">
+                <div class="col-md-2 col-sm-4 col-xs-12 history-kpi-column"><div class="history-kpi kpi-runs"><span class="kpi-label">Runs</span><span class="kpi-value"><?php echo (int) $summary['run_count']; ?></span></div></div>
+                <div class="col-md-2 col-sm-4 col-xs-12 history-kpi-column"><div class="history-kpi kpi-issues"><span class="kpi-label">Issues Detected</span><span class="kpi-value"><?php echo (int) $summary['issue_count']; ?></span></div></div>
+                <div class="col-md-2 col-sm-4 col-xs-12 history-kpi-column"><div class="history-kpi kpi-critical"><span class="kpi-label">Critical Findings</span><span class="kpi-value"><?php echo (int) $summary['critical_count']; ?></span></div></div>
+                <div class="col-md-2 col-sm-4 col-xs-12 history-kpi-column"><div class="history-kpi kpi-passed"><span class="kpi-label">Fixes Verified</span><span class="kpi-value"><?php echo (int) $summary['verification_passed']; ?></span></div></div>
+                <div class="col-md-2 col-sm-4 col-xs-12 history-kpi-column"><div class="history-kpi kpi-failed"><span class="kpi-label">Verification Failed</span><span class="kpi-value"><?php echo (int) $summary['verification_failed']; ?></span></div></div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="table table-bordered table-striped table-condensed" id="reconciliation_history">
+                    <thead><tr>
+                        <th>Run ID</th><th>Executed At</th><th>Period</th><th>Scope</th><th>Run By</th>
+                        <th class="text-right">Bills</th><th class="text-right">Issues</th><th class="text-right">Critical</th>
+                        <th>Workflow</th><th class="text-right">Recurring</th><th>Verification</th>
+                        <th class="text-right">Closure</th><th>Trend vs Previous</th><th class="history-actions">Action</th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($runs as $run) {
+                        $trendClass = strtolower(str_replace(' ', '-', $run['trend']));
+                        $issueDelta = $run['issue_delta'];
+                        $deltaClass = $issueDelta === null || $issueDelta == 0 ? 'delta-stable' : ($issueDelta < 0 ? 'delta-good' : 'delta-bad');
+                        $openUrl = $agentUrl . '?' . http_build_query(array(
+                            'run_id' => $run['id'],
+                            'from_date' => date('d/m/Y', strtotime($run['from_date'])),
+                            'to_date' => date('d/m/Y', strtotime($run['to_date'])),
+                            'client_id' => $run['client_id'],
+                            'billing_entity_id' => $run['billing_entity_id']
+                        ));
+                    ?>
+                        <tr>
+                            <td><strong><?php echo htmlspecialchars($run['run_code'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                            <td data-order="<?php echo strtotime($run['created_at']); ?>"><?php echo date('d/m/Y H:i', strtotime($run['created_at'])); ?></td>
+                            <td><?php echo date('d/m/Y', strtotime($run['from_date'])); ?> – <?php echo date('d/m/Y', strtotime($run['to_date'])); ?></td>
+                            <td class="scope-text"><strong><?php echo htmlspecialchars($run['scope_company'], ENT_QUOTES, 'UTF-8'); ?></strong><br><small><?php echo htmlspecialchars($run['scope_entity'], ENT_QUOTES, 'UTF-8'); ?></small></td>
+                            <td><?php echo htmlspecialchars($run['run_by_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td class="text-right"><?php echo (int) $run['checked_bills']; ?></td>
+                            <td class="text-right"><?php echo (int) $run['issue_count']; ?></td>
+                            <td class="text-right"><?php echo (int) $run['critical_count']; ?></td>
+                            <td class="workflow-text">Open: <?php echo (int) $run['open_count']; ?> · Review: <?php echo (int) $run['in_review_count']; ?><br>Resolved: <?php echo (int) $run['resolved_count']; ?> · Ignored: <?php echo (int) $run['ignored_count']; ?></td>
+                            <td class="text-right"><?php echo (int) $run['recurring_count']; ?></td>
+                            <td><span class="text-success"><i class="fa fa-check"></i> <?php echo (int) $run['verification_passed']; ?></span><br><span class="text-danger"><i class="fa fa-times"></i> <?php echo (int) $run['verification_failed']; ?></span></td>
+                            <td class="text-right"><?php echo number_format((float) $run['closure_rate'], 1); ?>%</td>
+                            <td><span class="trend-badge trend-<?php echo $trendClass; ?>"><?php echo htmlspecialchars($run['trend'], ENT_QUOTES, 'UTF-8'); ?></span><br><small class="<?php echo $deltaClass; ?>">Issues: <?php echo $issueDelta === null ? '—' : ($issueDelta > 0 ? '+' : '') . (int) $issueDelta; ?><?php if ($run['critical_delta'] !== null) { ?> · Critical: <?php echo $run['critical_delta'] > 0 ? '+' : ''; ?><?php echo (int) $run['critical_delta']; ?><?php } ?></small></td>
+                            <td class="history-actions"><a href="<?php echo htmlspecialchars($openUrl, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-primary btn-xs"><i class="fa fa-folder-open"></i> Open</a></td>
+                        </tr>
+                    <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel panel-default scheduler-panel">
+                <div class="panel-heading"><i class="fa fa-clock-o"></i> Automated Reconciliation Schedules</div>
+                <div class="table-responsive"><table class="table table-bordered table-condensed" id="reconciliation_schedules">
+                    <thead><tr><th>Name</th><th>Frequency</th><th>Scope</th><th>Notifications</th><th>Next Run</th><th>Last Result</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody><?php foreach ($schedules as $schedule) { ?>
+                        <tr>
+                            <td><strong><?php echo htmlspecialchars($schedule['schedule_name'], ENT_QUOTES, 'UTF-8'); ?></strong><br><small><?php echo $schedule['period_type'] === 'month_to_date' ? 'Month to date' : 'Ledger to date'; ?></small></td>
+                            <td><?php echo htmlspecialchars($schedule['frequency'], ENT_QUOTES, 'UTF-8'); ?> at <?php echo date('H:i', strtotime($schedule['run_time'])); ?></td>
+                            <td><?php echo htmlspecialchars($schedule['company_name'], ENT_QUOTES, 'UTF-8'); ?><br><small><?php echo htmlspecialchars($schedule['entity_name'], ENT_QUOTES, 'UTF-8'); ?></small></td>
+                            <td><?php echo htmlspecialchars($schedule['notification_recipients'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td><?php echo date('d/m/Y H:i', strtotime($schedule['next_run_at'])); ?></td>
+                            <td><?php echo !empty($schedule['last_run_at']) ? date('d/m/Y H:i', strtotime($schedule['last_run_at'])) . '<br><small>' . htmlspecialchars($schedule['last_run_status'], ENT_QUOTES, 'UTF-8') . '</small>' : '—'; ?></td>
+                            <td><span class="schedule-status <?php echo (int)$schedule['is_active'] === 1 ? 'schedule-active' : 'schedule-paused'; ?>"><?php echo (int)$schedule['is_active'] === 1 ? 'Active' : 'Paused'; ?></span></td>
+                            <td>
+                                <button type="button" class="btn btn-primary btn-xs edit-schedule" data-schedule="<?php echo htmlspecialchars(json_encode($schedule), ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-pencil"></i></button>
+                                <form method="post" action="" style="display:inline;"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($this->csrf_token, ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="schedule_action" value="toggle"><input type="hidden" name="schedule_id" value="<?php echo (int)$schedule['id']; ?>"><input type="hidden" name="is_active" value="<?php echo (int)$schedule['is_active'] === 1 ? 0 : 1; ?>"><button type="submit" class="btn btn-default btn-xs" title="<?php echo (int)$schedule['is_active'] === 1 ? 'Pause' : 'Activate'; ?>"><i class="fa fa-<?php echo (int)$schedule['is_active'] === 1 ? 'pause' : 'play'; ?>"></i></button></form>
+                            </td>
+                        </tr>
+                    <?php } ?></tbody>
+                </table></div>
+            </div>
+
+            <div class="panel panel-default scheduler-panel">
+                <div class="panel-heading"><i class="fa fa-list-alt"></i> Recent Schedule Execution Logs</div>
+                <div class="table-responsive"><table class="table table-bordered table-condensed" id="schedule_logs">
+                    <thead><tr><th>Schedule</th><th>Started</th><th>Status</th><th>Run ID</th><th>Issues</th><th>Critical</th><th>Notifications</th><th>Error</th></tr></thead>
+                    <tbody><?php foreach ($scheduleLogs as $log) { ?><tr><td><?php echo htmlspecialchars($log['schedule_name'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo date('d/m/Y H:i', strtotime($log['started_at'])); ?></td><td><?php echo htmlspecialchars($log['status'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo htmlspecialchars($log['run_code'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo (int)$log['issues_found']; ?></td><td><?php echo (int)$log['critical_found']; ?></td><td><?php echo (int)$log['notifications_sent']; ?></td><td><?php echo htmlspecialchars($log['error_message'], ENT_QUOTES, 'UTF-8'); ?></td></tr><?php } ?></tbody>
+                </table></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="schedule_modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form method="post" action="" id="schedule_form">
+    <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title"><i class="fa fa-clock-o"></i> Reconciliation Schedule</h4></div>
+    <div class="modal-body">
+        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($this->csrf_token, ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="schedule_action" value="save"><input type="hidden" name="schedule_id" id="schedule_id" value="0">
+        <div class="form-group"><label>Schedule Name</label><input class="form-control" name="schedule_name" id="schedule_name" maxlength="150" required></div>
+        <div class="row"><div class="col-sm-4"><div class="form-group"><label>Frequency</label><select class="form-control" name="frequency" id="schedule_frequency"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></div></div><div class="col-sm-4"><div class="form-group"><label>Run Time</label><input type="time" class="form-control" name="run_time" id="schedule_run_time" value="09:00" required></div></div><div class="col-sm-4 weekly-setting"><div class="form-group"><label>Weekday</label><select class="form-control" name="day_of_week" id="schedule_day_of_week"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div></div><div class="col-sm-4 monthly-setting"><div class="form-group"><label>Day of Month</label><input type="number" min="1" max="28" class="form-control" name="day_of_month" id="schedule_day_of_month" value="1"></div></div></div>
+        <div class="row"><div class="col-sm-4"><div class="form-group"><label>Period</label><select class="form-control" name="period_type" id="schedule_period_type"><option value="ledger_to_date">Ledger to Date</option><option value="month_to_date">Month to Date</option></select></div></div><div class="col-sm-4"><div class="form-group"><label>Company</label><select class="form-control schedule-select" name="client_id" id="schedule_client_id"><option value="0">All Companies</option><?php foreach($companies as $company){ ?><option value="<?php echo (int)$company['id']; ?>"><?php echo htmlspecialchars($company['corporate_name'], ENT_QUOTES, 'UTF-8'); ?></option><?php } ?></select></div></div><div class="col-sm-4"><div class="form-group"><label>Billing Entity</label><select class="form-control schedule-select" name="billing_entity_id" id="schedule_entity_id"><option value="-1">All Entities</option><?php foreach($entities as $entity){ ?><option value="<?php echo (int)$entity['id']; ?>" data-client-id="<?php echo (int)$entity['admin_id']; ?>"><?php echo htmlspecialchars($entity['entity_name'], ENT_QUOTES, 'UTF-8'); ?></option><?php } ?></select></div></div></div>
+        <div class="form-group"><label>Notification Recipients</label><textarea class="form-control" name="notification_recipients" id="schedule_recipients" rows="2" placeholder="accounts@example.com, manager@example.com" required></textarea></div>
+        <div class="row"><div class="col-sm-6"><div class="checkbox"><label><input type="checkbox" name="notify_critical" id="notify_critical" value="1" checked> New critical issue alerts</label></div><div class="checkbox"><label><input type="checkbox" name="notify_assigned" id="notify_assigned" value="1" checked> Assigned-agent notifications</label></div></div><div class="col-sm-6"><div class="checkbox"><label><input type="checkbox" name="notify_overdue" id="notify_overdue" value="1" checked> Overdue unresolved escalation</label></div><div class="checkbox"><label><input type="checkbox" name="send_management_summary" id="send_management_summary" value="1" checked> Management summary</label></div></div></div>
+        <div class="form-group"><label>Escalate unresolved issues after</label><div class="input-group"><input type="number" class="form-control" name="overdue_days" id="schedule_overdue_days" min="1" max="365" value="3"><span class="input-group-addon">days</span></div></div>
+    </div><div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button><button type="submit" class="btn save_btn"><i class="fa fa-save"></i> Save Schedule</button></div>
+</form></div></div></div>
+
+<script>
+$(document).ready(function() {
+    $('.history-select').select2({width: '100%'});
+    $('.schedule-select').select2({width: '100%', dropdownParent: $('#schedule_modal')});
+    function scheduleFrequencyFields() {
+        var value = $('#schedule_frequency').val();
+        $('.weekly-setting').toggle(value === 'Weekly');
+        $('.monthly-setting').toggle(value === 'Monthly');
+    }
+    $('#schedule_frequency').on('change', scheduleFrequencyFields);
+    $('#add_schedule').on('click', function() {
+        $('#schedule_form')[0].reset(); $('#schedule_id').val('0');
+        $('#schedule_client_id').val('0').trigger('change'); $('#schedule_entity_id').val('-1').trigger('change');
+        scheduleFrequencyFields(); $('#schedule_modal').modal('show');
+    });
+    $('.edit-schedule').on('click', function() {
+        var schedule = {};
+        try { schedule = JSON.parse($(this).attr('data-schedule')); } catch (e) { return; }
+        $('#schedule_id').val(schedule.id); $('#schedule_name').val(schedule.schedule_name);
+        $('#schedule_frequency').val(schedule.frequency); $('#schedule_run_time').val(String(schedule.run_time).substring(0,5));
+        $('#schedule_day_of_week').val(schedule.day_of_week); $('#schedule_day_of_month').val(schedule.day_of_month);
+        $('#schedule_period_type').val(schedule.period_type); $('#schedule_client_id').val(schedule.client_id).trigger('change');
+        $('#schedule_entity_id').val(schedule.billing_entity_id).trigger('change'); $('#schedule_recipients').val(schedule.notification_recipients);
+        $('#schedule_overdue_days').val(schedule.overdue_days);
+        $.each(['notify_critical','notify_assigned','notify_overdue','send_management_summary'], function(i, field) { $('#' + field).prop('checked', parseInt(schedule[field], 10) === 1); });
+        scheduleFrequencyFields(); $('#schedule_modal').modal('show');
+    });
+    $('#schedule_client_id').on('change', function() {
+        var clientId = String($(this).val());
+        $('#schedule_entity_id option').each(function() {
+            var optionClient = String($(this).attr('data-client-id') || '');
+            $(this).prop('disabled', $(this).val() !== '-1' && clientId !== '0' && optionClient !== clientId);
+        });
+        $('#schedule_entity_id').trigger('change.select2');
+    });
+    $('.history-date-picker').daterangepicker({
+        singleDatePicker: true, timePicker: false, showDropdowns: true,
+        minDate: moment('01/04/2026', 'DD/MM/YYYY'), maxDate: moment(),
+        locale: {format: 'DD/MM/YYYY', applyLabel: 'Apply', cancelLabel: 'Cancel'}
+    });
+    $('.calendar-trigger').on('click', function() { $($(this).data('target')).trigger('click'); });
+    var table = $('#reconciliation_history').DataTable({
+        paging: true, ordering: true, order: [[1, 'desc']], pageLength: 25,
+        language: {emptyTable: 'No reconciliation runs found for the selected filters.', search: '', searchPlaceholder: 'Search run history...'}
+    });
+    $('#export_history_csv').on('click', function() {
+        var rows = [];
+        var appendRow = function(row) {
+            var columns = [];
+            $(row).find('th,td').not('.history-actions').each(function() {
+                var value = $.trim($(this).text()).replace(/\s+/g, ' ');
+                columns.push('"' + value.replace(/"/g, '""') + '"');
+            });
+            if (columns.length) { rows.push(columns.join(',')); }
+        };
+        $('#reconciliation_history thead tr').each(function() { appendRow(this); });
+        table.rows({search: 'applied', order: 'applied'}).every(function() { appendRow(this.node()); });
+        var blob = new Blob([rows.join('\n')], {type: 'text/csv;charset=utf-8;'});
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'reconciliation-run-history-<?php echo date('Ymd'); ?>.csv';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    });
+    $('#print_history').on('click', function() {
+        var previousLength = table.page.len();
+        table.page.len(-1).draw();
+        var restoreTable = function() {
+            table.page.len(previousLength).draw();
+            $(window).off('afterprint.reconciliationHistory');
+        };
+        $(window).one('afterprint.reconciliationHistory', restoreTable);
+        setTimeout(function() {
+            window.print();
+            setTimeout(restoreTable, 1000);
+        }, 100);
+    });
+});
+</script>

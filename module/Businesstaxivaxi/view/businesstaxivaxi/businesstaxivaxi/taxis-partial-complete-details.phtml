@@ -1,0 +1,522 @@
+<?php
+
+$detailsData = json_decode($this->details, true);
+$Details = $detailsData['response']['Details'];
+
+$currentDetails = $Details['Current'];
+
+$OperatorDetails = $Details['Operator'];
+
+$bookingDetails = $Details['Bookings'];
+$bookingsCount = count($bookingDetails);
+
+$advancePayments = $Details['advancePayments'];
+$advancePaymentsCount = count($advancePayments);
+
+$partialPayments = $Details['partialPayments'];
+$partialPaymentsCount = count($partialPayments);
+
+$total_amount_paid = floatval($Details['total_advance_paid']) + floatval($Details['total_partial_paid']);
+
+?>
+
+<div class="col-xs-12" style="margin:1% 0;">
+  <div class="col-xs-4">
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Operator Name: </label>
+      </div>
+      <div class="col-xs-4">
+        <label><a href="/taxivaxi/view-operator/<?= $OperatorDetails['id'] ?>"><?= $OperatorDetails['operator_name']; ?></a></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Bill Number: </label>
+      </div>
+      <div class="col-xs-4">
+        <label><?= $Details['bill_number']; ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Bill Date: </label>
+      </div>
+      <div class="col-xs-4">
+        <label><?php echo date('d M Y', strtotime($bookingDetails[0]['operator_bill_date'])); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>PAN Number: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>NA</label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>ST Number: </label>
+      </div>
+      <div class="col-xs-4">
+        <label><?php if($OperatorDetails['service_tax_number']) echo $OperatorDetails['service_tax_number']; else echo 'NA'; ?></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xs-4">
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Operator Amount Manual: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>₹ <?= number_format($Details['total_bill_amount'], 2); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Service Tax: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>₹ <?= number_format($Details['total_basic_service_tax']+$Details['total_kkc']+$Details['total_sbc']+$Details['total_sgst']+$Details['total_cgst']+$Details['total_igst'], 2); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Total Adjustment: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>₹ <?= number_format($Details['total_adjustment_amount'], 2); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>TDS: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>₹ <?= number_format($Details['total_tds'], 2); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Net Payable: </label>
+      </div>
+      <div class="col-xs-4">
+        <label style="text-decoration: overline;">
+          ₹ <?php $total_payable = (floatval($Details['total_bill_amount'])+floatval($Details['total_basic_service_tax'])+floatval($Details['total_kkc'])+floatval($Details['total_sbc'])+floatval($Details['total_sgst'])+floatval($Details['total_cgst'])+floatval($Details['total_igst'])) - (floatval($Details['total_adjustment_amount']) + floatval($Details['total_tds'])) ; echo number_format($total_payable, 2); ?>
+        </label>
+      </div>
+    </div><br>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Amount Paid: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>₹ <?= number_format($Details['total_advance_paid']+$Details['total_partial_paid'], 2); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>TDS Paid: </label>
+      </div>
+      <div class="col-xs-4">
+        <label>₹ <?= number_format($Details['tds_paid'], 2); ?></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Remaining Amount: </label>
+      </div>
+      <div class="col-xs-4">
+        <label style="text-decoration: overline;">
+          ₹ <?php $total_payable = (floatval($Details['total_bill_amount'])+floatval($Details['total_basic_service_tax'])+floatval($Details['total_kkc'])+floatval($Details['total_sbc'])+floatval($Details['total_sgst'])+floatval($Details['total_cgst'])+floatval($Details['total_igst'])) - (floatval($Details['total_adjustment_amount']) + floatval($Details['total_advance_paid']) + floatval($Details['total_partial_paid']) + floatval($Details['total_tds'])) ; echo number_format($total_payable, 2); ?>
+        </label>
+      </div>
+    </div>
+  </div>
+  <div class="col-xs-4">
+    <div class="row">
+      <div class="col-xs-4">
+        <label>Operator Fares: </label>
+      </div>
+      <div class="col-xs-4">
+        <label></label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="col-xs-12" style="margin-top: 20px">
+  <h4>Booking Details</h4>
+  <table class="table table-hover table-bordered">
+    <thead>
+      <th>Booking ID</th>
+      <th>Pickup DT</th>
+      <th>Tour Type</th>
+      <th>Company Package</th>
+      <th>Operator Package</th>
+      <th>Client Billing</th>
+      <th>Operator Billing(System)</th>
+      <th>Operator Billing(Manual)</th>
+      <!-- <th>Total Hours/Kms</th> -->
+    </thead>
+    <tbody>
+      <?php for($i=0; $i<$bookingsCount; $i++){
+        $booking = $bookingDetails[$i];
+        $booking_id = $booking['id'];
+        $operator_id = $booking['operator_id']; ?>
+        <tr>
+          <td><a href="/businesstaxivaxi/viewBooking/<?= $booking['id'] ?>"><?php echo $booking['reference_no']; ?></a></td>
+          <td><?php echo date('d M Y h:i A', strtotime($booking['pickup_datetime'])); ?></td>
+          <td><?php if($booking['tour_type'] == '1') echo 'Local | '.$booking['co_taxi_type_name']; else echo 'Outstation | '.$booking['co_taxi_type_name']; ?></td>
+          <td><?php echo $booking['comp_package_name']." (".$booking['co_taxi_type_name'].")";?></td>
+          <td><?php echo $booking['op_package_name']; ?></td>
+          <td><?php echo $booking['total_ex_tax']; ?></td>
+          <td><?php echo $booking['system_operator_amount_ex_tax']+$booking['system_operator_amount_extras']; ?></td>
+          <td><?php echo $booking['op_bill_amount']; ?></td>
+          <!-- <td><?php echo $booking['hours_done'] ."/".$booking['kms_done']; ?></td> -->
+        </tr>
+      <?php } ?>
+    </tbody>
+  </table>
+</div>
+
+<div class="row">
+  <div class="col-xs-12" style="margin-top: 20px">
+    <h4>Advance Payment Details</h4>
+    <table class="table table-hover table-bordered">
+      <thead>
+        <th>Booking Id</th>
+        <th>Req Amt</th>
+        <th>Req Acc No</th>
+        <th>Req DOP</th>
+        <th>Req Person</th>
+        <th>Req Comment</th>
+        <th>Requested At</th>
+
+        <th>Payment Amt</th>
+        <th>Payment Date</th>
+        <th>Payment Voucher</th>
+        <th>Response Comment</th>
+        <th>Responded At</th>
+      </thead>
+      <tbody>
+        <?php for($i=0; $i<$advancePaymentsCount; $i++){
+          $booking = $advancePayments[$i]; ?>
+          <tr>
+            <td><a href="/businesstaxivaxi/viewBooking/<?= $booking['booking_id'] ?>"><?php echo $booking['booking_id']; ?></a></td>
+            <td style="border-color: red;"><?= $booking['requested_amount'] ?></td>
+            <td style="border-color: red;"><?= $booking['requested_account_no'] ?></td>
+            <td style="border-color: red;"><?= date('d M Y', strtotime($booking['requested_date_of_payment'])) ?></td>
+            <td style="border-color: red;"><?= $booking['username'] ?></td>
+            <td style="border-color: red;"><?= $booking['request_comment'] ?></td>
+            <td style="border-color: red;"><?= date('d M Y h:i A', strtotime($booking['created'])) ?></td>
+
+            <?php if($booking['responded_at']) {?>
+              <td><?= $booking['amount_paid'] ?></td>
+              <td><?= date('d M Y', strtotime($booking['payment_date'])) ?></td>
+              <td><a href="<?= $booking['voucher']; ?>">Voucher</a></td>
+              <td>
+                <ul>
+                  <?php $comment_count = 0; ?>
+                  <?php if($booking['response_comment']) {?> <li><?php echo $booking['response_comment']; ?></li> <?php } ?>
+                  <?php if($booking['response_comment_2']) {?> <li><?php echo $booking['response_comment_2']; ?></li> <?php } ?>
+                  <?php if($booking['response_comment_3']) {?> <li><?php echo $booking['response_comment_3']; ?></li> <?php } ?>
+                  <?php if($booking['response_comment_4']) {?> <li><?php echo $booking['response_comment_4']; ?></li> <?php } ?>
+                  <?php if($booking['response_comment_5']) {?> <li><?php echo $booking['response_comment_5']; ?></li> <?php } ?>
+                </ul>
+              </td>
+              <td><?= date('d M Y h:i A', strtotime($booking['responded_at'])) ?></td>
+            <?php }else { ?>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            <?php } ?>
+          </tr>
+        <?php } ?>
+      </tbody>
+    </table>
+    <div class="row">
+      <div class="col-xs-10 text-right">
+        <label>Total Advance Paid: </label>
+      </div>
+      <div class="col-xs-2 text-left">
+        <label>₹ <?= number_format($Details['total_advance_paid'], 2) ?></label>
+      </div>
+    </div>
+  </div>
+</div><br>
+
+<!-- <div class="row">
+  <div class="col-xs-6" style="margin-top: 20px">
+    <h4>Partial Payment Details</h4>
+    <table class="table table-hover table-bordered">
+      <thead>
+        <th>Amount Paid</th>
+        <th>From</th>
+        <th>To</th>
+        <th>Transaction Id</th>
+        <th>Date</th>
+      </thead>
+      <tbody>
+        <?php for($i=0; $i<$partialPaymentsCount; $i++){
+          $booking = $partialPayments[$i]; ?>
+          <tr>
+            <td><?php echo number_format($booking['amount_paid'], 2); ?></td>
+            <td><?php echo $booking['from_account']; ?></td>
+            <td><?php echo $booking['to_account']; ?></td>
+            <td><?php echo $booking['transaction_id']; ?></td>
+            <td><?php echo date('d M Y h:i A', strtotime($booking['created'])); ?></td>
+          </tr>
+        <?php } ?>
+      </tbody>
+    </table>
+    <div class="row">
+      <div class="col-xs-8 text-right">
+        <label>Total Partial Paid: </label>
+      </div>
+      <div class="col-xs-2 text-left">
+        <label>₹ <?= number_format($Details['total_partial_paid'], 2) ?></label>
+      </div>
+    </div>
+  </div>
+</div> -->
+
+<div class="col-xs-12 box" style="padding:1% 0;">
+  <div class="box-header">
+    <h2 class="box-title">Partial Payment Request (Remaining Amount Payable: ₹ <?php echo number_format(floatval($Details['total_amount_payable']) - (floatval($total_amount_paid)), 2); ?>)</h2>
+  </div>
+
+  <form id="payment_request_form" action="/businesstaxivaxi/taxi/partialComplete/payment/request" method="post">
+    <input type="hidden" name="operator_id" value="<?= $currentDetails[0]['operator_id']; ?>">
+    <input type="hidden" name="bill_number" value="<?= $currentDetails[0]['bill_number']; ?>">
+    <input type="hidden" name="booking_ids" value="<?= $currentDetails[0]['booking_ids']; ?>">
+    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    <div class="col-xs-2">
+      <input type="date" class="form-control" name="requested_date_of_payment" placeholder="Date of Payment" required>
+    </div>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="requested_amount" placeholder="Amount(Rs)" required>
+    </div>
+    <div class="col-xs-3">
+      <textarea class="form-control" name="requested_account_no" placeholder="Account Details"></textarea>
+    </div>
+    <div class="col-xs-3">
+      <textarea class="form-control" name="request_comment" placeholder="Comments"></textarea>
+    </div>
+    <div class="col-xs-2">
+      <input type="submit" class="form-control btn btn-primary" value="Submit">
+    </div>
+  </form>
+
+  <div class="col-xs-12 table-responsive no-padding" style="margin:2% 0;">
+    <table class="table table-striped table-bordered datatable" id="requests_table">
+      <thead>
+        <tr style="width:100%; font-size:11px">
+          <th style="border-color: red;">Req Amt</th>
+          <th style="border-color: red; width: 200px">Req Acc No</th>
+          <th style="border-color: red;">Req DOP</th>
+          <th style="border-color: red;">Req Person</th>
+          <th style="border-color: red; width: 100px">Req Comment</th>
+          <th style="border-color: red;">Requested At</th>
+
+          <th>Payment Amt</th>
+          <th>TDS Paid</th>
+          <th>Payment Date</th>
+          <th>Payment Voucher</th>
+          <th style="width: 250px">Response Comment</th>
+          <th>Responded At</th>
+
+          <th>Balance</th>
+          <th>Update</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php for($i=0; $i<$partialPaymentsCount; $i++) { ?>
+          <tr>
+            <td style="border-color: red;"><?= $partialPayments[$i]['requested_amount'] ?></td>
+            <td style="border-color: red;"><?= $partialPayments[$i]['requested_account_no'] ?></td>
+            <td style="border-color: red;"><?= date('d M Y', strtotime($partialPayments[$i]['requested_date_of_payment'])) ?></td>
+            <td style="border-color: red;"><?= $partialPayments[$i]['username'] ?></td>
+            <td style="border-color: red;"><?= $partialPayments[$i]['request_comment'] ?></td>
+            <td style="border-color: red;"><?= date('d M Y h:i A', strtotime($partialPayments[$i]['created'])) ?></td>
+
+            <?php if($partialPayments[$i]['responded_at']) {?>
+              <td><?= $partialPayments[$i]['amount_paid'] ?></td>
+              <td><?= $partialPayments[$i]['tds_paid'] ?></td>
+              <td><?= date('d M Y', strtotime($partialPayments[$i]['payment_date'])) ?></td>
+              <td><a href="<?= $partialPayments[$i]['voucher']; ?>">Voucher</a></td>
+              <td>
+                <ul>
+                  <?php $comment_count = 0; ?>
+                  <?php if($partialPayments[$i]['response_comment']) {?> <li><?php echo $partialPayments[$i]['response_comment']; $comment_count=1; ?></li> <?php }else if($comment_count == 0){ ?> <textarea class="form-control" id="response_comment_1_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_1_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($partialPayments[$i]['response_comment_2']) {?> <li><?php echo $partialPayments[$i]['response_comment_2']; $comment_count=2; ?></li> <?php }else if($comment_count == 1){ ?> <textarea class="form-control" id="response_comment_2_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_2_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($partialPayments[$i]['response_comment_3']) {?> <li><?php echo $partialPayments[$i]['response_comment_3']; $comment_count=3; ?></li> <?php }else if($comment_count == 2){ ?> <textarea class="form-control" id="response_comment_3_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_3_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($partialPayments[$i]['response_comment_4']) {?> <li><?php echo $partialPayments[$i]['response_comment_4']; $comment_count=4; ?></li> <?php }else if($comment_count == 3){ ?> <textarea class="form-control" id="response_comment_4_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_4_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($partialPayments[$i]['response_comment_5']) {?> <li><?php echo $partialPayments[$i]['response_comment_5']; $comment_count=5; ?></li> <?php }else if($comment_count == 4){ ?> <textarea class="form-control" id="response_comment_5_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_5_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                </ul>
+              </td>
+              <td><?= date('d M Y h:i A', strtotime($partialPayments[$i]['responded_at'])) ?></td>
+              <td><?php echo floatval($partialPayments[$i]['requested_amount'])-floatval($partialPayments[$i]['amount_paid']); ?></td>
+              <td></td>
+              <td></td>
+            <?php }else {?>
+              <form method="post" action="/businesstaxivaxi/taxi/partialComplete/payment/process" enctype="multipart/form-data">
+                <input type="hidden" name="payment_req_id" value="<?= $partialPayments[$i]['id']; ?>">
+                <input type="hidden" name="booking_ids" value="<?= $partialPayments[$i]['booking_ids']; ?>">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <td><input style="width: 80px" type="text" name="amount_paid" placeholder="Amount Paid" required/></td>
+                <td><input style="width: 80px" type="text" name="tds_paid" placeholder="TDS Paid" required/></td>
+                <td><input style="width: 120px" type="date" name="payment_date" required/></td>
+                <td><input style="width: 100px" class="btn btn-default btn-sm" type="file" name="voucher" id="imgInp" accept="image/*,.pdf,.doc,.docx"></td>
+
+                <td>
+                  <ul>
+                    <?php $comment_count = 0; ?>
+                    <?php if($partialPayments[$i]['response_comment']) {?> <li><?php echo $partialPayments[$i]['response_comment']; $comment_count=1; ?></li> <?php }else if($comment_count == 0){ ?> <input type="hidden" name="comment_count" value="1" /> <textarea class="form-control" name="response_comment" id="response_comment_1_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_1_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($partialPayments[$i]['response_comment_2']) {?> <li><?php echo $partialPayments[$i]['response_comment_2']; $comment_count=2; ?></li> <?php }else if($comment_count == 1){ ?> <input type="hidden" name="comment_count" value="2" /> <textarea class="form-control" name="response_comment" id="response_comment_2_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_2_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($partialPayments[$i]['response_comment_3']) {?> <li><?php echo $partialPayments[$i]['response_comment_3']; $comment_count=3; ?></li> <?php }else if($comment_count == 2){ ?> <input type="hidden" name="comment_count" value="3" /> <textarea class="form-control" name="response_comment" id="response_comment_3_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_3_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($partialPayments[$i]['response_comment_4']) {?> <li><?php echo $partialPayments[$i]['response_comment_4']; $comment_count=4; ?></li> <?php }else if($comment_count == 3){ ?> <input type="hidden" name="comment_count" value="4" /> <textarea class="form-control" name="response_comment" id="response_comment_4_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_4_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($partialPayments[$i]['response_comment_5']) {?> <li><?php echo $partialPayments[$i]['response_comment_5']; $comment_count=5; ?></li> <?php }else if($comment_count == 4){ ?> <input type="hidden" name="comment_count" value="5" /> <textarea class="form-control" name="response_comment" id="response_comment_5_<?= $partialPayments[$i]['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_5_<?= $partialPayments[$i]['id'] ?>">ADD</button> <?php } ?>
+                  </ul>
+                </td>
+                <td></td>
+                <td></td>
+                <td>
+                  <!-- <input type="submit" class="btn glyphicon glyphicon-ok"> -->
+                  <button type="submit" class="">
+                    <i class="glyphicon glyphicon-ok"></i>
+                  </button>
+                </td>
+              </form>
+              <td>
+                <!-- <div style="float: left">
+                  <div style="display:none" id="reminder_reqid_<?= $advanceDetails[$i]['id']; ?>"><?= $advanceDetails[$i]['id']; ?></div>
+                  <div style="display:none" id="reminder_reqid_<?= $advanceDetails[$i]['id']; ?>_bkid"><?= $advanceDetails[$i]['booking_id']; ?></div>
+                  <button id="reminder_btn_<?= $advanceDetails[$i]['id']; ?>" class="reminder_btn">
+                    <i class="glyphicon glyphicon-bell"></i>
+                  </button>
+                </div> -->
+
+                <div style="float:right">
+                  <div style="display:none" id="del_reqid_<?= $partialPayments[$i]['id']; ?>"><?= $partialPayments[$i]['id']; ?></div>
+                  <button id="del_btn_<?= $partialPayments[$i]['id']; ?>" class="del_btn">
+                    <i class="glyphicon glyphicon-trash"></i>
+                  </button>
+                </div>
+              </td>
+            <?php } ?>
+          </tr>
+        <?php } ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="col-xs-12">
+  <div class="text-right">
+    <div class="row">
+      <div class="col-xs-10">
+        <label>Total Partial Paid: </label>
+      </div>
+      <div class="col-xs-1 text-left">
+        <label>₹ <?= number_format($Details['total_partial_paid'], 2) ?></label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="col-xs-12">
+  <div class="text-right">
+    <div class="row">
+      <div class="col-xs-10">
+        <label>Remaining Amount Payable: </label>
+      </div>
+      <div class="col-xs-1 text-left">
+        <label>₹ <?php echo number_format(floatval($Details['total_amount_payable']) - (floatval($total_amount_paid)), 2); ?></label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+  $('#requests_table').on('click', '.comment_btn', function() {
+    var comment_count = $(this).attr('id').split("_")[2];
+    var payment_req_id = $(this).attr('id').split("_")[3];
+
+    var response_comment_id = "#response_comment_"+comment_count+"_"+payment_req_id;
+
+    if($(response_comment_id).val()) {
+      jQuery.ajax({
+          url: '<?php echo API_ACCOUNTS_URL ?>' + 'addPartialResponseCommentPaymentRequest',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            payment_req_id: payment_req_id,
+            response_comment: $(response_comment_id).val(),
+            comment_count: comment_count
+          },
+          dataType: 'json',
+          success: function (data) {
+              if(data.success == '0')
+              {
+                alert('Error Adding Comment');
+              }
+              else
+              {
+                alert('Comment Added Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {
+          }
+      });
+    }
+    else {
+      alert('Comment cannot be empty!!');
+    }
+
+  });
+
+  $('#requests_table').on('click', '.del_btn', function() {
+    var id = $(this).attr('id').split("_").pop();
+    var req_id = "#del_reqid_"+id;
+
+    var conf = confirm("Are you sure you want to delete this request ?");
+
+    if(conf) {
+      jQuery.ajax({
+        url: '<?php echo API_ACCOUNTS_URL ?>' + 'deletePartialPaymentRequest',
+        type: 'post',
+        data: {
+          access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+          payment_req_id: $(req_id).text()
+        },
+        dataType: 'json',
+        success: function (data) {
+            if(data.success == '0')
+            {
+              alert('Error Deleting Request');
+            }
+            else
+            {
+              alert('Request Deleted Successfully!!');
+              location.reload(true);
+            }
+        },
+        error: function(data)
+        {
+        }
+      });
+    }
+
+  });
+
+});
+</script>

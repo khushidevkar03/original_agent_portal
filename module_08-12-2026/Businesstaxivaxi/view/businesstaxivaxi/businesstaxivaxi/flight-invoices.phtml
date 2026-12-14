@@ -1,0 +1,762 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">�</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">�</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+
+    $bookingsData = json_decode($this->bookings, true);
+
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+    // var_dump($ratesData);
+    if(isset($companiesData['response']))
+    {
+        $companies = $companiesData['response']['Companies'];
+    }
+
+    $invoice_Sum_Data = json_decode($this->invoice_amount, true);
+
+?>
+
+<?php echo $this->mess ;?>
+<!-- Modal Download Bus Report -->
+
+<div class="modal fade" role="dialog" id="modalDownloadBusReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/flight-booking-download-report/<?php echo $this->type; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="invoice_id" value="1">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+                <option value="0">Booking Date</option>
+                <option value="1">Service Date</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_status"> Booking Status </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_status" id="booking_status" style="width:100%">
+                <option value="all" >All</option>
+                <option value="1" <?php if($type=='1'){echo 'selected';} ?>>New Flight Invoices:Unbilled</option>
+                <option value="2" <?php if($type=='2'){echo 'selected';} ?>>Flight Invoices:Cleared by Spoc</option>
+                <option value="3" <?php if($type=='3'){echo 'selected';} ?>>Flight Invoices:Corrections/Comments from Client</option>
+                <option value="4" <?php if($type=='4'){echo 'selected';} ?>>Billed Flight Invoices:Unpaid</option>
+                <option value="5" <?php if($type=='5'){echo 'selected';} ?>>Paid Flight Invoices</option>
+                <option value="6" <?php if($type=='6'){echo 'selected';} ?>>Flight Invoices:Cleared for billing</option>
+                <option value="100" <?php if($type=='100'){echo 'selected';} ?>>Flight Invoices: All Unbilled Since Apr 2023</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id=""> Select Company </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_company_id" id="booking_company_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+         
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalCancelFlightBooking">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Enter Cancellation Charges</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="employee_split_form" action="/taxivaxi/cancel-flight-booking" method="post"
+                enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="booking_id" id="cancel_booking_id">
+                <input class="form-control" type="hidden" name="invoice_id" id="cancel_invoice_id">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="SplitEmplyeeTable">
+                        <tr>
+                            <th>Cancel Reason</th>
+                            <td>
+                                <textarea class="form-control" name="cancel_reason" id="cancel_reason"
+                                    placeholder="Cancel Reason" required></textarea>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Cancellation Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="cancellation_charges"
+                                    id="cancellation_charges" placeholder="Cancellation Charges" required>
+                            </td>
+                        </tr>
+
+                        <!--<tr>
+            <th>Management Fee</th>
+            <td>
+            <input type="text" class="form-control" name="management_fee" id="management_fee" placeholder="Management Fee" required>
+            </td>
+        </tr>
+
+        <tr>
+            <th>Sub Total</th>
+            <td>
+            <input type="text" class="form-control" name="sub_total" id="sub_total" placeholder="Sub Total" required>
+            </td>
+        </tr>-->
+
+                        <tr>
+                            <th>Supporting Document*</th>
+                            <td>
+                                <div class="form-group" id="doc_div">
+                                    <label for="ticket" style="display: none;" id="ticket_label">Ticket: </label>
+                                    <span id="document_span"></span>
+                                    <a id="document_old_link" target="_blank">Click to Open</a>
+                                </div>
+                                <input type="file" class="form-control" name="document" id="document"
+                                    placeholder="Supporting Document" required>
+                            </td>
+                        </tr>
+
+
+
+                        <tr>
+                            <th>Cancelled Vendor Ticket*</th>
+                            <td>
+                                <div class="form-group" id="cancelled_vendor_ticket_div">
+                                    <label for="ticket" style="display: none;" id="ticket_label1">Ticket: </label>
+                                    <span id="cancelled_vendor_ticket_span"></span>
+                                    <a id="cancelled_vendor_ticket_link" target="_blank">Click to Open</a>
+                                </div>
+
+                                <input type="file" class="form-control" name="cancelled_vendor_ticket"
+                                    id="cancelled_vendor_ticket" placeholder="Cancelled Vendor Ticket" required>
+                            </td>
+                        </tr>
+
+
+                        <tr>
+                            <th colspan="2">Cancellation Paid by TaxiVaxi </th>
+                        </tr>
+
+                        <tr>
+                            <th> Date Change/ Reschedule Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="date_change_charges"
+                                    id="date_change_charges" placeholder="Date Change/ Reschedule charges" value=0 >
+                                    <input type="hidden" id="date_change_charges1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Seat Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="seat_charges" id="seat_charges"
+                                    placeholder="Seat Charges" value=0 >
+                                <input type="hidden" id="seat_charges1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Meal Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="meal_charges" id="meal_charges"
+                                    placeholder="Meal Charges" value=0 >
+                                <input type="hidden" id="meal_charges1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Extra Baggage Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="extra_baggage_charges"
+                                    id="extra_baggage_charges" placeholder="Extra Baggage Charges" value=0 >
+                                <input type="hidden" id="extra_baggage_charges1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Fast Forward Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="fast_forward_charges"
+                                    id="fast_forward_charges" placeholder="Fast Forward Charges" value=0 >
+                                <input type="hidden" id="fast_forward_charges1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Welcome Service/VIP Service Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="vip_service_charges"
+                                    id="vip_service_charges" placeholder="Welcome Service/VIP Service Charges" value=0 >
+                                <input type="hidden" id="vip_service_charges1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Other Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="other_charges" id="other_charges"
+                                    placeholder="Other Charges" required >
+                                <input type="hidden" id="other_charges1" >
+                            </td>
+                        </tr>
+                        
+                         <tr>
+                            <th>Management Fess</th>
+                            <td>
+                                <input type="number" class="form-control" name="taxivaxi_charge" id="taxivaxi_charge"  value=0
+                                    >
+                                <input type="hidden" id="taxivaxi_charge1" >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Refund Amount</th>
+                            <td>
+                                <input type="number" class="form-control" name="refund_amount" id="refund_amount"
+                                    placeholder="Refund Amount" required>
+                                <input type="hidden" id="refund_amount1" >
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Refund Status</th>
+                            <td>
+                                <input type="text" class="form-control" name="refund_status" id="refund_status"
+                                    placeholder="Refund Status" required>
+                            </td>
+                        </tr>
+                        <!--<tr>-->
+                        <!--    <th>Is Billable</th>-->
+                        <!--    <td>-->
+                        <!--        <input type="checkbox" name="is_billable" id="is_billable"-->
+                        <!--            checked>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+                       
+
+                    </table>
+
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary save_split_emp">Cancel Booking</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">
+        <?php 
+        switch($type)
+        {
+            case '1':
+                echo 'Flight Invoices: Unbilled';
+                break;
+            case '2':
+                echo 'Flight Invoices: Cleared by Spoc';
+                break;
+            case '3':
+                echo 'Flight Invoices: Corrections/Comments from Client';
+                break;
+            case '4':
+                echo 'Flight Invoices: Billed';
+                break;
+            case '5':
+                echo 'Flight Invoices: Paid';
+                break;
+            case '6':
+                echo 'Flight Invoices:Cleared for Billing';
+                break;
+            case '9':
+                echo 'Flight Invoices: Tentative Bill Generated';
+                break;
+            case '10':
+                echo 'Flight Invoices: Proforma Invoice Generated';
+                break;
+            case '100':
+                echo 'Flight Invoices: All Unbilled Since 01st April 2023';
+                break;
+        } 
+        ?>
+    </div>
+
+    <hr/>
+    <div class="col-xs-12 text-center">
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Airline Charges : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_airline_charge'], 2);?></span>
+
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Tax and Fee : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_tax_fees'], 2);?></span>
+
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> GST / K3 : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_gst_k3'], 2);?></span>
+
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Total Ticket Price : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_total'], 2);?></span>
+            
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Management Fee : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_total_mgmt'], 2);?></span>
+
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> GST : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_total_gst'], 2);?></span>
+            
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'>Sub Total : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_total_sub'], 2);?></span>
+
+        <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'>Paid by TaxiVaxi : <?php echo number_format($invoice_Sum_Data['response']['sum_amount'][0]['inv_paid_by_taxivaxi'], 2);?></span>
+
+    </div>
+    <?php if($type != '100') { ?>
+    <div style="text-align:right; float: right;">
+        <a href="#" data-toggle="modal" data-target="#modalDownloadBusReport">
+            <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button>
+        </a>
+    </div>
+    <?php } ?>
+
+    <!--<div style="margin-left:470px; font-weight:bold; font-size:16px;"></div>-->
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <div class="box-tools">
+                        <?php if($type == '6' /*|| $type == '4'*/) { ?>
+                            <div class="input-group">
+                                <!-- <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="select_all_button"><?php if($type == '6') echo 'Select All'; ?></button> -->
+                                <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="multiple_button"><?php if($type == '6') echo 'Create New Bill';/* else echo 'Mark as Paid';*/ ?></button>
+                            </div>
+                        <?php } ?>
+                    </div>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_invoices">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <?php if($type == '6'){ ?>
+                                    <th>&nbsp;</th>
+                                <?php } ?>
+                                <th>Booking ID</th>
+                                <?php if($type == '4' || $type == '5'){ ?>
+                                    <th>Bill ID</th>
+                                <?php } ?>
+                                <th>Company Name</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Departure Date</th>
+                                <th>Usage Type</th>
+                                <th>Seat Type</th>
+                                <th>SPOC Details</th>
+                                <th>Passenger Details</th>
+                                <th>Invoice Created</th>
+                                <?php if($type == '2') { ?><th>SPOC Cleared Date</th><?php } ?>
+                                <th>Invoice Amount</th>
+                                <!--<th>Paid By TaxiVaxi</th>-->
+                                <?php if($type == '3') { ?>
+                                    <th>Requested By</th>
+                                    <th>Client Comment</th>
+                                    <th>Taxivaxi Comment</th>
+                                <?php } ?>
+                                <?php if($type == '1' || $type == '2' || $type == '6'){ ?>
+                                <th>Reject</th>
+                                
+                                <?php }?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){ ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                                <?php if($type == '6'){ ?>
+                                <td><input type="checkbox" name="multiple_select" id="<?php echo $bookingsData['response']['Bookings'][$i]['invoice_id'] ; ?>"
+                                    class="<?php echo $bookingsData['response']['Bookings'][$i]['id'].'_ms' ; ?> form-control">
+
+                                </td>
+                                <?php } ?>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['reference_no'] ?> <?php if($bookingsData['response']['Bookings'][$i]['is_cancelled'] == '1') echo " <span style='color:red'>(Cancelled)</span>"; ?>   	</td>
+                                <?php if($type == '4' || $type == '5'){ ?>
+                                <td>
+                                    <a href="/taxivaxibooking/viewFlightBill/<?php echo $bookingsData['response']['Bookings'][$i]['bill_id']; ?>">
+                                        <?php echo $bookingsData['response']['Bookings'][$i]['corporate_code']."BILL".str_pad($bookingsData['response']['Bookings'][$i]['bill_id'], 4, "0", STR_PAD_LEFT); ?>
+                                    </a>
+                                </td>
+                                <?php } ?>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['corporate_name'] ?></td>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['from_city'] ?></td>
+								<td><?php echo $bookingsData['response']['Bookings'][$i]['to_city'] ?></td>
+                                <td><?php echo date("d M Y", strtotime($bookingsData['response']['Bookings'][$i]['departure_date'])); ?></td>
+
+
+								<td><?php echo $bookingsData['response']['Bookings'][$i]['usage_type']; ?></td>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['seat_type']; ?></td>
+								<td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['user_name']. " (".$bookingsData['response']['Bookings'][$i]['user_contact'].")"; ?>
+                                </td>
+                                <td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['passenger_details'].")"; ?>
+                                </td>
+                                <td><?php echo date('d M Y h:i A',strtotime($bookingsData['response']['Bookings'][$i]['invoice_created'])); ?></td>
+                                <?php if($type == '2') { ?>
+                                <td><?php echo date('d M Y h:i A',strtotime($bookingsData['response']['Bookings'][$i]['spoc_accept_time'])); ?></td>
+                                <?php } ?>
+                                <td>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['is_invoice'] == '1'){ ?>
+
+                                    <?php if(($type=='1' || $type=='3') && $bookingsData['response']['Bookings'][$i]['is_cancelled'] != '1') {?>
+
+                                    <!--<a id="editinvoice_group_button" href="<?php
+                                        echo '/taxivaxibooking/editInvoiceHotel/'.$bookingsData['response']['Bookings'][$i]['invoice_id'];?>">
+                                        EDIT
+                                    </a>-->&nbsp;&nbsp;&nbsp;&nbsp;
+                                    <?php } ?>
+
+                                    <a id="viewinvoice_group_button" href="<?php
+                                        echo '/businesstaxivaxi/viewFlightBooking/'.$bookingsData['response']['Bookings'][$i]['id']; ?>">
+                                        <?php echo "Rs.".number_format((float)$bookingsData['response']['Bookings'][$i]['bill_amount'], 2, '.', ''); ?>
+                                    </a>
+
+                                    <?php } ?>
+                                </td>
+                                <!--<td>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['is_invoice'] == '1'){ ?>
+
+                                        <?php echo "Rs.".number_format((float)$bookingsData['response']['Bookings'][$i]['paid_by_taxivaxi'], 2, '.', ''); ?>
+                                <?php } ?>
+                                </td>-->
+                                
+                                <?php if($type == '3') { ?>
+                                    <th ><?php echo $bookingsData['response']['Bookings'][$i]['rejected_by']; ?></th>
+                                    <td><?php echo $bookingsData['response']['Bookings'][$i]['invoice_comment_client']; ?></td>
+                                    <td>
+                                        <form action="/businesstaxivaxi/commentHotelInvoice" method="POST">
+                                            <input type="hidden" value="<?php echo $bookingsData['response']['Bookings'][$i]['invoice_id'] ?>" name="invoice_id">
+                                            <textarea name="comment"></textarea>
+                                            <button type="submit" class="btn btn-primary btn-sm">Submit</button>
+                                        </form>
+                                    </td>
+                                <?php } ?>
+                                <!--<?php if($type == '2') { ?>
+                                    <th ><?php echo $bookingsData['response']['Bookings'][$i]['accepted_by']; ?></th>
+                                <?php } ?>-->
+                                
+                                <?php if($type == '1' || $type == '2' || $type == '6'){ ?>
+                                <td>
+                                    <a href="" style="color:red;" class="" data-toggle="modal"
+                                        data-target="#modalCancelFlightBooking"
+                                        data-booking_id="<?php echo $bookingsData['response']['Bookings'][$i]['id']; ?>"
+                                        data-invoice_id="<?php echo $bookingsData['response']['Bookings'][$i]['invoice_id']; ?>">
+                                        <i class="glyphicon glyphicon-remove icon-white"></i> Cancel
+                                    </a>
+                                </td>
+                                <?php }?>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    var type = '<?php echo $this->type; ?>';
+    $('#table_invoices').DataTable({
+        	'paging': true,
+            'sort' : false,
+            "stateSave": true
+        });
+        
+        
+    $('#is_billable').change(function() {
+        if ($(this).prop('checked')) {
+            
+            var date_change_charges = $('#date_change_charges1').val();
+            var seat_charges = $('#seat_charges1').val();
+            var meal_charges = $('#meal_charges1').val();
+            var extra_baggage_charges = $('#extra_baggage_charges1').val();
+            var fast_forward_charges = $('#fast_forward_charges1').val();
+            var vip_service_charges = $('#vip_service_charges1').val();
+            var other_charges = $('#other_charges1').val();
+            var refund_amount = $('#refund_amount1').val();
+            var taxivaxi_charge = $('#taxivaxi_charge1').val();
+            
+            $('#date_change_charges').val(date_change_charges);
+            $('#seat_charges').val(seat_charges);
+            $('#meal_charges').val(meal_charges);
+            $('#extra_baggage_charges').val(extra_baggage_charges);
+            $('#fast_forward_charges').val(fast_forward_charges);
+            $('#vip_service_charges').val(vip_service_charges);
+            $('#other_charges').val(other_charges);
+            $('#refund_amount').val(refund_amount);
+            $('#taxivaxi_charge').val(taxivaxi_charge);
+            // console.log('0');
+        } else {
+            $('#date_change_charges').val(0);
+            $('#seat_charges').val(0);
+            $('#meal_charges').val(0);
+            $('#extra_baggage_charges').val(0);
+            $('#fast_forward_charges').val(0);
+            $('#vip_service_charges').val(0);
+            $('#other_charges').val(0);
+            $('#refund_amount').val(0);
+            $('#taxivaxi_charge').val(0);
+        }
+    });
+    
+    
+    //For Multiple Operation Button
+    $('#multiple_button').click(function () {
+		 var b_id = '';
+        var fun = (function(url, at, accept_string, accept_string_booking_ids){
+            jQuery.ajax({
+                url: url,
+                type: 'post',
+                data: {
+                    access_token: at,
+                    invoice_ids: accept_string,
+                    booking_ids: accept_string_booking_ids
+                },
+                dataType: 'json',
+                success: function (data) {
+                	b_id = data.bill_id;
+                },
+                error: function(data)
+                {
+                }
+            });
+        });
+
+        var arr_accept_ids=[]; //Invoice Id
+        var accept_string = '';
+
+        var arr_accept_booking_ids=[]; //Booking Id
+        var accept_string_booking_ids = '';
+
+        $("input:checkbox").each(function(){
+            var $this = $(this);
+
+            if($this.is(":checked"))
+            {
+                arr_accept_ids.push($this.attr("id").split("_")[0]);
+                accept_string = accept_string + $this.attr("id").split("_")[0] + ",";
+
+                arr_accept_booking_ids.push($this.attr("class").split("_")[0]);
+                accept_string_booking_ids = accept_string_booking_ids + $this.attr("class").split("_")[0] + ",";
+            }
+        });
+
+        var len = arr_accept_ids.length ;
+        if(len > 0)
+        {
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ; ?>';
+
+            var url = '<?php echo API_FLIGHT_URL ?>' + 'createBillFlightInvoice';
+
+            fun(url, at, accept_string, accept_string_booking_ids);
+            setTimeout(function(){
+                        var date = new Date();
+                        date.setTime(date.getTime()+(10*1000));
+                        var expires = "; expires="+date.toGMTString();
+
+                        document.cookie = 'success'+"="+'Billing Created Successfully with Id:'+b_id+expires+"; path=/";
+                        location.reload();
+                    }, 1000);
+        }
+    });
+
+    /*$('#select_all_button').click(function(){
+        $("input:checkbox").each(function(){
+            $(this).attr('checked','checked');
+        });
+    });*/
+    $(".js-basic-single").select2();
+    $('#download_to_date, #download_from_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": true,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD HH:mm'
+					},
+				}); 
+				
+				
+	$('#modalCancelFlightBooking').on('show.bs.modal', function(event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var booking_id = button.data('booking_id'); // Extract info from data-* attributes
+    var invoice_id = button.data('invoice_id');
+    var modal = $(this);
+    modal.find('#cancel_booking_id').val(booking_id);
+    modal.find('#cancel_invoice_id').val(invoice_id);
+
+    var access_token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+    $.ajax({
+        url: '<?php echo API_FLIGHT_URL ?>' + 'getCancelBookingDetails',
+        method: 'post',
+        data: {
+            booking_id: booking_id,
+            access_token: access_token
+        }, // Send the booking ID to the server
+        success: function(response) {
+            // console.log(response.data);
+
+            var cancelReason = response.data && response.data.comment_taxivaxi ? response.data
+                .comment_taxivaxi : '';
+            var cancellationCharges = response.data && response.data.cancellation_charge ? response
+                .data.cancellation_charge : '';
+            var document = response.data && response.data.cancel_request_proof ? response.data
+                .cancel_request_proof : '';
+            var cancelled_vendor_ticket = response.data && response.data.cancelled_vendor_ticket ?
+                response.data.cancelled_vendor_ticket : '';
+            var date_change_charges = response.data && response.data.date_change_charges ? response
+                .data.date_change_charges : 0;
+            var seat_charges = response.data && response.data.seat_charges ? response.data
+                .seat_charges : 0;
+            var meal_charges = response.data && response.data.meal_charges ? response.data
+                .meal_charges : 0;
+            var extra_baggage_charges = response.data && response.data.extra_baggage_charges ?
+                response.data.extra_baggage_charges : 0;
+            var fast_forward_charges = response.data && response.data.fast_forward_charges ?
+                response.data.fast_forward_charges : 0;
+            var vip_service_charges = response.data && response.data.vip_service_charges ? response
+                .data.vip_service_charges : 0;
+            var other_charges = response.data && response.data.others ? response.data.others : '';
+            var refund_amount = response.data && response.data.refund_amount ? response.data
+                .refund_amount : '';
+            var refund_status = response.data && response.data.refund_status ? response.data
+                .refund_status : '';
+            var taxivaxi_charge = response.data && response.data.taxivaxi_tax_charge ? response.data
+                .taxivaxi_tax_charge : '';
+
+
+            // Populate the modal form fields with the retrieved details
+            modal.find('#cancel_reason').val(cancelReason);
+            modal.find('#cancellation_charges').val(cancellationCharges);
+
+            if (document && document !== '') {
+                $('#document_old_link').attr('href', document);
+                $('#document_old').text('Click to Open');
+                $('#document_old').show();
+                $('#document_old_link').css('cursor', 'pointer');
+                $('#ticket_label').show();
+            } else {
+                $('#doc_div').hide();
+            }
+
+            if (cancelled_vendor_ticket && cancelled_vendor_ticket !== '') {
+                $('#cancelled_vendor_ticket_link').attr('href', cancelled_vendor_ticket);
+                $('#cancelled_vendor_ticket_old').text('Click to Open');
+                $('#cancelled_vendor_ticket_old').show();
+                $('#cancelled_vendor_ticket_link').css('cursor', 'pointer');
+                $('#ticket_label1').show();
+            } else {
+                $('#cancelled_vendor_ticket_div').hide();
+            }
+
+            modal.find('#date_change_charges').val(date_change_charges);
+            modal.find('#seat_charges').val(seat_charges);
+            modal.find('#meal_charges').val(meal_charges);
+            modal.find('#extra_baggage_charges').val(extra_baggage_charges);
+            modal.find('#fast_forward_charges').val(fast_forward_charges);
+            modal.find('#vip_service_charges').val(vip_service_charges);
+            modal.find('#other_charges').val(other_charges);
+            modal.find('#refund_amount').val(refund_amount);
+            modal.find('#refund_status').val(refund_status);
+            modal.find('#taxivaxi_charge').val(taxivaxi_charge);
+            
+            modal.find('#date_change_charges1').val(date_change_charges);
+            modal.find('#seat_charges1').val(seat_charges);
+            modal.find('#meal_charges1').val(meal_charges);
+            modal.find('#extra_baggage_charges1').val(extra_baggage_charges);
+            modal.find('#fast_forward_charges1').val(fast_forward_charges);
+            modal.find('#vip_service_charges1').val(vip_service_charges);
+            modal.find('#other_charges1').val(other_charges);
+            modal.find('#refund_amount1').val(refund_amount);
+            modal.find('#taxivaxi_charge1').val(taxivaxi_charge);
+        },
+        error: function() {
+            // Handle any errors that occur during the AJAX request
+            alert('Failed to retrieve booking details. Please try again.');
+        }
+    });
+});
+
+});
+</script>

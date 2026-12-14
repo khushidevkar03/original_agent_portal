@@ -1,0 +1,2248 @@
+<?php
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $operatorData = json_decode($this->operator, true);
+    
+    $operatorAccounts = array();
+    
+    $operatorAccounts = $operatorData['response']['Operator']['Accounts'];
+    //$operatorBillings = $operatorData['response']['Billing'];
+    
+?>
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<?php if(isset($_COOKIE['error'])) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['error'] ?></strong>
+                </div>
+            </div>
+
+
+    <?php }
+    
+    $vouchersData = json_decode($this->vendor_vouchers, true);
+    if(isset($vouchersData['response'])){
+        $vouchersCount = count($vouchersData['response']['vouchers']);
+    }
+    else{
+        $vouchersCount = 0;
+    }
+    
+    $matrixsData = json_decode($this->matrixs, true);
+    if(isset($matrixsData['response'])){
+        $matrixCount = count($matrixsData['response']['Matrix']);
+    }
+    else{
+        $matrixCount = 0;
+    }
+    
+    $entitiesData = json_decode($this->entities, true);
+    if(isset($entitiesData['response'])){
+        $entityCount = count($entitiesData['response']['Entities']);
+    }
+    else{
+        $entityCount = 0;
+    }
+    
+    $stateData = json_decode($this->states, true);
+    if(isset($stateData['response'])){
+        $stateCount = count($stateData['response']['States']);
+    }
+    else{
+        $stateCount = 0;
+    }
+    
+    $cityData = json_decode($this->cities, true);
+    //var_dump($cityData); die;
+    if(isset($cityData['response'])){
+        $cityCount = count($cityData['response']['Cities']);
+    }
+    else{
+        $cityCount = 0;
+    }
+    
+    $garagData = json_decode($this->garages, true);
+    //var_dump($garagData); die;
+    if(isset($garagData['response'])){
+        $garageCount = count($garagData['response']['Garage']);
+    }
+    else{
+        $garageCount = 0;
+    }
+    
+    $scityData = json_decode($this->scity, true);
+    //var_dump($garagData); die;
+    if(isset($scityData['response'])){
+        $scityCount = count($scityData['response']['City']);
+    }
+    else{
+        $scityCount = 0;
+    }
+    
+    $itypeData = json_decode($this->itype, true);
+    //var_dump($garagData); die;
+    if(isset($itypeData['response'])){
+        $itypeCount = count($itypeData['response']['Type']);
+    }
+    else{
+        $itypeCount = 0;
+    }
+    
+    $issueData = json_decode($this->issues, true);
+    //var_dump($garagData); die;
+    if(isset($issueData['response'])){
+        $issueCount = count($issueData['response']['Issue']);
+    }
+    else{
+        $issueCount = 0;
+    }
+    
+   
+    $vouchersPaymentData = json_decode($this->vouchers_amount, true);
+
+    ?>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="voucher_change_status_add">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Voucher Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/add-escalation-matrix" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_matrix">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Enter Level </th>
+            <td> 
+                <select name="level_name" class="form-control">
+                    <option value="">Select Option</option>
+                    <option value="Level 1">Level 1</option>
+                    <option value="Level 2">Level 2</option>
+                    <option value="Level 3">Level 3</option>
+                </select> 
+            </td>
+          </tr>
+          
+          <tr>
+            <th> Contact Name </th>
+            <td><input type="text" name="name" class="form-control"></td>
+          </tr>
+          
+          <tr>
+            <th> Contact Email </th>
+            <td><input type="email" name="email" class="form-control"></td>
+          </tr>
+          
+          <tr>
+            <th> Contact Number </th>
+            <td><input type="number" name="number" class="form-control"></td>
+          </tr>
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="voucher_change_status">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Voucher Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/edit-escalation-matrix" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_edit">
+        <input class="form-control" type="hidden" name="id" id="matrix_id">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Enter Level </th>
+            <td> 
+                <select name="level_name" id="level" class="form-control">
+                    <option value="">Select Option</option>
+                    <option value="Level 1">Level 1</option>
+                    <option value="Level 2">Level 2</option>
+                    <option value="Level 3">Level 3</option>
+                </select> 
+            </td>
+          </tr>
+          
+          <tr>
+            <th> Contact Name </th>
+            <td><input type="text" name="name" id="name" class="form-control"></td>
+          </tr>
+          
+          <tr>
+            <th> Contact Email </th>
+            <td><input type="email" name="email" id="email" class="form-control"></td>
+          </tr>
+          
+          <tr>
+            <th> Contact Number </th>
+            <td><input type="number" name="number" id="contact" class="form-control"></td>
+          </tr>
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_pan">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Operator Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/update-operator-pan" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_pan">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Upload Document </th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_agreement">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Operator Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/update-operator-agreement" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_agreement">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Upload Document </th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_msme">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Operator Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/update-operator-msme" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_msme">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Upload Document </th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_tds">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Operator Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/update-operator-tds" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_tds">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Upload Document </th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_gst">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Operator Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/update-operator-gst" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="operator_id" id="operator_id_gst">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Upload Document </th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<!-- Add Account Modal -->
+<div class="modal fade" id="account_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/add-operator-account">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Bank Account Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Beneficiary Name</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="beneficiary_name" id="beneficiary_name" required>
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Account Number</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="beneficiary_account_no" id="beneficiary_account_no" required>
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Bank Name</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="bank_name" id="bank_name" required>
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>IFSC Code</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="ifsc_code" id="ifsc_code">
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Is Verified</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="is_verified" name="is_verified" class="form-control" style="width: 100%">
+                                                <option value="1">Yes</option>
+                                                <option value="0">No</option>
+                                        </select>
+                                </div>
+                        </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+<!-- Add Gst Modal -->
+<div class="modal fade" id="gst_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/add-operator-entities">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Billing Entites Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>GST ID</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="gst_id" id="gst_id" required>
+                                </div>
+                        </div>
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>State</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="state_id" name="state_id" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select State</option> 
+                                            <?php 
+                                                for($i=0; $i<$stateCount; $i++){ $states = $stateData['response']['States'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $states['id'];?>"> <?php echo $states['name'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>GST Billing Address</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="billing_address" id="address_add" required>
+                                </div>
+                        </div>
+                        
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Is Active</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="is_active" name="is_active" class="form-control" style="width: 100%">
+                                                <option value="1">Yes</option>
+                                                <option value="0">No</option>
+                                        </select>
+                                </div>
+                        </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+<!-- Edit Gst Modal -->
+<div class="modal fade" id="edit_gst" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/edit-operator-entities">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="id_edit" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Edit Billing Entites Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>GST ID</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="gst_id" id="gst_id_edit" required>
+                                </div>
+                        </div>
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>State</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="state_id_edit" name="state_id" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select State</option> 
+                                            <?php 
+                                                for($i=0; $i<$stateCount; $i++){ $states = $stateData['response']['States'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $states['id'];?>"> <?php echo $states['name'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>GST Billing Address</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="billing_address" id="address_edit" required>
+                                </div>
+                        </div>
+                        
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Is Active</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="is_active_gst_edit" name="is_active" class="form-control" style="width: 100%">
+                                                <option value="1">Yes</option>
+                                                <option value="0">No</option>
+                                        </select>
+                                </div>
+                        </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+<!-- Add Garage Modal -->
+<div class="modal fade" id="garage_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/add-operator-garage">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Garage Location Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>City</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select name="city_id" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select City</option> 
+                                            <?php 
+                                                for($i=0; $i<$cityCount; $i++){ $city = $cityData['response']['Cities'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $city['id'];?>"> <?php echo $city['name'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Google Location</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="google_location" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Garage Address</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="garage_address" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>No Of Cabs</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="no_of_cabs" required>
+                                </div>
+                    </div>
+                        
+                    <div class="row form-group">
+                            <div class="col-xs-4">
+                                    <label>Is Active</label>
+                            </div>
+                            <div class="col-xs-6">
+                                    <select name="is_active" class="form-control" style="width: 100%">
+                                            <option value="1">Yes</option>
+                                            <option value="0">No</option>
+                                    </select>
+                            </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+<!-- Add Garage Modal -->
+<div class="modal fade" id="edit_garage" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/edit-operator-garage">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id_garage" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Garage Location Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>City</label>
+                                </div>
+                                <div class="col-xs-6">
+                                    <select name="city_id" id="city_id_edit" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select City</option> 
+                                            <?php 
+                                                for($i=0; $i<$cityCount; $i++){ $city = $cityData['response']['Cities'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $city['id'];?>"> <?php echo $city['name'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Google Location</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="google_location" id="location_edit" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Garage Address</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="garage_address" id="gaddress_edit" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>No Of Cabs</label>
+                                </div>
+                                <div class="col-xs-6">
+                                    <input type="number" class="form-control" name="no_of_cabs" id="cabs_edit" required>
+                                </div>
+                    </div>
+                        
+                    <div class="row form-group">
+                            <div class="col-xs-4">
+                                    <label>Is Active</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <select id="is_active_garage_edit" name="is_active" class="form-control" style="width: 100%">
+                                            <option value="1">Yes</option>
+                                            <option value="0">No</option>
+                                    </select>
+                            </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+<!-- Add City Modal -->
+<div class="modal fade" id="city_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/add-operator-city">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Service Cities Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>City</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select name="city_id" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select City</option> 
+                                            <?php 
+                                                for($i=0; $i<$cityCount; $i++){ $city = $cityData['response']['Cities'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $city['id'];?>"> <?php echo $city['name'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Night Start Time</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="time" class="form-control" name="night_start_time" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Night End Time</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="time" class="form-control" name="night_end_time" required>
+                                </div>
+                    </div>
+                    
+                                           
+                    <div class="row form-group">
+                            <div class="col-xs-4">
+                                    <label>Is Active</label>
+                            </div>
+                            <div class="col-xs-6">
+                                    <select name="is_active" class="form-control" style="width: 100%">
+                                            <option value="1">Yes</option>
+                                            <option value="0">No</option>
+                                    </select>
+                            </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+<div class="modal fade" id="edit_city" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/edit-operator-city">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id_city" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Service Cities Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>City</label>
+                                </div>
+                                <div class="col-xs-6">
+                                    <select name="city_id" id="scity_id_edit" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select City</option> 
+                                            <?php 
+                                                for($i=0; $i<$cityCount; $i++){ $city = $cityData['response']['Cities'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $city['id'];?>"> <?php echo $city['name'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Night Start Time</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="time" class="form-control" name="night_start_time" id="start_edit" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Night End Time</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="time" class="form-control" name="night_end_time" id="end_edit" required>
+                                </div>
+                    </div>
+                    
+                    
+                        
+                    <div class="row form-group">
+                            <div class="col-xs-4">
+                                    <label>Is Active</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <select id="is_active_city_edit" name="is_active" class="form-control" style="width: 100%">
+                                            <option value="1">Yes</option>
+                                            <option value="0">No</option>
+                                    </select>
+                            </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+<div class="modal fade" id="account_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/edit-operator-account">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id_edit" name="operator_id">
+                    <input type="hidden" id="account_id_edit" name="account_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Edit Bank Account Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Beneficiary Name</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="beneficiary_name" id="beneficiary_name_edit" required>
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Account Number</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="beneficiary_account_no" id="beneficiary_account_no_edit" required>
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Bank Name</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="bank_name" id="bank_name_edit" required>
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>IFSC Code</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="ifsc_code" id="ifsc_code_edit">
+                                </div>
+                        </div>
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Is Verified</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="is_verified_edit" name="is_verified" class="form-control" style="width: 100%">
+                                                <option value="1">Yes</option>
+                                                <option value="0">No</option>
+                                        </select>
+                                </div>
+                        </div>
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Is Active</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select id="is_active_edit" name="is_active" class="form-control" style="width: 100%">
+                                                <option value="1">Yes</option>
+                                                <option value="0">No</option>
+                                        </select>
+                                </div>
+                        </div>
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save Changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+<!-- Add City Modal -->
+<div class="modal fade" id="issue_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/add-operator-issue">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Issues Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Issue Type</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <select name="issue_id" class="form-control js-basic-single" style="width: 100%">
+                                            <option value="0">Select Issue Type</option> 
+                                            <?php 
+                                                for($i=0; $i<$itypeCount; $i++){ $city = $itypeData['response']['Type'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $city['id'];?>"> <?php echo $city['issue_title'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Deduction Amount</label>
+                                </div>
+                                <div class="col-xs-6">
+                                    <input type="number" class="form-control" name="deduction_amount" required>
+                                </div>
+                    </div>
+                    
+                   <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Comment</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="issue_comment">
+                                </div>
+                        </div>
+                    
+                                           
+                    
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+<div class="modal fade" id="edit_issue" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+                <form method="post" action="/taxivaxi/edit-operator-issue">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" id="operator_id_issue" name="operator_id">
+                <div class="modal-content">
+                <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Edit Issues Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                        </button>
+                </div>
+                <div class="modal-body">
+                        
+                    
+                        <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>City</label>
+                                </div>
+                                <div class="col-xs-6">
+                                    <select name="issue_id" id="issue_id_edit" class="form-control js-basic-single" style="width: 100%">
+                                           <option value="0">Select Issue Type</option> 
+                                            <?php 
+                                                for($i=0; $i<$itypeCount; $i++){ $city = $itypeData['response']['Type'][$i] ;
+                                             ?> 
+                                                <option value="<?php echo $city['id'];?>"> <?php echo $city['issue_title'];?> </option>
+                                            <?php 
+                                                }
+                                             ?> 
+                                        </select>
+                                </div>
+                        </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Deduction Amount</label>
+                                </div>
+                                <div class="col-xs-6">
+                                    <input type="number" class="form-control" name="deduction_amount" id="deduction_amount_edit" required>
+                                </div>
+                    </div>
+                    
+                    <div class="row form-group">
+                                <div class="col-xs-4">
+                                        <label>Comment</label>
+                                </div>
+                                <div class="col-xs-6">
+                                        <input type="text" class="form-control" name="issue_comment" id="issue_comment_edit">
+                                </div>
+                        </div>
+                    
+                </div>
+                <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_account">Save changes</button>
+                </div>
+        </div>
+        </form>
+        </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<section class="content" style="font-size: 12px">
+    <form id="add-operator-form" action="/taxivaxi/edit-operator/<?php echo $operatorData['response']['Operator']['id']; ?>" method="POST" enctype="multipart/form-data">
+        <div class="box-body" style="text-align: center">
+        <button type="submit" class="text-center btn-xs btn-success">Save Operator Basic Details</button>
+        </div>
+        <div class="row">
+     
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">General Details</h2>
+                
+            </div>
+            <div class="box-body">
+            	<input type="hidden" value="<?php echo $operatorData['response']['Operator']['id']; ?>" name="operator_id" id="operator_id_main" />
+                <input type="hidden" name="tds_rate" value="<?php echo $operatorData['response']['Operator']['tds_rate']; ?>">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Company/Owner Name*</th>
+                        <td><input type="text" class="form-control" name="operator_name" id="operator_name" placeholder="Company Name" value="<?php echo $operatorData['response']['Operator']['operator_name']; ?>" required></td>
+                    </tr>
+                    <tr>
+                        <th>Email</th>
+                        <td><input type="email" class="form-control" name="operator_email" id="operator_email" placeholder="Operator Email" value="<?php echo $operatorData['response']['Operator']['operator_email']; ?>"></td>
+                    </tr>
+                    <tr>
+                        <th>Contact*</th>
+                        <td><input type="text" class="form-control" name="operator_contact" id="operator_contact" placeholder="Company Contact" pattern="[0-9]*" maxlength="10" required value="<?php echo $operatorData['response']['Operator']['operator_contact']; ?>"></td>
+                    </tr>
+                    <tr>
+                        <th>Office Address</th>
+                        <td><textarea name="operator_address" id="operator_address"><?php echo $operatorData['response']['Operator']['operator_address']; ?></textarea></td>
+                    </tr>
+                    <tr>
+                        <th>Website</th>
+                        <td><input type="url" class="form-control" name="website" id="website" placeholder="Website" value="<?php echo $operatorData['response']['Operator']['website']; ?>"></td>
+                    </tr>
+
+                </table>
+            </div>
+        </div>
+         <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Contact Details (Main)</h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Contact Name*</th>
+                    <td>
+                        <div class="form-group" style="clear:left;">
+                            <input type="text" class="form-control" name="contact_name" id="contact_name" placeholder="Contact Name" required value="<?php echo $operatorData['response']['Operator']['contact_name']; ?>">
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Contact Email</th>
+                    <td> <div class="form-group" style="clear:left;">
+
+                    <input type="email" class="form-control" name="contact_email" id="contact_email" placeholder="Contact Email" value="<?php echo $operatorData['response']['Operator']['contact_email']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Contact No*</th>
+                    <td><div class="form-group" style="clear:left;">
+
+                    <input type="text" class="form-control" name="contact_no" id="contact_no" placeholder="Contact No" pattern="[0-9]*" maxlength="10" required value="<?php echo $operatorData['response']['Operator']['contact_no']; ?>">
+                </div></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    </div>
+
+ <div class="col-md-4">
+
+    <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title">Contact Details 2</h2>
+        </div>
+        <div class="box-body">
+             <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Contact Name</th>
+                    <td>
+                        <div class="form-group" style="clear:left;">
+                            <input type="text" class="form-control" name="contact_name_2" id="contact_name_2" placeholder="Contact Name" value="<?php if(count($operatorData['response']['Operator']['Contacts']) > 0) echo $operatorData['response']['Operator']['Contacts'][0]['name']; ?>">
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Contact Email</th>
+                    <td> <div class="form-group" style="clear:left;">
+
+                    <input type="email" class="form-control" name="contact_email_2" id="contact_email_2" placeholder="Contact Email" value="<?php if(count($operatorData['response']['Operator']['Contacts']) > 0) echo $operatorData['response']['Operator']['Contacts'][0]['email']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Contact No</th>
+                    <td>
+                    	<input type="text" class="form-control" name="contact_no_2" id="contact_no_2" placeholder="Contact No" pattern="[0-9]*" maxlength="10" value="<?php if(count($operatorData['response']['Operator']['Contacts']) > 0) echo $operatorData['response']['Operator']['Contacts'][0]['phone']; ?>">
+                	</td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+
+	 <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title">Contact Details 3</h2>
+        </div>
+       <div class="box-body">
+            <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Contact Name</th>
+                    <td>
+                        <div class="form-group" style="clear:left;">
+                            <input type="text" class="form-control" name="contact_name_3" id="contact_name_3" placeholder="Contact Name" value="<?php if(count($operatorData['response']['Operator']['Contacts']) > 0) echo $operatorData['response']['Operator']['Contacts'][1]['name']; ?>">
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Contact Email</th>
+                    <td> <div class="form-group" style="clear:left;">
+
+                    <input type="email" class="form-control" name="contact_email_3" id="contact_email_3" placeholder="Contact Email" value="<?php if(count($operatorData['response']['Operator']['Contacts']) > 0) echo $operatorData['response']['Operator']['Contacts'][1]['email']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Contact No</th>
+                    <td><div class="form-group" style="clear:left;">
+
+                    <input type="text" class="form-control" name="contact_no_3" id="contact_no_3" placeholder="Contact No" pattern="[0-9]*" maxlength="10" value="<?php if(count($operatorData['response']['Operator']['Contacts']) > 0) echo $operatorData['response']['Operator']['Contacts'][1]['phone']; ?>">
+                </div></td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+     
+     
+
+</div>
+ <div class="col-md-4">
+
+<!--    <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title"> Bank Details</h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+	                    <th>Beneficiary Name</th>
+                            <th>Account Number</th>
+                            <th>Bank Name</th>
+                            <th>IFSC Code</th>
+                            
+                    </tr>
+	                <tr>
+	                    <td>
+	                       <?php echo $operatorData['response']['Operator']['beneficiary_name']; ?>
+	                    </td>
+	                    <td>
+                                <?php echo $operatorData['response']['Operator']['beneficiary_account_no']; ?>
+                            </td>
+                            <td>
+	                    	<?php echo $operatorData['response']['Operator']['bank_name']; ?>
+                            </td>
+                            <td>
+	                    	<?php echo $operatorData['response']['Operator']['ifsc_code']; ?>
+                            </td>
+                        </tr>
+	               
+                	
+                    
+                </table>
+            </div>
+        </div>-->
+     
+     <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Documents Details </h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+                <tr>
+                        <th>Is Service Tax Applicable</th>
+                        <td>
+	                    	<div class="form-group" style="clear:left;">
+
+	                    		<select name="is_service_tax_applicable" id="is_service_tax_applicable" class="form-control">
+	                    			<option value="1" <?php if($operatorData['response']['Operator']['is_service_tax_applicable'] == '1') echo "selected"; ?>>Yes</option>
+	                    			<option value="0" <?php if($operatorData['response']['Operator']['is_service_tax_applicable'] == '0') echo "selected"; ?>>No</option>
+	                    		</select>
+	                		</div>
+	                	</td>
+                    </tr>
+                    <?php if($operatorData['response']['Operator']['is_service_tax_applicable'] == '1') { ?>
+                    <tr>
+                        <th>Service Tax Number</th>
+                        <td>
+	                    	<div class="form-group" style="clear:left;">
+
+	                    		<input type="text" class="form-control" name="service_tax_number" id="service_tax_number" placeholder="Service Tax Number" maxlength="15" value="<?php echo $operatorData['response']['Operator']['service_tax_number']; ?>">
+	                		</div>
+	                	</td>
+                    </tr>
+                <?php } ?>
+<!--              <tr>
+                    <th>GSTIN</th>
+                    <td>
+                        <?php echo $operatorData['response']['Operator']['gst_id']; ?>
+                        </td>
+                </tr>
+                <tr>
+                    <th>GST Certificate</th>
+                    <td>
+                        <?php if($operatorData['response']['Operator']['gst_certificate_document']) {?><a href="<?php echo $operatorData['response']['Operator']['gst_certificate_document']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                        <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_gst" data-operator_id="<?php echo $operatorData['response']['Operator']['id']; ?>"> Update</a>
+                    </td>
+                </tr>-->
+                <tr>
+                    <th>PAN #</th>
+                    <td>
+                        <div class="form-group" style="clear:left;">
+
+	                    		<input type="text" class="form-control" name="pan_no" id="pan_no" placeholder="PAN Number" maxlength="15" value="<?php echo $operatorData['response']['Operator']['pan_no']; ?>">
+	                		</div>
+                        </td>
+                </tr>
+                <tr>
+                    <th>Pan Card</th>
+                    <td>
+                        <?php if($operatorData['response']['Operator']['pan_card_document']) {?><a href="<?php echo $operatorData['response']['Operator']['pan_card_document']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                    <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_pan" data-operator_id="<?php echo $operatorData['response']['Operator']['id']; ?>"> Update</a>
+                    </td>
+                </tr>
+                <tr>
+                    <th>No of Cabs Ownership</th>
+                    <td>
+                        
+                        <input type="text" class="form-control" name="no_of_cabs_ownership" id="pan_no" placeholder="No of Cabs Ownership" maxlength="15" value="<?php echo $operatorData['response']['Operator']['no_of_cabs_ownership']; ?>">
+                        </td>
+                </tr>
+                <tr>
+                    <th>Payment Days</th>
+                    <td>
+                        
+                        <input type="text" class="form-control" name="payment_days" id="payment_days" placeholder="Payment Days" maxlength="15" value="<?php echo $operatorData['response']['Operator']['payment_days']; ?>">
+                        </td>
+                </tr>
+                <tr>
+                    <th>Operator Rating</th>
+                    <td>
+                        
+                        <input type="text" class="form-control" name="operator_rating" id="operator_rating" placeholder="Operator Rating" maxlength="15" value="<?php echo $operatorData['response']['Operator']['operator_rating']; ?>">
+                        </td>
+                </tr>
+                <tr>
+                    <th>Agreement Document</th>
+                    <td>
+                        <?php if($operatorData['response']['Operator']['agreement_document']) {?><a href="<?php echo $operatorData['response']['Operator']['agreement_document']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                    <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_agreement" data-operator_id="<?php echo $operatorData['response']['Operator']['id']; ?>"> Update</a>
+                    </td>
+                </tr>
+                <tr>
+                    <th>MSME Declaration</th>
+                    <td>
+                        <?php if($operatorData['response']['Operator']['msme_declaration']) {?><a href="<?php echo $operatorData['response']['Operator']['msme_declaration']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                    <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_msme" data-operator_id="<?php echo $operatorData['response']['Operator']['id']; ?>"> Update</a>
+                    </td>
+                </tr>
+                <tr >
+                    <th>TDS Declaration</th>
+                    <td>
+                        <?php if($operatorData['response']['Operator']['tds_declaration']) {?><a href="<?php echo $operatorData['response']['Operator']['tds_declaration']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                    <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_tds" data-operator_id="<?php echo $operatorData['response']['Operator']['id']; ?>"> Update</a>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+<!--        <div class="box">
+                <div class="box-header" data-original-title="">
+                    <h2 class="box-title"> Night Details </h2>
+                </div>
+                <div class="box-body">
+                    <table class="table table-striped table-bordered">
+                      <tr>
+                        <th>Start Time</th>
+                        <td><?php echo date('h:i A', strtotime($operatorData['response']['Operator']['night_start_time'])); ?></td>
+                      </tr>
+                      <tr>
+            						<th>End Time</th>
+            						<td><?php echo date('h:i A', strtotime($operatorData['response']['Operator']['night_end_time'])); ?></td>
+            					</tr>
+
+                    </table>
+                </div>
+            </div>-->
+
+
+    </div>
+        </div>
+<!--<div class="row">
+	<div class="col-md-12">
+		<div class="box">
+			<div class="box-body" style="text-align: center">
+				 <a href="/taxivaxi/edit-operator/<?php echo $operatorData['response']['Operator']['id']; ?>"><button type="button" class="btn-block btn-lg btn-primary">Edit Operator Details</button></a>
+			</div>
+		</div>
+	</div>
+</div>-->
+
+             
+<div class="row" style="padding-top:30px">
+    
+    <div class="col-xs-6">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Escalation Matrix of Operator</h3>           
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%;">
+                <th>Lavel</th>
+                <th>Contact Name</th>
+                <th>Contact Email</th>
+                <th>Contact No</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php 
+                    for($i=0; $i<$matrixCount; $i++){ $matrix = $matrixsData['response']['Matrix'][$i] ;
+                    ?>
+                    <tr class="my_row">
+                        <td><?php echo $matrix['level'];?></td>
+                        <td><?php echo $matrix['contact_email'];?></td>
+                        <td><?php echo $matrix['contact_name'];?></td>
+                        <td><?php echo $matrix['contact_no'];?></td>
+                        <td colspan="1"><a href="#" data-toggle="modal" data-target="#voucher_change_status" data-level="<?php echo $matrix['level']; ?>" data-name="<?php echo $matrix['contact_name']; ?>" data-email="<?php echo $matrix['contact_email']; ?>" data-contact="<?php echo $matrix['contact_no']; ?>" data-id="<?php echo $matrix['id']; ?>"><i class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+                    </tr>
+               
+                <?php }
+                ?>
+                <tr>
+                    <td colspan="5"><a href="#" class="btn btn-success btn-xs pull-right" data-toggle="modal" data-target="#voucher_change_status_add" data-operator_id="<?php echo $operatorData['response']['Operator']['id']; ?>" data-status="1"><i class="glyphicon glyphicon-plus icon-green"></i> Add New Escalation Matrix</a></td>
+                </tr>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+  
+    
+    
+    <div class="col-xs-6">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator's Bank Account Details</h3>           
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%;">
+              	<th>Beneficiary Name</th>
+                <th>Beneficiary Account No.</th>
+                <th>Bank Name</th>
+                <th>IFSC Code</th>
+                <th>Added By</th>
+                <th>Added On</th>
+                <th>Is Active</th>
+                <th>Is Verified</th>
+                <th>Cancelled Cheque</th> 
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php foreach($operatorAccounts as $operatorAccount) { ?>
+                <tr class="my_row" id="<?php echo $vouchersData['response']['vouchers'][$i]['id'] ?>">
+                  <td><?php echo $operatorAccount['beneficiary_name'] ?></td>
+                  <td><?php echo $operatorAccount['beneficiary_account_no'] ?></td>
+                  <td><?php echo $operatorAccount['bank_name'] ?></td>
+                  <td><?php echo $operatorAccount['ifsc_code'] ?></td>
+                  <td><?php echo $operatorAccount['added_by_name'] ?></td>
+                  <td><?php echo date('d M Y',strtotime($operatorAccount['created'])); ?></td>
+                  <td><?php if($operatorAccount['is_active'] == '1'){ echo '<p style="color:green;">Active<p>';} else {echo '<p style="color:red;">Deactive<p>';} ?></td>
+                  <td><?php if($operatorAccount['is_verified'] == '1'){ echo '<p style="color:green;">Active<p>';} else {echo '<p style="color:red;">Deactive<p>';} ?></td>
+                  
+                  <td>
+                        <?php if($operatorAccount['cancelled_cheque']) {?><a href="<?php echo $operatorAccount['cancelled_cheque']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                        <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_cheque" data-operator_id="<?php echo $operatorAccount['id']; ?>"> Update</a>
+                    </td>
+                    <td colspan="1"><a href="#" data-toggle="modal" data-target="#account_edit" data-name="<?php echo $operatorAccount['beneficiary_name']; ?>" data-acno="<?php echo $operatorAccount['beneficiary_account_no']; ?>" data-bname="<?php echo $operatorAccount['bank_name']; ?>" data-ifsc="<?php echo $operatorAccount['ifsc_code']; ?>" data-is_verified="<?php echo $operatorAccount['is_verified']; ?>" data-is_active="<?php echo $operatorAccount['is_active']; ?>" data-id="<?php echo $operatorAccount['id']; ?>" ><i class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+	                
+                </tr>
+                
+              <?php } ?>
+                <tr>
+                    <td colspan="10"><a href="#" class="btn btn-success btn-xs pull-right" data-toggle="modal" data-target="#account_add" data-id="<?php echo $operatorData['response']['Operator']['id']; ?>"><i class="glyphicon glyphicon-plus icon-green"></i> Add New Account</a>
+             </td>
+                </tr>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+    
+   
+     
+    
+  </div>
+  
+<div class="row">
+     <div class="col-xs-6">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator's Billing Entities/GST Details</h3>           
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%;">
+              	<th>GST ID</th>
+                <th>State</th>
+                <th>Address</th>
+                <th>GST Certificate</th>
+                <th>Added By</th>
+                <th>Added On</th>
+                <th>Is Active</th>
+                
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php 
+                    for($i=0; $i<$entityCount; $i++){ $entity = $entitiesData['response']['Entities'][$i] ;
+                    ?>
+                <tr class="my_row" id="<?php echo $entitiesData['response']['entities'][$i]['id'] ?>">
+                  <td><?php echo $entity['gst_number'] ?></td>
+                  <td><?php echo $entity['state_name'] ?></td>
+                  <td><?php echo $entity['billing_address'] ?></td>
+                  <td>
+                        <?php if($entity['gst_certificate_document']) {?><a href="<?php echo $entity['gst_certificate_document']; ?>">Download</a><?php }else{ echo 'NA';}?>
+                        <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_gst" data-operator_id="<?php echo $entity['id']; ?>"> Update</a>
+                    </td>
+                  <td><?php echo $entity['added_by_name'] ?></td>
+                  <td><?php echo date('d M Y',strtotime($entity['created'])); ?></td>
+                  <td><?php if($entity['is_active'] == '1'){ echo '<p style="color:green;">Active<p>';} else {echo '<p style="color:red;">Deactive<p>';} ?></td>
+                  
+                  <td colspan="1"><a href="#" data-toggle="modal" data-target="#edit_gst" data-gst_id="<?php echo $entity['gst_number']; ?>" data-state_id="<?php echo $entity['state_id']; ?>"  data-is_active="<?php echo $entity['is_active']; ?>" data-address="<?php echo $entity['billing_address']; ?>" data-id="<?php echo $entity['id']; ?>" ><i class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+	                
+                </tr>
+                
+              <?php } ?>
+                <tr>
+                    <td colspan="10"><a href="#" class="add_gst_button btn btn-success btn-xs pull-right" data-toggle="modal" data-target="#gst_add" data-id="<?php echo $operatorData['response']['Operator']['id']; ?>"><i class="glyphicon glyphicon-plus icon-green"></i> Add New Billing Entity</a>
+             </td>
+                </tr>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+    
+    <div class="col-xs-6">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator's Garage Locations Details</h3>           
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%;">
+              	
+                <th>City</th>
+                <th>Address</th>
+                <th>Google Location</th>
+                <th>No Of Cabs</th>
+                <th>Added By</th>
+                <th>Added On</th>
+                <th>Is Active</th>
+                
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php 
+                    for($i=0; $i<$garageCount; $i++){ $entity = $garagData['response']['Garage'][$i] ;
+                    ?>
+                <tr class="my_row" id="<?php echo $garagData['response']['Garage'][$i]['id'] ?>">
+                 
+                  <td><?php echo $entity['city_name'] ?></td>
+                  <td><?php echo $entity['garage_address'] ?></td>
+                  <td><?php echo $entity['google_location'] ?></td>
+                  <td><?php echo $entity['no_of_cabs'] ?></td>
+                  <td><?php echo $entity['added_by_name'] ?></td>
+                  <td><?php echo date('d M Y',strtotime($entity['created'])); ?></td>
+                  <td><?php if($entity['is_active'] == '1'){ echo '<p style="color:green;">Active<p>';} else {echo '<p style="color:red;">Deactive<p>';} ?></td>
+                  
+                  <td colspan="1"><a href="#" data-toggle="modal" data-target="#edit_garage" data-city_id="<?php echo $entity['city_id']; ?>" data-address="<?php echo $entity['garage_address']; ?>"  data-is_active="<?php echo $entity['is_active']; ?>" data-location="<?php echo $entity['google_location']; ?>" data-cabs="<?php echo $entity['no_of_cabs']; ?>" data-id="<?php echo $entity['id']; ?>" ><i class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+	                
+                </tr>
+                
+              <?php } ?>
+                <tr>
+                    <td colspan="10"><a href="#" class="btn btn-success btn-xs pull-right" data-toggle="modal" data-target="#garage_add" data-id="<?php echo $operatorData['response']['Operator']['id']; ?>"><i class="glyphicon glyphicon-plus icon-green"></i> Add New Garage Locations</a>
+             </td>
+                </tr>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+    
+    
+       
+</div>
+
+<div class="row">
+     <div class="col-xs-6">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator's Service Cities Details</h3>           
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%;">
+              	
+                <th>City</th>
+                <th>Night Start Time</th>
+                <th>Night End Time</th>
+                
+                <th>Added By</th>
+                <th>Added On</th>
+                <th>Is Active</th>
+                
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php 
+                    for($i=0; $i<$scityCount; $i++){ $entity = $scityData['response']['City'][$i] ;
+                    ?>
+                <tr class="my_row" id="<?php echo $scityData['response']['City'][$i]['id'] ?>">
+                 
+                  <td><?php echo $entity['city_name'] ?></td>
+                  <td><?php echo $entity['night_start_time'] ?></td>
+                  <td><?php echo $entity['night_end_time'] ?></td>
+                  
+                  <td><?php echo $entity['added_by_name'] ?></td>
+                  <td><?php echo date('d M Y',strtotime($entity['created'])); ?></td>
+                  <td><?php if($entity['is_active'] == '1'){ echo '<p style="color:green;">Active<p>';} else {echo '<p style="color:red;">Deactive<p>';} ?></td>
+                  
+                  <td colspan="1"><a href="#" data-toggle="modal" data-target="#edit_city" data-city_id="<?php echo $entity['city_id']; ?>" data-start="<?php echo $entity['night_start_time']; ?>"  data-is_active="<?php echo $entity['is_active']; ?>" data-end="<?php echo $entity['night_end_time']; ?>" data-id="<?php echo $entity['id']; ?>" ><i class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+	                
+                </tr>
+                
+              <?php } ?>
+                <tr>
+                    <td colspan="9"><a href="#" class="btn btn-success btn-xs pull-right" data-toggle="modal" data-target="#city_add" data-id="<?php echo $operatorData['response']['Operator']['id']; ?>"><i class="glyphicon glyphicon-plus icon-green"></i> Add New Service Cities</a>
+             </td>
+                </tr>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+    
+    
+    <div class="col-xs-6">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator's Issue Penalty Details</h3>           
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%;">
+              	
+                <th>Issue Type</th>
+                <th>Issue Description</th>
+                <th>Issue Comments</th>
+                <th>Deduction Amount</th>
+               
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php 
+                    for($i=0; $i<$issueCount; $i++){ $entity = $issueData['response']['Issue'][$i] ;
+                    ?>
+                <tr class="my_row" id="<?php echo $issueData['response']['Issue'][$i]['id'] ?>">
+                 
+                  <td><?php echo $entity['issue_title'] ?></td>
+                  <td><?php echo $entity['issue_description'] ?></td>
+                  <td><?php echo $entity['issue_comment'] ?></td>
+                  <td><?php echo $entity['deduction_amount'] ?></td>
+                  
+                
+                  <td colspan="1"><a href="#" data-toggle="modal" data-target="#edit_issue" data-issue_id="<?php echo $entity['issue_id']; ?>" data-amount="<?php echo $entity['deduction_amount']; ?>"  data-comment="<?php echo $entity['issue_comment']; ?>" data-id="<?php echo $entity['id']; ?>" ><i class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+	                
+                </tr>
+                
+              <?php } ?>
+                <tr>
+                    <td colspan="9"><a href="#" class="btn btn-success btn-xs pull-right" data-toggle="modal" data-target="#issue_add" data-id="<?php echo $operatorData['response']['Operator']['id']; ?>"><i class="glyphicon glyphicon-plus icon-green"></i> Add New Issue Penalty</a>
+             </td>
+                </tr>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+</div>
+
+<br>
+<br>
+<div class="col-xs-12 text-center">
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Bill Amount : <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_bill_amount'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Adjustment / Deduction Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_adj_dedu_amount'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> TDS: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_tds'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> GST: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_gst'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Net Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_net_amount'], 2);?></span>
+
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Total Paid Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_voucher_paid_amount'], 2);?></span>
+    <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Total Remaining Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_voucher_remaining_amount'], 2);?></span>
+
+</div>
+
+<div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator Voucher Details</h3>
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%; font-size:11px">
+              <th>Voucher ID</th>
+                <th>Vendor Name</th>
+                <th>Service Type</th>
+                <th>Payment Type</th>
+                <th>Bill No.</th>
+                <th>Bill Amount</th>
+                <th>Adjest/Deduction Amount</th>
+                <th>GST</th>
+                <th>TDS</th>
+                <th>Net Amount</th>
+
+                <th>Paid Amount</th> 
+                <th>Remaining Amount</th>
+
+                <th>Remark</th>
+              
+                <th>Status</th>
+                <th>Date & Time </th>
+                <th>Details</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php for($i=0; $i<$vouchersCount; $i++){ $voucher = $vouchersData['response']['vouchers'][$i] ;
+                
+                ?>
+                <tr style="font-size:11px;" class="my_row" id="<?php echo $vouchersData['response']['vouchers'][$i]['id'] ?>">
+                  <td style="text-transform:uppercase;"><?php echo 'VCH-'.$voucher['service_type'].'-'.$voucher['id']; ?></td>
+                  
+                  <td><?php
+                  if($voucher['vendor_id'] == '0'){
+                   
+                    echo $voucher['voucher_vendor_name'];
+
+                  }else{
+                    
+                    if($voucher['service_type'] == 'Taxi'){
+                      echo $voucher['operator_name'];
+                    }elseif($voucher['service_type'] == 'WaterBottle'){
+                      echo $voucher['water_bottel_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Meals'){
+                      echo $voucher['meal_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Bus'){
+                      echo $voucher['bus_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Flight'){
+                      echo $voucher['flight_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Train'){
+                      echo $voucher['train_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Hotel'){
+                      echo $voucher['hotel_vendor_name'];
+                    }
+                    else{
+                      echo $voucher['vendor_name'];
+                    }
+                  }
+                  
+                  ?></td>
+                  
+                  
+                  <td style="text-transform:uppercase;"><?php echo $voucher['service_type']; ?></td>
+                  <td><?php if ($voucher['payment_type'] == "0") { echo 'Bill Payment'; }
+                  elseif($voucher['payment_type'] == "1"){ echo 'Advance'; }
+                  elseif($voucher['payment_type'] == "2"){ echo 'Recharge'; }
+                  elseif($voucher['payment_type'] == "3"){ echo 'Reimbursement'; }
+                  else{ echo 'Other'; } ?></td>
+                  <td><?php echo $voucher['voucher_bill_number'];?></td>
+                  <td><?php echo $voucher['bill_amount'];?></td>
+                  
+                  <td><?php 
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else
+                  echo $voucher['adj_dedu_amount']; ?></td>
+
+                  <td><?php
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else echo $voucher['gst']; ?></td>
+
+                  <td><?php
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else echo $voucher['tds']; ?></td>
+                  <td><?php echo $voucher['net_amount'] ?></td>
+
+                  
+                  <td><?php echo $voucher['voucher_paid_amount'] ?></td>
+                  <td><?php echo $voucher['voucher_remaining_amount'] ?></td>
+                 
+
+                  <td><?php echo $voucher['remarks']; ?></td>
+             
+                   <td><?php
+                  if($voucher['voucher_status'] == '0')
+                    echo 'Raised'."<br/> By :(".$voucher['raised_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '1')
+                    echo 'Pending Accounts Verification'."<br/> Accept By :(".$voucher['voucher_approved_by_name'].' )';
+                    elseif($voucher['voucher_status'] == '12')
+                    echo 'Pending for Payment Approval'."<br/> Accept By :(".$voucher['account_approved_by_name'].' )';
+                    elseif($voucher['voucher_status'] == '123')
+                    echo 'Pending for Payment'."<br/> Accept By :(".$voucher['approved_level2_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '2'){
+                     echo 'Paid';
+                    
+                  }
+                  elseif($voucher['voucher_status'] == '3'){
+                    echo'Raised For Correction' ."<br/> Rejected By :(".$voucher['voucher_reject_name'].' )' .'<br/> Reason : <b>'.$voucher['voucher_reject_reason'].'</b><br>' ;
+                    
+                    if(!empty($voucher['reject_doc_file_name'])) {
+                      echo '<a href="'.$voucher['reject_doc_file_name'].'" target="_blank" >Download</a>';
+                    }
+                  }
+                  elseif($voucher['voucher_status'] == '5')
+                    echo'Urgent'."<br/> Raised By :(".$voucher['raised_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '6'){
+                    echo 'Partial Payment';
+                    $counter = 1;
+                    for($j=0; $j<$vouchers_paydone_Count; $j++){ 
+                      
+                      $vouchers_paydone = $vouchers_paydone_Data['response']['vouchers_payment'][$j] ;
+                     
+                      if($voucher['id'] == $vouchers_paydone['voucher_id']){
+                        
+                        
+                        if(!empty($vouchers_paydone['payment_voucher'])){
+                          echo '<br/><a href="'.$vouchers_paydone['payment_voucher'].'" target="_blank" >Download</a> <br/>';
+                        }
+                        $counter++;
+                      }
+                      
+                    }
+                    
+                  }
+                    
+                  else 
+                    echo'Deleted'."<br/> By :(".$voucher['voucher_delete_name'].' )'. '<br/> Reason : <b>'.$voucher['voucher_delete_reason'].'</b>';
+                  
+                  ?></td>
+
+                  <?php if($this->status == '0') 
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['created'] ) ).' </td>';
+                    elseif($this->status == '1')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['approved_date'] ) ).' </td>';
+                    elseif($this->status == '12')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_account_approved_date'] ) ).' </td>';
+                    elseif($this->status == '123')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_approved_level2_date'] ) ).' </td>';
+                    elseif($this->status == '2')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['payment_status_updated_date'] ) ).' </td>';
+                    elseif($this->status == '3')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_reject_date'] ) ).' </td>';
+                    elseif($this->status == '4')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_delete_date'] ) ).' </td>';
+                    elseif($this->status == '5')
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['created'] ) ).' </td>';
+                    else
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['payment_status_updated_date'] ) ).' </td>';
+                  ?>
+
+                    <td><a href="/businesstaxivaxi/accounts/outflow/taxis/show-vouchers-details/<?php echo $voucher['id']; ?>">View</a></td>
+                </tr>
+                
+              <?php 
+            
+            } ?>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+  </div>
+
+<!--/span-->
+</div><!--/row-->
+    </form>
+</section>
+
+
+<script>
+$(document).ready(function() {
+  $(".js-basic-single").select2();
+  
+  $('#table_voucher').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+});
+
+$('#voucher_change_status').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id');
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var level = button.data('level');
+    var name = button.data('name');
+    var email = button.data('email');
+    var contact = button.data('contact');
+    
+    var modal = $(this);
+    modal.find('#matrix_id').val(id);
+    modal.find('#operator_id').val(operator_id);
+    modal.find('#level').val(level);
+    modal.find('#name').val(name);
+    modal.find('#email').val(email);
+    modal.find('#contact').val(contact);
+});
+
+$('#voucher_change_status_add').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var modal = $(this);
+    modal.find('#operator_id_matrix').val(operator_id);
+    
+});
+
+$('#update_pan').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var modal = $(this);
+    modal.find('#operator_id_pan').val(operator_id);
+});
+
+$('#update_agreement').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var modal = $(this);
+    modal.find('#operator_id_agreement').val(operator_id);
+});
+
+$('#update_msme').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var modal = $(this);
+    modal.find('#operator_id_msme').val(operator_id);
+});
+
+$('#update_tds').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var modal = $(this);
+    modal.find('#operator_id_tds').val(operator_id);
+});
+
+$('#update_gst').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var operator_id = button.data('operator_id'); // Extract info from data-* attributes
+    var modal = $(this);
+    modal.find('#operator_id_gst').val(operator_id);
+});
+
+$('#account_edit').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    var name = button.data('name');
+    var acno = button.data('acno');
+    var bname = button.data('bname');
+    var ifsc = button.data('ifsc');
+    var is_verified = button.data('is_verified');
+    var is_active = button.data('is_active');
+    
+    var modal = $(this);
+    modal.find('#account_id_edit').val(id);
+    modal.find('#beneficiary_name_edit').val(name);
+    modal.find('#beneficiary_account_no_edit').val(acno);
+    modal.find('#bank_name_edit').val(bname);
+    modal.find('#ifsc_code_edit').val(ifsc);
+    modal.find('#is_verified_edit').val(is_verified);
+    modal.find('#is_active_edit').val(is_active);
+    
+});
+
+$('#account_add').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    //alert(id);
+    var modal = $(this);
+    modal.find('#operator_id').val(id);
+});
+
+
+$('#gst_add').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    //alert(id);
+    var modal = $(this);
+    modal.find('#operator_id').val(id);
+});
+
+$('#edit_gst').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    var gst_id = button.data('gst_id');
+    var state_id = button.data('state_id');
+    var address = button.data('address');
+    var is_active = button.data('is_active');
+    
+    var modal = $(this);
+    modal.find('#id_edit').val(id);
+    modal.find('#gst_id_edit').val(gst_id);
+    modal.find('#state_id_edit').val(state_id);
+    modal.find('#state_id_edit').trigger("change");
+    modal.find('#address_edit').val(address);
+    modal.find('#is_active_gst_edit').val(is_active);
+    
+});
+
+$('#garage_add').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    //alert(id);
+    var modal = $(this);
+    modal.find('#operator_id').val(id);
+});
+
+
+
+$('#edit_garage').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    var city_id = button.data('city_id');
+    var location = button.data('location');
+    var address = button.data('address');
+    var cabs = button.data('cabs');
+    var is_active = button.data('is_active');
+    
+    var modal = $(this);
+    modal.find('#operator_id_garage').val(id);
+    modal.find('#gaddress_edit').val(address);
+    modal.find('#location_edit').val(location);
+    modal.find('#city_id_edit').val(city_id);
+    modal.find('#city_id_edit').trigger("change");
+    modal.find('#cabs_edit').val(cabs);
+    modal.find('#is_active_garage_edit').val(is_active);
+    
+});
+
+$('#city_add').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    //alert(id);
+    var modal = $(this);
+    modal.find('#operator_id').val(id);
+});
+
+$('#edit_city').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    var city_id = button.data('city_id');
+    var start = button.data('start');
+    var end = button.data('end');
+    var is_active = button.data('is_active');
+    
+    var modal = $(this);
+    modal.find('#operator_id_city').val(id);
+    modal.find('#start_edit').val(start);
+    modal.find('#end_edit').val(end);
+    modal.find('#scity_id_edit').val(city_id);
+    modal.find('#scity_id_edit').trigger("change");
+    modal.find('#is_active_city_edit').val(is_active);
+    
+});
+
+$('#issue_add').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    //alert(id);
+    var modal = $(this);
+    modal.find('#operator_id').val(id);
+});
+
+$('#edit_issue').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var id = button.data('id'); // Extract info from data-* attributes
+    var issue_id = button.data('issue_id');
+    var amount = button.data('amount');
+    var comment = button.data('comment');
+  
+    var modal = $(this);
+    modal.find('#operator_id_issue').val(id);
+    modal.find('#issue_id_edit').val(issue_id);
+    modal.find('#issue_id_edit').trigger("change");
+    modal.find('#deduction_amount_edit').val(amount);
+    modal.find('#issue_comment_edit').val(comment);
+    
+});
+var pickup_location = document.getElementById('location_edit');
+var options = {
+types: []
+};
+var auto1 = new google.maps.places.Autocomplete(pickup_location, options);
+</script>

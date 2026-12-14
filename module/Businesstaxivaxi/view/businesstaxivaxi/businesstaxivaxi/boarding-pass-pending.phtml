@@ -1,0 +1,225 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+$companiesData = json_decode($this->companies, true);
+$filters = isset($this->filters) ? $this->filters : array();
+$payload = isset($bookingsData['response']) ? $bookingsData['response'] : array();
+$bookings = isset($payload['Bookings']) ? $payload['Bookings'] : array();
+$summary = isset($payload['summary']) ? $payload['summary'] : array();
+$total = isset($payload['total']) ? (int)$payload['total'] : 0;
+$page = isset($payload['page']) ? (int)$payload['page'] : 1;
+$limit = isset($payload['limit']) ? (int)$payload['limit'] : 50;
+$totalPages = max(1, (int)ceil($total / max(1, $limit)));
+$companies = array();
+if (isset($companiesData['response']['Companies'])) {
+    $companies = $companiesData['response']['Companies'];
+}
+function bpv($array, $key, $default = '') {
+    return isset($array[$key]) ? htmlspecialchars($array[$key], ENT_QUOTES, 'UTF-8') : $default;
+}
+?>
+
+<style>
+.bp-summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.bp-card { min-width: 150px; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 12px; }
+.bp-card strong { display: block; font-size: 22px; line-height: 26px; }
+.bp-card span { color: #555; font-size: 12px; }
+.bp-filter-table td { padding: 6px; }
+.bp-table th, .bp-table td { font-size: 11px; vertical-align: middle !important; }
+</style>
+
+<div class="modal fade" role="dialog" id="addBoardingPass">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Upload Boarding Pass</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form action="/taxivaxi/add-boarding-pass" method="post" id="addboardingPassForm" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="booking_id" id="booking_id" value="">
+                <input type="hidden" name="flight_booking_flight_id" id="flight_booking_flight_id" value="">
+                <input type="hidden" name="no_of_seats" id="no_of_seats" value="1">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="boarding_pass_table">
+                        <thead>
+                            <tr>
+                                <th>Passenger Name</th>
+                                <th>Upload Boarding Pass</th>
+                            </tr>
+                        </thead>
+                        <tbody id="boarding_pass_table_body"></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Boarding Pass Pending Dashboard</div>
+    <br>
+
+    <div class="bp-summary">
+        <div class="bp-card"><strong><?php echo (int)($summary['total_pending'] ?? 0); ?></strong><span>Total Pending</span></div>
+        <div class="bp-card"><strong><?php echo (int)($summary['today_pending'] ?? 0); ?></strong><span>Today's Pending</span></div>
+        <div class="bp-card"><strong><?php echo (int)($summary['one_to_three'] ?? 0); ?></strong><span>1-3 Days</span></div>
+        <div class="bp-card"><strong><?php echo (int)($summary['four_to_seven'] ?? 0); ?></strong><span>4-7 Days</span></div>
+        <div class="bp-card"><strong><?php echo (int)($summary['more_than_seven'] ?? 0); ?></strong><span>More than 7 Days</span></div>
+    </div>
+
+    <div class="box">
+        <div class="box-header"><h3 class="box-title">Search Filters</h3></div>
+        <div class="box-body">
+            <form method="get" action="/taxivaxi/boarding-pass-pending">
+                <table class="bp-filter-table">
+                    <tr>
+                        <td>
+                            <select name="company" class="form-control">
+                                <option value="">Company</option>
+                                <?php foreach ($companies as $company) { ?>
+                                    <option value="<?php echo bpv($company, 'id'); ?>" <?php echo (isset($filters['company']) && $filters['company'] == $company['id']) ? 'selected' : ''; ?>>
+                                        <?php echo bpv($company, 'corporate_name'); ?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+                        </td>
+                        <td><input type="date" name="date_from" class="form-control" value="<?php echo bpv($filters, 'date_from'); ?>"></td>
+                        <td><input type="date" name="date_to" class="form-control" value="<?php echo bpv($filters, 'date_to'); ?>"></td>
+                        <td><input type="text" name="employee" class="form-control" placeholder="Employee" value="<?php echo bpv($filters, 'employee'); ?>"></td>
+                        <td><input type="text" name="airline" class="form-control" placeholder="Airline" value="<?php echo bpv($filters, 'airline'); ?>"></td>
+                    </tr>
+                    <tr>
+                        <td><input type="text" name="spoc" class="form-control" placeholder="SPOC" value="<?php echo bpv($filters, 'spoc'); ?>"></td>
+                        <td><input type="number" min="0" name="pending_days" class="form-control" placeholder="Pending Days" value="<?php echo bpv($filters, 'pending_days'); ?>"></td>
+                        <td><input type="text" name="booking_id" class="form-control" placeholder="Booking ID" value="<?php echo bpv($filters, 'booking_id'); ?>"></td>
+                        <td>
+                            <select name="limit" class="form-control">
+                                <?php foreach (array(25, 50, 100, 200) as $pageSize) { ?>
+                                    <option value="<?php echo $pageSize; ?>" <?php echo $limit == $pageSize ? 'selected' : ''; ?>><?php echo $pageSize; ?> rows</option>
+                                <?php } ?>
+                            </select>
+                        </td>
+                        <td>
+                            <button type="submit" class="btn btn-primary">Search</button>
+                            <a href="/taxivaxi/boarding-pass-pending" class="btn btn-default">Reset</a>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="box-body table-responsive no-padding">
+            <table class="table table-striped table-bordered bp-table" id="table_booking">
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Travel Request ID</th>
+                        <th>Employee Name</th>
+                        <th>Company</th>
+                        <th>Travel Date</th>
+                        <th>Sector</th>
+                        <th>Airline</th>
+                        <th>PNR</th>
+                        <th>Ticket Number</th>
+                        <th>SPOC</th>
+                        <th>Booking Status</th>
+                        <th>Boarding Pass Status</th>
+                        <th>Days Pending</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($bookings as $booking) { ?>
+                    <?php
+                        $people = array(array('id' => $booking['people_id'], 'people_name' => $booking['employee_name']));
+                    ?>
+                    <tr>
+                        <td><a href="/businesstaxivaxi/viewUpcomingFlightBooking/<?php echo (int)$booking['id']; ?>/<?php echo (int)$booking['flight_booking_flight_id']; ?>"><?php echo bpv($booking, 'reference_no'); ?></a></td>
+                        <td><?php echo bpv($booking, 'assessment_code'); ?></td>
+                        <td><?php echo bpv($booking, 'employee_name'); ?></td>
+                        <td><?php echo bpv($booking, 'corporate_name'); ?></td>
+                        <td><?php echo !empty($booking['departure_datetime']) ? date("d M Y | H:i", strtotime($booking['departure_datetime'])) : ''; ?></td>
+                        <td><?php echo bpv($booking, 'sector'); ?></td>
+                        <td><?php echo bpv($booking, 'flight_name'); ?></td>
+                        <td><?php echo bpv($booking, 'pnr_no'); ?></td>
+                        <td><?php echo bpv($booking, 'ticket_no'); ?></td>
+                        <td><?php echo bpv($booking, 'spoc_name'); ?></td>
+                        <td><?php echo bpv($booking, 'status'); ?></td>
+                        <td><?php echo bpv($booking, 'boarding_pass_status', 'Pending'); ?></td>
+                        <td><?php echo (int)$booking['pending_days']; ?> Days</td>
+                        <td>
+                            <a href="#" data-target="#addBoardingPass" class="btn btn-primary btn-xs"
+                                data-no_of_seats="1"
+                                data-booking_id="<?php echo (int)$booking['id']; ?>"
+                                data-flight_booking_flight_id="<?php echo (int)$booking['flight_booking_flight_id']; ?>"
+                                data-people='<?php echo htmlspecialchars(json_encode($people), ENT_QUOTES, "UTF-8"); ?>'
+                                data-toggle="modal">Upload Boarding Pass</a>
+                        </td>
+                    </tr>
+                    <?php } ?>
+                    <?php if (empty($bookings)) { ?>
+                    <tr><td colspan="14" style="text-align:center;">No pending boarding passes found.</td></tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="text-align:right;">
+        <?php
+            $query = $_GET;
+            $query['limit'] = $limit;
+            $prevQuery = $query;
+            $nextQuery = $query;
+            $prevQuery['page'] = max(1, $page - 1);
+            $nextQuery['page'] = min($totalPages, $page + 1);
+        ?>
+        <span>Page <?php echo $page; ?> of <?php echo $totalPages; ?> | Total <?php echo $total; ?></span>
+        <a class="btn btn-default btn-sm <?php echo $page <= 1 ? 'disabled' : ''; ?>" href="/taxivaxi/boarding-pass-pending?<?php echo http_build_query($prevQuery); ?>">Previous</a>
+        <a class="btn btn-default btn-sm <?php echo $page >= $totalPages ? 'disabled' : ''; ?>" href="/taxivaxi/boarding-pass-pending?<?php echo http_build_query($nextQuery); ?>">Next</a>
+    </div>
+</div>
+
+<script>
+$('#addBoardingPass').on('show.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+    var people = button.data('people');
+    var bookingId = button.data('booking_id');
+    var flightBookingFlightId = button.data('flight_booking_flight_id');
+
+    $('#boarding_pass_table_body').empty();
+    $('#booking_id').val(bookingId);
+    $('#flight_booking_flight_id').val(flightBookingFlightId);
+    $('#no_of_seats').val(1);
+
+    var passenger = people[0] || {};
+    var row = '<tr>' +
+        '<input type="hidden" name="people_id_0" value="' + (passenger.id || '') + '">' +
+        '<td>' + (passenger.people_name || 'Passenger') + '</td>' +
+        '<td><input class="form-control" type="file" name="boarding_pass_0" required></td>' +
+        '</tr>';
+    $('#boarding_pass_table_body').append(row);
+});
+</script>

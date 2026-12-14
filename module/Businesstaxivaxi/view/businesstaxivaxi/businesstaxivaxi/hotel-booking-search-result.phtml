@@ -1,0 +1,230 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // echo $this->bookings;
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+?>
+<?php echo $this->mess ;?>
+<div class="row" style="border: solid 1px #000; padding: 10px">
+	<h3 style="text-align: center; font-weight: bold; font-size: 16px">Search Hotel Bookings</h3>
+	<hr>
+	<form action="/taxivaxi/hotel-booking/search/result" method="post">
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Booking ID" class="form-control" type="text" id="booking_id" name="booking_id" value="<?php echo isset($_POST['booking_id']) ? $_POST['booking_id'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Project OR BTA Code" class="form-control" type="text" id="ass_code" name="ass_code" value="<?php echo isset($_POST['ass_code']) ? $_POST['ass_code'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Voucher No. OR Agent Booking ID" class="form-control" type="text" id="voucher_no" name="voucher_no" value="<?php echo isset($_POST['voucher_no']) ? $_POST['voucher_no'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Hotel Name" class="form-control" type="text" id="hotel_name" name="hotel_name" value="<?php echo isset($_POST['hotel_name']) ? $_POST['hotel_name'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="City" class="form-control" type="text" id="city" name="city" value="<?php echo isset($_POST['city']) ? $_POST['city'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Check-IN Date" class="form-control" type="date" id="checkin_date" name="checkin_date"  value="<?php echo isset($_POST['checkin_date']) ? $_POST['checkin_date'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Spoc Name" class="form-control" type="text" id="spoc_name" name="spoc_name" value="<?php echo isset($_POST['spoc_name']) ? $_POST['spoc_name'] : '' ?>" />
+			</div>
+		</div>
+		
+		<div class="col-xs-2">
+			<div class="form-group">
+				<button type="submit" class="btn-primary btn-sm">Search</button>
+			</div>
+		</div>
+	</form>
+</div>
+<div id="my_table">
+    <!--<div style="text-align:center; font-weight:bold; font-size:18px;">
+       Active Bus Bookings(Unassigned)
+    </div>-->
+    <div class="row" style="padding-top:18px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Project/BTA Code</th>
+                                <th>City/Area</th>
+                                <th>Preferred (Assigned) Hotel</th>
+                                <th>Booking DateTime</th>
+                                <th>Check-In Date</th>
+                                <th>Check-Out Date</th>
+                                <th>Room Occupancy</th>
+                                <th>Room Type Requested</th>
+                                <th>SPOC Details</th>
+                                <th>Passenger Details</th>
+                                <th>Status</th>
+                                <th>Bucket Requested For Approval</th>
+                                <th>Bucket Assigned</th>
+                                <!-- <th>Accept</th>
+                                <th>Reject / Request Higher Bucket</th>
+                                <th>Assign</th> -->
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){?>
+                            <tr style="font-size:11px;  <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '4') echo 'background-color: #b3ffff' ?>" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['reference_no'] .' ('.$bookingsData['response']['Bookings'][$i]['corporate_name'].')' ?></td>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['ass_code']; ?></td>
+                                <!--<td><?php echo $bookingsData['response']['Bookings'][$i]['from_city'] ?></td>-->
+								<td><?php echo $bookingsData['response']['Bookings'][$i]['city'] ?></td>
+								<td><?php echo $bookingsData['response']['Bookings'][$i]['preferred_hotel']." (".$bookingsData['response']['Bookings'][$i]['assigned_hotel'].")" ?></td>
+                                <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['auth_accept_time'])); ?></td>
+
+                                <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['arrival_datetime'])); ?></td>
+
+								<td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['dep_datetime'])); ?></td>
+								<td><?php echo $bookingsData['response']['Bookings'][$i]['room_occupancy'] ?></td>
+                                <td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['room_type_name']; ?> (1)<br>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['room_type_name2']; ?> (2)
+                                </td>
+								<td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['spoc_name']. " (".$bookingsData['response']['Bookings'][$i]['spoc_contact'].")"; ?>
+                                </td>
+                                <td>
+                                	<?php if($bookingsData['response']['Bookings'][$i]['Employees']) 
+	                                	{
+	                                		$oes = $bookingsData['response']['Bookings'][$i]['Employees'];
+	                                		foreach($oes as $oe)
+	                                		{
+	                                			echo $oe['employee_name']. " (".$oe['employee_cid'].")<br>"; 
+	                                		}
+	                                		
+										} 
+									?>
+                                </td>
+                                <td>
+                                	<?php if(stripos($bookingsData['response']['Bookings'][$i]['status'],'Cancelled') > 0){ ?>
+                                		<p style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>
+                                	<?php }elseif(stripos($bookingsData['response']['Bookings'][$i]['status'],'Rejected') > 0) { ?>
+                                		<p style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>
+                                	<?php }elseif(stripos($bookingsData['response']['Bookings'][$i]['status'],'Pending') > 0) { ?>
+                                		<p style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>
+                                	<?php }elseif(stripos($bookingsData['response']['Bookings'][$i]['status'],'Accepted') > 0) { ?>
+                                		<p style="color:blue"><i class="fa fa-circle green" style="margin-right:5px"></i>
+                                	<?php }elseif(stripos($bookingsData['response']['Bookings'][$i]['status'],'Assigned') > 0) { ?>
+                                		<p style="color:green"><i class="fa fa-circle green" style="margin-right:5px"></i>
+                                	<?php }elseif(stripos($bookingsData['response']['Bookings'][$i]['status'],'Requested') > 0) { ?>
+                                		<p style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>
+                                    <?php }?>
+                                    <?php echo $bookingsData['response']['Bookings'][$i]['status']; ?></p>
+                                </td>
+								<td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['new_bucket_requested']; ?>
+                                </td>
+                                <td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['assigned_room_type']; ?>
+                                </td>
+                               <!-- <td>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '1' && $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '3') { ?>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a style="cursor: pointer;" id="accept_group_button"  onclick="Confirm.render('Accept this Booking?', ' \/taxivaxihotelbooking\/accept\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-ok icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+
+                                <td>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '2' && $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '3') { ?>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a style="cursor: pointer" id="reject_group_button"  onclick="Confirm.render('Reject this Booking?', ' \/taxivaxihotelbooking\/rejectreason\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-remove icon-green"></i>
+                                    </a> <br>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '4') { ?>
+                                    <a style="cursor: pointer" href="/taxivaxi/request-bucket-approval/<?php echo $l ?>">Request Bucket Approval
+                                    </a>
+                                    <?php } ?>
+                                    <?php } ?>
+                                </td>
+
+                                <td>
+                                    <a id="assign_group_button"  href="/taxivaxi/assign/hotel-booking/<?php echo $bookingsData['response']['Bookings'][$i]['id']; ?>">
+                                        <i class="glyphicon glyphicon-pencil icon-green"></i>
+                                    </a>
+                                </td> -->
+                                <td>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $bookingsData['response']['Bookings'][$i]['is_assign']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $bookingsData['response']['Bookings'][$i]['is_invoice']; ?>">
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+
+$(document).ready(function() {
+
+	$(".js-basic-single").select2();
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+});
+</script>

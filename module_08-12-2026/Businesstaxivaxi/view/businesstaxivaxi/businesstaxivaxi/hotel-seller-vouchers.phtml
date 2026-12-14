@@ -1,0 +1,163 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+?>
+<?php echo $this->mess ;?>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+    	<?php
+    		switch($this->type)
+    		{
+				case '1': echo "Seller Vouchers Pending"; break;
+				case '2': echo "Seller Vouchers Done"; break;
+			}
+
+        ?>
+    </div>
+     <!--<div style="text-align:right; float: right;">
+        <a href="/taxivaxi/download/unassigned/booking/report"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download</button></a>
+    </div> -->
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Booking ID</th>
+                                <!--<th>From City</th>-->
+                                <th>City/Area</th>
+                                <th>Booking DateTime</th>
+                                <th>Check-In Date</th>
+                                <th>Check-Out Date</th>
+                                <th>Hotel Assigned</th>
+                                <th>Nights</th>
+                                <th>Total Payment to be paid</th>
+                                <th style="width:200px">Upload</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){
+                                $booking_id = $bookingsData['response']['Bookings'][$i]['id'];
+                                $invoice_id = $bookingsData['response']['Bookings'][$i]['invoice_id'];
+                            ?>
+                            <tr style="font-size:11px;  <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '4') echo 'background-color: #b3ffff' ?>" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                              <td><?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                <a href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="color: #000000">
+                                  <?php echo $bookingsData['response']['Bookings'][$i]['reference_no']; ?>
+                                </a>
+                              </td>
+
+                              <td><?php echo $bookingsData['response']['Bookings'][$i]['city'] ?></td>
+
+                              <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['auth_accept_time'])); ?></td>
+
+                              <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['arrival_datetime'])); ?></td>
+
+                              <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['dep_datetime'])); ?></td>
+
+                              <td><?php echo $bookingsData['response']['Bookings'][$i]['assigned_hotel'] ?></td>
+
+                              <td><?php echo $bookingsData['response']['Bookings'][$i]['days'] ?></td>
+
+                              <td><?php echo "Rs." . $bookingsData['response']['Bookings'][$i]['paid_by_taxivaxi'] ?></td>
+
+                              <td>
+                                <form method="post" action="/taxivaxi/addSellerVoucher" enctype="multipart/form-data">
+                                  <input type="hidden" name="booking_id" value="<?= $booking_id; ?>">
+                                  <input type="hidden" name="invoice_id" value="<?= $invoice_id; ?>">
+                                  <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                                  <input style="width:150px; float:left" class="btn btn-default" type="file" name="image" id="imgInp">
+                                  <button style="float:right" type="submit" class=""><i class="glyphicon glyphicon-ok"></i></button>
+                                </form>
+                              </td>
+
+                              <td>
+                                <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                <a id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                  <i class="glyphicon glyphicon-search icon-white"></i>
+                                </a>
+                              </td>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    $('#table_booking').on('click', '.partial_complete_btn', function() {
+      var id = $(this).attr('id').split("_").pop();
+
+      var conf = confirm("Are you sure you want to mark this as complete ?");
+
+      if(conf) {
+        jQuery.ajax({
+          url: '<?php echo API_HOTEL_URL ?>' + 'markHotelPrepaidPaymentComplete',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            booking_id: id
+          },
+          dataType: 'json',
+          success: function (data) {
+              if(data.success == '0')
+              {
+                alert('Error Recording!!');
+              }
+              else
+              {
+                alert('Recorded Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {
+          }
+        });
+      }
+
+    });
+
+});
+</script>

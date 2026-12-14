@@ -1,0 +1,907 @@
+
+<style>
+table.dataTable tbody th, 
+table.dataTable tbody td {
+    padding: 8px 10px;
+    font-size: 12px;   
+    vertical-align: middle;
+}
+</style>
+
+<?php if(isset($_COOKIE['fail'])): ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-times"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['fail'] ?>
+</div>
+<?php endif; ?>
+
+<?php if(isset($_COOKIE['success'])): ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['success'] ?>
+</div>
+<?php endif; ?>
+
+<?php 
+$dep_datetime = isset($selectedhotel[0]['dep_datetime']) ? $selectedhotel[0]['dep_datetime'] : ''; 
+
+?>
+
+
+<div id="my_table">
+    <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 10px;">
+        <div style="font-weight: bold; font-size: 16px;">Selected Hotel List</div>
+    </div>
+
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-body table-responsive no-padding" style="margin-top:20px;">
+           <table class="table table-bordered datatable dataTable no-footer" id="table_selected_hotels">
+    <thead>
+        <tr style="width:100%; font-size:11px">
+                   <th>Request Id</th>
+            <th>Booking Id</th>
+            <th>City</th>
+            <th>Hotel Details</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Margin Added</th>
+            <th>Add Margin</th>
+            <th>Sent to Client</th>
+            <th>Assign</th>
+            <th>Details</th>
+        </tr>
+    </thead>
+    <tbody>
+    <?php
+    if (!empty($selectedhotel)):
+        $merged = [];
+        foreach ($selectedhotel as $req):
+            $key = $req['booking_id'] . '_' . $req['city_name'];
+            if (!isset($merged[$key])):
+                $merged[$key] = [
+                    'booking_id' => $req['booking_id'],
+                     'procurement_id' => $req['procurement_id'],
+                    'reference_no' => $req['reference_no'] ?? '',
+                    'city_name' => $req['city_name'],
+                    'hotels' => [],
+                    'sent_status' => $req['is_sent_to_client'],
+                    'arrival_datetime' => $req['arrival_datetime'],
+                    'dep_datetime' => $req['dep_datetime'],
+                    'is_sent_to_client' => $req['is_sent_to_client']
+                ];
+            endif;
+
+            $merged[$key]['hotels'][] = [
+            'id' => $req['id'],
+            'hotel_id' => $req['hotel_id'],
+            'hotel_name' => $req['hotel_name'],
+            'per_night_price' => $req['per_night_price'],
+            'margin' => $req['margin'],
+            'total_price' => $req['total_price'],
+            'margin_added_by' => $req['margin_added_by'],
+            'is_vendor_gst' => $req['is_vendor_gst'],
+            'is_ac_room' => $req['is_ac_room'],
+            'meal_plan' => $req['meal_plan'],
+            'portal_used' => $req['portal_used'] ?? '',           // new
+            'is_prepaid_booking' => $req['is_prepaid_booking'] ?? 0, // new
+            'commission_earned' => $req['commission_earned'] ?? 0,  // new
+            'is_sent_to_client' => $req['is_sent_to_client']
+        ];
+        endforeach;
+
+        foreach ($merged as $row): ?>
+            <tr>
+                 <td><?= htmlspecialchars($row['procurement_id']); ?></td>
+                <td><?= !empty($row['reference_no']) ? $row['reference_no'] : $row['booking_id']; ?></td>
+                <td><?= htmlspecialchars($row['city_name']); ?></td>
+                <td>
+    <?php foreach ($row['hotels'] as $i => $hotel):
+        echo ($i + 1) . '. <strong>' . htmlspecialchars($hotel['hotel_name']) . '</strong>';
+        echo ' | <strong>Per Night Price:</strong> ₹' . number_format($hotel['per_night_price'], 2);
+        echo ' | <strong>Vendor GST:</strong> ' . ($hotel['is_vendor_gst'] == 1 ? 'Yes' : 'No');
+        echo ' | <strong>AC Room:</strong> ' . ($hotel['is_ac_room'] == 1 ? 'Yes' : 'No');
+        echo ' | <strong>Meal Plan:</strong> ' . htmlspecialchars($hotel['meal_plan']);
+
+        // New columns
+        echo ' | <strong>Portal Used:</strong> ' . (!empty($hotel['portal_used']) ? htmlspecialchars($hotel['portal_used']) : '-');
+        echo ' | <strong>Prepaid Booking:</strong> ' . ($hotel['is_prepaid_booking'] == 1 ? 'Yes' : 'No');
+        echo ' | <strong>Commission Earned:</strong> ₹' . (!empty($hotel['commission_earned']) ? number_format($hotel['commission_earned'], 2) : '0.00');
+
+        if (!empty($hotel['margin'])) {
+            echo ' | <strong>Margin:</strong> ₹' . number_format($hotel['margin'], 2);
+            echo ' | <strong>Total Price:</strong> ₹' . number_format($hotel['total_price'], 2);
+        }
+        echo '<br>';
+    endforeach; ?>
+</td>
+
+             <td><?= date('d-m-Y H:i:s', strtotime($row['arrival_datetime'])); ?></td>
+<td><?= date('d-m-Y H:i:s', strtotime($row['dep_datetime'])); ?></td>
+
+                <td>
+                    <?php
+                    $marginAdded = false;
+                    foreach ($row['hotels'] as $hotel) {
+                        if (!empty($hotel['margin_added_by'])) {
+                            $marginAdded = true;
+                            break;
+                        }
+                    }
+                    echo $marginAdded 
+                        ? '<span style="color:green;font-weight:bold;">Yes</span>' 
+                        : '<span style="color:red;font-weight:bold;">No</span>';
+                    ?>
+                </td>
+               <td>
+    <?php if ($marginAdded): ?>
+        <button class="btn btn-primary btn-sm btn-edit-margin"
+                data-booking="<?= $row['booking_id']; ?>"
+                data-reference="<?= $row['reference_no']; ?>"
+                data-hotels='<?= htmlspecialchars(json_encode($row['hotels']), ENT_QUOTES, 'UTF-8'); ?>'>
+            <i class="fa fa-edit"></i> Edit Margin
+        </button>
+    <?php else: ?>
+        <button class="btn btn-primary btn-sm btn-add-margin"
+                data-booking="<?= $row['booking_id']; ?>"
+                data-reference="<?= $row['reference_no']; ?>"
+                data-hotels='<?= htmlspecialchars(json_encode($row['hotels']), ENT_QUOTES, 'UTF-8'); ?>'>
+            <i class="fa fa-plus"></i> Add Margin
+        </button>
+    <?php endif; ?>
+</td>
+
+
+                <td>
+                    <?php if ($marginAdded && $row['sent_status'] != "1"): ?>
+                        <button class="btn btn-success btn-sm btn-send-client"
+                                data-booking="<?= $row['booking_id']; ?>"
+                                  data-reference="<?= $row['reference_no']; ?>"
+                                data-hotels='<?= htmlspecialchars(json_encode($row['hotels']), ENT_QUOTES, 'UTF-8'); ?>'>
+                            Send
+                        </button>
+                    <?php elseif ($marginAdded): ?>
+                        <span style="color:green; font-weight:bold;">Sent</span>
+                    <?php endif; ?>
+                </td>
+
+                <td>
+                   <?php if ($row['is_sent_to_client'] == "1"): ?>
+   <button class="btn btn-primary btn-sm btn-assign-hotel"
+           data-booking="<?= $row['booking_id']; ?>"
+           data-reference="<?= $row['reference_no']; ?>"
+           data-city="<?= htmlspecialchars($row['city_name']); ?>"
+           data-checkin="<?= date('d-m-Y H:i:s', strtotime($row['arrival_datetime'])); ?>"
+           data-checkout="<?= date('d-m-Y H:i:s', strtotime($row['dep_datetime'])); ?>"
+           data-hotels='<?= htmlspecialchars(json_encode($row['hotels']), ENT_QUOTES, 'UTF-8'); ?>'>
+       <i class="glyphicon glyphicon-pencil icon-green"></i>
+   </button>
+<?php endif; ?>
+
+                </td>
+
+                <td>
+                    <a class="btn btn-info btn-sm"
+                       href="/businesstaxivaxi/viewHotelBooking/<?= $row['booking_id']; ?>"
+                       title="View Details">
+                       <i class="glyphicon glyphicon-search"></i>
+                    </a>
+                </td>
+            </tr>
+        <?php endforeach;
+    else: ?>
+        <tr><td colspan="10" class="text-center">No selected hotels found</td></tr>
+    <?php endif; ?>
+    </tbody>
+</table>
+
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+  
+    <!-- Add Margin Modal -->
+    <div class="modal fade" id="marginModal" tabindex="-1" role="dialog" aria-hidden="true">
+     <div style="width:900px;"  class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form id="marginForm" action="/postaddmargin" method="POST">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+        <div class="modal-header">
+          <h4 class="modal-title">Add Margin</h4>
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+      <h4>Booking Id: <span id="reference_no_display"></span></h4>
+      
+        </div>
+        <div class="modal-body" id="marginModalBody"></div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-success">Save</button>
+          <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal fade" id="sendModal" tabindex="-1" role="dialog" aria-hidden="true">
+ <div style="width:900px;"  class="modal-dialog modal-lg">
+   <div class="modal-content">
+     <form id="sendForm" action="/postsendselectedhoteltoclient" method="POST">
+       <input type="hidden" name="booking_id" id="send_booking_id">
+       <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+       <div class="modal-header">
+         <h4 class="modal-title">Select Hotels to Send</h4>
+         <button type="button" class="close" data-dismiss="modal">&times;</button>
+               <h4>Booking Id: <span id="reference_no_display_client"></span></h4>
+       </div>
+       <div class="modal-body" id="sendModalBody"></div>
+       <div class="modal-footer">
+         <button type="submit" class="btn btn-success">Send To Client</button>
+         <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+       </div>
+     </form>
+   </div>
+ </div>
+</div>
+
+<!-- Edit Margin Modal -->
+<div class="modal fade" id="editMarginModal" tabindex="-1" role="dialog" aria-hidden="true">
+ <div  style="width:900px;" class="modal-dialog modal-lg">
+  <div class="modal-content">
+    <form id="editMarginForm" action="/posteditmargin" method="POST">
+      <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+      <div class="modal-header">
+        <h4 class="modal-title">Edit Margin</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+         <h4>Booking Id: <span id="reference_no_display_edit"></span></h4>
+      </div>
+      <div class="modal-body" id="editMarginModalBody"></div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-success">Save Changes</button>
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      </div>
+    </form>
+  </div>
+ </div>
+</div>
+
+
+<div class="modal fade" id="assignHotelModal" tabindex="-1" role="dialog" aria-hidden="true">
+ <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form id="assignHotelForm" action="/taxivaxi/postAssignHotelBookingNew" method="POST">
+    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+        <input type="hidden" name="booking_id" id="assign_booking_id">
+      
+
+   <div class="modal-header  w-100">
+  Assign Hotel
+       <button type="button" class="close" data-dismiss="modal">&times;</button>
+   <div class="w-100">
+    <h4 class="modal-title">
+        <strong>Booking ID:</strong> <span id="display_reference_no" style="margin-left:5px;"></span>
+    </h4>
+    <p class="mb-0">
+        <strong>City:</strong> <span id="display_city"></span> | 
+        <strong>Check-in:</strong> <span id="display_checkin"></span> | 
+        <strong>Check-out:</strong> <span id="display_checkout"></span>
+    </p>
+</div>
+
+ 
+</div>
+
+
+    <div class="modal-body">
+        <div class="box">
+          <div class="box-header" data-original-title="" style="width: 100%;">
+  
+</div>
+
+
+            <div class="box-body" style="margin-top:-10px;">
+                <table class="table table-striped table-bordered responsive">
+
+   
+                    <tr>
+                        <th>Hotel Name</th>
+                        <td>
+                            <select id="hotel_id" name="hotel_id" class="form-control js-basic-single" style="width: 100%">
+                                <option value="">--Select Hotel--</option>
+                            </select>
+                             <input type="hidden" name="assigned_hotel" id="assigned_hotel">
+                        </td>
+                    </tr>
+
+           
+                    <tr>
+                        <th>Room Type</th>
+                        <td>
+                            <input type="text" class="form-control" id="assigned_room_type" name="assigned_room_type" required>
+                        </td>
+
+                    </tr>
+                          
+
+                                        <tr>
+                        <th>NO Of Night</th>
+                        <td>
+                        
+
+
+                        <input type="hidden" class="form-control" id="assigned_hotel_address" name="assigned_hotel_address" value="">
+
+                           <input type="hidden" class="form-control" id="hotel_contact" name="hotel_contact" value="">
+
+                            <input type="hidden" class="form-control" id="hotel_email" name="hotel_email" value="">
+                            <input type="hidden" class="form-control" id="hotel_google_address" name="hotel_google_address" value="">
+                            <input type="number" readonly class="form-control" id="totalnight" name="totalnight">
+                            <input type="hidden" id="portal_used" name="portal_used" value="NA">
+<input type="hidden" id="is_prepaid_booking" name="is_prepaid_booking" value="0">
+<input type="hidden" id="commission_earned" name="commission_earned" value="0.00">
+<input type="hidden" class="form-control" name="sac_code" id="sac_code" value="441070">
+            <input type="hidden" class="form-control" name="is_vendor_registered" id="is_vendor_registered" value="1">
+            <input type="hidden" class="form-control" name="vendor_gst_id" id="vendor_gst_id" placeholder="GST ID" value="NA">
+            <input type="hidden" class="form-control" name="vendor_bill_no" id="vendor_bill_no" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_bill_no']; ?>">
+            <input type="hidden" class="form-control" name="vendor_bill_date" id="vendor_bill_date" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_bill_date']; else echo date('Y-m-d'); ?>">
+            <input type="hidden" class="form-control" name="vendor_taxable_amount" id="vendor_taxable_amount" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_taxable_amount']; ?>">
+            <input type="hidden" class="form-control" name="vendor_tax_category" value="NA">
+            <input type="hidden" class="form-control" name="vendor_tax_amount" id="vendor_tax_amount" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_tax_amount']; ?>">
+                <input type="hidden" name="is_vendor_gst_applicable" id="is_vendor_gst_applicable" value="">
+                    <input type="hidden" class="form-control" id="is_vendor_gst_display" value="" readonly>
+                        <input type="hidden" step="1" class="form-control" name="vendor_room_nights" id="vendor_room_nights" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_room_nights']; ?>" >
+           <input type="hidden" readonly step="1" class="form-control" name="vendor_per_night_price" id="vendor_per_night_price" value="" >
+               <input readonly type="hidden" step="1" class="form-control" name="vendor_per_night_base_price" id="vendor_per_night_base_price" value="" >
+                   <input readonly type="hidden" step="1" class="form-control" name="vendor_per_night_base_price" id="vendor_per_night_base_price" value="" >
+
+                     <input readonly type="hidden" step="0.01" class="form-control" name="vendor_non_taxable_amount" id="vendor_non_taxable_amount" value="" >
+                    <input readonly type="hidden" step="0.01" class="form-control" name="paid_by_taxivaxi" id="paid_by_taxivaxi" value="" >
+
+                        </td>
+                    </tr>
+
+                    
+
+            
+                    <tr>
+                        <th>Per Night Price</th>
+                        <td>
+                            <input type="number" step="0.01" readonly class="form-control" id="per_day_room_price" name="per_day_room_price">
+                        </td>
+                    </tr>
+
+  
+                    <tr>
+                        <th>Total Room Price</th>
+                        <td>
+                            <input type="number" step="0.01" class="form-control" id="room_price" name="room_price" readonly>
+                        </td>
+                    </tr>
+
+                
+
+                     <tr>
+                        <th>Meal Type</th>
+                        <td>
+                                                 <input type="text" class="form-control check_required" id="meal_plan" name="meal_plan" value="NA" readonly >
+                        </td>
+
+                    </tr>
+
+
+
+                <!-- <tr>
+    <th>Daily Breakfast</th>
+    <td>
+        <select class="form-control" name="daily_breakfast" id="daily_breakfast" required>
+            <option value="">--Select--</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+        </select>
+    </td>
+</tr> -->
+
+                    <tr>
+                        <th>Hotel Reception Number</th>
+                        <td>
+                            <input class="form-control" id="hotel_reception_number" name="hotel_reception_number">
+                        </td>
+                    </tr>
+
+
+                    <tr>
+                        <th>Voucher Number</th>
+                        <td>
+                            <input class="form-control" id="voucher_number" name="voucher_number">
+                        </td>
+                    </tr>
+
+          
+             
+                    <tr>
+                        <th>Comment (If Any)</th>
+                        <td>
+                            <textarea name="taxivaxi_comment" class="form-control"></textarea>
+                        </td>
+                    </tr>
+
+    
+                    <tr>
+                        <th>Comment for Hotel (If Any)</th>
+                        <td>
+                            <textarea name="hotel_comment" class="form-control"></textarea>
+                        </td>
+                    </tr>
+
+      <tr>
+    <th>Send SMS</th>
+    <td>
+        <select name="send_sms" id="send_sms" class="form-control">
+            <option value="1" >YES</option>
+            <option value="0" selected>NO</option>
+        </select>
+    </td>
+</tr>
+
+<tr>
+    <th>Send Email</th>
+    <td>
+        <select name="send_email" id="send_email" class="form-control">
+            <option value="1" >YES</option>
+            <option value="0" selected>NO</option>
+        </select>
+    </td>
+</tr>
+
+
+                </table>
+            </div>
+        </div>
+
+
+    <div class="modal-footer">
+        <button type="submit" class="btn btn-success">Assign</button>
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+    </div>
+</form>
+
+    </div>
+ </div>
+</div>
+
+
+<script>
+$(document).ready(function () {
+    $('#table_selected_hotels').DataTable({
+        'paging': true,
+        'searching': true,
+        'ordering': true,
+        "stateSave": true,
+        "pageLength": 15,
+        "lengthMenu": [10, 15, 25, 50]
+    });
+
+    $('.btn-add-margin').on('click', function(){
+        var bookingId = $(this).data('booking');
+        var hotels = $(this).data('hotels');
+
+       
+
+         var referenceNo = $(this).data('reference');
+    $('#reference_no_display').text(referenceNo);
+
+        if (typeof hotels === "string") hotels = JSON.parse(hotels);
+        
+
+        console.log("Hotels Response for Booking ID " + bookingId + ":", hotels);
+
+        var html = '<input type="hidden" name="booking_id" value="'+bookingId+'">';
+        html += '<table class="table table-bordered">';
+        html += '<thead><tr>' +
+                    '<th>Hotel Name</th>' +
+                    '<th>Per Night Price</th>' +
+                    '<th>AC Room</th>' +
+                    '<th>Meal Plan</th>' +
+                    '<th>GST</th>' +
+                    '<th>Portal Used</th>' +
+                    '<th>Prepaid Booking</th>' +
+                    '<th>Commission Earned</th>' +
+                    '<th>Margin</th>' +
+                '</tr></thead><tbody>';
+
+        $.each(hotels, function(i, h){
+            var acRoom = parseInt(h.is_ac_room) === 1 ? 'Yes' : 'No';
+            var gst = parseInt(h.is_vendor_gst) === 1 ? 'Yes' : 'No';
+            var mealPlanText = h.meal_plan ? h.meal_plan : '-';
+            var portalUsed = h.portal_used ? h.portal_used : '-';
+            var prepaidBooking = parseInt(h.is_prepaid_booking) === 1 ? 'Yes' : 'No';
+            var commissionEarned = h.commission_earned ? h.commission_earned : '0.00';
+
+            html += '<tr>' +
+                '<td>'+h.hotel_name+'</td>' +
+                '<td><input type="text" class="form-control" readonly value="'+h.per_night_price+'" name="per_night_price['+i+']"></td>' +
+                '<td><input type="text" class="form-control" readonly value="'+acRoom+'"></td>' +
+                '<td><input type="text" style="width:120px;" class="form-control" readonly value="'+mealPlanText+'"></td>' +
+                '<td><input type="text" class="form-control" readonly value="'+gst+'"></td>' +
+                '<td><input type="text" class="form-control" readonly value="'+portalUsed+'"></td>' +
+                '<td><input type="text" class="form-control" readonly value="'+prepaidBooking+'"></td>' +
+                '<td><input type="text" class="form-control" readonly value="'+commissionEarned+'"></td>' +
+                '<td><input type="number" style="width:100px;" class="form-control" required placeholder="Enter Margin" name="margin['+i+']"></td>' +
+                '<input type="hidden" name="hotel_ids['+i+']" value="'+h.hotel_id+'">' +
+                '<input type="hidden" name="table_ids['+i+']" value="'+h.id+'">' +
+            '</tr>';
+        });
+
+        html += '</tbody></table>';
+        $('#marginModalBody').html(html);
+        $('#marginModal').modal('show');
+    });
+});
+</script>
+
+
+
+
+
+
+<script>
+$(document).ready(function () {
+    $('.btn-send-client').on('click', function(){
+        var bookingId = $(this).data('booking');
+        var hotels = $(this).data('hotels');
+
+    var referenceNo = $(this).data('reference');
+    $('#reference_no_display_client').text(referenceNo);
+
+        if (typeof hotels === "string") hotels = JSON.parse(hotels);
+
+        console.log("Send Hotels Response for Booking ID " + bookingId + ":", hotels);
+
+        $('#send_booking_id').val(bookingId);
+
+        var html = '<table class="table table-bordered">';
+        html += '<thead><tr>' +
+                    '<th><input type="checkbox" id="selectAllHotels"></th>' + // Select All checkbox
+                    '<th>Hotel Name</th>' +
+                    '<th>AC Room</th>' +
+                    '<th>Meal Plan</th>' +
+                    '<th>Vendor GST</th>' +
+                    '<th>Per Night Price</th>' +
+                    '<th>Margin</th>' +
+                    '<th>Total Price</th>' +
+                '</tr></thead><tbody>';
+
+        $.each(hotels, function(i, h){
+            var acRoom = parseInt(h.is_ac_room) === 1 ? 'Yes' : 'No';
+            var mealPlanText = h.meal_plan ? h.meal_plan : '-';
+            var gst = parseInt(h.is_vendor_gst) === 1 ? 'Yes' : 'No';
+
+            html += '<tr>' +
+                        '<td><input type="checkbox" class="hotelCheckbox" name="hotel_ids[]" value="'+h.hotel_id+'"></td>' +
+                        '<td>'+h.hotel_name+'</td>' +
+                        '<td>'+acRoom+'</td>' +
+                        '<td>'+mealPlanText+'</td>' +
+                        '<td>'+gst+'</td>' +
+                        '<td>'+h.per_night_price+'</td>' +
+                        '<td>'+ (h.margin ? h.margin : '-') +'</td>' +
+                        '<td>'+ (h.total_price ? h.total_price : '-') +'</td>' +
+                    '</tr>';
+        });
+
+        html += '</tbody></table>';
+        $('#sendModalBody').html(html);
+        $('#sendModal').modal('show');
+
+       
+        $('#selectAllHotels').on('change', function(){
+            $('.hotelCheckbox').prop('checked', this.checked);
+        });
+    });
+
+  
+    $('#sendForm').on('submit', function(e){
+        if ($('.hotelCheckbox:checked').length === 0) {
+            e.preventDefault(); // Prevent form submission
+            alert('Please select at least one hotel to send.');
+        }
+    });
+});
+</script>
+
+
+
+
+<script>
+$(document).ready(function () {
+  $('.btn-edit-margin').on('click', function(){
+    var bookingId = $(this).data('booking');
+    var hotels = $(this).data('hotels');
+
+      var referenceNo = $(this).data('reference');
+    $('#reference_no_display_edit').text(referenceNo);
+
+    if (typeof hotels === "string") hotels = JSON.parse(hotels);
+
+    console.log("Edit Hotels Response for Booking ID " + bookingId + ":", hotels);
+
+    var html = '<input type="hidden" name="booking_id" value="'+bookingId+'">';
+    html += '<table class="table table-bordered">';
+    html += '<thead><tr>' +
+                '<th>Hotel Name</th>' +
+                '<th>Per Night Price</th>' +
+                '<th>AC Room</th>' +
+                '<th>Meal Plan</th>' +
+                '<th>GST</th>' +
+                '<th>Portal Used</th>' +
+                '<th>Prepaid Booking</th>' +
+                '<th>Commission Earned</th>' +
+                '<th>Margin</th>' +
+            '</tr></thead><tbody>';
+
+    $.each(hotels, function(i, h){
+        var acRoom = parseInt(h.is_ac_room) === 1 ? 'Yes' : 'No';
+        var gst = parseInt(h.is_vendor_gst) === 1 ? 'Yes' : 'No';
+        var mealPlanText = h.meal_plan ? h.meal_plan : '-';
+        var portalUsed = h.portal_used ? h.portal_used : '-';
+        var prepaidBooking = parseInt(h.is_prepaid_booking) === 1 ? 'Yes' : 'No';
+        var commissionEarned = h.commission_earned ? h.commission_earned : '0.00';
+
+        html += '<tr>' +
+            '<td>'+h.hotel_name+'</td>' +
+            '<td><input type="text" class="form-control" readonly value="'+h.per_night_price+'" name="per_night_price['+i+']"></td>' +
+            '<td><input type="text" class="form-control" readonly value="'+acRoom+'"></td>' +
+            '<td><input type="text" style="width:120px;" class="form-control" readonly value="'+mealPlanText+'"></td>' +
+            '<td><input type="text" class="form-control" readonly value="'+gst+'"></td>' +
+            '<td><input type="text" class="form-control" readonly value="'+portalUsed+'"></td>' +
+            '<td><input type="text" class="form-control" readonly value="'+prepaidBooking+'"></td>' +
+            '<td><input type="text" class="form-control" readonly value="'+commissionEarned+'"></td>' +
+            '<td><input type="number" style="width:100px;" class="form-control" required placeholder="Enter Margin" value="'+(h.margin ? h.margin : '')+'" name="margin['+i+']"></td>' +
+            '<input type="hidden" name="hotel_ids['+i+']" value="'+h.hotel_id+'">' +
+            '<input type="hidden" name="table_ids['+i+']" value="'+h.id+'">' +
+        '</tr>';
+    });
+
+    html += '</tbody></table>';
+    $('#editMarginModalBody').html(html);
+    $('#editMarginModal').modal('show');
+  });
+});
+</script>
+
+
+
+
+   <script>
+$(document).ready(function() {
+
+
+ $('.btn-assign-hotel').on('click', function() {
+    var bookingId = $(this).data('booking');
+    var hotels = $(this).data('hotels'); 
+    var referenceNo = $(this).data('reference');
+
+    // New data
+    var city = $(this).data('city');
+    var checkin = $(this).data('checkin');
+    var checkout = $(this).data('checkout');
+
+    $('#reference_no').val(referenceNo);
+    $('#display_reference_no').text(referenceNo);  
+    $('#display_city').text(city);
+    $('#display_checkin').text(checkin);
+    $('#display_checkout').text(checkout);
+
+    console.log('Reference No:', referenceNo, 'City:', city, 'Check-in:', checkin, 'Check-out:', checkout);
+
+    if (typeof hotels === "string") {
+        hotels = JSON.parse(hotels);
+    }
+
+    $('#assign_booking_id').val(bookingId);
+    $('#display_booking_id').text(bookingId);  
+
+    var hotelSelect = $('#hotel_id');
+    hotelSelect.empty().append('<option value="">--Select Hotel--</option>');
+    $.each(hotels, function(i, h) {
+        hotelSelect.append('<option value="' + h.hotel_id + '">' + h.hotel_name + '</option>');
+    });
+
+  
+    $('#per_day_room_price').val('');
+
+    $('#assignHotelModal').modal('show');
+});
+
+
+
+   
+  $(document).on('change', '#hotel_id', function() {
+
+    var hotelId = $(this).val();
+    var bookingId = $('#assign_booking_id').val();
+    var token = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+
+    console.log("Selected Hotel ID:", hotelId, "Booking ID:", bookingId);
+
+    if (hotelId) {
+        $.ajax({
+            url: '<?php echo API_HOTEL_URL ?>getselectedhoteldetails',
+            type: 'POST',
+            data: { 
+                booking_id: bookingId, 
+                hotel_id: hotelId,
+                access_token: token
+            },
+            dataType: 'json',
+            success: function(res) {
+                console.log("API Response:", res);
+
+                if (res.success == "1" && res.hotels && res.hotels.length > 0) {
+                    var hotel = res.hotels[0]; 
+                    
+                    var perNight = parseFloat(hotel.total_price || 0);
+                    var days = parseInt(hotel.days || 1);
+
+                    $('#per_day_room_price').val(perNight);
+                    $('#room_price').val(perNight * days); 
+                    $('#assigned_hotel').val(hotel.hotel_name);
+                    $('#totalnight').val(hotel.days);
+                    $('#is_ac_room').val(hotel.is_ac_room);
+                    $('#meal_plan').val(hotel.meal_plan);
+
+                    $('#portal_used').val(hotel.portal_used || 'NA');
+                    $('#is_prepaid_booking').val(hotel.is_prepaid_booking || 0);
+                    $('#commission_earned').val(hotel.commission_earned || 0.00);
+
+                    $('#assigned_hotel_address').val(hotel.hotel_address);
+                    $('#hotel_contact').val(hotel.hotel_contact);
+                    $('#hotel_email').val(hotel.hotel_email);
+                    $('#hotel_google_address').val(hotel.hotel_google_address);
+
+                    $('#is_vendor_gst_applicable').val(hotel.is_vendor_gst); 
+                    $('#is_vendor_gst_display').val(hotel.is_vendor_gst == 1 ? 'YES' : 'NO');
+
+                    $('#vendor_room_nights').val(hotel.days);
+                    $('#vendor_per_night_price').val(hotel.per_night_price);
+                    $('#vendor_per_night_base_price').val(hotel.per_night_base_price);
+                    $('#paid_by_taxivaxi').val(hotel.paid_by_taxivaxi);
+
+                    var per_day_room_price = parseFloat($('#vendor_per_night_price').val()) || 0;
+                    var vendor_room_nights = parseFloat($('#vendor_room_nights').val()) || 0;
+                    var is_vendor_gst_applicable = $('#is_vendor_gst_applicable').val();
+
+                    var total_room_price = per_day_room_price * vendor_room_nights;
+
+                    // ✅ calculated value
+                    $('#vendor_non_taxable_amount').val(total_room_price.toFixed(2));
+                    $('#paid_by_taxivaxi').val(total_room_price.toFixed(2));
+
+                    console.log("Testing");
+                    console.log("Vendor Non Taxable Amount:", $('#vendor_non_taxable_amount').val());
+
+                    var dep_datetime = "<?php echo $dep_datetime; ?>"; 
+                    var depDate = new Date(dep_datetime);
+                    var compareDate = new Date("2025-09-22");
+
+                    var vendor_per_night_base_price = 0;
+
+                    if (is_vendor_gst_applicable == 1 || is_vendor_gst_applicable === "1") {
+                        if (depDate >= compareDate) {
+                            if (per_day_room_price > 7875) {
+                                vendor_per_night_base_price = (per_day_room_price / 1.18).toFixed(2);
+                            } else {
+                                vendor_per_night_base_price = (per_day_room_price / 1.05).toFixed(2);
+                            }
+                        } else {
+                            if (per_day_room_price > 8400) {
+                                vendor_per_night_base_price = (per_day_room_price / 1.18).toFixed(2);
+                            } else {
+                                vendor_per_night_base_price = (per_day_room_price / 1.12).toFixed(2);
+                            }
+                        }
+                    } else {
+                        vendor_per_night_base_price = per_day_room_price.toFixed(2);
+                    }
+
+                    $('#vendor_per_night_base_price').val(vendor_per_night_base_price);
+
+                    // Vendor billing info
+                    $('#vendor_bill_no').val(hotel.vendor_bill_no);
+                    $('#vendor_bill_date').val(hotel.vendor_bill_date);
+                    $('#vendor_taxable_amount').val(hotel.vendor_taxable_amount);
+                    $('#vendor_tax_amount').val(hotel.vendor_tax_amount);
+                    $('#vendor_tax_category').val(hotel.vendor_tax_category);
+
+                  
+                    if (!hotel.vendor_non_taxable_amount || hotel.vendor_non_taxable_amount == "") {
+                        $('#vendor_non_taxable_amount').val(total_room_price.toFixed(2));
+                    } else {
+                        $('#vendor_non_taxable_amount').val(hotel.vendor_non_taxable_amount);
+                    }
+
+                    console.log("Per Night Price:", perNight, "Days:", days, "Total Room Price:", perNight * days);
+
+                } else {
+                    console.warn("No details found for selected hotel");
+                    $('#per_day_room_price, #room_price, #assigned_hotel').val('');
+                    $('#is_vendor_gst_applicable_btn button').removeClass('btn-primary active').addClass('btn-sm');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX Error:", error);
+            }
+        });
+    } else {
+        $('#per_day_room_price, #room_price, #assigned_hotel').val('');
+        $('#is_vendor_gst_applicable_btn button').removeClass('btn-primary active').addClass('btn-sm');
+    }
+});
+
+
+
+});
+
+</script>
+
+<script>
+$(document).ready(function () {
+
+    function calculateVendorAmounts() {
+        var per_day_room_price = parseFloat($('#vendor_per_night_price').val()) || 0;
+        var vendor_room_nights = parseFloat($('#vendor_room_nights').val()) || 0;
+        var is_vendor_gst_applicable = $('#is_vendor_gst_applicable').val();
+
+        var total_room_price = per_day_room_price * vendor_room_nights;
+        $('#vendor_non_taxable_amount').val(total_room_price.toFixed(2));
+        $('#paid_by_taxivaxi').val(total_room_price.toFixed(2));
+
+     
+        var dep_datetime = "<?php echo $dep_datetime; ?>"; 
+        console.log("Departure DateTime:", dep_datetime);
+
+        var depDate = new Date(dep_datetime);
+        var compareDate = new Date("2025-09-22");
+
+        var vendor_per_night_base_price = 0;
+
+        if (is_vendor_gst_applicable == 1 || is_vendor_gst_applicable === "1") {
+            if (depDate >= compareDate) {
+                if (per_day_room_price > 7875) {
+                    vendor_per_night_base_price = (per_day_room_price / 1.18).toFixed(2);
+                } else {
+                    vendor_per_night_base_price = (per_day_room_price / 1.05).toFixed(2);
+                }
+            } else {
+                if (per_day_room_price > 8400) {
+                    vendor_per_night_base_price = (per_day_room_price / 1.18).toFixed(2);
+                } else {
+                    vendor_per_night_base_price = (per_day_room_price / 1.12).toFixed(2);
+                }
+            }
+        } else {
+            vendor_per_night_base_price = per_day_room_price.toFixed(2);
+        }
+
+        $('#vendor_per_night_base_price').val(vendor_per_night_base_price);
+    }
+
+    $('#vendor_per_night_price, #vendor_room_nights, #is_vendor_gst_applicable').on('change input', function () {
+        calculateVendorAmounts();
+    });
+
+    calculateVendorAmounts();
+});
+</script>
+
+
+
+
+
+
+
+

@@ -1,0 +1,619 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+
+    $billsData = json_decode($this->policies, true);
+
+    $service = json_decode($this->service, true);
+	
+    if(isset($billsData['response'])){
+        $Policies = $billsData['response']['Policies'];
+        $billsCount = count($billsData['response']['Policies']);
+    }
+    else{
+        $Policies ="";
+        $billsCount = 0;
+    }
+
+    $citiesData = json_decode($this->cities, true);
+    $cities = array();
+    if(isset($citiesData['response'])){
+        $cities = $citiesData['response']['Cities'];
+    }
+
+    $categoriesData = json_decode($this->hotelcatogories, true);
+    $hotelcatogories = array();
+    if(isset($categoriesData['response'])){
+        $hotelcatogories = $categoriesData['response']['Catogories'];
+    }
+    // var_dump($Policies);die;
+
+?>
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="multiple_biill_payment_model">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Voucher Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/save-multiple-bill-payments" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="bill_id" id="bill_id">
+
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th> Bill IDs </th>
+            <td>
+                <input type="text" step="0.01" class="form-control" name="bill_ids" id="bill_ids" readonly="true">
+            </td>
+          </tr>
+
+        <tr>
+            <th> Total Bill Amount </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_bill_amount" id="pay_bill_amount" readonly="true">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Total TDS </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_tds" id="pay_tds" readonly="true">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Total Payable Amount </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_payable_amount" id="pay_payable_amount" readonly="true">
+            </td>
+          </tr>
+
+          <tr>
+            <th>Payment Amount </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_payment_amount" id="pay_payment_amount">
+            </td>
+          </tr>
+
+          <tr>
+            <th>Reduction TDS </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_tds_reduce" id="pay_tds_reduce">
+            </td>
+          </tr>
+
+          <tr>
+            <th>Payment Mode </th>
+            <td>
+            <select id="pay_payment_mode" name="pay_payment_mode" data-rel="chosen" class="form-control js-basic-single">
+								<option value="NEFT">NEFT</option>
+								<option value="Cheque">Cheque</option>
+								<option value="Cash">Cash</option>
+								<option value="NA">NA</option>
+							</select>
+            </td>
+          </tr>
+
+          <tr>
+            <th>Payment Date </th>
+            <td>
+            <input type="text" class="form-control" name="pay_date" id="pay_date">
+            </td>
+          </tr>
+          
+          <tr>
+            <th>Reference # </th>
+            <td>
+            <input type="text" class="form-control" name="pay_reference_no" id="pay_reference_no">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Comment </th>
+            <td>
+            <textarea class="form-control" name="pay_comment" id="pay_comment" placeholder="Enter Cooment"> </textarea>
+            </td>
+          </tr>
+         
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Pay</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+    <div class="modal fade" id="add_policy" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="policy">
+            <form method="post" action="/taxivaxi/edit-budget-policies" enctype="multipart/form-data">
+                <input type="hidden" id="policy_admin_id" name="policy_admin_id">
+                <input type="hidden" id="service_id" name="service_id">
+                <input type="hidden" id="budget_id" name="budget_id">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Edit Policy</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row form-group">
+                        
+                            
+                                <table class="table table-striped table-bordered">           
+                                    <tr class="hotel_id" style="display:none">
+                                        <th>Select Tier</th>
+                                        <td>
+                                            <select name="city_tier" id ="city_tier" class="form-control js-basic-single" style="width: 100%;" >
+                                                <option value="">--Select Tier--</option>
+                                                <option value="1">Tier 1</option>
+                                                <option value="2">Tier 2</option>
+                                                <option value="3">Tier 3</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr class="hotel_id" style="display:none">
+                                        <th>Select Category</th>
+                                        <td>
+                                            <select name="hotel_category" id ="hotel_category" class="form-control js-basic-single" style="width: 100%;" >
+                                                <option value="">--Select Category--</option>
+                                                <?php foreach($hotelcatogories as $category) { ?>
+                                                    <option value="<?php echo $category['id']; ?>">
+                                                        <?php echo $category['hotel_category']; ?>
+                                                    </option>
+                                                <?php } ?>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr id="hotel_taxi_id" style="display:none">
+                                        <th>Select Cities</th>
+                                        <td>
+                                            <select name="city_id[]" id="city_id" class="form-control js-basic-single" style="width: 100%;"  multiple>
+                                            <option value="">--Select City--</option>
+                                            <?php foreach($cities as $city) { ?>
+                                                    <option value="<?php echo $city['id']; ?>"  <?php if(isset($service_type_id)){ if($service_type_id == $city['id']) echo 'selected';} ?>>
+                                                        <?php echo $city['name']; ?>
+                                                    </option>
+                                            <?php } ?>
+                                            </select>
+                                        </td>
+                                    </tr>                     
+                                    <!-- <tr id="train_id" style="display:none">
+                                            <th>Select Class</th>
+                                            <td>
+                                            <div class="form-group">
+                                                <select name="train_class" id="train_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                                    <option value="">Select Class</option>
+                                                    <option value="Tatkal">Tatkal</option>
+                                                    <option value="Premium Tatkal">Premium Tatkal</option>
+                                                    <option value="General">General</option>
+                                                </select>
+                                            </div>
+                                            </td>
+                                    </tr>
+                                    <tr id="flight_id" style="display:none">
+                                            <th>Select Class</th>
+                                            <td>
+                                            <div class="form-group">
+                                                <select name="flight_class" id="flight_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                                    <option value="">Select Class</option>
+                                                    <option value="Economy">Economy</option>
+                                                    <option value="Premium Economy">Premium Economy</option>
+                                                    <option value="Business">Business</option>
+                                                    <option value="First Class">First Class</option>
+                                                </select>
+                                            </div>
+                                            </td>
+                                    </tr> -->
+                                    <tr>
+                                            <th>Select Band</th>
+                                            <td>
+                                            
+                                                <select name="band_id" id="band_id" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                                    <option value="">Select Band</option>
+                                                    <option value="1">Band 1 </option>
+                                                    <option value="2">Band 2 </option>
+                                                </select>
+                                            
+                                            </td>
+                                    </tr>
+                                    <!-- <tr>
+                                            <th>
+                                                Minimum Budget
+                                            </th>
+                                            <td>
+                                                <input type="number" class="form-control" name="min_budget" id="min_budget" required>
+                                            </td>
+                                    </tr> -->
+                                    <tr>
+                                            <th>
+                                                Maximum Budget
+                                            </th>
+                                            <td>
+                                                <input type="number" class="form-control" name="max_budget" id="max_budget" required>
+                                            </td>
+                                    </tr>
+                                    <tr>
+                                            <th>
+                                                Comment
+                                            </th>
+                                            <td>
+                                                <input type="text" class="form-control" name="comment" id="comment" required>
+                                            </td>
+                                    </tr>
+                                </table>    	
+                            
+                        
+                        </div>
+                       
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success">Add</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        Budget Policies
+       
+    </div>
+    <hr>
+    
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <!--<div class="box-tools">
+                        <?php if($type == '0') { ?>
+                            <div class="input-group">
+                                <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="multiple_button" >Pay Multiple Billing</button>
+                            </div>
+                        <?php } ?>
+                    </div>-->
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_bills">
+                        <thead>
+                            <tr style="width:100%; font-size:12px">
+                                <?php if($Policies[0]['service']){
+                                    $policy = $Policies[0]['service'];
+                                } ?>
+                                <th>Sr. No.</th>
+                                <th>Services</th>
+                                <?php if($Policies[0]['service'] === "Hotel"){?>
+                                    <th>Tier</th>
+                                    <th>Cities</th>
+                                    <th>Hotel Category</th>
+                                <?php } ?>
+                                <th>Band</th>
+                                <th>Budget</th>
+                                <th>Edit</th>
+                                
+                            </tr>
+                        </thead>
+                        <tbody>
+                        
+                            <?php foreach($Policies as $Policy){ ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $Policy['id'] ?>">
+                            
+
+                                <td><?php echo $Policy['id']; ?></td>
+                                <td><?php echo $Policy['service']; ?></td>
+                                <?php if($Policy['service'] === "Hotel"){?>
+                                    <td><?php echo $Policy['tier']; ?></td>
+                                    <td><?php echo $Policy['city_names']; ?></td>
+                                    <td><?php echo $Policy['hotel_category']; ?></td>
+                                <?php } ?>
+                                <td><?php echo $Policy['band_id']; ?></td>
+                                <td><?php echo $Policy['max_budget']; ?></td>
+                                <td><a href="#" class="add_policy_button" data-toggle="modal" data-target="#add_policy" data-budget = "<?php echo $Policy['id']; ?>" data-service ="<?php echo $policy; ?>" id="<?php echo $Policy['admin_id']; ?>">Edit </a></td>
+                                
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+    <!-- Edit Bill Modal -->
+	<div class="modal fade" id="bill_modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<form method="post" action="/taxivaxi/add-payment" enctype="multipart/form-data">
+	  		<input type="hidden" id="payment_bill_id" name="bill_id">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+	  		<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Add Payment</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Bill #</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="bill_reference_no" id="bill_reference_no" readonly>
+			      		</div>
+		      		</div>
+
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Bill Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="bill_amount" id="bill_amount" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_date">
+		      			<div class="col-xs-4">
+			      			<label>Payment Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="payment_date" id="payment_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_amount">
+		      			<div class="col-xs-4">
+			      			<label>Amount Received</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" class="form-control" name="payment_amount" id="payment_amount">
+			      		</div>
+		      		</div>
+                    <div class="row form-group" id="div_tds_amount">
+		      			<div class="col-xs-4">
+			      			<label>TDS Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" class="form-control" name="tds_amount" id="tds_amount">
+			      		</div>
+		      		</div>
+                    <div class="row form-group" id="div_tds_amount">
+		      			<div class="col-xs-4">
+			      			<label>Total Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" class="form-control" name="total_amount" id="total_amount">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_mode">
+		      			<div class="col-xs-4">
+			      			<label>Payment Mode</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="payment_mode" name="payment_mode" data-rel="chosen" class="form-control js-basic-single" required>
+                                <option value="" selected>--Select--</option>
+								<option value="NEFT">NEFT</option>
+								<option value="Cheque">Cheque</option>
+								<option value="UPI">UPI</option>
+                                <option value="Cash">Cash</option>
+								<option value="NA">NA</option>
+							</select>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_reference_no">
+		      			<div class="col-xs-4">
+			      			<label>Payment Reference #</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="payment_reference_no" id="payment_reference_no">
+			      		</div>
+		      		</div>
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Payment Receipt</label>
+                        </div>
+                        <div class="col-xs-6">
+                        <input class="btn btn-default" type="file" name="payment_receipt" id="payment_receipt" accept="image/*,.pdf">
+                        </div>
+                    </div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success" id="btn_add_payment">Add Payment</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+	</div>
+</div>
+
+<script>
+$(document).ready(function() {
+ 
+    $('#table_bills').DataTable({
+            'paging': true,
+            'sort' : true,
+            "stateSave": true
+        });
+        
+        /*$('#pay_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": false,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD'
+					},
+				});*/
+
+    	$('#table_bills').on('click', '.add_payment', function(){	
+    		//alert("here");
+	        var pi = parseInt($(this).attr('id'));
+	        //global_bill_id = pi;
+	        //alert(pi);
+	        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/billing/viewBill',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                                $('#bill_id').val();
+                                $('#bill_reference_no').val('');
+                                $('#bill_amount').val('');
+                                $('#payment_amount').val('');
+                                $('#payment_reference_no').val('');
+                                $('#payment_mode').val('');
+                                $('#tds_amount').val('');
+
+                                var Bill = data.response.Bill;
+                                //console.log(Bill.id);
+                                $('#payment_bill_id').val(Bill.id);
+                                $('#bill_reference_no').val(Bill.bill_reference_no);
+                                $('#bill_amount').val(Bill.bill_amount);
+                                //alert($('#bill_amount').val());
+                                $('#payment_amount').attr("max",$('#bill_amount').val()); //Set max value of Amount Received to bill amount
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+      
+});
+
+</script>
+
+<script>
+$(document).ready(function () {
+    $(".js-basic-single").select2();
+
+    $('.add_policy_button').on('click', function () {
+        var company_id = parseInt($(this).attr('id'));
+        var service_type = $(this).data('service');
+        var budget_id = $(this).data('budget');
+
+        $('#policy_admin_id').val(company_id);
+        $('#service_id').val(service_type);
+        $('#budget_id').val(budget_id);
+
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]; ?>';
+
+        if (budget_id) {
+            jQuery.ajax({
+                url: '<?php echo API_POLICY_URL; ?>' + 'getBudgetDetails',
+                type: 'post',
+                data: {
+                    budget_id: budget_id,
+                    service: service_type,
+                    admin_id: company_id,
+                    at: at
+                },
+                dataType: 'json',
+                success: function (data) {
+                    // console.log(data);
+
+                    if (data && data.success === "1") {
+                        var policy = data.response.Policies[0];
+
+                        $('#policy_admin_id').val(policy.admin_id);
+                        $('#service_id').val(policy.service);
+                        $('#band_id').val(policy.band_id).trigger('change');
+                        $('#max_budget').val(policy.max_budget);
+                        $('#comment').val(policy.last_modify_reason);
+                        $('#city_tier').val(policy.tier).trigger('change'); 
+                        $('#hotel_category').val(policy.hotel_category_id).trigger('change'); 
+
+                        
+                        var city_ids = policy.cities.split(',');
+                        $('#city_id').val(city_ids).trigger('change');
+                        $('#add_policy').modal('show');
+                    } else {
+                        console.error('error:');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX error:', status, error);
+                }
+            });
+        }
+
+        // Conditional logic for showing/hiding fields based on service_type
+        toggleFields(service_type);
+    });
+
+    function toggleFields(service_type) {
+        $('#hotel_taxi_id').hide();
+        $('.hotel_id').hide();
+        $('#train_id').hide();
+        $('#flight_id').hide();
+
+        if (service_type === 'Hotel') {
+            $('#hotel_taxi_id').show();
+            $('.hotel_id').show();
+            $('#city_id').prop('required', true);
+            $('#city_tier').prop('required', true);
+            $('#train_class').prop('required', false);
+            $('#flight_class').prop('required', false);
+        } else if (service_type === 'Taxi') {
+            $('#hotel_taxi_id').show();
+            $('#city_id').prop('required', true);
+            $('#city_tier').prop('required', false);
+        } else if (service_type === 'Train') {
+            $('#train_id').show();
+            $('#train_class').prop('required', true);
+        } else if (service_type === 'Flight') {
+            $('#flight_id').show();
+            $('#flight_class').prop('required', true);
+        }
+    }
+});
+
+</script>

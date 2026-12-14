@@ -1,0 +1,805 @@
+<?php
+    $bookings = json_decode($this->bookings, true);
+    $bookingsData = array();
+    
+    //var_dump($bookings); die;
+    if(isset($bookings['response'])){
+        $bookingsCount = count($bookings['response']['Bookings']);
+        $bookingsData = $bookings['response']['Bookings'];
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    
+    
+
+?>
+<!-- Start Bus Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<?php if(isset($_COOKIE['success'])) { ?>
+		<div class="success-alert-box">
+			<p><?php echo $_COOKIE['success'] ?></p>
+		</div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		<div class="error-alert-box">
+			<p><?php echo $_COOKIE['fail'] ?></p>
+		</div>
+		<?php } ?>
+		<h4><i class="fa fa-bus" aria-hidden="true"></i> Bus</h4>
+	</div>
+	<div class="head-rate-cont-2">
+
+		<div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#taxi-book" data-toggle="tab">Bus Bookings</a>
+                </li>
+                <li class="tab2">
+                    <a href="#taxi-invoice" data-toggle="tab">Bus Invoices</a>
+                </li>
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+
+        <div class="panel-body">
+			<div class="tab-content">
+				<div role="tabpanel" class="tab-pane active fade in" id="taxi-book">
+
+					<ul class="nav nav-tabs sub-tabs" id="">
+                        <li class="active"><a href="#taxi-unassigned" role="tab" data-toggle="tab">Active Bookings:UnAssigned</a></li>
+                        <li><a href="#taxi-assigned" role="tab" data-toggle="tab">Active Bookings:Assigned</a></li>
+                        <li><a href="#taxi-archived" role="tab" data-toggle="tab">Archived Bookings</a></li>
+                        <li><a href="#taxi-reject" role="tab" data-toggle="tab">Cancelled / Rejected Bookings</a></li>
+                    </ul>
+
+                    <div class="tab-content">
+                    	<div role="tabpanel" class="tab-pane fade in active" id="taxi-unassigned">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date">Service Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+			
+							<table class="table table-bordered" id="table-unassigned">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>From City</th>
+										<th>To City</th>
+										<th>Booking date | Time</th>
+										<th>Journey Date | Time</th>
+										<th>Client Approval Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>Accept Booking</th>
+										<th>Reject Booking</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'unassigned') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td id="td_accept_<?php echo $booking['id']; ?>">
+											<?php if($booking['status_auth1'] == '0' && $booking['status_auth2'] == '0' ) { ?>
+												<button type="button" class="btn btn-sm btn-primary btn_accept" id="btn_accept_<?php echo $booking['id']; ?>">Accept</button>
+											<?php } ?>
+										</td>
+										<td id="td_cancel_<?php echo $booking['id']; ?>">
+											<button type="button" class="btn btn-sm btn-danger btn_cancel" id="btn_cancel_<?php echo $booking['id']; ?>">Cancel</button>
+										</td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-assigned">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date">Service Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-assigned">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>From City</th>
+										<th>To City</th>
+										<th>Booking date | Time</th>
+										<th>Journey Date | Time</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'assigned') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-archived">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date">Service Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-archived">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>From City</th>
+										<th>To City</th>
+										<th>Booking date | Time</th>
+										<th>Journey Date | Time</th>
+										<th>Client Approval Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'archived') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-reject">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date">Service Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-reject">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>From City</th>
+										<th>To City</th>
+										<th>Booking date | Time</th>
+										<th>Journey Date | Time</th>
+										<th>Company Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'rejected') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    </div>
+				</div><!-- End Tab Panel -->
+
+				<div role="tabpanel" class="tab-pane fade in" id="taxi-invoice">
+					<ul class="nav nav-tabs sub-tabs" id="">
+                        <li class="active"><a href="#taxi-unbilled-invoice" role="tab" data-toggle="tab">Unbilled | Pending SPOC Approval</a></li>
+                        <li><a href="#taxi-clear-spoc" role="tab" data-toggle="tab">Unbilled | Pending Admin Approval</a></li>
+                        <li><a href="#taxi-bill-admin" role="tab" data-toggle="tab">Unbilled | Cleared for Billing</a></li>
+                        <li><a href="#taxi-correct-admin" role="tab" data-toggle="tab">Pending | Under Correction / Comments</a></li>
+                        <li><a href="#taxi-unpaid-bill" role="tab" data-toggle="tab">Billed | Unpaid</a></li>
+                        <li><a href="#taxi-paid-bill" role="tab" data-toggle="tab">Billed | Paid</a></li>
+                    </ul>
+
+                    <div class="tab-content">
+                    	<div role="tabpanel" class="tab-pane fade in active" id="taxi-unbilled-invoice">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="1">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+			
+							<table class="table table-bordered" id="table-unbilled">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date</th>
+										<th>Invoice Amount</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'unbilled') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo $booking['sub_total']; ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-clear-spoc">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="2">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-pending-approval">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date | Time</th>
+										<th>Invoice Amount</th>
+										<th>SPOC Clearance Date | Time</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'pending_admin_approval') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo $booking['sub_total']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['spoc_accept_time'])); ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-bill-admin">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="6">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-cleared-billing">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date | Time</th>
+										<th>Invoice Amount</th>
+										<th>SPOC Clearance Date | Time</th>
+										<th>Admin Clearance Date | Time</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'cleared_for_billing') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo $booking['sub_total']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['spoc_accept_time'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['admin_accept_time'])); ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-correct-admin">
+
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="3">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-correction">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date</th>
+										<th>Invoice Amount</th>
+										<th>Admin Comment</th>
+										<th>Correction Requested By</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'pending_correction') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo $booking['sub_total']; ?></td>
+										<td><?php echo $booking['comment_client']; ?></td>
+										<td><?php echo $booking['rejected_by']; ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-unpaid-bill">
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="4">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-billed">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>Bill ID | Date</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking Date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Amount</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'billed') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['bill_reference_no']." | ".date('d M Y',strtotime($booking['bill_date'])); ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><?php echo $booking['sub_total']; ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-paid-bill">
+                    		<form action="/businessauthone/download/busbooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="5">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-paid">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+										<th>Bill ID | Date</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking Date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Amount</th>
+										<th>Payment Date</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'paid') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['bill_reference_no']." | ".date('d M Y',strtotime($booking['bill_date'])); ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['pickup_city']; ?></td>
+										<td><?php echo $booking['drop_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); ?></td>
+										<td><?php echo $booking['sub_total']; ?></td>
+										<td><?php echo date('d M Y',strtotime($booking['payment_date'])); ?></td>
+										<td class="detail-td">
+											<a href="/businessauthone/view-bus-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    </div>
+				</div>
+				
+			</div><!-- End Tab Content -->
+		</div>
+	</div><!-- End head-rate-cont-2 -->
+
+</div><!-- End Bus Page -->
+<script>
+$(document).ready(function() {
+		/*$("a[data-toggle=\"tab\"]").on("shown.bs.tab", function (e) {
+                $($.fn.dataTable.tables(true)).DataTable()
+                  .columns.adjust()
+                  .responsive.recalc();
+            });*/
+            
+		$('#table-unassigned').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-assigned').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-archived').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-reject').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-unbilled').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-pending-approval').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-cleared-billing').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-correction').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-billed').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-paid').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$("#table-unassigned").on("click", ".btn_cancel", function(){
+	        var btn_cancel_id = $(this).attr('id');
+	        var txt = btn_cancel_id.split('_');
+	        var booking_id = txt[2];
+	        //alert(invoice_id);
+	       	var at = '<?php echo $_COOKIE["access_token_business_authone"]?>' ;
+			var cancelBooking = (function(at, booking_id){
+	            jQuery.ajax({
+	                        url: '/api/bus/rejectAuthoneBusBooking',
+	                        type: 'post',
+	                        data: {
+	                            access_token: at,
+	                            booking_id: booking_id
+	                        },
+	                        dataType: 'json',
+	                        success: function (data) {
+	                            if(data.success == '0')
+	                            {
+	                                alert(data.error);
+	                            }
+	                            else
+	                            {
+	                                $('#td_cancel_'+booking_id).html('<strong style="color: red">Rejected</strong>');
+	                            }
+	                        },
+	                        error: function(data)
+	                        {
+	                        }
+	                    });
+	        });
+	        cancelBooking(at, booking_id);
+	    });
+    
+		$("#table-unassigned").on("click", ".btn_accept", function(){
+	        var btn_accept_id = $(this).attr('id');
+	        var txt = btn_accept_id.split('_');
+	        var booking_id = txt[2];
+	        //alert(booking_id);
+	       	var at = '<?php echo $_COOKIE["access_token_business_authone"]?>' ;
+			var acceptBooking = (function(at, booking_id){
+	            jQuery.ajax({
+	                        url: '/api/bus/acceptAuthoneBusBooking',
+	                        type: 'post',
+	                        data: {
+	                            access_token: at,
+	                            booking_id: booking_id
+	                        },
+	                        dataType: 'json',
+	                        success: function (data) {
+	                            if(data.success == '0')
+	                            {
+	                                alert(data.error);
+	                            }
+	                            else
+	                            {
+	                                $('#td_accept_'+booking_id).html('<strong style="color: blue">Accepted</strong>');
+	                            }
+	                        },
+	                        error: function(data)
+	                        {
+	                        	alert("Error in Accepting!!!")
+	                        }
+	                    });
+	        });
+	        acceptBooking(at, booking_id);
+	    });
+		
+});
+</script>

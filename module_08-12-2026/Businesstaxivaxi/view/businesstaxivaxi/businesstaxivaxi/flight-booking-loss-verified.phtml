@@ -1,0 +1,272 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+$bookingsAnalyticsData = json_decode($this->loss_flight_booking_data, true);
+$profitabilityData=$bookingsAnalyticsData['response']['BookingsLoss'];
+
+$bookingsCount = 0;
+$bookings = array();
+
+
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+
+} else {
+    $bookingsCount = 0;
+}
+
+
+?>
+<style>
+.modal_row {
+    margin-bottom: 10px;
+}
+
+.airport_options,
+.to_airport_options {
+    z-index: 1050;
+}
+
+.modal_row {
+    position: relative;
+}
+
+.approved-flight {
+    border: 3px solid green !important;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+<!-- Modal Download Flight Report -->
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="alert alert-danger alert-dismissable" id="error_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+       Loss Verified Flight Bookings 
+    </div>
+   
+
+    <br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Booking Status</th>
+                                <th>Created By</th>
+                                <th>Booking Date</th>
+                                <th>Assigned By</th>
+                                <th>Assigned Datetime</th>
+                                <th>No. Of Seats</th>
+                                <th>Cancelled By</th>
+                                <th>Cancellation Date</th>
+                                <th>Passenger Details</th>
+                                <th>Ticket Price</th>
+                                <th>Paid By TaxiVaxi</th>
+                                <th>Management Fee</th>
+                                <th>Cancellation Charge</th>
+                                <th>Cancel Seat Charges</th>
+                                <th>Total Cancellation Paid By Taxivaxi</th>
+                                <th>Loss</th>
+                                <th>Comment</th>
+                                <th>Verified Details</th>
+                                <th>Verify</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($profitabilityData as $booking) {   ?>
+                              <tr style="font-size:11px; <?php if ($booking['status_auth_taxivaxi'] == '4') {  echo 'background-color: #b3ffff'; }  ?>" class="my_row" id="<?php echo $booking['id'] ?>">
+                               
+                                <td><?php echo $booking['reference_no'] . ' (' . $booking['corporate_name'] . ')' ?>  </td>
+                                <td><?php echo $booking['status'] ?></td>
+                                <td><?php echo $booking['created_by_name'] ?></td>
+                                
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['booking_datetime'])); ?></td>
+                                <td><?php echo $booking['assigned_by_name'] ?></td>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['assign_at'])); ?></td>
+                                <td><?php echo $booking['no_of_seats']; ?></td>
+                                 <td><?php echo $booking['cancelled_by_name']; ?></td>
+                                <?php if(empty($booking['reject_time']) || $booking['reject_time'] == NULL) { ?>
+                                <td>NA</td>
+                                <?php } else { ?>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['reject_time'])); ?></td>
+                                <?php } ?>
+                               <td>
+                                    <?php echo $booking['passenger_details']; ?>
+                                </td>
+                                
+                                <td><?php echo $booking['total']; ?></td>
+                                
+                                <td><?php echo $booking['paid_by_taxivaxi']; ?></td>
+                                 
+                                <td><?php echo $booking['mgt_fee']; ?></td>
+                                <?php if($booking['is_cancelled']==1) { ?>
+                                <td><?php echo $booking['cancellation_charge']; ?></td>
+                                 <td><?php echo $booking['seat_charges']; ?></td>
+                                 <td><?php echo $booking['cancellation_paid_by_taxivaxi']; ?></td>
+                                <?php } else { ?>
+                                <td>NA</td>
+                                <td>NA</td>
+                                <td>NA</td>
+                                <?php } ?>
+                                
+                                
+                                <td style="color:red"><?php echo $booking['total_loss']; ?></td>
+                                
+                                <td><?php echo $booking['last_tracking_status']; ?></td>
+                                 
+                                 <td>
+                                    <?php 
+                                    if (!empty($booking['loss_verify_status'][0])) {
+                                        $status = $booking['loss_verify_status'][0];
+                                        echo $status['verify_by_name'] . " | " . $status['verify_at'] . " | " . $status['comment'];
+                                    } else {
+                                        echo "-";
+                                    }
+                                    ?>
+                                </td>
+
+                               
+                                <td>
+                                <a href="#" class="edit_verify_button" data-toggle="modal" data-target="#verify-modal_edit" data-id="<?php echo $booking['id']; ?>" data-reference_no="<?php echo $booking['reference_no']; ?>" data-loss="<?php echo $booking['total_loss']; ?>">
+            						<button type="button" class="btn btn-success">Varify Booking</button>
+            					</a>
+            					</td>
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+    <div class="modal fade" id="verify-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/verify-booking-loss" enctype="multipart/form-data">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        	  		<input type="hidden" id="booking_id" name="booking_id">
+        	  		<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="modal_title"></h5>
+    		      		</div>
+    			      	<div class="modal-body">
+
+                            <div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Loss</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<input type="text" class="form-control" name="loss" id="loss" readonly> 
+    				      		</div>
+    			      		</div>
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Remark</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<textarea class="form-control" name="comment" id="comment" required></textarea> 
+    				      		</div>
+    			      		</div>
+
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Submit</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+    	
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+
+        setTimeout(function() {
+
+            $('.loader').fadeOut();
+
+        }, 100);
+
+    });
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+})
+
+        $('#verify-modal_edit').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); 
+            var booking_id = button.data('id'); 
+            var reference_no = button.data('reference_no'); 
+            var loss = button.data('loss'); 
+            console.log("booking_id",booking_id)
+            $("#booking_id").val(booking_id);
+            $("#loss").val(loss);
+
+            $("#reference_no").val(reference_no);
+            
+            $('#modal_title').html(`Verify Loss of - ${reference_no}`)
+
+        });
+
+
+</script>

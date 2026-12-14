@@ -1,0 +1,2393 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+    $month = $this->month;
+    
+    
+    $billsData = json_decode($this->bills, true);
+	
+    if(isset($billsData['response'])){
+        $bills = $billsData['response']['Bills'];
+        $billsCount = count($billsData['response']['Bills']);
+    }
+    else{
+        $bills ="";
+        $billsCount = 0;
+    }
+    
+    // var_dump($bills);die;
+    
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+    //print_r($companiesData);
+    if(isset($companiesData['response'])){
+        $companies = $companiesData['response']['Companies'];
+    }
+    
+    $dashboardData = json_decode($this->dashboard, true);
+    
+    if(isset($dashboardData['response'])){
+        $dashboards = $dashboardData['response']['Dashboard'];
+        $tabs = $dashboardData['response']['Tabs'];
+        $dashboardCount = count($dashboardData['response']['Dashboard']);
+    }
+    else{
+        $dashboards ="";
+        $dashboardCount = 0;
+        $tabs = "";
+    }
+    // var_dump($tabs);die;
+
+?>
+<!-- The Modal -->
+<?php if (isset($_SESSION['message'])): ?>
+    <?php if ($_SESSION['message_type'] == 'success'): ?>
+        <div class="alert alert-success"><?php echo htmlspecialchars($_SESSION['message'], ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php elseif ($_SESSION['message_type'] == 'error'): ?>
+        <div class="alert alert-danger"><?php echo htmlspecialchars($_SESSION['message'], ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php endif; ?>
+
+    <!-- Optionally, clear the session message after displaying it -->
+    
+<?php endif; ?>
+
+<?php
+
+if(isset($_COOKIE['fail']))
+{
+	?>
+	<div class="alert alert-danger alert-dismissable">
+		<i class="fa fa-check">
+		</i>
+		<button type="button" class="close" data-dismiss="alert">
+			&times;
+		</button>
+		<?php echo $_COOKIE['fail'] ?>
+	</div>
+	<?php
+} ?>
+
+<?php
+if(isset($_COOKIE['success']))
+{
+	?>
+	<div class="alert alert-success alert-dismissable">
+		<i class="fa fa-check">
+		</i>
+		<button type="button" class="close" data-dismiss="alert">
+			&times;
+		</button>
+		<?php echo $_COOKIE['success'] ?>
+	</div>
+	<?php
+} ?>
+
+
+<div id="my_table">
+    <div style="color:#3c8dbc;text-align:center; font-weight:bold; font-size:18px;">OFFLINE BILLS</div>
+    <div style="text-align:center; font-weight:bold; font-size:15px;">
+        <?php 
+            switch($type)
+            {
+                case '0': //Unpaid
+                    {
+                        echo "Billing Data for Verification";
+                        break;
+                    }
+                case '1': //Paid
+                    {
+                        echo "Verified Billing Data";
+                        break;
+                    }
+                case '6': 
+                    {
+                        echo "Generated Bills";
+                        break;
+                    }
+                case '7': 
+                    {
+                        echo "DSC Uploaded";
+                        break;
+                    }
+                case '2': 
+                    {
+                        echo "Unpaid Bills";
+                        break;
+                    }
+                case '3': 
+                    {
+                        echo "Partial Bills";
+                        break;
+                    }
+                case '4': 
+                    {
+                        echo "Paid Bills";
+                        break;
+                    }
+                case '5': 
+                    {
+                        echo "Dashboard Offline Bills";
+                        break;
+                    }
+            }
+        ?>
+    </div><br>
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/all-bill/5" class="btn <?php if ($type == '5') echo "btn-info";
+        else echo "btn-default"; ?>">Dashboard</a>
+        <a href="/taxivaxi/all-bill/0" class="btn <?php if ($type == '0') echo "btn-info";
+        else echo "btn-default"; ?>">Billing Data for Verification</a>
+        <a href="/taxivaxi/all-bill/1" class="btn <?php if ($type == '1') echo "btn-info";
+        else echo "btn-default"; ?>">Verified Billing Data</a>
+        <a href="/taxivaxi/all-bill/6" class="btn <?php if ($type == '6') echo "btn-info";
+        else echo "btn-default"; ?>">Generated Bills</a>
+        <a href="/taxivaxi/all-bill/7" class="btn <?php if ($type == '7') echo "btn-info";
+        else echo "btn-default"; ?>">DSC Uploaded</a>
+        <a href="/taxivaxi/all-bill/2" class="btn <?php if ($type == '2') echo "btn-info";
+        else echo "btn-default"; ?>">Unpaid Bills</a>
+        <a href="/taxivaxi/all-bill/3" class="btn <?php if ($type == '3') echo "btn-info";
+        else echo "btn-default"; ?>">Partial Bills</a>
+        <a href="/taxivaxi/all-bill/4" class="btn <?php if ($type == '4') echo "btn-info";
+        else echo "btn-default"; ?>">Paid Bills</a>
+    </div>
+    <br>
+    <hr>
+    
+    <div class="row">
+        <?php if($type == '5') { ?>
+            <div class="col-xs-12">
+                <div >
+                    <span id="" style="color: #3c8dbc;text-align: center;width:76% !important;font-weight: bold;margin-left:12%;font-size: 20px;text-transform: uppercase;display: inline-block">
+                       <?php if ($month) {
+                            // Format month and year
+                            $selectedMonthYear = DateTime::createFromFormat('F Y', $month);
+                            echo "Billings of " . $selectedMonthYear->format('F Y'); 
+                            } else {
+                            // Display current month and year
+                            echo "Billings of " . date('F Y'); 
+        }               ?>
+                    </span> 
+                    <span >
+                       
+                        <a href="#" style="margin-left: -7%;" class="add_balance_button" data-toggle="modal" data-target="#add_balance_edit" >
+            								<button type="button" class="btn btn-success">Add Balance</button>
+            							</a>
+                &nbsp;
+                        <a href="#" data-toggle="modal" data-target="#searchmodal"><button type="button" class="btn btn-success">Search</button></a>&nbsp;
+                        <a href="#" data-toggle="modal" data-target='#dashboardownload'>
+                            <button type="button" class="btn btn-success">Download</button>
+                        </a> &nbsp;
+                   <!--      <a href="#" class="billing_analytics" data-toggle="modal" data-target="#billing_analytics" >-->
+            							<!--	<button type="button" class="btn btn-success">Analytics</button>-->
+            							<!--</a>-->
+                &nbsp;
+
+                    </span>
+                </div>
+                <div class="row" style="margin:5px;text-align:center">
+                    <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Total Bills : <?php echo $tabs['total_bill_count']; ?><br> <?php echo $tabs['total_bill_amount_sum']; ?></span>
+                    <a href="/taxivaxi/all-bill/0"><span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Approval Pending: <?php echo $tabs['status_0']; ?> <br> <?php echo $tabs['status_0_bill_amount_sum']; ?></span></a>
+                    <a href="/taxivaxi/all-bill/1"><span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Approved Bills : <?php echo $tabs['status_1']; ?><br> <?php echo $tabs['status_1_bill_amount_sum']; ?></span></a>
+                    <a href="/taxivaxi/all-bill/2"><span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Pending Payments  : <?php echo $tabs['status_2']; ?><br> <?php echo $tabs['status_2_bill_amount_sum']; ?></span></a>
+                    <a href="/taxivaxi/all-bill/3"><span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Partial Payments  : <?php echo $tabs['status_3']; ?><br> <?php echo $tabs['status_3_bill_amount_sum']; ?></span></a>
+                    <a href="/taxivaxi/all-bill/4"><span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Paid Payments  : <?php echo $tabs['status_4']; ?><br> <?php echo $tabs['status_4_bill_amount_sum']; ?></span></a>
+                    <a href="/taxivaxi/all-bill/2"><span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> > 30 Days Payment Pendings  : <?php echo $tabs['older_than_30_days_count']; ?><br> <?php echo $tabs['total_bill_amount_sum']; ?></span></a>
+                </div>
+                <div class="box">
+                    <div class="box-header">
+                        <h3 class="box-title"></h3>
+                       
+                        <!--<div class="box-tools">
+                            <?php if($type == '0') { ?>
+                                <div class="input-group">
+                                    <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                    id="multiple_button" >Pay Multiple Billing</button>
+                                </div>
+                            <?php } ?>
+                        </div>-->
+                    </div><!-- /.box-header -->
+                    <div class="box-body table-responsive no-padding">
+                        <table class="table table-striped table-bordered datatable" id="table_bills">
+                            <thead>
+                                <tr style="width:100%; font-size:12px">
+                                    <th>Billing Ref Number <?php $bill['bill_reference_no'] ?></th>
+                                    <th>Invoice ID</th>
+                                    <th>Invoice Date</th>
+                                    <th>Client Name/ Company Name</th>
+                                    <th>Billing Entity Name</th>
+                                    <th>Service Period</th>
+                                    <th>Reimbursement Amount</th>
+                                    <th>Taxable Amount</th>
+                                    <th>Gst</th>
+                                    <th>Total Amount</th>
+                                    <th>Bill Data</th>
+                                    <th>Bill Copy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <?php foreach($bills as $bill){?>
+                                    <tr>
+                                        <td><?php echo $bill['bill_reference_no'] ?></td>
+                                        <td><?php echo $bill['tax_invoice_id'] ?></td> 
+                                        <td><?php echo $bill['bill_reference_no'] ?></td>
+                                        <td><?php echo $bill['corporate_name']; ?></td>
+                                        <td><?php echo $bill['entity_name']; ?></td>
+                                        <td><?php 
+                                            if (!empty($bill['billing_period'])) {
+                                                $dates = explode(' - ', $bill['billing_period']);
+                                                $start_date = date('d/m/Y', strtotime($dates[0]));
+                                                $end_date = date('d/m/Y', strtotime($dates[1]));
+                                                echo $start_date . ' to ' . $end_date;
+                                            }
+                                        ?></td>
+                                        <td><?php echo number_format($bill['reimbursement_amount'], 2); ?></td>
+                                        <td><?php echo number_format($bill['basic_value'], 2); ?></td>
+                                        <td><?php echo number_format($bill['total_tax'], 2); ?></td>
+                                        <td><?php echo number_format($bill['bill_amount'], 2); ?></td>
+                                        <td><?php  if(!empty($bill['bill_data'])) {
+                                            echo '<a href="'.$bill['bill_data'].'" target="_blank" >Download</a>';
+                                        } ?></td>
+                                        <td><?php  if(!empty($bill['bill_copy'])) {
+                                            echo '<a href="'.$bill['bill_copy'].'" target="_blank" >Download</a>';
+                                        } ?></td>
+                                    </tr>
+                                <?php }?>
+                            </tbody>
+                        </table>
+                    </div><!-- /.box-body -->
+                </div>
+            </div>
+        <?php } else { ?>
+            <div class="col-xs-12">
+            <div style="margin:5px;text-align:right">
+                <a href="/taxivaxi/create-new-bill/1"><button type="button" class="btn btn-success">Upload Billing Data</button></a>&nbsp;<a href="/taxivaxi/create-new-bill/2"><button type="button" class="btn btn-success">Create New Bill</button></a>&nbsp;
+            <a href="#" class="dowload_bill" data-toggle="modal" data-target="#bill_download">
+                <button type="button" class="btn btn-success">Download</button>
+            </a> </div>
+            <!--<a href="/taxivaxi/download-offline-bills/<?php echo $type; ?>"><button type="button" class="btn btn-success">Download</button></a>-->
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                   
+                    <!--<div class="box-tools">
+                        <?php if($type == '0') { ?>
+                            <div class="input-group">
+                                <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="multiple_button" >Pay Multiple Billing</button>
+                            </div>
+                        <?php } ?>
+                    </div>-->
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_bills">
+                        <thead>
+                            <tr style="width:100%; font-size:12px">
+                            <?php //if($type == '0') { ?>
+                                <!--<th>Select Bill</th>-->
+                                <?php //} ?>
+                                <th>Bill Reference No.</th>
+                                <?php if($type == '2' || $type == '3' || $type == '4' || $type == '6' || $type == '7') { ?>
+                                <th>Tax Invoice Id</th>
+                                <?php } ?>
+                                <th>Company Name (Billing Entity)</th>
+                                <th>Opening Balance</th>
+                                <th>Service Period</th>
+                                <th>Services Billed</th>
+                                <th>Reimbursement Amount</th>
+                                <th>Taxable Amount</th>
+                                <th>GST</th>
+                                <th>Total Bill Amounts</th>
+                                <?php if($type == '4' || $type == '6' || $type == '7') { ?>
+                                <th>Bill Date</th>
+                                <?php } ?>
+                                <th>Bill Data</th>
+                                <?php if($type == '0') { ?>
+                                <th>Created By | Time</th>
+                                
+                                    <th>Modified By | Time</th>
+                                <?php }?>
+                                <?php if( $type == '6' ) { ?>
+                                <th>GST E-Invoice</th>
+                                <th>Generated Bill Copy</th>
+                                <?php } ?>
+                                <?php if($type == '2' || $type == '3' || $type == '4') { ?>
+                                <th>DSC Copy</th>
+                                <?php } ?>
+                                <?php if($type == '0') { ?>
+                                
+                                <th>Edit</th>
+                                <th>View</th>
+                                <th>Verify</th>
+                                <th>Reminder</th>
+                                <?php } ?>
+                                <?php if($type == '1') { ?>
+                                <th>Verified By | Time</th>
+                                <?php }?>
+                                <?php if($type == '1') { ?>
+                                <th>Approval Email</th>
+                                <?php }?>
+                                <?php if($type == '1'){?>
+                                <th>Generate Bill</th>
+                                <?php } ?>
+                                <!--<?php if($type == '2') { ?>-->
+                                <!--<th>Generated Voucher</th>-->
+                                <!--<?php } ?>-->
+                                <!--<?php if($type == '0') { ?>-->
+                                <!--<th>Add Payment</th>-->
+                                <!--<?php } ?>-->
+                                <?php if($type == '2' || $type == '4' || $type == '6' || $type == '7') { ?>
+                                <th>Bill Generated By | Time</th>
+                                <?php } ?>
+                                <!--<?php if($type == '3' || $type == '4') { ?>-->
+                                <!--<th>Payment Added By | Time</th>-->
+                                <!--<?php }?>-->
+                                <?php if($type == '2' || $type == '3' || $type == '4') { ?>
+                                <th>Payment Status</th>
+                                <?php } ?>
+                                <?php if($type == '3' || $type == '4') { ?>
+                                <th>Payment Details</th>
+                                <?php } ?>
+                                <?php if($type == '2' || $type == '3') { ?>
+                                <th>Payment Reminder</th>
+                                <?php } ?>
+                                <?php if($type == '6' || $type == '7') { ?>
+                                <th>DSC Status</th>
+                                <?php } ?>
+                                <?php if($type == '7') { ?>
+                                <th>Sent to Client</th>
+                                <?php } ?>
+                                <th>Closing Balance</th>
+                                
+                                
+                            </tr>
+                        </thead>
+                        <tbody>
+                        
+                            <?php foreach($bills as $bill){ ?>
+                            <?php if($bill['status'] == $type){?>
+                                <tr style="font-size:11px;" class="my_row" id="<?php echo $bill['id'] ?>">
+                                    <td><a href="/taxivaxi/view-client-bill/<?php echo $bill['id'] ?>"><?php echo $bill['bill_reference_no']; ?></a></td>
+                                    <?php if($type == '2' || $type == '3' || $type == '4' || $type == '6' || $type == '7') { ?>
+                                    <td><?php echo $bill['tax_invoice_id']; ?></td>
+                                    <?php } ?>
+                                    <td><?php echo $bill['corporate_name']; if($bill['entity_name']) echo " (".$bill['entity_name']. ")"; ?></td>
+                                     <td><?php echo number_format($bill['op_balance'], 2) ?></td>
+                                    <td><?php 
+                                        if (!empty($bill['billing_period'])) {
+                                            $dates = explode(' - ', $bill['billing_period']);
+                                            $start_date = date('d/m/Y', strtotime($dates[0]));
+                                            $end_date = date('d/m/Y', strtotime($dates[1]));
+                                            echo $start_date . ' to ' . $end_date;
+                                        }
+                                    ?></td>
+                                    <td><?php echo $bill['services_billed']; ?></td>
+                                    <td><?php echo number_format($bill['reimbursement_amount'], 2); ?></td>
+                                    <td><?php echo number_format($bill['basic_value'], 2); ?></td>
+                                    <td><?php echo number_format($bill['total_tax'], 2); ?></td>
+                                    <td><?php echo number_format($bill['bill_amount'], 2); ?></td>
+                                    <?php if($type == '4' || $type == '6' || $type == '7') { ?>
+                                    <td><?php if(!empty($bill['bill_date'])) { echo date('d/m/Y', strtotime($bill['bill_date'])); }?></td>
+                                    <?php }?>
+                                    <td><?php  if(!empty($bill['bill_data'])) {
+                                        echo '<a href="'.$bill['bill_data'].'" target="_blank" >Download</a>';
+                                    } ?></td>
+                                    <?php if($type == '0') { ?>
+                                    <td> <?php  if(!empty($bill['created_by'])) {
+                                        echo $bill['created_name'] . ' | ' . date('d/m/Y', strtotime($bill['created']));
+                                    } ?></td>
+                                    <?php }?>
+                                    <?php if($type == '0') { ?>
+                                    <td><?php  if(!empty($bill['modified_by'])) {
+                                        echo $bill['modified_name'] . ' | ' . date('d/m/Y', strtotime($bill['modified']));
+                                    } ?></td>
+                                    <?php }?>
+                                    <?php if($type == '6') { ?>
+                                    <td><?php  if(!empty($bill['bill_copy'])) {
+                                        echo '<a href="'.$bill['bill_copy'].'" target="_blank" >Download</a>';
+                                    } ?></td>
+                                    <td><?php  if(!empty($bill['bill_voucher'])) {
+                                        echo '<a href="'.$bill['bill_voucher'].'" target="_blank" >Download</a>';
+                                    } ?></td>
+                                    <?php } ?>
+                                     <?php if($type == '2' || $type == '3' || $type == '4') { ?>
+                                    <td><?php  if(!empty($bill['dsc_copy'])) {
+                                        echo '<a href="'.$bill['dsc_copy'].'" target="_blank" >Download</a>';
+                                    } ?></td>
+                                    <?php } ?>
+                                    <?php if($type == '0') { ?>
+    								
+    								<td>
+    									<a href="/taxivaxi/edit-client-bill/<?php echo $bill['id'] ?>">Edit</a>
+    								</td>
+    								<td>
+    									<a href="/taxivaxi/view-client-bill/<?php echo $bill['id'] ?>">View</a>
+    								</td>
+    								<td>
+    								    <a href="#" class="edit_spoc_button" data-toggle="modal" data-target="#spoc-modal_edit" id="<?php echo $bill['id']; ?>">
+            								<button type="button" class="btn btn-success">VERIFY</button>
+            							</a>
+    									<!--<a href="/taxivaxi/download-bill-pdf/<?php echo $bill['id']."/".$bill['bill_type'] ?>"><button class="btn btn-success">Verify</button></a>-->
+    								</td>
+    								<td>
+    								    <a href="#" class="edit_reminder_button" data-toggle="modal" data-target="#reminder-modal_edit" id="<?php echo $bill['id']; ?>" data-admin_id="<?php echo $bill['admin_id']; ?>" data-email_id="<?php echo $bill['client_email_ids']; ?>">
+            								<button type="button" class="btn btn-success">REMINDER</button>
+            							</a>
+    									<!--<a href="/taxivaxi/download-bill-pdf/<?php echo $bill['id']."/".$bill['bill_type'] ?>"><button class="btn btn-success">Verify</button></a>-->
+    								</td>
+    								<?php } ?>
+                                    <?php if($type == '1') { ?>
+                                        <td> <?php  if(!empty($bill['verified_by'])) {
+                                            echo $bill['taxivaxi_verified_by'] . ' | ' . date('d/m/Y', strtotime($bill['taxivaxi_verified_at']));
+                                        }else if(!empty($bill['approver_id']))  {
+                                            echo $bill['client_verified_by'] . ' | ' . date('d/m/Y', strtotime($bill['client_verified_at']));
+                                        }?></td>
+                                    <?php } ?>
+                                    <?php if($type == '1') { ?>
+                                        <td>
+                                            <?php if($bill['approve_email']) {?>
+                                                <a href="<?php echo $bill['approve_email']; ?>">Download</a>
+                                            <?php } ?>
+                                        </td>
+                                    <?php } ?>
+                                    <?php if($type == '1'){?>
+    								<td>
+    									<a href="#" class="generate_bill_button" data-toggle="modal" data-target="#generate_bill_modal" id="<?php echo $bill['id']; ?>">
+            								<button type="button" class="btn btn-success">Generate</button>
+            							</a>
+    								</td>
+    								<?php } ?>
+            <!--                        <?php if($type == '2') { ?>-->
+    								<!--<td>-->
+    								<!--	<a href="/taxivaxi/download-bill-pdf/<?php echo $bill['id']."/".$bill['bill_type'] ?>"><button class="btn btn-success">Generate Voucher</button></a>-->
+    								<!--</td>-->
+    								<!--<?php } ?>-->
+            <!--                        <?php if($type == '0') { ?>-->
+            <!--                        <td>-->
+    								<!--	<a href="#" class="add_payment" data-toggle="modal" data-target="#bill_modal_edit" id="<?php echo $bill['id']; ?>">Add Payment</a>-->
+    								<!--</td> -->
+            <!--                        <?php } ?>-->
+                                    <?php if($type == '2' || $type == '4' || $type == '6' || $type == '7') { ?>
+                                        <td> <?php  if(!empty($bill['bill_generated_by'])) {
+                                            echo $bill['bill_generated_name'] . ' | ' . date('d/m/Y', strtotime($bill['bill_generated_at']));
+                                        } ?></td>
+                                    <?php } ?>
+                                    
+                                    <!--<?php if($type == '3' || $type == '4') { ?>-->
+                                        
+                                    <!--<?php } ?>-->
+                                    <?php if($type == '2' || $type == '3' || $type == '4') { ?>
+                                        <td>
+                                            <?php if($type == '2' || $type == '3') { ?>
+            									<a href="#" class="add_payment" data-toggle="modal" data-target="#bill_modal_edit" id="<?php echo $bill['id']; ?>">
+                    								<button type="button" style ="font-size: 13px;padding: 2px 7px;" class="btn btn-success">Add Payment</button>
+                    							</a><br/>
+                    							<span style="color:#3c8dbc;font-weight: bold;"> Paid Amount: <?php echo  number_format(($bill['bill_amount'] - $bill['payment_diff']),2); ?></span>
+                    							<?php if($type == '3') { ?>
+                    							    <span style="color:red;font-weight: bold;"> Remaining Payment: <?php echo  number_format(($bill['payment_diff']),2); ?></span>
+                    							<?php }else if($type == '2'){?>
+                    							    <span style="color:red;font-weight: bold;"> Remaining Payment: <?php echo  number_format(($bill['bill_amount'] - $bill['payment_diff']),2); ?></span>
+                    							<?php }?>
+                    							
+                    						<?php } else {?>	
+                							    <span style="color:#3c8dbc;font-weight:bold" >PAID</span>
+                							<?php }?>
+        								</td>
+        							<?php }?>
+        							<?php if($type == '2' || $type == '3') { ?>
+        							    <?php if($type == '2') { ?>
+                                            <td>
+            								    <a href="#" class="payment_full_reminder_button" data-toggle="modal" data-target="#payment_full_reminder-modal_edit" id="<?php echo $bill['id']; ?>" data-admin_id="<?php echo $bill['admin_id']; ?>" data-email_id="<?php echo $bill['client_email_ids']; ?>">
+                    								<button type="button" class="btn btn-success">Reminder</button>
+                    							</a>
+            								</td> 
+        								<?php } else if($type == '3'){ ?>
+        								    <td>
+            								    <a href="#" class="payment_partial_reminder_button" data-toggle="modal" data-target="#payment_partial_reminder-modal_edit" id="<?php echo $bill['id']; ?>" data-admin_id="<?php echo $bill['admin_id']; ?>" data-email_id="<?php echo $bill['client_email_ids']; ?>">
+                    								<button type="button" class="btn btn-success">Reminder</button>
+                    							</a>
+            								</td> 
+        								
+        								 <?php } ?>
+                                    <?php } ?>
+        							<?php if($type == '3' || $type == '4' ) { ?>
+                                    <td><a href="#" class="view_payment" data-toggle="modal" data-target="#view_payment_modal" id="<?php echo $bill['id']; ?>">
+                    								View Payments
+                    							</a></td>
+                                    <?php } ?>
+                                    
+                                    <?php if($type == '6' || $type == '7') { ?>
+                                        <?php if($type == '6'){?>
+                                            <td>
+                                                Pending
+                                                <a href="#" class="upload_dsc" data-toggle="modal" data-target="#upload_dsc_modal" id="<?php echo $bill['id']; ?>">
+                    								<button type="button" class="btn btn-success">Upload DSC</button>
+                    							</a>
+                                            </td>
+                                        <?php } else{?>
+                                            <td>Completed<br>
+                                                <a href="<?php echo $bill['dsc_copy']; ?>" >
+                    								Download DSC Copy
+                    							</a></td>
+                                        <?php }?>
+                                    <?php } ?>
+                                    
+                                    <?php if($type == '7') { ?>
+                                        <td>
+        								    <a href="#" class="sent_client_button" data-toggle="modal" data-target="#sent_client-modal_edit" id="<?php echo $bill['id']; ?>" data-admin_id="<?php echo $bill['admin_id']; ?>" data-email_id="<?php echo $bill['client_email_ids']; ?>">
+                								<button type="button" class="btn btn-success">Sent to Client</button>
+                							</a>
+        								</td> 
+    								<?php } ?>
+    								
+                                        
+    								 <td><?php echo number_format($bill['cl_balance'], 2) ?></td>
+                                    
+                                </tr>
+                            <?php } ?>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+        <?php }?>
+    </div>
+    
+
+</div>
+
+<div class="modal fade" id="previewModal" tabindex="-1" role="dialog" aria-labelledby="previewModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="previewModalLabel">Bill Preview</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Preview content will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Back</button>
+                <button type="button" class="btn btn-primary" id="confirm_generate">Generate PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Edit Bill Modal -->
+	<div class="modal fade" id="bill_modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<form method="post" action="/taxivaxi/add-bill-offline-payment" enctype="multipart/form-data">
+	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+	  		    <input type="hidden" id="payment_bill_id" name="payment_bill_id">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+	  		    <div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Add Payment</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Tax Invoice Id #</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="payment_bill_reference_no" id="payment_bill_reference_no" readonly>
+			      		</div>
+		      		</div>
+
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Bill Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="bill_amount" id="bill_amount" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_date">
+		      			<div class="col-xs-4">
+			      			<label>Payment Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="payment_date" id="payment_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_amount">
+		      			<div class="col-xs-4">
+			      			<label>Amount Received</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" step="0.01" class="form-control" name="payment_amount" id="payment_amount" required>
+			      		</div>
+		      		</div>
+                    <div class="row form-group" id="div_tds_amount">
+		      			<div class="col-xs-4">
+			      			<label>TDS Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" step="0.01" class="form-control" name="tds_amount" id="tds_amount" required>
+			      		</div>
+		      		</div>
+                    <div class="row form-group" id="div_payment_mode">
+		      			<div class="col-xs-4">
+			      			<label>Payment Mode</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="payment_mode" name="payment_mode" data-rel="chosen" class="form-control js-basic-single" required>
+                                <option value="" selected>--Select--</option>
+								<option value="NEFT">NEFT</option>
+								<option value="Cheque">Cheque</option>
+								<option value="UPI">UPI</option>
+                                <option value="Cash">Cash</option>
+								<option value="NA">NA</option>
+							</select>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_reference_no">
+		      			<div class="col-xs-4">
+			      			<label>Payment Reference #</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="payment_reference_no" id="payment_reference_no" required>
+			      		</div>
+		      		</div>
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Payment Receipt</label>
+                        </div>
+                        <div class="col-xs-6">
+                        <input class="btn btn-default" type="file" name="payment_receipt" id="payment_receipt" accept="image/*,.pdf" >
+                        </div>
+                    </div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success" id="btn_add_payment">Add Payment</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+	</div>
+	
+	<div class="modal fade" id="view_payment_modal" tabindex="-1" role="dialog" aria-labelledby="viewPaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewPaymentModalLabel">Payment Details</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <!-- Table for Payment Details -->
+                    <table class="table table-bordered" style="font-size: 12px;">
+                        <thead>
+                            <tr>
+                                <th>Sr No.</th>
+                                <th>Payment Reference No</th>
+                                <th>Payment Date</th>
+                                <th>Payment Amount Received</th>
+                                <th>Payment TDS</th>
+                                <th>Payment Receipt</th>
+                                <th>Payment Added By || Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payment-details-body">
+                            <!-- Payment details rows will be inserted here dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="upload_dsc_modal" tabindex="-1" role="dialog" aria-labelledby="upload_dsc_modalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+	  		<form method="post" action="/taxivaxi/upload-dsc/<?php echo $type; ?>" enctype="multipart/form-data">
+	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+	  		    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+	  		    <input type="hidden" id="dsc_bill_id" name="dsc_bill_id">
+	  		    <div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">DSC Upload</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      	    <div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Upload DSC</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="file" class="form-control" name="dsc_file" id="dsc_file" required>
+			      		</div>
+		      		</div>
+
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Remark</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="dsc_remark" id="dsc_remark" required>
+			      		</div>
+		      		</div>
+		      		
+		      		
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success">Upload</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+    </div>
+    
+    <div class="modal fade" id="bill_download" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<form method="post" action="/taxivaxi/download-offline-bills/<?php echo $type; ?>" enctype="multipart/form-data">
+	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+	  		    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+	  		    <div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Download</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      	    <div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Filter By</label>
+			      		</div>
+			      		<div class="col-xs-6">
+    			      		<select id="filter_by" name="filter_by" data-rel="chosen" class="form-control js-basic-single" required>-->
+                                <option value="" disabled selected>--Select--</option>
+    							<option value="booking">Booking Date</option>
+    							<option value="service">Service Date</option>
+    							<option value="bill">Bill Date</option>
+                                <option value="payment">Payment Date</option>
+    						</select>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>From Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="from_date" id="from_date" required>
+			      		</div>
+		      		</div>
+
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>To Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="to_date" id="to_date" required>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Select Client</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select name="client" id="client" data-rel="chosen" style="width:100%" class="form-control js-basic-single" required>
+                                <option value="" selected>--Select Client--</option>
+                                <option value="all">ALL</option>
+                                <?php foreach($companies as $company) { ?>
+                                    <option data-email_ids="<?php echo $company['client_email_ids']; ?>" value="<?php echo $company['id']; ?>">
+                                        <?php echo $company['corporate_name']; ?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+      
+			      		</div>
+		      		</div>
+		      		
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success">Download</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+	</div>
+	
+	
+    <div class="modal fade" id="searchmodal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/all-bill/5" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+    	  		    <input type="hidden" name="redirect_u"  id="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    	  		    <div class="modal-content">
+    	      		<div class="modal-header">
+    	        		<h5 class="modal-title" id="exampleModalLabel">Search</h5>
+    			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    			          	<span aria-hidden="true">&times;</span>
+    			        </button>
+    	      		</div>
+    		      	<div class="modal-body">
+    		      	
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Select Client</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<select name="search_admin_id" id="search_admin_id" data-rel="chosen" style="width:100%" class="form-control js-basic-single" >
+                                    <option value="" selected>--Select Client--</option>
+                                    <?php foreach($companies as $company) { ?>
+                                        <option data-email_ids="<?php echo $company['client_email_ids']; ?>" value="<?php echo $company['id']; ?>">
+                                            <?php echo $company['corporate_name']; ?>
+                                        </option>
+                                    <?php } ?>
+                                </select>
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Billing Entity Name</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<select name="search_billing_entity" id="search_billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" >
+                                    <option value="">--Select Billing Entity--</option>
+                                </select>
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Billing Reference Id</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<input type="text" class="form-control" name="search_billing_reference_id"  id="search_billing_reference_id">
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Service Period</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<input type="text" class="form-control" name="search_service_period" id="search_service_period">
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Invoice No</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<input type="text" class="form-control" name="search_invoice_no" id="search_invoice_no">
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Bill Date</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<input type="date" class="form-control" name="search_bill_date" id="search_bill_date">
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		
+    
+    		      	</div>
+    		      	<div class="modal-footer">
+    		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+    		        	<button type="submit" class="btn btn-success">Search</button>
+    		      	</div>
+    	    	</div>
+    	    	</form>
+    	  	</div>
+    </div>
+    
+    <div class="modal fade" id="add_remark" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/add-month-remark" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+    	  		    <input type="hidden" id="remark_bill_id" name="remark_bill_id">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    	  		    <div class="modal-content">
+    	      		<div class="modal-header">
+    	        		<h5 class="modal-title" id="exampleModalLabel">Add Remark</h5>
+    			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    			          	<span aria-hidden="true">&times;</span>
+    			        </button>
+    	      		</div>
+    		      	<div class="modal-body">
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-3">
+    			      			<label>Remark : </label>
+    			      		</div>
+    			      		<div class="col-xs-9">
+    			      			<input type="text" class="form-control" name="month_remark" id="month_remark" required>
+    			      		</div>
+    		      		</div>
+    
+    		      	</div>
+    		      	<div class="modal-footer">
+    		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+    		        	<button type="submit" class="btn btn-success">Add Remark</button>
+    		      	</div>
+    	    	</div>
+    	    	</form>
+    	  	</div>
+    	</div>
+    <div class="modal fade" role="dialog" id="multiple_biill_payment_model">
+      <div class="modal-dialog">
+        <div class="modal-content">
+    
+          <!-- Modal Header -->
+          <div class="modal-header">
+            <h4 class="modal-title-status">Voucher Action</h4>
+            <button type="button" class="close" data-dismiss="modal">&times;</button>
+          </div>
+          <form id="payment_request_form" action="/businesstaxivaxi/save-multiple-bill-payments" method="post" enctype="multipart/form-data">
+    
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+            <input type="hidden" name="bill_id" id="bill_id">
+    
+            <!-- Modal body -->
+            <div class="modal-body">
+            <table class="table table-striped table-bordered">
+    
+            <tr>
+                <th> Bill IDs </th>
+                <td>
+                    <input type="text" step="0.01" class="form-control" name="bill_ids" id="bill_ids" readonly="true">
+                </td>
+              </tr>
+    
+            <tr>
+                <th> Total Bill Amount </th>
+                <td>
+                <input type="number" step="0.01" class="form-control" name="pay_bill_amount" id="pay_bill_amount" readonly="true">
+                </td>
+              </tr>
+    
+              <tr>
+                <th> Total TDS </th>
+                <td>
+                <input type="number" step="0.01" class="form-control" name="pay_tds" id="pay_tds" readonly="true">
+                </td>
+              </tr>
+    
+              <tr>
+                <th> Total Payable Amount </th>
+                <td>
+                <input type="number" step="0.01" class="form-control" name="pay_payable_amount" id="pay_payable_amount" readonly="true">
+                </td>
+              </tr>
+    
+              <tr>
+                <th>Payment Amount </th>
+                <td>
+                <input type="number" step="0.01" class="form-control" name="pay_payment_amount" id="pay_payment_amount">
+                </td>
+              </tr>
+    
+              <tr>
+                <th>Reduction TDS </th>
+                <td>
+                <input type="number" step="0.01" class="form-control" name="pay_tds_reduce" id="pay_tds_reduce">
+                </td>
+              </tr>
+    
+              <tr>
+                <th>Payment Mode </th>
+                <td>
+                <select id="pay_payment_mode" name="pay_payment_mode" data-rel="chosen" class="form-control js-basic-single">
+    								<option value="NEFT">NEFT</option>
+    								<option value="Cheque">Cheque</option>
+    								<option value="Cash">Cash</option>
+    								<option value="NA">NA</option>
+    							</select>
+                </td>
+              </tr>
+    
+              <tr>
+                <th>Payment Date </th>
+                <td>
+                <input type="text" class="form-control" name="pay_date" id="pay_date">
+                </td>
+              </tr>
+              
+              <tr>
+                <th>Reference # </th>
+                <td>
+                <input type="text" class="form-control" name="pay_reference_no" id="pay_reference_no">
+                </td>
+              </tr>
+    
+              <tr>
+                <th> Comment </th>
+                <td>
+                <textarea class="form-control" name="pay_comment" id="pay_comment" placeholder="Enter Cooment"> </textarea>
+                </td>
+              </tr>
+             
+            </table>
+    
+           
+            </div>
+             <!-- Modal footer -->
+          <div class="modal-footer">
+            <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+            <button type="submit" class="btn btn-primary" >Pay</button>
+          </div>
+        </form>
+         
+    
+        </div>
+      </div>
+    </div>
+    
+    <!-- Start Bill Page -->
+    <div class="modal fade" id="spoc-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/verified-bill" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        	  		<input type="hidden" id="verify_bill_id" name="verify_bill_id">
+    		    	<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Bill Verification</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Approval Email</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="file" class="form-control" name="approve_email" id="approve_email" accept=".pdf, .png, .jpg, .jpeg" required>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Comment</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="text" class="form-control" name="comment" id="comment" required>
+    				      		</div>
+    			      		</div>
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Save changes</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+    	
+    <!-- Start Bill Page -->
+    
+    	
+    	
+    <div class="modal fade" id="reminder-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/billing-sheet-reminder" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        	  		<input type="hidden" id="reminder_bill_id" name="reminder_bill_id">
+        	  		<input type="hidden" id="reminder_admin_id" name="reminder_admin_id">
+        	  		<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Billing Sheet Reminder</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Email Id's</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<input type="text" class="form-control" name="reminder_email_id" id="reminder_email_id" >
+						            <span style="color:#3c8dbc;font-size:10px">Add more Email Id's like : abc@gmail.com,xyz@gmail.com</span>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Remark</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<textarea class="form-control" name="comment" id="comment"></textarea> 
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      		    <div class="col-xs-12">
+        			      		    <table class="table table-bordered" id="reminderTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Sr. NO</th>
+                                                <th>Reminder By</th>
+                                                <th>Reminder Date</th>
+                                                <th>Remarks</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+
+    			      		</div>
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Sent To client</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+    	
+    	<div class="modal fade" id="payment_full_reminder-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/bill-offline-full-payment-reminder" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        	  		<input type="hidden" id="payment_full_reminder_bill_id" name="payment_full_reminder_bill_id">
+        	  		<input type="hidden" id="payment_full_reminder_admin_id" name="payment_full_reminder_admin_id">
+        	  		<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Payment Reminder</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Email Id's</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<input type="text" class="form-control" name="payment_full_reminder_email_id" id="payment_full_reminder_email_id" >
+						            <!--<span style="color:#3c8dbc;font-size:10px">Add more Email Id's like : abc@gmail.com,xyz@gmail.com</span>-->
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>CC Emails</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<input type="text" class="form-control" name="cc_emails" id="cc_emails" >
+						            <span style="color:#3c8dbc;font-size:10px">Add more Email Id's like : abc@gmail.com,xyz@gmail.com</span>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Remark</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<textarea class="form-control" name="comment" id="comment"></textarea> 
+    				      		</div>
+    			      		</div>
+    			      		
+    			      		<div class="row form-group">
+    			      		    <div class="col-xs-12">
+        			      		    <table class="table table-bordered" id="paymentreminderTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Sr. NO</th>
+                                                <th>Reminder By</th>
+                                                <th>Reminder Date</th>
+                                                <th>Remarks</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+
+    			      		</div>
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Sent Reminder</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+    	
+    	<div class="modal fade" id="payment_partial_reminder-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/bill-offline-partial-payment-reminder" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        	  		<input type="hidden" id="payment_partial_reminder_bill_id" name="payment_partial_reminder_bill_id">
+        	  		<input type="hidden" id="payment_partial_reminder_admin_id" name="payment_partial_reminder_admin_id">
+        	  		<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Partial Payment Reminder</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Email Id's</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<input type="text" class="form-control" name="payment_partial_reminder_email_id" id="payment_partial_reminder_email_id" >
+						            <!--<span style="color:#3c8dbc;font-size:10px">Add more Email Id's like : abc@gmail.com,xyz@gmail.com</span>-->
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>CC Emails</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<input type="text" class="form-control" name="cc_emails" id="cc_emails" >
+						            <span style="color:#3c8dbc;font-size:10px">Add more Email Id's like : abc@gmail.com,xyz@gmail.com</span>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Remark</label>
+    				      		</div>
+    				      		<div class="col-xs-8">
+    				      			<textarea class="form-control" name="comment" id="comment"></textarea> 
+    				      		</div>
+    			      		</div>
+    			      		
+    			      		<div class="row form-group">
+    			      		    <div class="col-xs-12">
+        			      		    <table class="table table-bordered" id="partailreminderTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Sr. NO</th>
+                                                <th>Reminder By</th>
+                                                <th>Reminder Date</th>
+                                                <th>Remarks</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+
+    			      		</div>
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Sent Reminder</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+    	
+    	<div class="modal fade" id="sent_client-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/taxivaxi/sent-to-client-dsc-copy" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        	  		<input type="hidden" id="sent_client_bill_id" name="sent_client_bill_id">
+        	  		<input type="hidden" id="sent_client_admin_id" name="sent_client_admin_id">
+        	  		<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Sent To Client</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Email Id's</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="text" class="form-control" name="sent_client_email_id" id="sent_client_email_id" >
+						        </div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>CC Emails</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="text" class="form-control" name="sent_client_cc" id="sent_client_cc" >
+						            <span style="color:#3c8dbc;font-size:10px">Add more Email Id's like : abc@gmail.com,xyz@gmail.com</span>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Remark</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<textarea style="max-width:300px" class="form-control" name="sent_client_comment" id="sent_client_comment"></textarea> 
+    				      		</div>
+    			      		</div>
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Sent To Client</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+    
+    <div class="modal fade" id="generate_bill_modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form >
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+        	  		<input type="hidden" id="generate_bill_id" name="generate_bill_id">
+        	  		<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    		    	<div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Generate Bill</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    		      		<div class="modal-body">
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Tax Invoice Id</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="text" class="form-control" name="bill_reference_no" id="bill_reference_no">
+    				      		</div>
+    				      		<span id="bill_reference_text" style="color:#3c8dbc;line-height:2.5"></span> 
+    			      		</div>
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Billing Entity</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			 <input type="text" class="form-control" name="billing_entity" id="billing_entity" required readonly style="width:100%"> 
+    				      		</div>
+    				      	
+    				      		
+    			      		</div>
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Bill Date</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="text" class="form-control" name="bill_date" id="bill_date" required>
+    				      		</div>
+    			      		</div>
+    			      		
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>GST E-Invoice</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="file" class="form-control" name="bill_copy" id="bill_copy" accept=".pdf, .png, .jpg, .jpeg">
+    				      		</div>
+    			      		</div>
+    			      	
+    			      	</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="button" class="preview_bill btn save_btn btn-success">Save changes</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    </div>
+    	
+        <div class="modal fade" id="dashboardownload" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/businesstaxivaxi/download-dashboard-offline-bill" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+    	  		    <input type="hidden" name="redirect_u"  id="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    	  		    <div class="modal-content">
+    	      		<div class="modal-header">
+    	        		<h5 class="modal-title" id="exampleModalLabel">Download</h5>
+    			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    			          	<span aria-hidden="true">&times;</span>
+    			        </button>
+    	      		</div>
+    		      	<div class="modal-body">
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Bill Uploading Date</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<input type="text" class="form-control" name="search_download_date" id="search_download_date" required>
+    			      		</div>
+    		      		</div>
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Select Client</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<select name="admin_id" id="admin_id" data-rel="chosen" style="width:100%" class="form-control js-basic-single" required>
+                                    <option value="" selected>--Select Client--</option>
+                                    <option value="all">All</option>
+                                    <?php foreach($companies as $company) { ?>
+                                        <option data-email_ids="<?php echo $company['client_email_ids']; ?>" value="<?php echo $company['id']; ?>">
+                                            <?php echo $company['corporate_name']; ?>
+                                        </option>
+                                    <?php } ?>
+                                    
+                                </select>
+          
+    			      		</div>
+    		      		</div>
+    		      		
+    		      		<div class="row form-group">
+    		      			<div class="col-xs-4">
+    			      			<label>Select Status</label>
+    			      		</div>
+    			      		<div class="col-xs-6">
+    			      			<select name="status" id="status" data-rel="chosen" style="width:100%" class="form-control js-basic-single" required>
+                                    <option value="" selected>--Select Status--</option>
+                                    <option value="all">All</option>
+                                    <option value="0" >Approval Pending</option>
+                                    <option value="1" >Approved Bills</option>
+                                    <option value="2" >Unpaid Bills</option>
+                                    <option value="3" >Pratial Bills</option>
+                                    <option value="4" >Paid Bills</option>
+                                    
+                                </select>
+          
+    			      		</div>
+    		      		</div>
+    
+    		      	</div>
+    		      	<div class="modal-footer">
+    		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+    		        	<button type="submit" class="btn btn-success">Download</button>
+    		      	</div>
+    	    	</div>
+    	    	</form>
+    	  	</div>
+    </div>
+    
+        <div class="modal fade" id="billing_analytics" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		<form method="post" action="/businesstaxivaxi/billing-analytics" enctype="multipart/form-data">
+    	  		    <input type="hidden" name="access_token" value="<?php echo $_SESSION["access_token_business_taxivaxi"]?>">
+    	  		    <input type="hidden" name="redirect_u"  id="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    	  		    <div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Analytics</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Select Client</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<select name="analytic_client" id="analytic_client" data-rel="chosen" style="width:100%" class="form-control js-basic-single" required>
+                                        <option value="" selected>--Select Client--</option>
+                                        <option value="all">All</option>
+                                        <?php foreach($companies as $company) { ?>
+                                            <option data-email_ids="<?php echo $company['client_email_ids']; ?>" value="<?php echo $company['id']; ?>">
+                                                <?php echo $company['corporate_name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+        		      			<div class="col-xs-4">
+        			      			<label>Filter By Date</label>
+        			      		</div>
+        			      		<div class="col-xs-6">
+        			      			<select name="analytics_status" id="analytics_status" data-rel="chosen" style="width:100%" class="form-control js-basic-single" required>
+                                        <option value="" selected>--Select Date--</option>
+                                        <option value="1" >Entries Created Date</option>
+                                        <option value="2" >Bill Created Date</option>
+                                       
+                                    </select>
+              
+        			      		</div>
+        		      		</div>
+    			      		<div class="row form-group">
+    		      			    <div class="col-xs-4">
+        			      			<label>Select Date</label>
+        			      		</div>
+        			      		<div class="col-xs-6">
+        			      			<input type="text" class="form-control" name="analytic_download_date" id="analytic_download_date" required>
+        			      		</div>
+        		      		</div>
+        		      		
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="submit" class="btn save_btn btn-success">Download</button>
+    			      	</div>
+    		    	</div>
+    		    </form>
+    	  	</div>
+    	</div>
+
+    
+    <div class="modal fade" id="add_balance_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    	  	<div class="modal-dialog" role="document">
+    	  		
+    	  		    <div class="modal-content">
+    		      		<div class="modal-header">
+    		        		<h5 class="modal-title" id="exampleModalLabel">Add Balance</h5>
+    				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+    				          	<span aria-hidden="true">&times;</span>
+    				        </button>
+    		      		</div>
+    			      	<div class="modal-body">
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Select Client</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<select name="balance_client" id="balance_client" data-rel="chosen" style="width:100%" class="form-control js-basic-single" required>
+                                        <option value="" selected>--Select Client--</option>
+                                        <?php foreach($companies as $company) { ?>
+                                            <option data-email_ids="<?php echo $company['client_email_ids']; ?>" value="<?php echo $company['id']; ?>">
+                                                <?php echo $company['corporate_name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+    				      		</div>
+    			      		</div>
+    			      		<div class="row form-group">
+    			      			<div class="col-xs-4">
+    				      			<label>Amount</label>
+    				      		</div>
+    				      		<div class="col-xs-6">
+    				      			<input type="number" step="0.01" class="form-control" name="balance_amount" id="balance_amount" required>
+    				      		</div>
+    			      		</div>
+    					</div>
+    			      	<div class="modal-footer">
+    			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+    			        	<button type="button" id="submitBalance" class="btn save_btn btn-success">Submit</button>
+    			      	</div>
+    		    	</div>
+    		    
+    	  	</div>
+    	</div>
+
+<script>
+
+
+
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+    
+    $(`#search_service_period`).daterangepicker({
+        "locale": {
+            "format": "YYYY-MM-DD" 
+        },
+        "autoUpdateInput": false, 
+        "showDropdowns": true, 
+        "opens": "left",   
+        "singleDatePicker": false, 
+    });
+    
+     $('#search_service_period').on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('YYYY-MM-DD') + ' - ' + picker.endDate.format('YYYY-MM-DD'));
+    });
+
+    $('#search_service_period').on('cancel.daterangepicker', function(ev, picker) {
+        $(this).val('');  
+    });
+    
+    function initializeSelect2() {
+        $('#client').select2({
+            width: '100%',
+            dropdownParent: $('#bill_download'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#filter_by').select2({
+            width: '100%',
+            dropdownParent: $('#bill_download'), // To ensure the dropdown appears within the modal
+        });
+    }
+    
+    function initializeSelect3() {
+        $('#search_admin_id').select2({
+            width: '100%',
+            dropdownParent: $('#searchmodal'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#month').select2({
+            width: '100%',
+            dropdownParent: $('#searchmodal'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#balance_client').select2({
+            width: '100%',
+            dropdownParent: $('#add_balance_edit'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#analytic_client').select2({
+            width: '100%',
+            dropdownParent: $('#billing_analytics'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#admin_id').select2({
+            width: '100%',
+            dropdownParent: $('#dashboardownload'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#status').select2({
+            width: '100%',
+            dropdownParent: $('#dashboardownload'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#payment_mode').select2({
+            width: '100%',
+            dropdownParent: $('#bill_modal_edit'), // To ensure the dropdown appears within the modal
+        });
+    }
+  
+    $('#search_download_date').daterangepicker(
+    {
+        "singleDatePicker": false,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+    
+    $('#analytic_download_date').daterangepicker(
+    {
+        "singleDatePicker": false,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+    
+    $('.add_month_bill_id').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#remark_bill_id').val(bill_id);
+        
+    });
+    
+    
+    // Initialize Select2 when the modal is shown
+    $('#bill_download').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect2();
+    });
+    
+    $('#searchmodal').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    $('#dashboardownload').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    $('#add_balance_edit').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    $('#billing_analytics').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    
+    $('#bill_modal_edit').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    
+   
+    $('#payment_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+     $('#bill_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    $('#table_bills').DataTable({
+            'paging': true,
+            'sort' : true,
+            "stateSave": true
+        });
+        
+        /*$('#pay_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": false,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD'
+					},
+				});*/
+
+    	$('#table_bills').on('click', '.add_payment', function(){	
+    		//alert("here");
+	        var pi = parseInt($(this).attr('id'));
+	        //global_bill_id = pi;
+	        //alert(pi);
+	        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/billing/viewOfflineBills',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                                $('#bill_id').val();
+                                $('#bill_reference_no').val('');
+                                $('#bill_amount').val('');
+                                $('#payment_amount').val('');
+                                $('#payment_reference_no').val('');
+                                $('#payment_mode').val('');
+                                $('#tds_amount').val('');
+
+                                var Bill = data.response.Bill;
+                                // console.log(Bill);
+                                $('#payment_bill_id').val(Bill[0].id);
+                                // $('#tds_amount').val(Bill[0].payment_tds);
+                                $('#payment_bill_reference_no').val(Bill[0].tax_invoice_id);
+                                $('#bill_amount').val(Bill[0].bill_amount);
+                                //alert($('#bill_amount').val());
+                                $('#payment_amount').attr("max",$('#bill_amount').val()); 
+                                
+                                // if (parseFloat(Bill[0].payment_tds) > 0 || Bill[0].status == 3) {
+                                //     $('#tds_amount').prop('readonly', true); 
+                                // } else {
+                                //     $('#tds_amount').prop('readonly', false);
+                                // }
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+    
+        $('#table_bills').on('click', '.view_payment', function(){	
+    		var pi = parseInt($(this).attr('id'));
+	        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/billing/getallpaymentDetails',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                               var payments = data.response.Bill;
+                                var paymentHtml = '';
+                
+                                
+                                $('#payment-details-body').html('');
+                
+                                
+                                payments.forEach(function(payment,index) {
+                                    
+                                    var paymentDate = new Date(payment.payment_date); 
+                                    
+                                    var day = ("0" + paymentDate.getDate()).slice(-2);  
+                                    var month = ("0" + (paymentDate.getMonth() + 1)).slice(-2); 
+                                    var year = paymentDate.getFullYear();
+                                    var formattedDate = day + '/' + month + '/' + year;
+                                    
+                                    var createdDate = new Date(payment.created); 
+                                    
+                                    var day1 = ("0" + createdDate.getDate()).slice(-2);  
+                                    var month1 = ("0" + (createdDate.getMonth() + 1)).slice(-2); 
+                                    var year1 = createdDate.getFullYear();
+                                    var formattedCreatedDate = day1 + '/' + month1 + '/' + year1;
+                                    
+                                    paymentHtml += `
+                                        <tr>
+                                            <td>${index+1}</td>
+                                            <td>${payment.payment_reference_no}</td>
+                                            <td>${formattedDate}</td>
+                                            <td>${payment.payment_amount_received}</td>
+                                            <td>${payment.payment_tds}</td>
+                                            <td><a href="${payment.payment_receipt}" target="_blank">Download Receipt</a></td>
+                                            <td>${payment.payment_added_name} <br><small> || ${formattedCreatedDate}</small></td>
+                                        </tr>
+                                    `;
+                                });
+                
+                                // Insert the payment details into the modal table body
+                                $('#payment-details-body').html(paymentHtml);
+                               
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+      
+});
+
+</script>
+<script>
+	
+	//Edit SPOC
+	$('.edit_spoc_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#verify_bill_id').val(bill_id);
+        
+    });
+    
+    $('.edit_reminder_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#reminder_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#reminder_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#reminder_email_id').val(email_id);
+        
+        
+                    jQuery.ajax({
+                        url: '/api/billing/viewReminder',
+                        type: 'post',
+                        data: {
+                            bill_id: bill_id,
+                            type :1
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            if (data.success == '1') {
+                                var Bill = data.response;
+                                var $tbody = $('#reminderTable tbody');
+                                $tbody.empty(); // Clear previous rows
+                            
+                                if (Bill.length === 0) {
+                                    $tbody.append(`
+                                        <tr>
+                                            <td colspan="4" class="text-center">No result found</td>
+                                        </tr>
+                                    `);
+                                } else {
+                                    Bill.forEach(function(item, index) {
+                                        let formattedDateTime = '';
+                                        if (item.created) {
+                                            const date = new Date(item.created);
+                                            formattedDateTime = date.toLocaleString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: false
+                                            });
+                                        }
+                            
+                                        var row = `
+                                            <tr>
+                                                <td>${index + 1}</td>
+                                                <td>${item.username}</td>
+                                                <td>${formattedDateTime}</td>
+                                                <td>${item.remark}</td>
+                                            </tr>
+                                        `;
+                                        $tbody.append(row);
+                                    });
+                                }
+                            } else {
+                                $('#reminderTable tbody').html(`
+                                    <tr>
+                                        <td colspan="4" class="text-center">No result found</td>
+                                    </tr>
+                                `);
+                            }
+
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        
+    });
+    
+    $('.sent_client_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#sent_client_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#sent_client_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#sent_client_email_id').val(email_id);
+        
+    });
+    
+    $('.payment_full_reminder_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#payment_full_reminder_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#payment_full_reminder_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#payment_full_reminder_email_id').val(email_id);
+        
+        jQuery.ajax({
+                        url: '/api/billing/viewReminder',
+                        type: 'post',
+                        data: {
+                            bill_id: bill_id,
+                            type :3
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            if (data.success == '1') {
+                                var Bill = data.response;
+                                var $tbody = $('#paymentreminderTable tbody');
+                                $tbody.empty(); // Clear previous rows
+                            
+                                if (Bill.length === 0) {
+                                    $tbody.append(`
+                                        <tr>
+                                            <td colspan="4" class="text-center">No result found</td>
+                                        </tr>
+                                    `);
+                                } else {
+                                    Bill.forEach(function(item, index) {
+                                        let formattedDateTime = '';
+                                        if (item.created) {
+                                            const date = new Date(item.created);
+                                            formattedDateTime = date.toLocaleString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: false
+                                            });
+                                        }
+                            
+                                        var row = `
+                                            <tr>
+                                                <td>${index + 1}</td>
+                                                <td>${item.username}</td>
+                                                <td>${formattedDateTime}</td>
+                                                <td>${item.remark}</td>
+                                            </tr>
+                                        `;
+                                        $tbody.append(row);
+                                    });
+                                }
+                            } else {
+                                $('#paymentreminderTable tbody').html(`
+                                    <tr>
+                                        <td colspan="4" class="text-center">No result found</td>
+                                    </tr>
+                                `);
+                            }
+
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        
+    });
+    
+    $('.payment_partial_reminder_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#payment_partial_reminder_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#payment_partial_reminder_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#payment_partial_reminder_email_id').val(email_id);
+        
+        jQuery.ajax({
+                        url: '/api/billing/viewReminder',
+                        type: 'post',
+                        data: {
+                            bill_id: bill_id,
+                            type :2
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            if (data.success == '1') {
+                                var Bill = data.response;
+                                var $tbody = $('#partailreminderTable tbody');
+                                $tbody.empty(); // Clear previous rows
+                            
+                                if (Bill.length === 0) {
+                                    $tbody.append(`
+                                        <tr>
+                                            <td colspan="4" class="text-center">No result found</td>
+                                        </tr>
+                                    `);
+                                } else {
+                                    Bill.forEach(function(item, index) {
+                                        let formattedDateTime = '';
+                                        if (item.created) {
+                                            const date = new Date(item.created);
+                                            formattedDateTime = date.toLocaleString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: false
+                                            });
+                                        }
+                            
+                                        var row = `
+                                            <tr>
+                                                <td>${index + 1}</td>
+                                                <td>${item.username}</td>
+                                                <td>${formattedDateTime}</td>
+                                                <td>${item.remark}</td>
+                                            </tr>
+                                        `;
+                                        $tbody.append(row);
+                                    });
+                                }
+                            } else {
+                                $('#partailreminderTable tbody').html(`
+                                    <tr>
+                                        <td colspan="4" class="text-center">No result found</td>
+                                    </tr>
+                                `);
+                            }
+
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        
+    });
+    
+    $('.upload_dsc').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#dsc_bill_id').val(bill_id);
+        
+    });
+    
+    $('.generate_bill_button').click(function(){
+        var generate_bill_id = parseInt($(this).attr('id'));
+        $('#generate_bill_id').val(generate_bill_id);
+        // console.log(generate_bill_id);
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			
+                    jQuery.ajax({
+                        url: '/api/billing/viewOfflineBills',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: generate_bill_id
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            // console.log(data);
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                                var Bill = data.response.Bill;
+                                $('#billing_entity').val(Bill[0].entity_name);
+                                $('#bill_reference_text').text(Bill[0].bill_reference_no);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+			
+    });
+    
+    
+    
+    $('.preview_bill').click(function(){
+        
+        
+        var bill_copy = $('#bill_copy').val();
+        var bill_date = $('#bill_date').val();
+        var billing_entity = $('#billing_entity').val();
+        var bill_reference_no = $('#bill_reference_no').val();
+        var generate_bill_id = $('#generate_bill_id').val();
+        
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var action = 'no' ;
+        
+        previewsubmitfunciton(at,bill_copy,bill_date,billing_entity,bill_reference_no,generate_bill_id,action);    
+	       
+	});
+    
+    function previewsubmitfunciton(at,bill_copy,bill_date,billing_entity,bill_reference_no,generate_bill_id,action){
+                    jQuery.ajax({
+                        url: '/api/billing/paymentGenerateBill',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            generate_bill_id: generate_bill_id,
+                            bill_reference_no: bill_reference_no,
+                            bill_date: bill_date,
+                            bill_copy: bill_copy,
+                            user: 'Taxivaxi',
+                            action : action
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            $('#generate_bill_modal').modal('hide');
+                            if(data.success == '0')
+                            {
+                                var previewHtml = data.preview_html;
+                
+                                $('#previewModal .modal-body').html(previewHtml);
+                
+                                $('#previewModal').modal('show');
+                                
+                                
+                            }
+                            else
+                            {
+                                location.reload();
+                                alert(data.message);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+    }
+    
+    
+    $('#confirm_generate').click(function(){
+        
+        
+        var bill_copy = $('#bill_copy').val();
+        var bill_date = $('#bill_date').val();
+        var billing_entity = $('#billing_entity').val();
+        var bill_reference_no = $('#bill_reference_no').val();
+        var generate_bill_id = $('#generate_bill_id').val();
+        
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var action = 'yes' ;
+        
+        previewsubmitfunciton(at,bill_copy,bill_date,billing_entity,bill_reference_no,generate_bill_id,action);
+        
+        $('#previewModal').modal('hide');
+	       
+	});
+	
+	
+	$("#search_admin_id").change(function()
+    {
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var admin_id = $('#search_admin_id').val();
+        
+        var email_ids = $("#search_admin_id option:selected").data("email_ids");
+        // console.log(admin_id);
+        
+        
+        if(admin_id)
+        {
+            getBillingEntities(at, admin_id);
+        }
+    });
+    
+    var getBillingEntities = (function(at, admin_id)
+    {
+        // alert("ajax call");
+        jQuery.ajax(
+            {
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                type: 'post',
+                data:
+                {
+                    access_token: at,
+                    admin_id : admin_id
+                },
+                dataType: 'json',
+                success: function (data)
+                {
+                    if(data.success == '0')
+                    {
+                        $('#search_billing_entity')
+                        .find('option')
+                        .remove();
+
+                        alert('No Billing Entity found. Please add one.');
+                    }
+                    else
+                    {
+                        // alert("success");
+                        $('#search_billing_entity')
+                        .find('option')
+                        .remove();
+
+                        var entities = data.response.BillingEntities;
+                        var len = entities.length;
+                        
+
+                        $('#search_billing_entity')
+                        .append($("<option></option>")
+                            .attr("value","")
+                            .text("--Select Entity--"));
+                        
+                        // console.log(len);
+
+                        if(len>0)
+                        {
+                            for(var i=0; i<len; i++)
+                            {
+                                $('#search_billing_entity')
+                                .append($("<option></option>")
+                                    .attr("value",entities[i]['id'])
+                                    .text(entities[i]['entity_name'] + ' - ' + entities[i]['billing_state_id'] ));
+                            }
+                        }
+
+                    }
+                },
+                error: function(data)
+                {
+                }
+            });
+    });
+    
+   
+    
+</script>
+
+<script>
+$(document).ready(function () {
+    $('#submitBalance').on('click', function () {
+        let clientId = $('#balance_client').val();
+        let amount = $('#balance_amount').val();
+
+        if (!clientId || !amount) {
+            alert("Please fill in all required fields.");
+            return;
+        }
+        
+        $.ajax({
+            url: '<?php echo API_BILLING_URL; ?>' + 'addopeningbalance', // Replace with your actual API endpoint
+            method: 'POST',
+            data: {
+                client_id: clientId,
+                amount: amount
+            },
+            success: function (response) {
+                try {
+                    if (response.success == 1) {
+                        alert(response.message);
+                        $('#add_balance_edit').modal('hide');
+                        location.reload(); // or update UI accordingly
+                    } else {
+                        alert("Error: " + res.error);
+                    }
+                } catch (e) {
+                    alert(response.error);
+                }
+            },
+            error: function () {
+                alert("Failed to call API.");
+            }
+        });
+    });
+});
+</script>

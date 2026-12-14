@@ -1,0 +1,973 @@
+<?php
+$countriesData = json_decode($this->countries, true);
+$countries = $countriesData['response']['Countries'];
+
+$companiesData = json_decode($this->companies, true);
+if (isset($companiesData['response'])) {
+    $companiesCount = count($companiesData['response']['Companies']);
+} else {
+    $companiesCount = 0;
+}
+?>
+
+
+<?php
+echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+//echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js')
+?>
+
+<?php if ($this->err) { ?>
+    <div class="box-content alerts" style="width:400px; margin:0 auto;">
+        <div class="alert alert-danger">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <strong><?php echo $this->err ?></strong>
+        </div>
+    </div>
+<?php } ?>
+
+<?php if ($this->mess) { ?>
+    <div class="box-content alerts" style="width:400px; margin:0 auto;">
+        <div class="alert alert-success">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <strong><?php echo $this->mess ?></strong>
+        </div>
+    </div>
+<?php } ?>
+
+<section class="content" style="font-size: 12px">
+    <form id="add_booking_form" action="/taxivaxi/add-visa-misc-booking" method="post" enctype="multipart/form-data">
+        <div class="row">
+            <div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add New Booking</button></div>
+            <input type="hidden" id="subgroup_id" name="subgroup_id" />
+            <input type="hidden" id="group_id" name="group_id" />
+        </div>
+
+        <div class="row">&nbsp;</div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Booking Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Company Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <select name="admin_id" id="admin_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">--Select Company--</option>
+                                            <?php for ($i = 0; $i < $companiesCount; $i++) { ?>
+                                                <option value="<?php echo $companiesData['response']['Companies'][$i]['id']; ?>">
+                                                    <?php echo $companiesData['response']['Companies'][$i]['corporate_name']; ?>
+                                                </option>
+                                            <?php } ?>
+                                        </select>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Booking Email Copy
+                                </th>
+                                <td>
+                                    <input style="width: 100%" class="btn btn-default btn-sm" type="file" name="booking_email" id="booking_email" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Resident Country*
+                                </th>
+                                <td>
+                                    <select name="resident_country" id="resident_country" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                        <option value="">
+                                            --Select Country--
+                                        </option>
+                                        <?php foreach ($countries as $country) { ?>
+                                            <option value="<?php echo $country['country_name'] ?>" <?php if (isset($_POST['resident_country']) && $_POST['resident_country'] == $country['country_name']) echo 'selected'; ?>>
+                                                <?php echo $country['country_name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Travel Request No./BTA Code*</th>
+                                <td>
+                                    <input type="text" class="form-control" id="tr_no" name="tr_no" placeholder="Travel Request No." required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Usage Type*</th>
+                                <td>
+                                    <select style="width: 100%" id="usage_type" name="usage_type" class="form-control js-basic-single" required>
+                                        <option value="">--Select Usage Type--</option>
+                                        <option value="Visa Services">Visa Services</option>
+                                        <option value="Travel Insurance">Travel Insurance</option>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_usage_type_others" style="display: none">
+                                <th>Others (Usage Type)*</th>
+                                <td>
+                                    <input type="text" class="form-control" id="usage_type_others" name="usage_type_others" placeholder="Please Specify Usage Type" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Visa Country*
+                                </th>
+                                <td>
+                                    <select name="visa_country" id="visa_country" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                        <option value="">
+                                            --Select Country--
+                                        </option>
+                                        <?php foreach ($countries as $country) { ?>
+                                            <option value="<?php echo $country['country_name'] ?>" <?php if (isset($_POST['visa_country']) && $_POST['visa_country'] == $country['country_name']) echo 'selected'; ?>>
+                                                <?php echo $country['country_name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Purpose of Travel*</th>
+                                <td>
+                                    <select style="width: 100%" id="purpose_of_travel" name="purpose_of_travel" class="form-control js-basic-single" required>
+                                        <option value="">--Select Purpose of Travel--</option>
+                                        <option value="Tourist">Tourist</option>
+                                        <option value="Business">Business</option>
+                                        <option value="Conference/Exhibitions">Conference/Exhibitions</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Booking Date*</th>
+                                <td>
+                                    <input class="form-control" type="date" id="booking_date" name="booking_date" value="<?php echo date('Y-m-d'); ?>" required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Booking Time*</th>
+                                <td>
+                                    <input class="form-control" type="time" id="booking_time" name="booking_time" value="<?php echo date('H:i'); ?>" required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Billing Entity*
+                                </th>
+                                <td>
+                                    <select name="billing_entity" id="billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">
+                                            --Select Entity--
+                                        </option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Assessment Code</th>
+                                <td><input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Assessment Code" /></td>
+                            </tr>
+                            <tr>
+                                <th>Remarks</th>
+                                <td><input class="form-control" type="text" id="remarks" name="remarks" placeholder="Remarks (If Any)" /></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">SPOC and Passenger Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Select SPOC*</th>
+                                <td>
+                                    <select name="spoc_id" id="spoc_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">--Select SPOC--</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>No. Of Employees*</th>
+                                <td>
+                                    <select name="no_of_employees" id="no_of_employees" class="form-control js-basic-single" required>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_1">
+                                <th>Employee 1</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_1">
+                                            <td>
+                                                <select name="employee_1_id" id="employee_1_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_id_old" id="employee_1_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_name_old" id="employee_1_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_contact_old" id="employee_1_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_email_old" id="employee_1_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_1" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        <tr id="tr_new_emp_1" style="display: none">
+                                            <td>
+                                                <input name="employee_1_id_new" id="employee_1_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_name" id="employee_1_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_contact" id="employee_1_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_email" id="employee_1_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_1" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_2" style="display: none">
+                                <th>Employee 2</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_2">
+                                            <td>
+                                                <select name="employee_2_id" id="employee_2_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_id_old" id="employee_2_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_name_old" id="employee_2_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_contact_old" id="employee_2_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_email_old" id="employee_2_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_2" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_2" style="display: none">
+                                            <td>
+                                                <input name="employee_2_id_new" id="employee_2_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_name" id="employee_2_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_contact" id="employee_2_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_email" id="employee_2_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_2" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_3" style="display: none">
+                                <th>Employee 3</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_3">
+                                            <td>
+                                                <select name="employee_3_id" id="employee_3_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_id_old" id="employee_3_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_name_old" id="employee_3_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_contact_old" id="employee_3_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_email_old" id="employee_3_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_3" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_3" style="display: none">
+                                            <td>
+                                                <input name="employee_3_id_new" id="employee_3_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_name" id="employee_3_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_contact" id="employee_3_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_email" id="employee_3_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_3" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_4" style="display: none">
+                                <th>Employee 4</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_4">
+                                            <td>
+                                                <select name="employee_4_id" id="employee_4_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_id_old" id="employee_4_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_name_old" id="employee_4_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_contact_old" id="employee_4_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_email_old" id="employee_4_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_4" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_4" style="display: none">
+                                            <td>
+                                                <input name="employee_4_id_new" id="employee_4_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_name" id="employee_4_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_contact" id="employee_4_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_email" id="employee_4_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_4" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_5" style="display: none">
+                                <th>Employee 5</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_5">
+                                            <td>
+                                                <select name="employee_5_id" id="employee_5_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_id_old" id="employee_5_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_name_old" id="employee_5_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_contact_old" id="employee_5_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_email_old" id="employee_5_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_5" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_5" style="display: none">
+                                            <td>
+                                                <input name="employee_5_id_new" id="employee_5_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_name" id="employee_5_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_contact" id="employee_5_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_email" id="employee_5_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_5" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_6" style="display: none">
+                                <th>Employee 6</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_6">
+                                            <td>
+                                                <select name="employee_6_id" id="employee_6_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_id_old" id="employee_6_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_name_old" id="employee_6_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_contact_old" id="employee_6_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_email_old" id="employee_6_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_6" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_6" style="display: none">
+                                            <td>
+                                                <input name="employee_6_id_new" id="employee_6_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_name" id="employee_6_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_contact" id="employee_6_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_email" id="employee_6_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_6" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_7" style="display: none">
+                                <th>Employee 7</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_7">
+                                            <td>
+                                                <select name="employee_7_id" id="employee_7_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_id_old" id="employee_7_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_name_old" id="employee_7_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_contact_old" id="employee_7_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_email_old" id="employee_7_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_7" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_7" style="display: none">
+                                            <td>
+                                                <input name="employee_7_id_new" id="employee_7_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_name" id="employee_7_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_contact" id="employee_7_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_email" id="employee_7_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_7" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_8" style="display: none">
+                                <th>Employee 8</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_8">
+                                            <td>
+                                                <select name="employee_8_id" id="employee_8_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_id_old" id="employee_8_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_name_old" id="employee_8_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_contact_old" id="employee_8_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_email_old" id="employee_8_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_8" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_8" style="display: none">
+                                            <td>
+                                                <input name="employee_8_id_new" id="employee_8_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_name" id="employee_8_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_contact" id="employee_8_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_email" id="employee_8_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_8" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_9" style="display: none">
+                                <th>Employee 9</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_6">
+                                            <td>
+                                                <select name="employee_9_id" id="employee_9_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_id_old" id="employee_9_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_name_old" id="employee_9_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_contact_old" id="employee_9_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_email_old" id="employee_9_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_new_9" class="add_new" style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_9" style="display: none">
+                                            <td>
+                                                <input name="employee_9_id_new" id="employee_9_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_name" id="employee_9_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_contact" id="employee_9_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_email" id="employee_9_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_9" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">&nbsp;</div>
+
+        <!--<div class="row">
+                <div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add New Booking</button></div>
+        </div>-->
+
+    </form>
+</section>
+
+<script>
+    $(function () {
+        $(".js-basic-single").select2();
+
+        $('#employee_1_id').attr('required', true);
+
+
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+
+        $("#admin_id").change(function () {
+            var admin_id = $('#admin_id').val();
+            // alert('tt');
+            if (admin_id) {
+                getSpocs(at, admin_id, 'Taxivaxi');
+                getBillingEntities(at, admin_id);
+            }
+        });
+
+        $("#spoc_id").change(function () {
+            var spoc_id = $('#spoc_id').val();
+            if (spoc_id) {
+                getEmployees(at, spoc_id, 'Taxivaxi');
+            }
+        });
+
+        $(".emp").change(function () {
+            var tid = $(this).attr('id');
+            var res = tid.split('_');
+            var i = res[1];
+            var people_id = parseInt($(this).val());
+            //alert(people_id);
+            if (people_id)
+            {
+                jQuery.ajax({
+                    url: '/api/viewPeopleProfile',
+                    type: 'post',
+                    data: {
+                        people_id: people_id
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        var employee_contact_id = "employee_" + i + "_contact_old".toString();
+                        $('#' + employee_contact_id).val(data.response.people_contact);
+                        var employee_cid_id = "employee_" + i + "_id_old".toString();
+                        $('#' + employee_cid_id).val(data.response.people_cid);
+                        var employee_email_id = "employee_" + i + "_email_old".toString();
+                        $('#' + employee_email_id).val(data.response.people_email);
+                        var employee_name_id = "employee_" + i + "_name_old".toString();
+                        $('#' + employee_name_id).val(data.response.people_name);
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            }
+        });
+
+        $('.add_new').click(function () {	//On click of "Add New", show name and contact form for employee
+            var id = this.id;
+            var id_arr = id.split('_');
+            var i = id_arr[2];
+
+            $('#tr_new_emp_' + i.toString()).css('display', 'table-row');
+            $('#tr_old_emp_' + i.toString()).css('display', 'none');
+
+            $('#employee_' + i.toString() + '_id').attr('required', false);
+            $('#employee_' + i.toString() + '_name').attr('required', true);
+            $('#employee_' + i.toString() + '_contact').attr('required', true);
+        });
+
+        $('.add_existing').click(function () {	//On click of "Add Existing", show dropdown
+            var id = this.id;
+            var id_arr = id.split('_');
+            var i = id_arr[2];
+
+            $('#tr_new_emp_' + i.toString()).css('display', 'none');
+            $('#tr_old_emp_' + i.toString()).css('display', 'table-row');
+
+            $('#employee_' + i.toString() + '_id').attr('required', true);
+            $('#employee_' + i.toString() + '_name').attr('required', false);
+            $('#employee_' + i.toString() + '_contact').attr('required', false);
+        });
+
+        $("#no_of_employees").change(function () {
+            var count = $("#no_of_employees").val();
+            for (i = 1; i <= count; i++) {
+                //alert(i);
+                $('#tr_employee_' + i).css("display", "table-row");
+                $('#employee_' + i + '_id').attr('required', true);
+            }
+
+            var j = parseInt(count) + 1;
+            for (j = j; j <= 9; j++) {
+                $('#tr_employee_' + j).css("display", "none");
+                $('#employee_' + j + '_id').attr('required', false);
+            }
+        });
+
+        $("#usage_type").change(function ()
+        {
+            var usage_type = $("#usage_type").val();
+            if (usage_type != 'Others')
+            {
+                $('#tr_usage_type_others').css("display", "none");
+                $('#usage_type_others').attr("required", false);
+            }
+            if (usage_type == 'Others')
+            {
+                $('#tr_usage_type_others').css("display", "table-row");
+                $('#usage_type_others').attr("required", true);
+            }
+
+        });
+
+        var getBillingEntities = (function (at, admin_id)
+        {
+            //alert("ajax call");
+            jQuery.ajax(
+                    {
+                        url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                        type: 'post',
+                        data:
+                                {
+                                    access_token: at,
+                                    admin_id: admin_id
+                                },
+                        dataType: 'json',
+                        success: function (data)
+                        {
+                            if (data.success == '0')
+                            {
+                                $('#billing_entity')
+                                        .find('option')
+                                        .remove();
+
+                                alert('No Billing Entity found. Please add one.');
+                            } else
+                            {
+                                //alert("success");
+                                $('#billing_entity')
+                                        .find('option')
+                                        .remove();
+
+                                var entities = data.response.BillingEntities;
+                                var len = entities.length;
+                                //alert(len);
+
+                                $('#billing_entity')
+                                        .append($("<option></option>")
+                                                .attr("value", "")
+                                                .text("--Select Entity--"));
+
+
+                                if (len > 0)
+                                {
+                                    for (var i = 0; i < len; i++)
+                                    {
+                                        $('#billing_entity')
+                                                .append($("<option></option>")
+                                                        .attr("value", entities[i]['entity_name'])
+                                                        .text(entities[i]['entity_name']));
+                                    }
+                                }
+
+                            }
+                        },
+                        error: function (data)
+                        {
+                        }
+                    });
+        });
+
+        var getSpocs = (function (at, admin_id, user_type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllSpocs',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    admin_id: admin_id,
+                    user: user_type,
+                    only_active: 'yes'
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#spoc_id')
+                                .find('option')
+                                .remove();
+                        alert('No SPOC found');
+                    } else {
+                        //alert("success");
+                        $('#spoc_id')
+                                .find('option')
+                                .remove();
+
+                        var spocs = data.response.Employees;
+                        var len = spocs.length;
+                        //alert(len);
+
+                        $('#spoc_id')
+                                .append($("<option></option>")
+                                        .attr("value", "")
+                                        .text("--Select SPOC--"));
+
+                        if (len > 0) {
+                            for (var i = 0; i < len; i++) {
+                                $('#spoc_id')
+                                        .append($("<option></option>")
+                                                .attr("value", spocs[i]['id'])
+                                                .text(spocs[i]['user_name']));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data)
+                {
+                }
+            });
+        });
+
+        var getEmployees = (function (at, spoc_id, user_type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    spoc_id: spoc_id,
+                    user: user_type
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+                        alert('No Employee found');
+                    } else {
+                        //alert("success");
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+
+                        var employees = data.response.People;
+                        var spoc = data.response.Spoc;
+                        $('#subgroup_id').val(spoc['subgroup_id']);
+                        $('#group_id').val(spoc['group_id']);
+                        var admin_id = spoc['admin_id'];
+
+                        var len = employees.length;
+                        //alert(len);
+                        $('#employee_1_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_2_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_3_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_4_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_5_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_6_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_7_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_8_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_9_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+
+                        if (len > 0)
+                        {
+                            for (var i = 0; i < len; i++)
+                            {
+                                var supporting_info = employees[i]['people_contact'];
+
+                                if (admin_id == '1' || admin_id == '43' || admin_id == '46')
+                                {
+                                    supporting_info = employees[i]['people_cid'];
+                                }
+
+                                $('#employee_1_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_2_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_3_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_4_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_5_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_6_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_7_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_8_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_9_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data) {
+
+                }
+            });
+        });
+    });
+</script>

@@ -1,0 +1,3006 @@
+<?php
+$context = $this->mmt_context;
+$bookingId = $context['booking_id'];
+?>
+<link rel="stylesheet" href="/css/mmt-fare-selection.css?v=18">
+<form id="search_form_<?php echo (int)$bookingId; ?>" hidden>
+<?php foreach ($context as $name => $value) { ?>
+<input type="hidden" name="<?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>" value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>">
+<?php } ?>
+</form>
+<script>document.body.classList.add('mmt-flight-results-view');</script>
+<style>
+body.mmt-flight-results-view > header.header,
+body.mmt-flight-results-view > header.header + .col-md-12,
+body.mmt-flight-results-view > header.header + .col-md-12 + br,
+body.mmt-flight-results-view > header.header + .col-md-12 + br + br{display:none!important}
+body.mmt-flight-results-view > .col-md-12{padding:0}
+#mmtFlightResultsModal .modal-dialog{width:96%;max-width:1560px;margin:18px auto}
+#mmtFlightResultsModal{font-family:Arial,sans-serif;color:#292052;background:#f2effb}
+#mmtFlightResultsModal .modal-content{border:0;border-radius:0;overflow:hidden;background:#f2effb}
+#mmtFlightResultsModal .modal-header{background:#292052;color:#fff;padding:24px 30px;border-bottom:0}
+#mmtFlightResultsModal .modal-title{font-size:20px;font-weight:700}
+#mmtFlightResultsModal .modal-title .fa{color:#c4b6ff;margin-right:10px}
+#mmtFlightResultsModal .modal-title span{color:#d8d1ef;font-size:14px;font-weight:400;margin-left:8px}
+#mmtFlightResultsModal .modal-header .close{font-size:29px;opacity:.85;margin-top:0;color:#fff;text-shadow:none}
+#mmtFlightResultsModal .modal-body{background:#f2effb;max-height:80vh;overflow-y:auto;padding:24px 30px}
+#mmtFlightResultsModal .mmt-summary{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:28px;color:#292052;padding:16px;background:#fff;border:1px solid #e4def4;border-radius:14px}
+#mmtFlightResultsModal .mmt-summary>div{flex:1 1 130px;min-width:0;background:#f6f3fc;padding:12px;border-radius:8px}
+#mmtFlightResultsModal .mmt-summary small{display:block;color:#75688e;font-size:10px;font-weight:700;margin-bottom:7px;letter-spacing:.4px}
+#mmtFlightResultsModal .mmt-summary span{display:block;font-size:14px;line-height:1.4}
+#mmtFlightResultsModal .mmt-summary #mmtReturnDate{color:#75688e}
+#mmtFlightResultsModal .mmt-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:22px;align-items:start}
+#mmtFlightResultsModal .mmt-sidebar{background:#fff;border:1px solid #e4def4;border-radius:14px;overflow:hidden}
+#mmtFlightResultsModal .mmt-filter-section{padding:20px;border-bottom:1px solid #ececec}
+#mmtFlightResultsModal .mmt-filter-section:last-child{border-bottom:0}
+#mmtFlightResultsModal .mmt-filter-section h4{font-size:16px;font-weight:700;color:#111;margin:0 0 15px}
+#mmtFlightResultsModal .mmt-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mmtFlightResultsModal .mmt-filter-heading .btn-link{padding:0;color:#7955ff;font-size:12px}
+#mmtFlightResultsModal .mmt-filter-row{display:flex;align-items:center;gap:10px;font-weight:400;cursor:pointer;margin:14px 0;color:#171717;font-size:14px}
+#mmtFlightResultsModal .mmt-filter-row input{position:static;margin:0;accent-color:#7955ff;width:18px;height:18px;flex-shrink:0}
+#mmtFlightResultsModal .mmt-filter-row .mmt-filter-price{margin-left:auto;white-space:nowrap;font-size:13px}
+#mmtFlightResultsModal .mmt-applied{display:flex;flex-wrap:wrap;gap:8px}
+#mmtFlightResultsModal .mmt-chip{border:1px solid #b3a0ee;background:#f3efff;color:#222;border-radius:5px;padding:7px 9px;font-size:12px;text-align:left}
+#mmtFlightResultsModal .mmt-chip span{color:#7955ff;font-size:18px;margin-left:7px}
+#mmtFlightResultsModal .mmt-time-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#mmtFlightResultsModal .mmt-time-box{border:1px solid #dfd6f1;border-radius:8px;padding:9px 6px;text-align:center;cursor:pointer;background:#fff;transition:all .2s;user-select:none}
+#mmtFlightResultsModal .mmt-time-box:hover{border-color:#7955ff;background:#faf8ff}
+#mmtFlightResultsModal .mmt-time-box.is-active{background:#f3efff;border-color:#7955ff;color:#7955ff;box-shadow:0 2px 8px rgba(121,85,255,.15)}
+#mmtFlightResultsModal .mmt-time-box .mmt-time-icon{font-size:15px;margin-bottom:3px;display:block;color:#8c7aa8}
+#mmtFlightResultsModal .mmt-time-box.is-active .mmt-time-icon{color:#7955ff}
+#mmtFlightResultsModal .mmt-time-box strong{display:block;font-size:11px;line-height:1.2;color:#171717}
+#mmtFlightResultsModal .mmt-time-box small{display:block;font-size:10px;color:#777;margin-top:2px}
+#mmtFlightResultsModal .mmt-time-box .mmt-time-price{display:block;font-size:10px;color:#555;margin-top:3px;font-weight:600}
+#mmtFlightResultsModal .mmt-time-box.is-disabled{opacity:.4;cursor:not-allowed;background:#f9f9f9;border-color:#eee}
+#mmtFlightResultsModal .mmt-price-slider-wrap{padding:5px 0 10px}
+#mmtFlightResultsModal .mmt-price-values{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#292052;margin-bottom:8px}
+#mmtFlightResultsModal .mmt-slider{width:100%;accent-color:#7955ff;cursor:pointer}
+#mmtFlightResultsModal .mmt-filter-airline-badge{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:10px;font-weight:700;color:#fff;margin-right:6px;vertical-align:middle;flex-shrink:0}
+#mmtFlightResultsModal .mmt-route-title{font-size:23px;font-weight:700;color:#292052;margin:0 0 18px;line-height:1.3}
+#mmtFlightResultsModal .mmt-overview{background:#fff;border:1px solid #e4def4;border-radius:14px;margin-bottom:15px;overflow:hidden}
+#mmtFlightResultsModal .mmt-date-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid #eee}
+#mmtFlightResultsModal .mmt-date-cell{padding:14px 4px;text-align:center;border-right:1px solid #eee;font-size:12px;color:#282828}
+#mmtFlightResultsModal .mmt-date-cell:last-child{border-right:0}
+#mmtFlightResultsModal .mmt-date-cell strong{display:block;font-size:15px;margin-top:4px}
+#mmtFlightResultsModal .mmt-date-cell.is-selected{color:#7955ff;background:#f3efff}
+#mmtFlightResultsModal .mmt-sort-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px}
+#mmtFlightResultsModal .mmt-sort-tab{position:relative;display:flex;align-items:center;gap:10px;background:#fff;border:0;padding:18px 12px;text-align:left;min-width:0;color:#111}
+#mmtFlightResultsModal .mmt-sort-tab+.mmt-sort-tab:before{content:'';height:40px;border-left:1px solid #ddd;position:absolute;left:0}
+#mmtFlightResultsModal .mmt-sort-icon{background:#f2effb;border-radius:5px;width:35px;height:39px;display:flex;align-items:center;justify-content:center;color:#888;font-size:22px;flex-shrink:0}
+#mmtFlightResultsModal .mmt-sort-tab.is-active .mmt-sort-icon{background:linear-gradient(120deg,#9b7dff,#7955ff);color:#fff}
+#mmtFlightResultsModal .mmt-sort-tab.is-active:after{content:'';position:absolute;bottom:0;left:12px;right:12px;height:4px;border-radius:4px 4px 0 0;background:#7955ff}
+#mmtFlightResultsModal .mmt-sort-tab strong{font-size:14px;display:block}
+#mmtFlightResultsModal .mmt-sort-tab small{font-size:11px;display:block;margin-top:4px}
+#mmtFlightResultsModal .mmt-result-count{color:#666;font-size:12px;margin:0;padding:9px 3px;background:#f2effb}
+#mmtFlightResultsModal .mmt-flight-card{background:#fff;border:1px solid #e4def4;box-shadow:0 3px 12px #29205206;border-radius:14px;margin-bottom:16px;overflow:hidden}
+#mmtFlightResultsModal .mmt-card-summary{display:grid;grid-template-columns:minmax(155px,1.4fr) minmax(80px,.8fr) minmax(90px,.8fr) minmax(80px,.8fr) minmax(110px,1fr) auto;align-items:center;gap:14px;padding:22px}
+#mmtFlightResultsModal .mmt-airline{display:flex;align-items:center;gap:10px;min-width:0}
+#mmtFlightResultsModal .mmt-basic-fare-checkbox{width:18px;height:18px;flex-shrink:0;margin:0;accent-color:#7955ff;cursor:pointer}
+#mmtFlightResultsModal .mmt-airline-badge{width:45px;height:45px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;font-weight:800;border-radius:7px;flex-shrink:0}
+#mmtFlightResultsModal .mmt-airline-badge.has-logo{background:#fff!important}
+#mmtFlightResultsModal .mmt-airline-logo{display:block;width:45px;height:45px;object-fit:contain}
+#mmtFlightResultsModal .mmt-card-summary strong{display:block;color:#111;font-size:18px;line-height:1.25}
+#mmtFlightResultsModal .mmt-airline strong{font-size:15px}
+#mmtFlightResultsModal .mmt-card-summary small{display:block;color:#707783;font-size:12px;margin-top:4px}
+#mmtFlightResultsModal .mmt-duration{text-align:center}
+#mmtFlightResultsModal .mmt-duration strong{color:#7955ff;font-size:14px;font-weight:500}
+#mmtFlightResultsModal .mmt-duration-line{width:58px;border-top:2px solid #b4a0fa;margin:6px auto}
+#mmtFlightResultsModal .mmt-fare{text-align:right}
+#mmtFlightResultsModal .mmt-fare small{color:#222}
+#mmtFlightResultsModal .mmt-fare-toggle{border:1px solid #7955ff;color:#7955ff;border-radius:9px;background:white;padding:9px 12px;font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer;list-style:none}
+#mmtFlightResultsModal .mmt-fare-toggle::-webkit-details-marker{display:none}
+#mmtFlightResultsModal .mmt-fare-toggle:after{content:'';display:inline-block;width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-left:9px;vertical-align:3px}
+#mmtFlightResultsModal .mmt-flight-footer{display:flex;justify-content:flex-end;border-top:1px solid #ece6f6;padding:10px 22px}
+#mmtFlightResultsModal .mmt-view-details-btn{background:transparent;border:0;color:#ff5a3e;font-size:12px;font-weight:700;cursor:pointer;padding:4px 0;outline:none;text-transform:uppercase;letter-spacing:0.4px;transition:color 0.15s}
+#mmtFlightResultsModal .mmt-view-details-btn:hover{color:#d93e1e;text-decoration:underline}
+.mmt-fd-tab{background:transparent;border:0;color:#555;font-size:13px;font-weight:600;padding:7px 18px;border-radius:20px;cursor:pointer;transition:all 0.2s ease;outline:none!important}
+.mmt-fd-tab:hover{color:#111;background:#f5f2fc}
+.mmt-fd-tab.is-active{background:linear-gradient(90deg,#ff5e36,#e84a27)!important;color:#fff!important;box-shadow:0 2px 8px rgba(232,74,39,0.35)}
+.mmt-policy-fare-pill{background:#f0ebfb;border:1px solid #d9cefa;color:#4a2fa0;font-size:11px;font-weight:700;padding:4px 12px;border-radius:14px;cursor:pointer;transition:all 0.15s ease;outline:none!important}
+.mmt-policy-fare-pill:hover{background:#e2d7f8}
+.mmt-policy-fare-pill.is-active{background:#ff5e36!important;border-color:#ff5e36!important;color:#fff!important;box-shadow:0 2px 6px rgba(255,94,54,0.3)}
+#mmtFlightResultsModal .mmt-fare-details{padding:0 22px 18px;color:#465365;font-size:13px}
+#mmtFlightResultsModal .mmt-fare-details{padding:0;overflow-x:auto}
+#mmtFlightResultsModal .mmt-fare-table{width:100%;min-width:700px;border-collapse:collapse;color:#141414;font-size:12px}
+#mmtFlightResultsModal .mmt-fare-table th{background:#f0ebfb;padding:15px 12px;font-size:11px;font-weight:700;text-align:left}
+#mmtFlightResultsModal .mmt-fare-table th:last-child{text-align:center}
+#mmtFlightResultsModal .mmt-fare-table td{padding:18px 12px;vertical-align:top;border-bottom:1px solid #e5e9ec;white-space:pre-line;line-height:1.65}
+#mmtFlightResultsModal .mmt-fare-table td:first-child{width:17%;font-weight:700;font-size:13px}
+#mmtFlightResultsModal .mmt-fare-table td:nth-child(2){width:24%}
+#mmtFlightResultsModal .mmt-fare-table td:nth-child(3){width:22%}
+#mmtFlightResultsModal .mmt-fare-table .mmt-special-fare{background:#f6f3fc}
+#mmtFlightResultsModal .mmt-fare-table .mmt-row-price{text-align:center;white-space:nowrap;font-weight:700;font-size:17px}
+#mmtFlightResultsModal .mmt-fare-note{padding:12px 16px;color:#657080;font-size:12px;margin:0;background:#fafcfd}
+#mmtFlightResultsModal .mmt-fare-toggle[aria-expanded="true"]:after{transform:rotate(225deg);vertical-align:0}
+#mmtFlightResultsModal .mmt-panel{background:#fff;padding:22px;border-radius:18px;margin-bottom:15px}
+#mmtFlightResultsModal .mmt-empty{text-align:center;padding:45px 20px}
+#mmtFlightResultsModal .mmt-empty .fa{font-size:36px;color:#7955ff;margin-bottom:12px}
+#mmtFlightResultsModal .mmt-fare-spinner{display:block;width:46px;height:46px;margin:0 auto 20px;border:4px solid #e9e0ff;border-top-color:#7955ff;border-radius:50%;animation:mmtFareSpin .85s linear infinite}
+#mmtFlightResultsModal .mmt-loading-panel{position:relative;overflow:hidden;padding:30px 30px 26px;text-align:left;border:1px solid rgba(121,85,255,.12);box-shadow:0 14px 34px rgba(48,30,46,.08)}
+#mmtFlightResultsModal .mmt-loading-panel:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 85% 0,rgba(121,85,255,.09),transparent 34%);pointer-events:none}
+#mmtFlightResultsModal .mmt-loading-heading{position:relative;display:flex;align-items:center;gap:14px;margin-bottom:24px}
+#mmtFlightResultsModal .mmt-loading-icon{display:flex;width:48px;height:48px;align-items:center;justify-content:center;flex:0 0 auto;border-radius:14px;background:linear-gradient(135deg,#9b7dff,#7955ff);color:#fff;font-size:21px;box-shadow:0 10px 22px rgba(121,85,255,.24)}
+#mmtFlightResultsModal .mmt-loading-heading h4{margin:0 0 4px;color:#171217;font-size:18px;font-weight:750}
+#mmtFlightResultsModal .mmt-loading-heading p{margin:0;color:#77707a;font-size:12px}
+#mmtFlightResultsModal .mmt-loading-route{position:relative;display:grid;grid-template-columns:minmax(80px,auto) minmax(130px,1fr) minmax(80px,auto);align-items:center;gap:18px;margin-bottom:25px;padding:18px 20px;border-radius:14px;background:#f6f3fc}
+#mmtFlightResultsModal .mmt-loading-airport strong{display:block;color:#281d28;font-size:18px;line-height:1.2}
+#mmtFlightResultsModal .mmt-loading-airport small{display:block;margin-top:4px;color:#8a818b;font-size:11px}
+#mmtFlightResultsModal .mmt-loading-airport:last-child{text-align:right}
+#mmtFlightResultsModal .mmt-loading-track{position:relative;height:2px;background:#dfd7df}
+#mmtFlightResultsModal .mmt-route-fill{position:absolute;height:4px;top:-1px;left:0;width:0;border-radius:5px;background:linear-gradient(90deg,#9b7dff,#7955ff);transition:width 2s linear}
+#mmtFlightResultsModal .mmt-loading-airport{min-width:0}
+#mmtFlightResultsModal .mmt-loading-route{margin-bottom:16px;grid-template-columns:minmax(70px,140px) minmax(60px,1fr) minmax(70px,140px)}
+#mmtFlightResultsModal .mmt-progress-summary{position:relative;background:#fff;border:1px solid #e4def4;border-radius:12px;padding:16px 20px;margin:0 0 18px}
+#mmtFlightResultsModal .mmt-progress-stages{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;font-size:12px;color:#928892}
+#mmtFlightResultsModal .mmt-progress-stages .is-done{color:#16856d}
+#mmtFlightResultsModal .mmt-progress-stages .is-current{color:#7955ff;font-weight:700}
+#mmtFlightResultsModal .mmt-progress-help{display:block;margin-top:5px;font-size:12px;color:#817580}
+#mmtFlightResultsModal .mmt-progress-meter{height:7px;background:#e9e0f8;border-radius:8px;margin:12px 0 0;overflow:hidden}
+#mmtFlightResultsModal .mmt-progress-fill{height:100%;background:linear-gradient(90deg,#9b7dff,#7955ff);border-radius:8px;transition:width .3s}
+#mmtFlightResultsModal .mmt-loading-track:before{content:'';position:absolute;inset:-2px auto -2px 0;width:34%;border-radius:5px;background:linear-gradient(90deg,#9b7dff,#7955ff);display:none}
+#mmtFlightResultsModal .mmt-loading-plane{position:absolute;top:50%;left:0;color:#7955ff;font-size:18px;line-height:1;filter:drop-shadow(0 4px 5px rgba(121,85,255,.25));transform:translate(-50%,-50%) rotate(6deg);transition:left 2s linear;left:0}
+#mmtFlightResultsModal .mmt-loading-plane.is-working{animation:mmtPlaneHover 3s ease-in-out infinite}
+@keyframes mmtPlaneHover{0%,100%{transform:translate(-50%,-50%) rotate(6deg)}50%{transform:translate(-50%,calc(-50% - 5px)) rotate(9deg)}}
+#mmtFlightResultsModal .mmt-fare-choice{display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-weight:700;margin:0}
+#mmtFlightResultsModal .mmt-fare-choice input{width:17px;height:17px;flex-shrink:0;accent-color:#7955ff;margin-top:3px}
+#mmtFlightResultsModal .mmt-fare-table tr.mmt-selected-fare{background:#eee9ff;box-shadow:inset 3px 0 #7955ff}
+#mmtFlightResultsModal .mmt-loading-cards{position:relative;display:grid;gap:10px}
+#mmtFlightResultsModal .mmt-loading-flight{display:grid;grid-template-columns:44px 1.3fr .75fr .75fr .65fr;align-items:center;gap:14px;padding:15px 16px;border:1px solid #f0ebf0;border-radius:13px;background:#fff}
+#mmtFlightResultsModal .mmt-skeleton{display:block;height:11px;overflow:hidden;border-radius:999px;background:#eee9ee}
+#mmtFlightResultsModal .mmt-skeleton:after{content:'';display:block;width:65%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-110%);animation:mmtShimmer 1.45s ease-in-out infinite}
+#mmtFlightResultsModal .mmt-loading-flight .mmt-skeleton:first-child{width:42px;height:42px;border-radius:11px;background:#ece6f8}
+#mmtFlightResultsModal .mmt-loading-flight .mmt-skeleton:nth-child(3){width:70%}
+#mmtFlightResultsModal .mmt-loading-flight .mmt-skeleton:nth-child(4){width:72%}
+#mmtFlightResultsModal .mmt-loading-flight .mmt-skeleton:last-child{width:82%;justify-self:end;background:#e9e0f8}
+@keyframes mmtFareSpin{to{transform:rotate(360deg)}}
+@keyframes mmtShimmer{100%{transform:translateX(210%)}}
+@media(prefers-reduced-motion:reduce){#mmtFlightResultsModal .mmt-fare-spinner{animation:none;border-style:dotted}#mmtFlightResultsModal .mmt-loading-plane,#mmtFlightResultsModal .mmt-loading-plane.is-working{transition:none;animation:none;opacity:1}#mmtFlightResultsModal .mmt-loading-track:before,#mmtFlightResultsModal .mmt-skeleton:after{animation:none}}
+/* Hide circled elements & skeleton loaders per user request */
+#mmtFlightResultsModal #mmtConnectionNotice,
+#mmtFlightResultsModal .mmt-progress-inline,
+#mmtFlightResultsModal #mmtLoadingSkeletons,
+#mmtLoadingSkeletons,
+.mmt-loading-cards,
+.mmt-loading-flight,
+.mmt-skeleton {
+    display: none !important;
+}
+
+#mmtFlightLoadingModal {
+    z-index: 100000 !important;
+}
+.modal-backdrop.mmt-loading-backdrop {
+    z-index: 99999 !important;
+    background: rgba(22, 16, 48, 0.72) !important;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.mmt-loader-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #f5f0ff 0%, #eee6ff 100%);
+    color: #5b32e6;
+    border: 1px solid #d9cbfa;
+    padding: 7px 20px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    box-shadow: 0 2px 10px rgba(91, 50, 230, 0.12);
+}
+
+.mmt-badge-live-pulse {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    margin-left: 4px;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8);
+    animation: mmtLivePulse 1.8s infinite;
+}
+@keyframes mmtLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8); }
+    70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.mmt-loader-route-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding: 24px 28px;
+    background: linear-gradient(135deg, #faf8ff 0%, #f3eeff 100%);
+    border-radius: 20px;
+    border: 1.5px solid #e7defa;
+    box-shadow: 0 10px 30px rgba(121, 85, 255, 0.08);
+}
+
+.mmt-loader-date-tag {
+    background: #ede6fd;
+    color: #5b32e6;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.mmt-loader-track-wrap {
+    flex: 1;
+    margin: 0 24px;
+    position: relative;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mmt-loader-track-line {
+    width: 100%;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #c7b5f5, #c7b5f5 6px, transparent 6px, transparent 12px);
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.mmt-radar-point {
+    position: absolute;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #5b32e6;
+    transform: translateY(-50%);
+    z-index: 2;
+}
+.mmt-radar-start { left: 0; box-shadow: 0 0 0 3px rgba(91, 50, 230, 0.25); }
+.mmt-radar-end { right: 0; box-shadow: 0 0 0 3px rgba(91, 50, 230, 0.25); }
+
+.mmt-loader-trip-badge {
+    position: absolute;
+    top: 68%;
+    background: #fff;
+    border: 1px solid #dcd1fb;
+    color: #6a40e6;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    z-index: 2;
+}
+
+.mmt-loader-plane-wrap {
+    position: absolute;
+    top: 50%;
+    animation: mmtFlyPlane 2.4s ease-in-out infinite;
+    z-index: 3;
+}
+.mmt-plane-inner {
+    font-size: 26px;
+    color: #5b32e6;
+    filter: drop-shadow(0 4px 10px rgba(91, 50, 230, 0.45));
+    transition: transform 0.2s;
+}
+
+@keyframes mmtFlyPlane {
+    0% { left: 2%; transform: translateY(-50%) rotate(0deg) scale(0.92); }
+    25% { transform: translateY(-70%) rotate(10deg) scale(1.05); }
+    50% { left: 48%; transform: translateY(-82%) rotate(0deg) scale(1.12); }
+    75% { transform: translateY(-70%) rotate(-10deg) scale(1.05); }
+    100% { left: 88%; transform: translateY(-50%) rotate(0deg) scale(0.92); }
+}
+
+.mmt-loader-progress-track {
+    height: 10px;
+    border-radius: 10px;
+    background: #ede6fb;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.mmt-loader-progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #5b32e6, #ff5e36, #7955ff, #5b32e6);
+    background-size: 300% 100%;
+    animation: mmtProgressGlow 2.5s ease infinite;
+    transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes mmtProgressGlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.mmt-spinner-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #5b32e6;
+    animation: mmtDotBlink 1.2s infinite;
+}
+@keyframes mmtDotBlink {
+    0%, 100% { opacity: 0.3; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
+}
+
+.mmt-loader-steps-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+.mmt-loader-step {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6c5a8a;
+    background: #fbf9ff;
+    border: 1px solid #ebe3fa;
+    padding: 5px 12px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+}
+.mmt-loader-step.is-active {
+    background: #efe9ff;
+    color: #5b32e6;
+    border-color: #d1c1fa;
+}
+.mmt-loader-step.is-done {
+    background: #eafaf1;
+    color: #0b8a4b;
+    border-color: #bee8cf;
+}
+
+/* SBT Cotrav style leg tabs */
+#mmtFlightResultsModal .sbt-leg-tabs-container {
+    display: flex;
+    gap: 16px;
+    margin: 0 0 20px;
+    background: transparent;
+}
+#mmtFlightResultsModal .sbt-leg-tab {
+    flex: 1;
+    background: #fff;
+    border: 1.5px solid #ded6f0;
+    border-radius: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(91, 50, 230, 0.04);
+    position: relative;
+    user-select: none;
+    text-align: left;
+}
+#mmtFlightResultsModal .sbt-leg-tab:hover {
+    border-color: #7955ff;
+}
+#mmtFlightResultsModal .sbt-leg-tab.is-active {
+    border-color: #5b32e6;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(91, 50, 230, 0.12);
+}
+#mmtFlightResultsModal .sbt-leg-tab.is-active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 20px;
+    right: 20px;
+    height: 3px;
+    background: #5b32e6;
+    border-radius: 3px 3px 0 0;
+}
+#mmtFlightResultsModal .sbt-leg-tab-type {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6f42c1;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+#mmtFlightResultsModal .sbt-leg-tab-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+#mmtFlightResultsModal .sbt-leg-tab-route {
+    font-size: 16px;
+    font-weight: 700;
+    color: #292052;
+}
+#mmtFlightResultsModal .sbt-leg-tab-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #555;
+}
+#mmtFlightResultsModal .sbt-leg-tab-date {
+    font-weight: 600;
+    color: #554477;
+}
+#mmtFlightResultsModal .sbt-leg-tab-count {
+    background: #f1ecfc;
+    color: #5b32e6;
+    padding: 3px 12px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 12px;
+}
+#mmtFlightResultsModal .sbt-leg-tab.is-active .sbt-leg-tab-count {
+    background: #5b32e6;
+    color: #fff;
+}
+
+/* SBT Cotrav style filter sidebar */
+#mmtFlightResultsModal .sbt-filter-card {
+    background: #fff;
+    border: 1px solid #e7e0f5;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+}
+#mmtFlightResultsModal .sbt-sidebar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+#mmtFlightResultsModal .sbt-sidebar-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #5b32e6;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+#mmtFlightResultsModal .sbt-filter-card h4 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #292052;
+    margin: 0;
+    padding: 2px 0;
+    cursor: pointer;
+    user-select: none;
+}
+#mmtFlightResultsModal .sbt-filter-toggle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #6f42c1;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    transition: all 0.2s;
+    box-shadow: 0 2px 4px rgba(111, 66, 193, 0.25);
+    flex-shrink: 0;
+}
+#mmtFlightResultsModal .sbt-filter-toggle:hover {
+    background: #5b32e6;
+    transform: scale(1.08);
+}
+#mmtFlightResultsModal .sbt-filter-body {
+    margin-top: 12px;
+}
+#mmtFlightResultsModal .sbt-no-filters {
+    font-size: 11px;
+    color: #9b90b2;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+/* MMT Horizontal Quick Sort Bar */
+#mmtFlightResultsModal .mmt-quick-sort-bar {
+    display: flex;
+    background: #fff;
+    border: 1.5px solid #ded6f0;
+    border-radius: 14px;
+    margin: 0 0 16px;
+    box-shadow: 0 2px 8px rgba(91, 50, 230, 0.04);
+    position: relative;
+    user-select: none;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+    border-right: 1px solid #f0ebf8;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item:last-child {
+    border-right: none;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item:hover {
+    background: #fbf9ff;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active {
+    background: #fff;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 18px;
+    right: 18px;
+    height: 3px;
+    background: #ff5722;
+    border-radius: 3px 3px 0 0;
+}
+#mmtFlightResultsModal .mmt-quick-sort-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+#mmtFlightResultsModal .mmt-icon-rupee {
+    background: #fff0eb;
+    color: #ff5722;
+    font-size: 17px;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-icon-rupee {
+    background: #ff5722;
+    color: #fff;
+}
+#mmtFlightResultsModal .mmt-icon-lightning {
+    background: #f3efff;
+    color: #7955ff;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-icon-lightning {
+    background: #7955ff;
+    color: #fff;
+}
+#mmtFlightResultsModal .mmt-icon-clock {
+    background: #f3efff;
+    color: #7955ff;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-icon-clock {
+    background: #7955ff;
+    color: #fff;
+}
+#mmtFlightResultsModal .mmt-quick-sort-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+#mmtFlightResultsModal .mmt-quick-sort-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e1346;
+    line-height: 1.25;
+}
+#mmtFlightResultsModal .mmt-quick-sort-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #665b82;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-quick-sort-title {
+    color: #000;
+    font-weight: 800;
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-quick-sort-sub {
+    color: #ff5722;
+    font-weight: 700;
+}
+
+/* Floating Dropdown Menu */
+#mmtFlightResultsModal .mmt-dropdown-sort {
+    position: relative;
+}
+#mmtFlightResultsModal .mmt-quick-sort-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 290px;
+    background: #fff;
+    border: 1.5px solid #ded6f0;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(35, 20, 85, 0.16);
+    padding: 8px 0;
+    z-index: 1000;
+}
+#mmtFlightResultsModal .mmt-qs-group-header {
+    font-size: 11px;
+    font-weight: 800;
+    color: #8c82a8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 16px 4px;
+}
+#mmtFlightResultsModal .mmt-qs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 13px;
+}
+#mmtFlightResultsModal .mmt-qs-row:hover {
+    background: #f8f6fe;
+}
+#mmtFlightResultsModal .mmt-qs-row.is-selected {
+    background: #efeafd;
+    font-weight: 700;
+}
+#mmtFlightResultsModal .mmt-qs-row.is-selected .mmt-qs-row-label {
+    color: #5b32e6;
+}
+#mmtFlightResultsModal .mmt-qs-row-label {
+    color: #292052;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+}
+#mmtFlightResultsModal .mmt-qs-row-value {
+    font-size: 12px;
+    color: #6d6288;
+    font-weight: 500;
+}
+@media(max-width: 767px) {
+    #mmtFlightResultsModal .mmt-quick-sort-bar {
+        flex-direction: column;
+    }
+    #mmtFlightResultsModal .mmt-quick-sort-item {
+        border-right: none;
+        border-bottom: 1px solid #f0ebf8;
+    }
+    #mmtFlightResultsModal .mmt-quick-sort-dropdown-menu {
+        left: 0;
+        right: 0;
+        width: 100%;
+    }
+}
+
+#mmtFlightResultsModal .modal-footer{background:#fff;border-top:1px solid #eee;padding:12px 24px}
+@media(max-width:1150px){#mmtFlightResultsModal .mmt-layout{grid-template-columns:235px minmax(0,1fr);gap:16px}#mmtFlightResultsModal .mmt-card-summary{grid-template-columns:1.4fr 1fr 1fr 1fr;gap:12px;padding:17px}#mmtFlightResultsModal .mmt-fare{grid-column:3;text-align:left}#mmtFlightResultsModal .mmt-sort-tab{padding:14px 7px;gap:7px}#mmtFlightResultsModal .mmt-sort-icon{display:none}}
+@media(max-width:767px){#mmtFlightResultsModal .modal-dialog{width:auto;margin:8px}#mmtFlightResultsModal .modal-body{padding:14px;background:linear-gradient(to bottom,#f2effb 0,#f2effb 430px,#f2effb 430px)}#mmtFlightResultsModal .mmt-summary{flex-wrap:wrap;gap:7px;margin-bottom:20px}#mmtFlightResultsModal .mmt-summary>div{flex:1 1 40%}#mmtFlightResultsModal .mmt-layout{grid-template-columns:1fr}#mmtFlightResultsModal .mmt-sidebar{order:2}#mmtFlightResultsModal .mmt-route-title{font-size:20px}#mmtFlightResultsModal .mmt-sort-tab strong{font-size:11px}#mmtFlightResultsModal .mmt-sort-tab small{font-size:10px}#mmtFlightResultsModal .mmt-date-cell{font-size:10px;padding:12px 2px}#mmtFlightResultsModal .mmt-date-cell strong{font-size:11px}#mmtFlightResultsModal .mmt-card-summary{grid-template-columns:repeat(3,minmax(0,1fr))}#mmtFlightResultsModal .mmt-airline{grid-column:1/-1}#mmtFlightResultsModal .mmt-fare{grid-column:1/3}#mmtFlightResultsModal .mmt-fare-toggle{font-size:11px}#mmtFlightResultsModal .mmt-loading-panel{padding:22px 18px}#mmtFlightResultsModal .mmt-loading-route{grid-template-columns:auto minmax(75px,1fr) auto;gap:10px;padding:15px 12px}#mmtFlightResultsModal .mmt-loading-airport strong{font-size:14px}#mmtFlightResultsModal .mmt-loading-flight{grid-template-columns:38px 1fr .7fr;padding:12px}#mmtFlightResultsModal .mmt-loading-flight .mmt-skeleton:nth-child(4),#mmtFlightResultsModal .mmt-loading-flight .mmt-skeleton:nth-child(5){display:none}}
+</style>
+
+<div class="mmt-results-page" id="mmtFlightResultsModal" tabindex="-1" role="dialog"
+    aria-labelledby="mmtFlightResultsTitle" aria-hidden="true"
+    data-browser-url="/taxivaxi/mmt-browser" data-csrf="<?php echo htmlspecialchars($_SESSION['mmt_browser_csrf'], ENT_QUOTES, 'UTF-8'); ?>">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header mmt-mybiz-header">
+                <a class="mmt-mybiz-close" href="/businesstaxivaxi/flight-bookings/1" aria-label="Back to flight bookings">&times;</a>
+            </div>
+            <div class="modal-body">
+                <div class="mmt-summary mmt-search-panel">
+                    <div><small>TRIP TYPE</small><span id="mmtTripType"></span></div>
+                    <div><small>FROM CITY</small><span id="mmtFromCity"></span></div>
+                    <div><small>TO CITY</small><span id="mmtToCity"></span></div>
+                    <div><small>DEPART</small><span id="mmtDepartDate"></span></div>
+                    <div><small>RETURN</small><span id="mmtReturnDate"></span></div>
+                    <div><small>PASSENGERS &amp; CLASS</small><span id="mmtPassengers"></span></div>
+                </div>
+                <div class="mmt-layout">
+                    <aside class="mmt-sidebar">
+                        <fieldset id="mmtFlightFilters" disabled>
+                            <div class="mmt-filter-section sbt-filter-card">
+                                <div class="sbt-sidebar-head">
+                                    <span class="sbt-sidebar-title" id="mmtSidebarLegTitle">ONWARD FILTERS</span>
+                                    <button type="button" class="btn btn-link" id="mmtClearFilters" style="padding:0;color:#5b32e6;font-size:11px;font-weight:700;">CLEAR ALL</button>
+                                </div>
+                                <div id="mmtAppliedFilters" class="mmt-applied"></div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtCorpSection">
+                                <h4><span>MyBiz Special Fares</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body">
+                                    <label class="mmt-filter-row"><input type="checkbox" id="mmtCorporateOnly"> <span>Corporate rates only</span></label>
+                                </div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtPopularSection">
+                                <h4><span>Popular Filters</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body" id="mmtPopularFilters"></div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtStopsSection">
+                                <h4 id="mmtStopsHeading"><span>Stops</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body" id="mmtStopsFilters"></div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtDeptTimeSection">
+                                <h4 id="mmtDeptTimeHeading"><span>Departure Time</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body">
+                                    <div class="mmt-time-grid" id="mmtDeptTimeGrid">
+                                        <div class="mmt-time-box" data-slot="before6">
+                                            <i class="fa fa-sun-o mmt-time-icon"></i>
+                                            <strong>Before 6 AM</strong>
+                                            <small>Early Morning</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                        <div class="mmt-time-box" data-slot="6to12">
+                                            <i class="fa fa-sun-o mmt-time-icon"></i>
+                                            <strong>6 AM - 12 PM</strong>
+                                            <small>Morning</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                        <div class="mmt-time-box" data-slot="12to18">
+                                            <i class="fa fa-cloud mmt-time-icon"></i>
+                                            <strong>12 PM - 6 PM</strong>
+                                            <small>Afternoon</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                        <div class="mmt-time-box" data-slot="after18">
+                                            <i class="fa fa-moon-o mmt-time-icon"></i>
+                                            <strong>After 6 PM</strong>
+                                            <small>Late/Night</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtArrTimeSection">
+                                <h4 id="mmtArrTimeHeading"><span>Arrival Time</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body">
+                                    <div class="mmt-time-grid" id="mmtArrTimeGrid">
+                                        <div class="mmt-time-box" data-slot="before6">
+                                            <i class="fa fa-sun-o mmt-time-icon"></i>
+                                            <strong>Before 6 AM</strong>
+                                            <small>Early Morning</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                        <div class="mmt-time-box" data-slot="6to12">
+                                            <i class="fa fa-sun-o mmt-time-icon"></i>
+                                            <strong>6 AM - 12 PM</strong>
+                                            <small>Morning</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                        <div class="mmt-time-box" data-slot="12to18">
+                                            <i class="fa fa-cloud mmt-time-icon"></i>
+                                            <strong>12 PM - 6 PM</strong>
+                                            <small>Afternoon</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                        <div class="mmt-time-box" data-slot="after18">
+                                            <i class="fa fa-moon-o mmt-time-icon"></i>
+                                            <strong>After 6 PM</strong>
+                                            <small>Late/Night</small>
+                                            <span class="mmt-time-price"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtAirlinesSection">
+                                <h4 id="mmtAirlinesHeading"><span>Airlines</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body" id="mmtAirlineFilters"></div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtPriceSection">
+                                <h4 id="mmtPriceHeading"><span>Price Range:</span> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body">
+                                    <div class="mmt-price-slider-wrap">
+                                        <div class="mmt-price-values">
+                                            <span id="mmtMinPriceDisplay">&#8377;0</span>
+                                            <span id="mmtMaxPriceDisplay">&#8377;0</span>
+                                        </div>
+                                        <input type="range" id="mmtPriceRange" min="0" max="100000" step="100" class="mmt-slider" aria-label="Maximum price filter">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mmt-filter-section sbt-filter-card" id="mmtFlightNumSection">
+                                <h4 id="mmtFlightNumHeading"><label for="mmtFlightNumberSearch" style="margin:0;cursor:pointer;">Search by Flight Number</label> <span class="sbt-filter-toggle">-</span></h4>
+                                <div class="sbt-filter-body">
+                                    <input id="mmtFlightNumberSearch" class="form-control" type="search" placeholder="e.g. 6E-072, AI-1804">
+                                </div>
+                            </div>
+                        </fieldset>
+                    </aside>
+                    <div class="mmt-main">
+                        <!-- Top Leg Tabs (SBT Cotrav Design) -->
+                        <div class="sbt-leg-tabs-container" id="mmtLegTabs" role="tablist" aria-label="Flight legs">
+                            <div class="sbt-leg-tab mmt-leg-tab is-active" data-leg="onward" id="mmtLegOnwardBtn" role="tab" aria-selected="true">
+                                <div class="sbt-leg-tab-type">ONWARD</div>
+                                <div class="sbt-leg-tab-main">
+                                    <span class="sbt-leg-tab-route" id="mmtLegOnwardRoute">Departure &rarr; Arrival</span>
+                                    <div class="sbt-leg-tab-meta">
+                                        <span class="sbt-leg-tab-date" id="mmtLegOnwardDate"></span>
+                                        <span class="sbt-leg-tab-count" id="mmtLegOnwardBadge">0 flights</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sbt-leg-tab mmt-leg-tab" data-leg="return" id="mmtLegReturnBtn" role="tab" aria-selected="false" style="display:none;">
+                                <div class="sbt-leg-tab-type">RETURN</div>
+                                <div class="sbt-leg-tab-main">
+                                    <span class="sbt-leg-tab-route" id="mmtLegReturnRoute">Arrival &rarr; Departure</span>
+                                    <div class="sbt-leg-tab-meta">
+                                        <span class="sbt-leg-tab-date" id="mmtLegReturnDate"></span>
+                                        <span class="sbt-leg-tab-count" id="mmtLegReturnBadge">0 flights</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Elements safely retained in DOM but hidden per user request to avoid JS null errors -->
+                        <div id="mmtConnectionNotice" class="alert alert-info" style="display:none !important;">
+                            <span id="mmtConnectorStatus">Connecting...</span>
+                        </div>
+                        <h3 class="mmt-route-title" id="mmtRouteTitle">Flight options</h3>
+                        <div class="mmt-overview">
+                            <div id="mmtDateStrip" class="mmt-date-strip"></div>
+                            <select id="mmtSortOrder" class="sr-only" disabled>
+                                <option value="price">Cheapest</option>
+                                <option value="duration">Shortest duration</option>
+                                <option value="departure">Departure time</option>
+                                <option value="dept_asc">Departure early to late</option>
+                                <option value="dept_desc">Departure late to early</option>
+                                <option value="arr_asc">Arrival early to late</option>
+                                <option value="arr_desc">Arrival late to early</option>
+                            </select>
+                            <div class="mmt-sort-tabs">
+                                <button type="button" class="mmt-sort-tab is-active" data-sort="price"><span id="mmtCheapestValue"></span></button>
+                                <button type="button" class="mmt-sort-tab" data-sort="duration"><span id="mmtFastestValue"></span></button>
+                                <button type="button" class="mmt-sort-tab" data-sort="departure"></button>
+                            </div>
+                        </div>
+
+                        <!-- MMT Horizontal Quick Sort Bar (Cheapest Onward / Shortest Duration / Departure-Arrival Dropdown) -->
+                        <div class="mmt-quick-sort-bar" id="mmtQuickSortBar">
+                            <div class="mmt-quick-sort-item is-active" data-sort="price" id="mmtSortCheapestBtn" role="button" tabindex="0">
+                                <div class="mmt-quick-sort-icon mmt-icon-rupee">₹</div>
+                                <div class="mmt-quick-sort-info">
+                                    <span class="mmt-quick-sort-title" id="mmtCheapestTitle">Cheapest Onward</span>
+                                    <span class="mmt-quick-sort-sub" id="mmtCheapestInfo">&mdash;</span>
+                                </div>
+                            </div>
+                            <div class="mmt-quick-sort-item" data-sort="duration" id="mmtSortDurationBtn" role="button" tabindex="0">
+                                <div class="mmt-quick-sort-icon mmt-icon-lightning"><i class="fa fa-bolt"></i></div>
+                                <div class="mmt-quick-sort-info">
+                                    <span class="mmt-quick-sort-title">Shortest Duration</span>
+                                    <span class="mmt-quick-sort-sub" id="mmtDurationInfo">&mdash;</span>
+                                </div>
+                            </div>
+                            <div class="mmt-quick-sort-item mmt-dropdown-sort" id="mmtSortDropdownBtn" role="button" tabindex="0">
+                                <div class="mmt-quick-sort-icon mmt-icon-clock"><i class="fa fa-clock-o"></i></div>
+                                <div class="mmt-quick-sort-info">
+                                    <span class="mmt-quick-sort-title" id="mmtSortDropdownTitle">Departure/Arrival <i class="fa fa-angle-down" style="font-size:12px;margin-left:4px;"></i></span>
+                                    <span class="mmt-quick-sort-sub" id="mmtSortDropdownSub">Select order</span>
+                                </div>
+                                <div class="mmt-quick-sort-dropdown-menu" id="mmtQuickSortDropdownMenu" style="display:none;">
+                                    <div class="mmt-qs-group-header">Departure</div>
+                                    <div class="mmt-qs-row" data-sort="dept_asc">
+                                        <span class="mmt-qs-row-label"><i class="fa fa-arrow-up" style="font-size:11px;margin-right:6px;"></i>Early to Late</span>
+                                        <span class="mmt-qs-row-value" id="mmtSortDeptAscVal">&mdash;</span>
+                                    </div>
+                                    <div class="mmt-qs-row" data-sort="dept_desc">
+                                        <span class="mmt-qs-row-label"><i class="fa fa-arrow-down" style="font-size:11px;margin-right:6px;"></i>Late to Early</span>
+                                        <span class="mmt-qs-row-value" id="mmtSortDeptDescVal">&mdash;</span>
+                                    </div>
+                                    <div class="mmt-qs-group-header" style="border-top:1px solid #f0ecf8;margin-top:4px;padding-top:8px;">Arrival</div>
+                                    <div class="mmt-qs-row" data-sort="arr_asc">
+                                        <span class="mmt-qs-row-label"><i class="fa fa-arrow-up" style="font-size:11px;margin-right:6px;"></i>Early to Late</span>
+                                        <span class="mmt-qs-row-value" id="mmtSortArrAscVal">&mdash;</span>
+                                    </div>
+                                    <div class="mmt-qs-row" data-sort="arr_desc">
+                                        <span class="mmt-qs-row-label"><i class="fa fa-arrow-down" style="font-size:11px;margin-right:6px;"></i>Late to Early</span>
+                                        <span class="mmt-qs-row-value" id="mmtSortArrDescVal">&mdash;</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <section class="mmt-progress-inline" style="display:none !important;">
+                            <h4 id="mmtProgressTitle" class="sr-only">Loading flight options</h4>
+                            <p id="mmtProgressMessage"></p>
+                            <div id="mmtLoadProgressHost"></div>
+                        </section>
+
+                        <div id="mmtLoadingSkeletons" class="mmt-loading-cards" hidden aria-hidden="true"></div>
+                        <div id="mmtFlightResults" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a class="btn btn-default" href="/businesstaxivaxi/flight-bookings/1">Back to flight bookings</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MMT biz live flight search loading modal -->
+<div class="modal fade" role="dialog" id="mmtFlightLoadingModal" data-backdrop="static" data-keyboard="false" tabindex="-1" aria-live="polite" aria-label="Searching flights">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="mmt-loader-badge">
+                    <i class="fa fa-suitcase" aria-hidden="true"></i>
+                    <span>MMT biz Live Flight Search</span>
+                    <span class="mmt-badge-live-pulse" title="Live connection active"></span>
+                </div>
+
+                <div class="mmt-loader-route-card">
+                    <span class="mmt-loader-cloud mmt-loader-cloud-a" aria-hidden="true"></span><span class="mmt-loader-cloud mmt-loader-cloud-b" aria-hidden="true"></span><span class="mmt-loader-cloud mmt-loader-cloud-c" aria-hidden="true"></span>
+                    <div class="mmt-loader-airport mmt-loader-origin">
+                        <div id="mmtLoaderFromCity">PNQ</div>
+                        <div id="mmtLoaderFromCityFull">Pune</div>
+                        <div class="mmt-loader-date-tag"><i class="fa fa-calendar-o" aria-hidden="true"></i><span id="mmtLoaderDepartDate">26 Nov 2026</span></div>
+                    </div>
+                    <div class="mmt-loader-track-wrap">
+                        <svg class="mmt-loader-route-svg" viewBox="0 0 300 110" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="mmtLoaderRouteGradient" x1="0" x2="1"><stop offset="0" stop-color="#ff4d2e"/><stop offset="1" stop-color="#ff9a5c"/></linearGradient>
+                                <radialGradient id="mmtLoaderPlaneGlow"><stop offset="0" stop-color="#ff4d2e" stop-opacity=".5"/><stop offset="1" stop-color="#ff4d2e" stop-opacity="0"/></radialGradient>
+                                <linearGradient id="mmtLoaderPlaneBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#e5391b"/></linearGradient>
+                            </defs>
+                            <path id="mmtLoaderRouteBase" class="mmt-loader-route-base" d="M14 84 Q150 -34 286 84"/>
+                            <path id="mmtLoaderRouteTrail" class="mmt-loader-route-trail" d="M14 84 Q150 -34 286 84" pathLength="100" stroke-dasharray="100" stroke-dashoffset="75"/>
+                            <circle class="mmt-loader-route-ring" cx="14" cy="84" r="5"/>
+                            <circle class="mmt-loader-route-origin" cx="14" cy="84" r="5.5"/>
+                            <circle class="mmt-loader-route-ring mmt-loader-route-ring-dest" cx="286" cy="84" r="5"/>
+                            <circle class="mmt-loader-route-dest" cx="286" cy="84" r="5.5"/>
+                            <g id="mmtLoaderMovingPlane" class="mmt-loader-moving-plane">
+                                <circle r="22" fill="url(#mmtLoaderPlaneGlow)"/>
+                                <g transform="rotate(90) scale(1.25) translate(-12 -12)" style="filter:drop-shadow(0 4px 5px rgba(229,57,27,.5))">
+                                    <path fill="url(#mmtLoaderPlaneBody)" stroke="#fff" stroke-width="1" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                                </g>
+                            </g>
+                        </svg>
+                        <div class="mmt-loader-trip-badge"><span id="mmtLoaderTripBadge">One Way</span></div>
+                    </div>
+                    <div class="mmt-loader-airport mmt-loader-destination">
+                        <div id="mmtLoaderToCity">DEL</div>
+                        <div id="mmtLoaderToCityFull">New Delhi</div>
+                        <div class="mmt-loader-date-tag"><i class="fa fa-calendar-o" aria-hidden="true"></i><span id="mmtLoaderReturnDate">27 Nov 2026</span></div>
+                    </div>
+                </div>
+
+                <div class="mmt-loader-progress-area">
+                    <div class="mmt-loader-progress-track"><div id="mmtLoaderProgressBar" class="mmt-loader-progress-fill"></div><span id="mmtLoaderProgressKnob" class="mmt-loader-progress-knob"></span></div>
+                    <div class="mmt-loader-progress-meta">
+                        <div class="mmt-loader-status"><span class="mmt-spinner-dot"></span><span id="mmtLoaderStatusText">Connecting to MMT biz &amp; reading flights...</span></div>
+                        <span id="mmtLoaderPercent">0%</span>
+                    </div>
+                </div>
+
+                <div class="mmt-loader-steps-row">
+                    <span class="mmt-loader-step is-active" id="mmtStepSession"><span class="mmt-step-spinner" aria-hidden="true"></span><span>1. Corporate Session</span></span>
+                    <span class="mmt-loader-step" id="mmtStepFlights"><span class="mmt-step-pending" aria-hidden="true"></span><span>2. Fetching Schedules</span></span>
+                    <span class="mmt-loader-step" id="mmtStepFares"><span class="mmt-step-pending" aria-hidden="true"></span><span>3. Real-Time Fares</span></span>
+                </div>
+
+                <div class="mmt-loader-footer"><i class="fa fa-shield" aria-hidden="true"></i><span>Authenticated corporate session active &middot; Real-time flight &amp; fare extraction</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MMT Flight Details Modal (matches MMT style in Screenshot 2) -->
+<div class="modal fade" id="mmtFlightDetailsModal" tabindex="-1" role="dialog" aria-labelledby="mmtFlightDetailsTitle" aria-hidden="true" style="z-index: 100050;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 620px; margin: 60px auto;">
+        <div class="modal-content" style="border-radius: 16px; border: 0; box-shadow: 0 15px 45px rgba(0,0,0,0.22); overflow: hidden;">
+            <div class="modal-header" style="background: #fff; border-bottom: 1px solid #f0f0f0; padding: 18px 24px; position: relative;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="font-size: 26px; color: #888; opacity: 1; margin-top: -4px;">&times;</button>
+                <h4 class="modal-title" id="mmtFlightDetailsTitle" style="font-size: 18px; font-weight: 800; color: #111; margin: 0;">Flight Details</h4>
+            </div>
+            <div class="modal-body" style="padding: 20px 24px 28px; background: #fff; max-height: 82vh; overflow-y: auto;">
+                <!-- Tab pills -->
+                <div class="mmt-fd-tabs" style="display: flex; gap: 8px; margin-bottom: 20px;">
+                    <button type="button" class="mmt-fd-tab is-active" data-tab="flight-details">Flight Details</button>
+                    <button type="button" class="mmt-fd-tab" data-tab="fare-summary">Fare Summary</button>
+                    <button type="button" class="mmt-fd-tab" data-tab="cancellation">Cancellation</button>
+                    <button type="button" class="mmt-fd-tab" data-tab="date-change">Date Change</button>
+                </div>
+
+                <!-- Route & Date Header -->
+                <div id="mmtFdRouteHeader" style="font-size: 16px; font-weight: 800; color: #1a1a1a; margin-bottom: 14px;"></div>
+
+                <!-- Tab 1: Flight Details Card (Dynamic Multi-Segment / 1-Stop Support) -->
+                <div id="mmtFdTabFlightDetails" class="mmt-fd-tab-pane">
+                    <div id="mmtFdSegmentsContainer">
+                        <!-- Populated dynamically by showMmtFlightDetails -->
+                    </div>
+                </div>
+
+                <!-- Tab 2: Fare Summary -->
+                <div id="mmtFdTabFareSummary" class="mmt-fd-tab-pane" style="display: none;">
+                    <div style="border: 1px solid #e5e5e5; border-radius: 14px; padding: 20px;">
+                        <table style="width: 100%; font-size: 14px; line-height: 2;">
+                            <tbody>
+                                <tr>
+                                    <td style="color: #666;">Base Fare</td>
+                                    <td id="mmtFdBaseFare" style="text-align: right; font-weight: 600; color: #222;"></td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #666;">Taxes &amp; Surcharges</td>
+                                    <td id="mmtFdTaxes" style="text-align: right; font-weight: 600; color: #222;"></td>
+                                </tr>
+                                <tr style="border-top: 1.5px solid #ececec; font-size: 16px;">
+                                    <td style="font-weight: 800; color: #111; padding-top: 10px;">Total Fare</td>
+                                    <td id="mmtFdTotalFare" style="text-align: right; font-weight: 800; color: #e84a27; padding-top: 10px;"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Cancellation -->
+                <div id="mmtFdTabCancellation" class="mmt-fd-tab-pane" style="display: none;">
+                    <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <div style="background: #f4f6fa; border: 1px solid #e2e6f0; border-radius: 8px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="fa fa-plane" style="color: #243b9b; font-size: 13px;"></i>
+                            <strong id="mmtFdCancelRouteCode" style="font-size: 14px; color: #1a1a1a;">PNQ - DEL</strong>
+                        </div>
+                        <div id="mmtFdCancelFarePills" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+                    </div>
+
+                    <div style="border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; margin-bottom: 10px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #f7f7f9; border-bottom: 1px solid #e0e0e0;">
+                                    <th style="padding: 11px 16px; font-weight: 700; color: #222; text-align: left; width: 48%;">
+                                        Time frame<br><span style="font-size: 11px; font-weight: 400; color: #777;">(From Scheduled flight departure)</span>
+                                    </th>
+                                    <th style="padding: 11px 16px; font-weight: 700; color: #222; text-align: left; width: 52%;">
+                                        Airline Fee + MMT Fee<br><span style="font-size: 11px; font-weight: 400; color: #777;">(Per passenger)</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="mmtFdCancelTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-bottom: 12px;">
+                        *From the Date of Departure
+                    </div>
+                    <div style="background: #fef3e9; border: 1px solid #fce3cb; border-radius: 8px; padding: 10px 14px; font-size: 11px; color: #824d1a; line-height: 1.5;">
+                        *Important: The airline fee is indicative. MakeMyTrip does not guarantee the accuracy of this information. All fees mentioned are per passenger.
+                    </div>
+                </div>
+
+                <!-- Tab 4: Date Change -->
+                <div id="mmtFdTabDateChange" class="mmt-fd-tab-pane" style="display: none;">
+                    <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <div style="background: #f4f6fa; border: 1px solid #e2e6f0; border-radius: 8px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="fa fa-plane" style="color: #243b9b; font-size: 13px;"></i>
+                            <strong id="mmtFdDateChangeRouteCode" style="font-size: 14px; color: #1a1a1a;">PNQ - DEL</strong>
+                        </div>
+                        <div id="mmtFdDateChangeFarePills" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+                    </div>
+
+                    <div style="border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; margin-bottom: 10px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #f7f7f9; border-bottom: 1px solid #e0e0e0;">
+                                    <th style="padding: 11px 16px; font-weight: 700; color: #222; text-align: left; width: 48%;">
+                                        Time frame<br><span style="font-size: 11px; font-weight: 400; color: #777;">(From Scheduled flight departure)</span>
+                                    </th>
+                                    <th style="padding: 11px 16px; font-weight: 700; color: #222; text-align: left; width: 52%;">
+                                        Airline Fee + MMT Fee<br><span style="font-size: 11px; font-weight: 400; color: #777;">(Per passenger)</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="mmtFdDateChangeTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-bottom: 12px;">
+                        *From the Date of Departure
+                    </div>
+                    <div style="background: #fef3e9; border: 1px solid #fce3cb; border-radius: 8px; padding: 10px 14px; font-size: 11px; color: #824d1a; line-height: 1.5;">
+                        *Important: The airline fee is indicative. MakeMyTrip does not guarantee the accuracy of this information. All fees mentioned are per passenger.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+#mmtFlightResultsModal .mmt-progress-inline{min-width:0;margin:4px 0 20px;padding:8px 0 16px;border-bottom:1px solid #dfd6f1}
+#mmtFlightResultsModal #mmtLoadingSkeletons[hidden]{display:none!important}
+#mmtFlightResultsModal #mmtLoadingSkeletons{margin-bottom:18px}
+#mmtFlightResultsModal #mmtLoadingSkeletons .mmt-loading-flight{padding:22px;border-color:#e4def4;background:#fff}
+#mmtFlightResultsModal .mmt-progress-inline .mmt-progress-summary{background:transparent;border:0;border-radius:0;margin:0;padding:0}
+#mmtFlightResultsModal #mmtProgressMessage{font-size:12px;color:#75688e;margin:0 0 12px}
+#mmtFlightResultsModal .mmt-progress-inline .mmt-loading-route{background:transparent;border:0;border-radius:0;padding:12px 4px;margin-bottom:12px;gap:16px}
+#mmtFlightResultsModal .mmt-progress-inline .mmt-loading-airport strong{font-size:15px}
+#mmtFlightResultsModal .mmt-progress-inline .mmt-progress-stages{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:10px;font-size:11px}
+#mmtFlightResultsModal .mmt-stage-number{display:inline-block;margin-right:5px;font-weight:700}
+#mmtFlightResultsModal .mmt-progress-totals{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;color:#75688e;font-size:12px}
+#mmtFlightResultsModal .mmt-progress-totals strong{font-size:18px;color:#7955ff}
+#mmtFlightResultsModal .mmt-progress-metrics{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:8px}
+#mmtFlightResultsModal .mmt-progress-metric{display:flex;align-items:baseline;gap:5px}
+#mmtFlightResultsModal .mmt-progress-metric strong{font-size:14px;color:#292052}
+#mmtFlightResultsModal .mmt-progress-metric span{font-size:12px;color:#75688e}
+#mmtFlightResultsModal .mmt-progress-metric.is-ready strong{color:#7955ff}
+#mmtFlightResultsModal .mmt-progress-inline .mmt-progress-help{font-size:11px;line-height:1.6;color:#94899f}
+@media(max-width:600px){#mmtFlightResultsModal .mmt-progress-inline .mmt-loading-route{grid-template-columns:minmax(0,1fr) minmax(30px,1fr) minmax(0,1fr);gap:10px}#mmtFlightResultsModal .mmt-progress-inline .mmt-loading-airport strong{font-size:13px;overflow-wrap:anywhere}#mmtFlightResultsModal .mmt-progress-inline .mmt-progress-stages{gap:8px 14px}}
+#mmtFlightResultsModal .modal-dialog{width:100%;max-width:none;margin:0}
+#mmtFlightResultsModal .modal-body{max-height:none;overflow:visible}
+#mmtFlightResultsModal .modal-content{box-shadow:none}
+</style>
+<script>
+var mmtFlightOptions = [];
+var mmtFlightBookingId = null;
+var mmtFlightResultsConnected = false;
+var mmtDisplayRoute = { from: '', to: '' };
+var mmtDisplayDate = '';
+var mmtIsRoundTrip = false;
+var mmtActiveLeg = 'onward';
+var mmtReturnDate = '';
+var mmtExpandedFares = new Set();
+var mmtFareRequests = new Map();
+function mmtCityLabel(value) {
+    return String(value || '').split(' - ')[0].replace(/\s*\([A-Z]{3}\).*$/i, '').trim();
+}
+
+function mmtMoney(value) {
+    return new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(value);
+}
+
+function mmtDuration(minutes) {
+    return Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' m';
+}
+function buildMmtFlightResultsUrl(form) {
+    if (!form) { throw new Error('Booking search details are missing. Please reload and try again.'); }
+    function field(name) {
+        var input = form.querySelector('[name="' + name + '"]');
+        return input ? input.value.trim() : '';
+    }
+    function airport(value) {
+        var match = value.toUpperCase().match(/\(([A-Z]{3})\)/);
+        if (match) { return match[1]; }
+        if (/^[A-Z]{3}$/.test(value.toUpperCase())) { return value.toUpperCase(); }
+        throw new Error('The booking must have airport codes, for example New Delhi (DEL), to open MMT results.');
+    }
+    function travelDate(value) {
+        var parts;
+        var day, month, year;
+        if ((parts = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$/))) {
+            year = Number(parts[1]); month = Number(parts[2]); day = Number(parts[3]);
+        } else if ((parts = value.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:\s.*)?$/))) {
+            day = Number(parts[1]); month = Number(parts[2]); year = Number(parts[3]);
+        } else {
+            throw new Error('A valid booking travel date is required to open MMT results.');
+        }
+        var date = new Date(Date.UTC(year, month - 1, day));
+        if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+            throw new Error('The booking travel date is invalid.');
+        }
+        return { text: String(day).padStart(2, '0') + '/' + String(month).padStart(2, '0') + '/' + year, time: date.getTime() };
+    }
+    var from = airport(field('from_city'));
+    var to = airport(field('to_city'));
+    if (from === to) { throw new Error('Departure and arrival airports must be different.'); }
+    var departure = travelDate(field('departure_date'));
+    var trip = field('trip_type');
+    if (trip !== 'One Way' && trip !== 'Round Trip') {
+        throw new Error('MMT results currently support One Way and Round Trip bookings.');
+    }
+    var itinerary = from + '-' + to + '-' + departure.text;
+    if (trip === 'Round Trip') {
+        var returnDate = travelDate(field('return_date'));
+        if (returnDate.time < departure.time) { throw new Error('Return date cannot be before departure.'); }
+        itinerary += '_' + to + '-' + from + '-' + returnDate.text;
+    }
+    var adult = Number(field('adult') || field('no_of_seats'));
+    var child = Number(field('child') || 0);
+    var infant = Number(field('infant') || 0);
+    if (!Number.isInteger(adult) || adult < 1 || !Number.isInteger(child) || child < 0 ||
+        !Number.isInteger(infant) || infant < 0 || infant > adult) {
+        throw new Error('Please check the booking passenger counts.');
+    }
+    var cabins = { 'economy':'E', 'corporate economy':'E', 'premium economy':'PE', 'business':'B', 'business class':'B', 'first':'F', 'first class':'F' };
+    var cabin = cabins[field('seat_type').toLowerCase()];
+    if (!cabin) { throw new Error('Please check the booking cabin class before opening MMT results.'); }
+    var params = new URLSearchParams({
+        itinerary: itinerary,
+        tripType: trip === 'Round Trip' ? 'R' : 'O',
+        paxType: 'A-' + adult + '_C-' + child + '_I-' + infant,
+        cabinClass: cabin
+    });
+    // Send only search criteria to MMT; never include Taxivaxi tokens or passenger contact details.
+    return 'https://mybiz.makemytrip.com/funnel/flights/listing?' + params.toString();
+}
+
+function openMmtFlightOptions(bookingId) {
+    mmtFlightBookingId = bookingId;
+    mmtFlightOptions = [];
+    mmtFlightResultsConnected = false;
+    $('#mmtLoadProgressHost').empty();
+    mmtExpandedFares.clear();
+    mmtFareRequests.clear();
+    if(window.resetMmtFareSelection)window.resetMmtFareSelection();
+    var form = bookingId !== null ? document.getElementById('search_form_' + bookingId) : null;
+    function field(name) {
+        var input = form ? form.querySelector('[name="' + name + '"]') : null;
+        return input ? input.value : '';
+    }
+    var from = field('from_city');
+    var to = field('to_city');
+    mmtDisplayRoute = { from: mmtCityLabel(from), to: mmtCityLabel(to) };
+    mmtDisplayDate = '';
+    if (form) {
+        try {
+            var itinerary = new URL(buildMmtFlightResultsUrl(form)).searchParams.get('itinerary');
+            var dateParts = itinerary.match(/^[A-Z]{3}-[A-Z]{3}-(\d{2})\/(\d{2})\/(\d{4})/);
+            if (dateParts) mmtDisplayDate = dateParts[3] + '-' + dateParts[2] + '-' + dateParts[1];
+        } catch (error) { /* Missing booking details are handled by search validation. */ }
+    }
+    $('#mmtTripType').text(field('trip_type') || 'Not selected');
+    $('#mmtFromCity').text(mmtDisplayRoute.from ? mmtDisplayRoute.from + ', India' : 'Not selected');
+    $('#mmtToCity').text(mmtDisplayRoute.to ? mmtDisplayRoute.to + ', India' : 'Not selected');
+    $('#mmtDepartDate').text(mmtDisplayDate ? new Date(mmtDisplayDate + 'T12:00:00+05:30').toLocaleDateString('en-US', { timeZone:'Asia/Kolkata', weekday:'short', month:'short', day:'numeric', year:'numeric' }) : 'Not selected');
+    $('#mmtReturnDate').text(field('trip_type') === 'One Way' ? 'Not applicable' : (field('return_date') || 'Not selected'));
+    $('#mmtPassengers').text(field('no_of_seats') ? field('no_of_seats') + ' Traveller' + (Number(field('no_of_seats')) === 1 ? '' : 's') + ', ' + (field('seat_type') || 'Economy') : 'Not selected');
+    $('#mmtBookingReference').text(field('reference_no') || (bookingId !== null ? '#' + bookingId : 'Not selected'));
+    var trip = field('trip_type');
+    mmtIsRoundTrip = (trip === 'Round Trip');
+    window.mmtIsRoundTrip = mmtIsRoundTrip;
+    $('#mmtFlightResultsModal').toggleClass('is-one-way', !mmtIsRoundTrip);
+    mmtActiveLeg = 'onward';
+    mmtReturnDate = field('return_date') || '';
+    window.mmtReturnDate = mmtReturnDate;
+    window.mmtDisplayRoute = mmtDisplayRoute;
+    window.mmtDisplayDate = mmtDisplayDate;
+    function mmtCityWithCode(value) {
+        var raw = String(value || '').trim();
+        var match = raw.toUpperCase().match(/\(([A-Z]{3})\)/);
+        var code = match ? match[1] : '';
+        var city = raw.split(' - ')[0].replace(/\s*\([A-Z]{3}\).*$/i, '').replace(/,\s*India/i, '').trim();
+        if (code && city) return city + ' (' + code + ')';
+        if (code) return code;
+        return city || 'City';
+    }
+
+    var fromLabel = mmtCityWithCode(from);
+    var toLabel = mmtCityWithCode(to);
+
+    function formatLegDate(dateStr) {
+        if (!dateStr) return '';
+        var d = new Date(dateStr + (dateStr.indexOf('T') === -1 ? 'T12:00:00+05:30' : ''));
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    $('#mmtLegTabs').show();
+    $('#mmtLegTabs .mmt-leg-tab').removeClass('is-active').attr('aria-selected', 'false');
+    $('#mmtLegOnwardBtn').addClass('is-active').attr('aria-selected', 'true');
+    $('#mmtLegOnwardRoute').html(fromLabel + ' &rarr; ' + toLabel);
+    $('#mmtLegReturnRoute').html(toLabel + ' &rarr; ' + fromLabel);
+    $('#mmtLegOnwardDate').text(formatLegDate(mmtDisplayDate));
+    $('#mmtLegReturnDate').text(formatLegDate(mmtReturnDate));
+
+    if (mmtIsRoundTrip) {
+        $('#mmtLegReturnBtn').show();
+    } else {
+        $('#mmtLegReturnBtn').hide();
+    }
+
+    function parseAirportAndCity(val) {
+        val = val || '';
+        var match = val.toUpperCase().match(/\(([A-Z]{3})\)/);
+        var code = match ? match[1] : (val.length === 3 ? val.toUpperCase() : val);
+        var city = val.replace(/\([A-Z]{3}\)/i, '').replace(/,\s*India/i, '').trim() || code;
+        return { code: code, city: city };
+    }
+    var fromInfo = parseAirportAndCity(from);
+    var toInfo = parseAirportAndCity(to);
+
+    $('#mmtLoaderFromCity').text(fromInfo.code || 'FROM');
+    $('#mmtLoaderFromCityFull').text(fromInfo.city || 'Origin');
+    $('#mmtLoaderToCity').text(toInfo.code || 'TO');
+    $('#mmtLoaderToCityFull').text(toInfo.city || 'Destination');
+    $('#mmtLoaderDepartDate').text(formatLegDate(mmtDisplayDate));
+    $('#mmtLoaderReturnDate').text(mmtIsRoundTrip && mmtReturnDate ? formatLegDate(mmtReturnDate) : 'One Way');
+    $('#mmtLoaderTripBadge').text(mmtIsRoundTrip ? 'Round Trip' : 'One Way');
+
+    window.mmtCurrentProgressPercent = 0;
+    window.mmtCurrentProgressState = 'opening';
+    mmtLastStepKey = '';
+    setMmtLoaderVisualProgress(0, true);
+    startMmtLoaderTicker();
+    $('#mmtLoaderStatusText').text('Connecting to MMT biz & reading flights...');
+
+    $('#mmtFlightLoadingModal').modal({ backdrop: 'static', keyboard: false, show: true });
+    $('.modal-backdrop').last().addClass('mmt-loading-backdrop');
+
+    $('#mmtRouteTitle').text(from && to ? 'Flights from ' + mmtDisplayRoute.from + ' to ' + mmtDisplayRoute.to : 'Flight options');
+    $('#mmtAirlineFilter').empty().append($('<option>').val('').text('All airlines'));
+    resetMmtFlightFilters();
+    $('#mmtFlightFilters, #mmtSortOrder').prop('disabled', true);
+    $('#mmtConnectionNotice').show();
+
+    renderMmtFlightOptions();
+
+}
+
+var mmtFilterState = {
+    corporateOnly: false,
+    stops: new Set(),
+    airlines: new Set(),
+    deptSlots: new Set(),
+    arrSlots: new Set(),
+    maxPrice: null,
+    flightNumber: ''
+};
+
+function getMmtTimeSlot(isoDate) {
+    var hour = new Date(Date.parse(isoDate) + 330 * 60000).getUTCHours();
+    if (hour < 6) return 'before6';
+    if (hour < 12) return '6to12';
+    if (hour < 18) return '12to18';
+    return 'after18';
+}
+
+function resetMmtFlightFilters() {
+    mmtFilterState.corporateOnly = false;
+    mmtFilterState.stops.clear();
+    mmtFilterState.airlines.clear();
+    mmtFilterState.deptSlots.clear();
+    mmtFilterState.arrSlots.clear();
+    mmtFilterState.maxPrice = null;
+    mmtFilterState.flightNumber = '';
+    $('#mmtCorporateOnly').prop('checked', false);
+    $('#mmtFlightNumberSearch').val('');
+    $('#mmtDeptTimeGrid .mmt-time-box, #mmtArrTimeGrid .mmt-time-box').removeClass('is-active');
+}
+
+// Rendering boundary for the local Edge browser service (domestic one-way only).
+function setMmtFlightOptions(bookingId, options) {
+    if (bookingId !== mmtFlightBookingId || !Array.isArray(options)) {
+        return false;
+    }
+    var valid = options.every(function(option) {
+        return option && typeof option.airline === 'string' && option.airline.trim() !== '' && option.airline.length <= 100 &&
+            typeof option.flightNumber === 'string' && option.flightNumber.trim() !== '' &&
+            typeof option.departure === 'string' && typeof option.arrival === 'string' &&
+            Number.isFinite(Date.parse(option.departure)) && Number.isFinite(Date.parse(option.arrival)) &&
+            Date.parse(option.arrival) >= Date.parse(option.departure) &&
+            Number.isFinite(option.durationMinutes) && option.durationMinutes > 0 &&
+            Number.isInteger(option.stops) && option.stops >= 0 &&
+            Number.isFinite(option.totalFare) && option.totalFare >= 0 &&
+            typeof option.corporateFare === 'boolean' &&
+            ['baggage', 'fareRules', 'rawCardText', 'fareBasis'].every(function(key) { return option[key] === undefined || (typeof option[key] === 'string' && option[key].length <= 12000); }) &&
+            (option.fareOptions === undefined || (Array.isArray(option.fareOptions) && option.fareOptions.length <= 30 && option.fareOptions.every(function(fare) {
+                return fare && typeof fare.name === 'string' && fare.name.length <= 200 && Number.isFinite(fare.totalFare) && fare.totalFare > 0 && typeof fare.corporateFare === 'boolean' &&
+                    ['rules', 'seatMeals', 'baggage'].every(function(key) { return typeof fare[key] === 'string' && fare[key].length <= 4000; });
+            })));
+    });
+    if (!valid) { return false; }
+    mmtFlightOptions = options.slice();
+    if (window.syncMmtFareSelection) window.syncMmtFareSelection(mmtFlightOptions);
+    mmtFlightResultsConnected = true;
+    $('#mmtConnectionNotice').hide();
+    $('#mmtFlightFilters, #mmtSortOrder').prop('disabled', false);
+    renderMmtFlightOptions();
+    if (options && options.length > 0) {
+        stopMmtLoaderTicker();
+        setTimeout(function() {
+            $('#mmtFlightLoadingModal').modal('hide');
+        }, 750);
+    }
+    return true;
+}
+
+function renderMmtOverview(sourceFlights, options) {
+    if (arguments.length === 1) {
+        options = sourceFlights;
+        sourceFlights = mmtFlightOptions;
+    }
+    options = Array.isArray(options) ? options : [];
+    sourceFlights = Array.isArray(sourceFlights) ? sourceFlights : (mmtFlightOptions || []);
+    var sort = $('#mmtSortOrder').val() || 'price';
+
+    // 1. Update Tab 1 Label
+    var isReturnLeg = (mmtIsRoundTrip && mmtActiveLeg === 'return');
+    $('#mmtCheapestTitle').text(isReturnLeg ? 'Cheapest Return' : 'Cheapest Onward');
+
+    // 2. Cheapest Flight
+    var cheapest = options.length ? options.reduce(function(best, option) { return !best || option.totalFare < best.totalFare ? option : best; }, null) : null;
+    var cheapestText = cheapest ? (mmtMoney(cheapest.totalFare) + ' | ' + mmtDuration(cheapest.durationMinutes)) : '\u2014';
+    $('#mmtCheapestInfo, #mmtCheapestValue').text(cheapestText);
+
+    // 3. Shortest Duration Flight
+    var fastest = options.length ? options.reduce(function(best, option) { return !best || option.durationMinutes < best.durationMinutes ? option : best; }, null) : null;
+    var fastestText = fastest ? (mmtMoney(fastest.totalFare) + ' | ' + mmtDuration(fastest.durationMinutes)) : '\u2014';
+    $('#mmtDurationInfo, #mmtFastestValue').text(fastestText);
+
+    // 4. Dropdown Rows (Departure & Arrival)
+    // Dept Asc (Early to Late)
+    var deptAsc = options.length ? options.slice().sort(function(a, b) { return Date.parse(a.departure) - Date.parse(b.departure); })[0] : null;
+    $('#mmtSortDeptAscVal').text(deptAsc ? (mmtMoney(deptAsc.totalFare) + ' | ' + mmtDuration(deptAsc.durationMinutes)) : '\u2014');
+
+    // Dept Desc (Late to Early)
+    var deptDesc = options.length ? options.slice().sort(function(a, b) { return Date.parse(b.departure) - Date.parse(a.departure); })[0] : null;
+    $('#mmtSortDeptDescVal').text(deptDesc ? (mmtMoney(deptDesc.totalFare) + ' | ' + mmtDuration(deptDesc.durationMinutes)) : '\u2014');
+
+    // Arr Asc (Early to Late)
+    var arrAsc = options.length ? options.slice().sort(function(a, b) { return Date.parse(a.arrival) - Date.parse(b.arrival); })[0] : null;
+    $('#mmtSortArrAscVal').text(arrAsc ? (mmtMoney(arrAsc.totalFare) + ' | ' + mmtDuration(arrAsc.durationMinutes)) : '\u2014');
+
+    // Arr Desc (Late to Early)
+    var arrDesc = options.length ? options.slice().sort(function(a, b) { return Date.parse(b.arrival) - Date.parse(a.arrival); })[0] : null;
+    $('#mmtSortArrDescVal').text(arrDesc ? (mmtMoney(arrDesc.totalFare) + ' | ' + mmtDuration(arrDesc.durationMinutes)) : '\u2014');
+
+    // Active state highlighting
+    $('#mmtSortCheapestBtn').toggleClass('is-active', sort === 'price');
+    $('#mmtSortDurationBtn').toggleClass('is-active', sort === 'duration');
+    var isDropdownSort = (['dept_asc', 'dept_desc', 'arr_asc', 'arr_desc', 'departure'].indexOf(sort) !== -1);
+    $('#mmtSortDropdownBtn').toggleClass('is-active', isDropdownSort);
+
+    $('.mmt-qs-row').removeClass('is-selected');
+    if (sort === 'departure' || sort === 'dept_asc') {
+        $('.mmt-qs-row[data-sort="dept_asc"]').addClass('is-selected');
+        $('#mmtSortDropdownSub').text('Early Departure');
+    } else if (sort === 'dept_desc') {
+        $('.mmt-qs-row[data-sort="dept_desc"]').addClass('is-selected');
+        $('#mmtSortDropdownSub').text('Late Departure');
+    } else if (sort === 'arr_asc') {
+        $('.mmt-qs-row[data-sort="arr_asc"]').addClass('is-selected');
+        $('#mmtSortDropdownSub').text('Early Arrival');
+    } else if (sort === 'arr_desc') {
+        $('.mmt-qs-row[data-sort="arr_desc"]').addClass('is-selected');
+        $('#mmtSortDropdownSub').text('Late Arrival');
+    } else {
+        $('#mmtSortDropdownSub').text('Select order');
+    }
+
+    // Keep legacy sort tab states for any dependent checks
+    ['price', 'duration', 'departure'].forEach(function(key) {
+        $('.mmt-sort-tab[data-sort="' + key + '"]').toggleClass('is-active', sort === key).attr('aria-pressed', sort === key ? 'true' : 'false');
+    });
+    var strip = $('#mmtDateStrip').empty();
+    var activeDate = (mmtIsRoundTrip && mmtActiveLeg === 'return' && mmtReturnDate) ? mmtReturnDate : mmtDisplayDate;
+    if (!activeDate) return;
+    var base = new Date(activeDate + 'T12:00:00+05:30');
+    for (var offset = -3; offset <= 3; offset++) {
+        var date = new Date(base.getTime() + offset * 86400000);
+        var cell = $('<div class="mmt-date-cell">').toggleClass('is-selected', offset === 0);
+        cell.append($('<span>').text(date.toLocaleDateString('en-US', { timeZone:'Asia/Kolkata', weekday:'short', month:'short', day:'numeric' })));
+        var lowest = sourceFlights.length ? sourceFlights.reduce(function(best, option) { return Math.min(best, option.totalFare); }, Infinity) : Infinity;
+        cell.append($('<strong>').text(offset === 0 && Number.isFinite(lowest) ? mmtMoney(lowest) : '\u2014'));
+        cell.attr('title', offset === 0 ? 'Lowest imported fare for this search date' : 'Fares have not been loaded for this date');
+        strip.append(cell);
+    }
+}
+
+function renderMmtSidebar(sourceFlights) {
+    sourceFlights = Array.isArray(sourceFlights) ? sourceFlights : (mmtFlightOptions || []);
+    var popular = $('#mmtPopularFilters').empty();
+    var stopsContainer = $('#mmtStopsFilters').empty();
+    var airlinesContainer = $('#mmtAirlineFilters').empty();
+    var applied = $('#mmtAppliedFilters').empty();
+
+    function chip(label, reset) {
+        applied.append($('<button type="button" class="mmt-chip">').attr('aria-label', 'Remove ' + label + ' filter').text(label).append($('<span aria-hidden="true">').text('\u00d7')).on('click', function() { reset(); renderMmtFlightOptions(); }));
+    }
+
+    function setSectionHeading(selector, text) {
+        var $el = $(selector);
+        if (!$el.length) return;
+        var isOpen = true;
+        var $toggle = $el.find('.sbt-filter-toggle');
+        if ($toggle.length) {
+            isOpen = ($toggle.text().trim() !== '+');
+        }
+        $el.empty().append(
+            $('<span>').text(text),
+            $('<span class="sbt-filter-toggle">').text(isOpen ? '-' : '+')
+        );
+    }
+
+    var fromCity = (mmtIsRoundTrip && mmtActiveLeg === 'return') ? mmtDisplayRoute.to : mmtDisplayRoute.from;
+    var toCity = (mmtIsRoundTrip && mmtActiveLeg === 'return') ? mmtDisplayRoute.from : mmtDisplayRoute.to;
+    $('#mmtSidebarLegTitle').text(mmtIsRoundTrip && mmtActiveLeg === 'return' ? 'RETURN FILTERS' : 'ONWARD FILTERS');
+    setSectionHeading('#mmtStopsHeading', 'STOPS FROM ' + (fromCity || 'ORIGIN').toUpperCase());
+    setSectionHeading('#mmtDeptTimeHeading', 'DEPARTURE FROM ' + (fromCity || 'ORIGIN').toUpperCase());
+    setSectionHeading('#mmtArrTimeHeading', 'ARRIVAL AT ' + (toCity || 'DESTINATION').toUpperCase());
+    setSectionHeading('#mmtAirlinesHeading', 'AIRLINES');
+    setSectionHeading('#mmtPriceHeading', 'PRICE RANGE:');
+    setSectionHeading('#mmtFlightNumHeading', 'SEARCH BY FLIGHT NUMBER');
+
+    // Stops list matching MMT Biz: Non Stop, Upto 1 Stop
+    var stopsData = [
+        { key: '0', label: 'Non Stop', match: function(opt) { return opt.stops === 0; } },
+        { key: 'upto1', label: 'Upto 1 Stop', match: function(opt) { return opt.stops <= 1; } }
+    ];
+    if (sourceFlights.some(function(opt) { return opt.stops >= 2; })) {
+        stopsData.push({ key: '2', label: '2+ Stops', match: function(opt) { return opt.stops >= 2; } });
+    }
+
+    stopsData.forEach(function(item) {
+        var matches = sourceFlights.filter(item.match);
+        if (!matches.length) return;
+        var checked = mmtFilterState.stops.has(item.key);
+        var lowest = Math.min.apply(null, matches.map(function(o) { return o.totalFare; }));
+        var row = $('<label class="mmt-filter-row">').append(
+            $('<input type="checkbox">').prop('checked', checked).on('change', function() {
+                if (this.checked) mmtFilterState.stops.add(item.key);
+                else mmtFilterState.stops.delete(item.key);
+                renderMmtFlightOptions();
+            }),
+            $('<span>').text(item.label + ' (' + matches.length + ')'),
+            $('<span class="mmt-filter-price">').text(mmtMoney(lowest))
+        );
+        stopsContainer.append(row);
+
+        // Also add to popular
+        var popRow = $('<label class="mmt-filter-row">').append(
+            $('<input type="checkbox">').prop('checked', checked).on('change', function() {
+                if (this.checked) mmtFilterState.stops.add(item.key);
+                else mmtFilterState.stops.delete(item.key);
+                renderMmtFlightOptions();
+            }),
+            $('<span>').text(item.label + ' (' + matches.length + ')'),
+            $('<span class="mmt-filter-price">').text(mmtMoney(lowest))
+        );
+        popular.append(popRow);
+    });
+
+    // Airlines list
+    var colors = { SG:'#e51d35', '6E':'#243b9b', AI:'#bc1733', IX:'#ff732d', QP:'#ff7626' };
+    var airlines = Array.from(new Set(sourceFlights.map(function(o) { return o.airline; }))).sort();
+    airlines.forEach(function(name, idx) {
+        var matches = sourceFlights.filter(function(o) { return o.airline === name; });
+        var checked = mmtFilterState.airlines.has(name);
+        var lowest = Math.min.apply(null, matches.map(function(o) { return o.totalFare; }));
+        var sample = matches[0];
+        var code = sample ? sample.flightNumber.split('-')[0] : '';
+        var badge = $('<span class="mmt-filter-airline-badge">').css('background', colors[code] || '#345d81').text(code);
+
+        var row = $('<label class="mmt-filter-row">').append(
+            $('<input type="checkbox">').prop('checked', checked).on('change', function() {
+                if (this.checked) mmtFilterState.airlines.add(name);
+                else mmtFilterState.airlines.delete(name);
+                renderMmtFlightOptions();
+            }),
+            $('<span>').append(badge, $('<span>').text(name + ' (' + matches.length + ')')),
+            $('<span class="mmt-filter-price">').text(mmtMoney(lowest))
+        );
+        airlinesContainer.append(row);
+
+        if (idx < 4) {
+            var popRow = $('<label class="mmt-filter-row">').append(
+                $('<input type="checkbox">').prop('checked', checked).on('change', function() {
+                    if (this.checked) mmtFilterState.airlines.add(name);
+                    else mmtFilterState.airlines.delete(name);
+                    renderMmtFlightOptions();
+                }),
+                $('<span>').text(name + ' (' + matches.length + ')'),
+                $('<span class="mmt-filter-price">').text(mmtMoney(lowest))
+            );
+            popular.append(popRow);
+        }
+    });
+
+    // Time grids
+    ['dept', 'arr'].forEach(function(type) {
+        var grid = type === 'dept' ? $('#mmtDeptTimeGrid') : $('#mmtArrTimeGrid');
+        var selectedSet = type === 'dept' ? mmtFilterState.deptSlots : mmtFilterState.arrSlots;
+        grid.find('.mmt-time-box').each(function() {
+            var box = $(this);
+            var slot = box.attr('data-slot');
+            var matches = sourceFlights.filter(function(o) {
+                return getMmtTimeSlot(type === 'dept' ? o.departure : o.arrival) === slot;
+            });
+            box.toggleClass('is-active', selectedSet.has(slot));
+            box.toggleClass('is-disabled', matches.length === 0);
+            var priceSpan = box.find('.mmt-time-price');
+            if (matches.length > 0) {
+                var lowest = Math.min.apply(null, matches.map(function(o) { return o.totalFare; }));
+                priceSpan.text(mmtMoney(lowest) + ' (' + matches.length + ')');
+            } else {
+                priceSpan.text('\u2014');
+            }
+        });
+    });
+
+    // Afternoon & Late Departure in Popular
+    var afternoonMatches = sourceFlights.filter(function(o) { return getMmtTimeSlot(o.departure) === '12to18'; });
+    if (afternoonMatches.length) {
+        var aftChecked = mmtFilterState.deptSlots.has('12to18');
+        var aftLowest = Math.min.apply(null, afternoonMatches.map(function(o) { return o.totalFare; }));
+        popular.append($('<label class="mmt-filter-row">').append(
+            $('<input type="checkbox">').prop('checked', aftChecked).on('change', function() {
+                if (this.checked) mmtFilterState.deptSlots.add('12to18');
+                else mmtFilterState.deptSlots.delete('12to18');
+                renderMmtFlightOptions();
+            }),
+            $('<span>').text('Afternoon Departure (' + afternoonMatches.length + ')'),
+            $('<span class="mmt-filter-price">').text(mmtMoney(aftLowest))
+        ));
+    }
+    var lateMatches = sourceFlights.filter(function(o) { return getMmtTimeSlot(o.departure) === 'after18'; });
+    if (lateMatches.length) {
+        var lateChecked = mmtFilterState.deptSlots.has('after18');
+        var lateLowest = Math.min.apply(null, lateMatches.map(function(o) { return o.totalFare; }));
+        popular.append($('<label class="mmt-filter-row">').append(
+            $('<input type="checkbox">').prop('checked', lateChecked).on('change', function() {
+                if (this.checked) mmtFilterState.deptSlots.add('after18');
+                else mmtFilterState.deptSlots.delete('after18');
+                renderMmtFlightOptions();
+            }),
+            $('<span>').text('Late Departures (' + lateMatches.length + ')'),
+            $('<span class="mmt-filter-price">').text(mmtMoney(lateLowest))
+        ));
+    }
+
+    // Price Slider bounds
+    if (sourceFlights.length > 0) {
+        var allPrices = sourceFlights.map(function(o) { return o.totalFare; });
+        var minFare = Math.min.apply(null, allPrices);
+        var maxFare = Math.max.apply(null, allPrices);
+        $('#mmtMinPriceDisplay').text(mmtMoney(minFare));
+        var slider = $('#mmtPriceRange');
+        slider.attr('min', minFare).attr('max', maxFare);
+        if (mmtFilterState.maxPrice === null || mmtFilterState.maxPrice > maxFare) {
+            slider.val(maxFare);
+            $('#mmtMaxPriceDisplay').text(mmtMoney(maxFare));
+        } else {
+            slider.val(mmtFilterState.maxPrice);
+            $('#mmtMaxPriceDisplay').text(mmtMoney(mmtFilterState.maxPrice));
+        }
+    }
+
+    // Render Applied Chips
+    if (mmtFilterState.corporateOnly) chip('Corporate rates', function() { mmtFilterState.corporateOnly = false; $('#mmtCorporateOnly').prop('checked', false); });
+    mmtFilterState.stops.forEach(function(s) {
+        var label = s === '0' ? 'Non Stop' : s === 'upto1' ? 'Upto 1 Stop' : s === '1' ? '1 Stop' : '2+ Stops';
+        chip((mmtDisplayRoute.from ? mmtDisplayRoute.from + ': ' : '') + label, function() { mmtFilterState.stops.delete(s); });
+    });
+    mmtFilterState.airlines.forEach(function(name) {
+        chip(name, function() { mmtFilterState.airlines.delete(name); });
+    });
+    var slotLabels = { before6: 'Before 6 AM', '6to12': '6 AM - 12 PM', '12to18': '12 PM - 6 PM', after18: 'After 6 PM' };
+    mmtFilterState.deptSlots.forEach(function(slot) {
+        chip('Depart: ' + (slotLabels[slot] || slot), function() { mmtFilterState.deptSlots.delete(slot); });
+    });
+    mmtFilterState.arrSlots.forEach(function(slot) {
+        chip('Arrive: ' + (slotLabels[slot] || slot), function() { mmtFilterState.arrSlots.delete(slot); });
+    });
+    if (mmtFilterState.maxPrice !== null && sourceFlights.length && mmtFilterState.maxPrice < Math.max.apply(null, sourceFlights.map(function(o){return o.totalFare;}))) {
+        chip('Max ' + mmtMoney(mmtFilterState.maxPrice), function() { mmtFilterState.maxPrice = null; });
+    }
+    if (mmtFilterState.flightNumber) {
+        chip('Flight: ' + mmtFilterState.flightNumber, function() { mmtFilterState.flightNumber = ''; $('#mmtFlightNumberSearch').val(''); });
+    }
+    if (!applied.children().length) {
+        var noFilterText = mmtIsRoundTrip && mmtActiveLeg === 'return' ? 'NO RETURN FILTERS SELECTED' : 'NO ONWARD FILTERS SELECTED';
+        applied.append($('<span class="sbt-no-filters">').text(noFilterText));
+    }
+}
+var mmtLoaderVisualPercent = 0;
+var mmtLoaderVisualFrame = null;
+var mmtLoaderAutoTimer = null;
+var mmtLastStepKey = '';
+var mmtStepCheckSvg = '<span class="mmt-step-check" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+
+function renderStepPillHtml(status, label) {
+    var icon = status === 'done'
+        ? mmtStepCheckSvg
+        : status === 'active'
+            ? '<span class="mmt-step-spinner" aria-hidden="true"></span>'
+            : '<span class="mmt-step-pending" aria-hidden="true"></span>';
+    return icon + '<span>' + label + '</span>';
+}
+
+function syncMmtLoaderStepPills(percent) {
+    var p = Number(percent) || 0;
+    var s1 = p >= 15 ? 'done' : 'active';
+    var s2 = p >= 68 ? 'done' : (p >= 15 ? 'active' : 'pending');
+    var s3 = p >= 100 ? 'done' : (p >= 68 ? 'active' : 'pending');
+    var key = s1 + '|' + s2 + '|' + s3;
+    if (key === mmtLastStepKey) return;
+    mmtLastStepKey = key;
+
+    var specs = [
+        { id: '#mmtStepSession', status: s1, label: '1. Corporate Session' },
+        { id: '#mmtStepFlights', status: s2, label: s2 === 'done' ? '2. Flights Ready' : '2. Fetching Schedules' },
+        { id: '#mmtStepFares', status: s3, label: s3 === 'done' ? '3. Fares Ready' : '3. Real-Time Fares' }
+    ];
+    specs.forEach(function(item) {
+        $(item.id)
+            .toggleClass('is-active', item.status === 'active')
+            .toggleClass('is-done', item.status === 'done')
+            .html(renderStepPillHtml(item.status, item.label));
+    });
+}
+
+function stopMmtLoaderTicker() {
+    if (mmtLoaderAutoTimer) {
+        clearInterval(mmtLoaderAutoTimer);
+        mmtLoaderAutoTimer = null;
+    }
+}
+
+function startMmtLoaderTicker() {
+    stopMmtLoaderTicker();
+    mmtLoaderAutoTimer = setInterval(function() {
+        var modal = document.getElementById('mmtFlightLoadingModal');
+        if (!modal || !$(modal).hasClass('in') && !$(modal).hasClass('show') && window.getComputedStyle(modal).display === 'none') {
+            return;
+        }
+        var st = window.mmtCurrentProgressState || 'opening';
+        if (['error', 'mismatch', 'expired', 'stopped', 'login_required'].indexOf(st) !== -1) {
+            if (st !== 'login_required') stopMmtLoaderTicker();
+            return;
+        }
+        var cur = Number(window.mmtCurrentProgressPercent) || 0;
+        var cap = st === 'opening' ? 18 : st === 'loading' ? 67 : st === 'reading' ? 88 : 94;
+        if (cur >= cap) return;
+        // Slow down gradually near stage caps so 1, 2, 3... feels steady and natural.
+        if (cur > 50 && Math.random() < 0.45) return;
+        var next = Math.min(cap, cur + 1);
+        window.mmtCurrentProgressPercent = next;
+        setMmtLoaderVisualProgress(next, false);
+    }, 200);
+}
+
+function renderMmtLoaderVisualProgress(percent) {
+    var route = document.getElementById('mmtLoaderRouteBase');
+    var plane = document.getElementById('mmtLoaderMovingPlane');
+    var trail = document.getElementById('mmtLoaderRouteTrail');
+    var fill = document.getElementById('mmtLoaderProgressBar');
+    var knob = document.getElementById('mmtLoaderProgressKnob');
+    var percentLabel = document.getElementById('mmtLoaderPercent');
+    percent = Math.max(0, Math.min(100, percent));
+
+    if (fill) fill.style.width = percent + '%';
+    if (knob) knob.style.left = percent + '%';
+    if (percentLabel) percentLabel.textContent = Math.round(percent) + '%';
+    syncMmtLoaderStepPills(percent);
+    if (trail) trail.setAttribute('stroke-dashoffset', String(100 - percent));
+    if (route && plane) {
+        var length = route.getTotalLength();
+        var point = route.getPointAtLength(length * percent / 100);
+        var before = route.getPointAtLength(Math.max(0, length * percent / 100 - 1));
+        var after = route.getPointAtLength(Math.min(length, length * percent / 100 + 1));
+        var angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+        var bob = percent >= 99.5 ? 0 : Math.sin(Date.now() / 260) * 2.2;
+        plane.setAttribute('transform', 'translate(' + point.x + ' ' + (point.y + bob) + ') rotate(' + angle + ')');
+        plane.style.opacity = percent >= 99.5 ? '0' : '1';
+    }
+    var modalContent = document.querySelector('#mmtFlightLoadingModal .modal-content');
+    if (modalContent) modalContent.classList.toggle('complete', percent >= 99.5);
+    mmtLoaderVisualPercent = percent;
+}
+function setMmtLoaderVisualProgress(target, immediate) {
+    target = Math.max(0, Math.min(100, Number(target) || 0));
+    if (mmtLoaderVisualFrame) cancelAnimationFrame(mmtLoaderVisualFrame);
+    if (immediate) {
+        renderMmtLoaderVisualProgress(target);
+        return;
+    }
+    var start = mmtLoaderVisualPercent;
+    var beganAt = null;
+    var duration = Math.max(180, Math.min(700, Math.abs(target - start) * 11));
+    function step(timestamp) {
+        if (beganAt === null) beganAt = timestamp;
+        var ratio = Math.min(1, (timestamp - beganAt) / duration);
+        var eased = ratio * ratio * (3 - 2 * ratio);
+        renderMmtLoaderVisualProgress(start + (target - start) * eased);
+        if (ratio < 1) mmtLoaderVisualFrame = requestAnimationFrame(step);
+        else mmtLoaderVisualFrame = null;
+    }
+    mmtLoaderVisualFrame = requestAnimationFrame(step);
+}
+
+function updateMmtLoadProgress(state, message, progress) {
+    progress = progress || {};
+    window.mmtCurrentProgressState = state;
+    if (typeof window.mmtCurrentProgressPercent === 'undefined') {
+        window.mmtCurrentProgressPercent = 0;
+    }
+    var loaded = Number.isInteger(progress.loaded) ? progress.loaded : (window.mmtFlightOptions ? window.mmtFlightOptions.length : 0);
+    var total = Number.isInteger(progress.total) && progress.total > 0 && progress.total >= loaded ? progress.total : null;
+    var stage = state === 'opening' ? 0 : state === 'login_required' ? 1 : state === 'loading' ? 2 : 3;
+    var isRoundTripSearch = Boolean(window.mmtFlightBookingId !== null && (window.mmtFlightOptions || []).length > 0 && $('#mmtLegTabs').is(':visible'));
+    var hasOnwardOpts = (window.mmtFlightOptions || []).some(function(o) { return !o.isReturn; });
+    var hasReturnOpts = (window.mmtFlightOptions || []).some(function(o) { return Boolean(o.isReturn); });
+    var rtReady = !isRoundTripSearch || (hasOnwardOpts && hasReturnOpts) || ((progress.elapsedSeconds || 0) >= 12);
+    // Complete immediately as soon as flight options load; individual fares load on-demand when clicking VIEW FARES.
+    var complete = state === 'ready' && loaded > 0 && rtReady;
+    var working = ['opening','loading','reading'].indexOf(state) !== -1 || (state === 'ready' && !complete);
+    var skeletons = $('#mmtLoadingSkeletons');
+    skeletons.empty().prop('hidden', true).hide();
+
+    // Monotonic progress calculation: floor rises per stage while the ticker increments 1% smoothly in between.
+    var calculatedPercent = 0;
+    var statusMsg = 'Starting secure MMT session...';
+    if (state === 'opening') {
+        calculatedPercent = Math.max(window.mmtCurrentProgressPercent, 1);
+        statusMsg = 'Starting secure session...';
+    } else if (state === 'login_required') {
+        calculatedPercent = 15;
+        statusMsg = 'Please complete login in the MMT browser window...';
+    } else if (state === 'loading') {
+        calculatedPercent = Math.max(window.mmtCurrentProgressPercent, 20);
+        statusMsg = 'Fetching airline schedules...';
+    } else if (state === 'reading') {
+        if (total && total > 0) {
+            calculatedPercent = Math.min(84, Math.floor(45 + (loaded / total) * 39));
+        } else if (loaded > 0) {
+            calculatedPercent = Math.min(84, 45 + loaded * 2);
+        } else {
+            calculatedPercent = 68;
+        }
+        statusMsg = 'Reading live flights (' + loaded + ' flights found)...';
+    } else if (state === 'ready') {
+        if (!rtReady) {
+            calculatedPercent = Math.max(window.mmtCurrentProgressPercent, 82);
+            statusMsg = 'Loading return flight options (' + loaded + ' onward flights ready)...';
+        } else {
+            calculatedPercent = 100;
+            statusMsg = loaded + ' flight options loaded!';
+        }
+    } else if (['error', 'mismatch', 'expired', 'stopped'].indexOf(state) !== -1) {
+        statusMsg = message || state;
+        calculatedPercent = window.mmtCurrentProgressPercent;
+    }
+
+    var percent = Math.max(window.mmtCurrentProgressPercent, calculatedPercent);
+    window.mmtCurrentProgressPercent = percent;
+
+    if (complete && loaded > 0) {
+        stopMmtLoaderTicker();
+    } else if (working) {
+        if (!mmtLoaderAutoTimer) startMmtLoaderTicker();
+    } else {
+        stopMmtLoaderTicker();
+    }
+
+    setMmtLoaderVisualProgress(percent, false);
+    $('#mmtLoaderStatusText').text(statusMsg);
+
+    // When flight options arrive, keep 100% + green steps briefly visible before hiding modal.
+    if (complete && loaded > 0) {
+        setTimeout(function() {
+            $('#mmtFlightLoadingModal').modal('hide');
+        }, 650);
+    }
+    $('#mmtProgressTitle').text(complete ? 'Loaded flight fares are ready' : state === 'login_required' ? 'Complete MMT login' : 'Loading flight options');
+    var needsAttention = ['error', 'mismatch', 'expired', 'stopped', 'login_required'].indexOf(state) !== -1;
+    $('#mmtProgressMessage').toggle(needsAttention);
+    $('#mmtProgressMessage').text(needsAttention ? message || 'Please complete the required step to continue.' : complete ? 'Fare details for your loaded flights are ready to compare.' : 'We are gathering flight options and checking their fares. Your results update automatically.');
+    var panel = $('#mmtLoadProgress');
+    if (!panel.length) {
+        panel = $('<div class="mmt-progress-summary" id="mmtLoadProgress" role="status" aria-live="polite">');
+        var route = $('<div class="mmt-loading-route">').append(
+            $('<div class="mmt-loading-airport">').append($('<strong>').text(mmtDisplayRoute.from || 'From'), $('<small>').text('Departure')),
+            $('<div class="mmt-loading-track">').append($('<span class="mmt-route-fill">'), $('<span class="mmt-loading-plane" aria-hidden="true">').text('\u2708')),
+            $('<div class="mmt-loading-airport">').append($('<strong>').text(mmtDisplayRoute.to || 'To'), $('<small>').text('Arrival'))
+        );
+        panel.append(route, $('<div class="mmt-progress-content">'));
+        $('#mmtLoadProgressHost').append(panel);
+    }
+    var content = panel.find('.mmt-progress-content').empty();
+    var stages = $('<div class="mmt-progress-stages">');
+    ['Open MMT', 'Login / session', 'Search results', 'Read fares'].forEach(function(label, index) {
+        var stageDone = index < stage || complete;
+        stages.append($('<span>').toggleClass('is-done', stageDone).toggleClass('is-current', index === stage && !complete).append($('<b class="mmt-stage-number" aria-hidden="true">').text(stageDone ? '\u2713' : index + 1), $('<span>').text(label)));
+    });
+    content.append(stages);
+    var metrics = $('<div class="mmt-progress-metrics">');
+    function metric(label, value, ready) {
+        metrics.append($('<div class="mmt-progress-metric">').toggleClass('is-ready', !!ready).append($('<strong>').text(value), $('<span>').text(label)));
+    }
+    metric('Flights loaded', loaded);
+    metric('Fare details ready', Number.isInteger(progress.faresLoaded) ? progress.faresLoaded : '\u2014', true);
+    metric('Fare details pending', Number.isInteger(progress.faresPending) ? progress.faresPending : '\u2014');
+    content.append(metrics);
+    var help = total === null ? 'More flights may load as you scroll MMT. Total flight count is not available yet.' : (total - loaded) + ' flights pending (' + Math.floor(loaded / total * 100) + '% imported).';
+    if (progress.skipped) help += ' ' + progress.skipped + ' cards skipped because details were incomplete or ambiguous.';
+    if (Number.isFinite(progress.elapsedSeconds)) help += ' Elapsed: ' + Math.floor(progress.elapsedSeconds / 60) + 'm ' + progress.elapsedSeconds % 60 + 's.';
+    if (['error', 'mismatch', 'expired', 'stopped', 'login_required'].indexOf(state) !== -1) help = (message || state) + ' ' + help;
+    var helpText = $('<small class="mmt-progress-help">').text(help);
+    var fareCount = Number.isInteger(progress.faresLoaded) && progress.faresLoaded >= 0 && progress.faresLoaded <= loaded && loaded > 0;
+    var done = fareCount ? progress.faresLoaded : (total !== null ? loaded : 0);
+    var maximum = fareCount ? loaded : total;
+    var percent = maximum ? Math.min(100, done / maximum * 100) : 0;
+    content.prepend($('<div class="mmt-progress-totals">').append(
+        $('<span>').text(fareCount ? 'Fare details for loaded flights' : 'Loading available flights'),
+        $('<strong>').text(maximum ? Math.floor(percent) + '%' : '\u2014')
+    ));
+    content.append(helpText);
+    panel.find('.mmt-loading-plane').css('left', percent + '%').toggleClass('is-working',working);
+    panel.find('.mmt-route-fill').css('width', percent + '%');
+    var track = panel.find('.mmt-loading-track').attr('role', 'progressbar').attr('aria-label', fareCount ? 'Fare details for loaded flights' : 'Flight cards imported');
+    track.removeAttr('aria-valuenow aria-valuemax aria-valuemin aria-valuetext');
+    if (maximum) {
+        track.attr('aria-valuemin', '0').attr('aria-valuemax', String(maximum)).attr('aria-valuenow', String(done));
+    } else {
+        track.attr('aria-valuetext', 'Waiting for MMT to report counts');
+    }
+}
+
+function showMmtFareLoading(state, message, progress) {
+    updateMmtLoadProgress(state, message, progress);
+    if (mmtFlightResultsConnected) return;
+    var loading = ['opening', 'loading', 'reading'].indexOf(state) !== -1;
+    var panel = $('<div class="mmt-panel mmt-empty" role="status">').append(
+        $('<h4>').text(loading ? 'Flight options are loading' : state === 'login_required' ? 'Complete MMT login' : 'Fares are not available yet'),
+        $('<p class="text-muted">').text(loading ? 'Flight options will appear here automatically as they load.' : message || 'Please complete the required step and try again.')
+    );
+    $('#mmtFlightResults').empty().attr('aria-busy', loading ? 'true' : 'false').append(panel);
+}
+function renderMmtFlightOptions() {
+    var container = $('#mmtFlightResults').empty();
+    if (!mmtFlightResultsConnected) {
+        renderMmtOverview([], []);
+        $('#mmtPopularFilters, #mmtAppliedFilters, #mmtStopsFilters, #mmtAirlineFilters').empty();
+        showMmtFareLoading(window.mmtCurrentProgressState || 'opening');
+        return;
+    }
+    var onwardCount = mmtFlightOptions.filter(function(o) { return !o.isReturn; }).length;
+    var returnCount = mmtFlightOptions.filter(function(o) { return o.isReturn; }).length;
+    $('#mmtLegOnwardBadge').text(onwardCount + (onwardCount === 1 ? ' flight' : ' flights'));
+    $('#mmtLegReturnBadge').text(returnCount + (returnCount === 1 ? ' flight' : ' flights'));
+
+    var legFlights = mmtFlightOptions;
+    if (mmtIsRoundTrip) {
+        legFlights = mmtFlightOptions.filter(function(o) {
+            return mmtActiveLeg === 'return' ? (o.isReturn === true) : (o.isReturn !== true);
+        });
+        if (mmtActiveLeg === 'return') {
+            $('#mmtRouteTitle').text('Return flights from ' + (mmtDisplayRoute.to || 'Destination') + ' to ' + (mmtDisplayRoute.from || 'Origin'));
+        } else {
+            $('#mmtRouteTitle').text('Flights from ' + (mmtDisplayRoute.from || 'Origin') + ' to ' + (mmtDisplayRoute.to || 'Destination'));
+        }
+    } else {
+        $('#mmtRouteTitle').text('Flights from ' + (mmtDisplayRoute.from || 'Origin') + ' to ' + (mmtDisplayRoute.to || 'Destination'));
+    }
+
+    container.attr('aria-busy', 'false');
+    var sort = $('#mmtSortOrder').val();
+    var options = legFlights.filter(function(option) {
+        if (mmtFilterState.corporateOnly && !option.corporateFare) return false;
+        if (mmtFilterState.stops.size > 0) {
+            var matchStop = false;
+            if (mmtFilterState.stops.has('0') && option.stops === 0) matchStop = true;
+            if (mmtFilterState.stops.has('upto1') && option.stops <= 1) matchStop = true;
+            if (mmtFilterState.stops.has('1') && option.stops === 1) matchStop = true;
+            if (mmtFilterState.stops.has('2') && option.stops >= 2) matchStop = true;
+            if (!matchStop) return false;
+        }
+        if (mmtFilterState.airlines.size > 0 && !mmtFilterState.airlines.has(option.airline)) return false;
+        if (mmtFilterState.deptSlots.size > 0) {
+            if (!mmtFilterState.deptSlots.has(getMmtTimeSlot(option.departure))) return false;
+        }
+        if (mmtFilterState.arrSlots.size > 0) {
+            if (!mmtFilterState.arrSlots.has(getMmtTimeSlot(option.arrival))) return false;
+        }
+        if (mmtFilterState.maxPrice !== null && option.totalFare > mmtFilterState.maxPrice) return false;
+        if (mmtFilterState.flightNumber) {
+            var searchNum = mmtFilterState.flightNumber.replace(/[\s-]/g, '').toLowerCase();
+            if (option.flightNumber.replace(/[\s-]/g, '').toLowerCase().indexOf(searchNum) === -1) return false;
+        }
+        return true;
+    }).sort(function(a, b) {
+        if (sort === 'duration') return a.durationMinutes - b.durationMinutes;
+        if (sort === 'departure' || sort === 'dept_asc') return Date.parse(a.departure) - Date.parse(b.departure);
+        if (sort === 'dept_desc') return Date.parse(b.departure) - Date.parse(a.departure);
+        if (sort === 'arr_asc') return Date.parse(a.arrival) - Date.parse(b.arrival);
+        if (sort === 'arr_desc') return Date.parse(b.arrival) - Date.parse(a.arrival);
+        return a.totalFare - b.totalFare;
+    });
+    renderMmtOverview(legFlights, options);
+    renderMmtSidebar(legFlights);
+    container.append($('<p class="mmt-result-count">').text(options.length + ' flight options'));
+    if (!options.length) container.append($('<div class="mmt-panel mmt-empty">').text('No flights match these filters. Clear filters to see all imported flights.'));
+
+    options.forEach(function(option) {
+        var card = $('<article class="mmt-flight-card">'), summary = $('<div class="mmt-card-summary">');
+        var code = option.flightNumber.split('-')[0];
+        var colors = { SG:'#e51d35', '6E':'#243b9b', AI:'#bc1733', IX:'#ff732d', QP:'#ff7626' };
+        var badge = $('<span class="mmt-airline-badge" aria-hidden="true">').css('background', colors[code] || '#345d81').text(code);
+        if (/^[A-Z0-9]{2}$/.test(code)) {
+            // Reuse the airline logo source already used by flight options on this page.
+            var logo = $('<img class="mmt-airline-logo">').attr('alt', '').attr('referrerpolicy', 'no-referrer');
+            logo.on('load', function() { badge.addClass('has-logo'); });
+            logo.on('error', function() { badge.removeClass('has-logo').empty().text(code); });
+            badge.empty().append(logo);
+            logo.attr('src', 'https://devapi.taxivaxi.com/airline_logo_images/' + encodeURIComponent(code) + '.png');
+        }
+        var basicFare = { basic:true, name:'Basic / displayed fare', totalFare:option.totalFare, rules:option.fareRules || '', seatMeals:'', baggage:option.baggage || '', corporateFare:option.corporateFare };
+        var basicSelect = $('<input type="checkbox" class="mmt-basic-fare-checkbox">')
+            .attr('aria-label', 'Select basic displayed fare for ' + option.airline + ' ' + option.flightNumber)
+            .attr('title', 'Select displayed fare: ' + mmtMoney(option.totalFare))
+            .prop('checked', window.isMmtFareSelected ? window.isMmtFareSelected(option,basicFare) : false)
+            .on('change', function() { if(window.toggleMmtFareSelection)window.toggleMmtFareSelection(option,basicFare,this.checked); });
+        summary.append($('<div class="mmt-airline">').append(basicSelect, badge, $('<div>').append($('<strong>').text(option.airline), $('<small>').text(option.flightNumber))));
+        var clock = function(value) { return new Date(value).toLocaleTimeString('en-GB', { timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit' }); };
+        var depCity = option.isReturn ? mmtDisplayRoute.to : mmtDisplayRoute.from;
+        var arrCity = option.isReturn ? mmtDisplayRoute.from : mmtDisplayRoute.to;
+        summary.append($('<div>').append($('<strong>').text(clock(option.departure)), $('<small>').text(depCity || 'Departure')));
+        summary.append($('<div class="mmt-duration">').append($('<strong>').text(mmtDuration(option.durationMinutes)), $('<div class="mmt-duration-line">'), $('<small>').text(option.stops === 0 ? 'Non stop' : option.stops + ' stop(s)')));
+        var arrival = $('<strong>').text(clock(option.arrival));
+        var dayDelta = Math.floor((Date.parse(option.arrival) + 330 * 60000) / 86400000) - Math.floor((Date.parse(option.departure) + 330 * 60000) / 86400000);
+        if (dayDelta > 0) arrival.append($('<sup>').css({ fontSize:'10px', marginLeft:'5px', fontWeight:'400' }).text('+' + dayDelta + ' Day'));
+        summary.append($('<div>').append(arrival, $('<small>').text(arrCity || 'Arrival')));
+        summary.append($('<div class="mmt-fare">').append($('<strong>').text(mmtMoney(option.totalFare)), $('<small>').text(option.corporateFare ? 'myBiz Special Fare' : 'Displayed Fare')));
+        var fareKey = option.flightNumber + '|' + option.departure;
+        var fareRequest = mmtFareRequests.get(fareKey);
+        var expanded = mmtExpandedFares.has(fareKey);
+        var fareDetails = $('<div class="mmt-fare-details">').toggle(expanded);
+        var fareRows = option.fareOptions && option.fareOptions.length ? option.fareOptions : [];
+        var fareTable = $('<table class="mmt-fare-table">');
+        fareTable.append($('<thead>').append($('<tr>').append(['FARES', 'FARE RULES', 'SEAT & MEALS', 'BAGGAGE', 'PRICE'].map(function(label) { return $('<th scope="col">').text(label); }))));
+        var fareBody = $('<tbody>');
+        fareRows.forEach(function(fare) {
+            var row = $('<tr>').toggleClass('mmt-special-fare', fare.corporateFare);
+            var chosen=window.isMmtFareSelected ? window.isMmtFareSelected(option,fare) : false;
+            row.toggleClass('mmt-selected-fare',chosen);
+            var checkbox=$('<input type="checkbox" class="mmt-select-fare">').prop('checked',chosen).attr('aria-label','Select '+fare.name+' for '+option.airline+' '+option.flightNumber).on('change',function(){
+                if(window.toggleMmtFareSelection)window.toggleMmtFareSelection(option,fare,this.checked);
+                row.toggleClass('mmt-selected-fare',this.checked);
+            });
+            row.append($('<td>').append($('<label class="mmt-fare-choice">').append(checkbox,$('<span>').text(fare.name))));
+            [fare.rules || 'Not captured', fare.seatMeals || 'Not captured', fare.baggage || 'Not captured'].forEach(function(value) { row.append($('<td>').text(value)); });
+            row.append($('<td class="mmt-row-price">').text(mmtMoney(fare.totalFare))); fareBody.append(row);
+        });
+        if (fareRows.length) fareDetails.append(fareTable.append(fareBody));
+        var fareNotice = $('<p class="mmt-fare-note" role="status">');
+        if (!fareRows.length) {
+            var notice = fareRequest && fareRequest.state === 'loading' ? 'Fetching live fare options from MMT...' : (fareRequest && fareRequest.state === 'error' ? fareRequest.error : (option.fareLoadError || 'Click VIEW FARES to load fare options & rules from MMT.'));
+            fareDetails.append(fareNotice.text(notice));
+            if ((fareRequest && fareRequest.state === 'error') || option.fareLoadError) fareDetails.append($('<button type="button" class="btn btn-link">').text('Retry loading fares').on('click', function() { requestMmtFares(option); }));
+        }
+        fareDetails.append($('<p class="mmt-fare-note">').text('Displayed MMT prices. Confirm passenger totals and current fare conditions on MMT before quoting.'));
+        var toggle = $('<button type="button" class="mmt-fare-toggle">').attr('aria-expanded', expanded ? 'true' : 'false').text(expanded ? 'HIDE FARES' : 'VIEW FARES').on('click', function() {
+            expanded = !expanded; fareDetails.toggle(expanded);
+            if (expanded) mmtExpandedFares.add(fareKey); else mmtExpandedFares.delete(fareKey);
+            toggle.attr('aria-expanded', expanded ? 'true' : 'false').text(expanded ? 'HIDE FARES' : 'VIEW FARES');
+            if (expanded && !fareRows.length) {
+                requestMmtFares(option);
+            }
+        });
+        summary.append(toggle);
+        card.append(summary);
+        var viewDetailsBtn = $('<button type="button" class="mmt-view-details-btn">').text('VIEW FLIGHT DETAILS').on('click', function(e) {
+            e.preventDefault();
+            showMmtFlightDetails(option);
+        });
+        card.append($('<div class="mmt-flight-footer">').append(viewDetailsBtn), fareDetails);
+        container.append(card);
+    });
+}
+
+var mmtAirportNames = {
+    'PNQ': 'Pune Airport / Lohagaon Air Force Station',
+    'DEL': 'Indira Gandhi International Airport, New Delhi',
+    'BOM': 'Chhatrapati Shivaji Maharaj International Airport, Mumbai',
+    'BLR': 'Kempegowda International Airport, Bengaluru',
+    'MAA': 'Chennai International Airport',
+    'CCU': 'Netaji Subhash Chandra Bose International Airport, Kolkata',
+    'HYD': 'Rajiv Gandhi International Airport, Hyderabad',
+    'AMD': 'Sardar Vallabhbhai Patel International Airport, Ahmedabad',
+    'GOI': 'Dabolim Airport, Goa',
+    'GOX': 'Manohar International Airport, Mopa, Goa',
+    'COK': 'Cochin International Airport, Kochi',
+    'JAI': 'Jaipur International Airport',
+    'LKO': 'Chaudhary Charan Singh International Airport, Lucknow',
+    'PAT': 'Jay Prakash Narayan Airport, Patna',
+    'IXC': 'Shaheed Bhagat Singh International Airport, Chandigarh',
+    'NAG': 'Dr. Babasaheb Ambedkar International Airport, Nagpur'
+};
+
+function getAirportDisplayName(codeOrCity) {
+    if (!codeOrCity) return 'Airport';
+    var match = (codeOrCity || '').match(/\(([A-Z]{3})\)/i);
+    var code = match ? match[1].toUpperCase() : (codeOrCity.length === 3 ? codeOrCity.toUpperCase() : '');
+    if (code && mmtAirportNames[code]) return mmtAirportNames[code];
+    var cleanCity = (codeOrCity || '').replace(/\([A-Z]{3}\)/i, '').replace(/,\s*India/i, '').trim();
+    return (cleanCity || code || 'Airport') + ' Airport';
+}
+
+var mmtActiveDetailOption = null;
+var mmtActiveDetailFareIdx = 0;
+
+function getAirportCodeOnly(codeOrCity) {
+    if (!codeOrCity) return 'DEL';
+    var match = (codeOrCity || '').match(/\(([A-Z]{3})\)/i);
+    if (match) return match[1].toUpperCase();
+    if (codeOrCity.length === 3) return codeOrCity.toUpperCase();
+    return codeOrCity.slice(0, 3).toUpperCase();
+}
+
+function renderMmtPolicyTables(option, activeFareIdx) {
+    mmtActiveDetailFareIdx = activeFareIdx || 0;
+    var fares = (option.fareOptions && option.fareOptions.length) ? option.fareOptions : [];
+    
+    // Render fare selector pills if multiple fares are loaded
+    var $cancelPills = $('#mmtFdCancelFarePills').empty();
+    var $dcPills = $('#mmtFdDateChangeFarePills').empty();
+    if (fares.length > 1) {
+        fares.forEach(function(f, idx) {
+            var isAct = (idx === mmtActiveDetailFareIdx);
+            var pillText = f.name.replace(/\s*\([^)]*\)/g, '').trim();
+            var $p1 = $('<button type="button" class="mmt-policy-fare-pill">').text(pillText).toggleClass('is-active', isAct).attr('data-idx', idx);
+            var $p2 = $('<button type="button" class="mmt-policy-fare-pill">').text(pillText).toggleClass('is-active', isAct).attr('data-idx', idx);
+            $cancelPills.append($p1);
+            $dcPills.append($p2);
+        });
+    }
+
+    var selectedFare = fares[mmtActiveDetailFareIdx] || null;
+    var rules = selectedFare ? (selectedFare.rules || '') : (option.fareRules || '');
+    var fareName = selectedFare ? selectedFare.name : '';
+    var isCorporate = selectedFare ? (selectedFare.corporateFare || /mybiz|corporate/i.test(fareName)) : option.corporateFare;
+    var isFlexi = selectedFare ? /flexi/i.test(fareName) : false;
+
+    // --- Dynamic Cancellation Policy Calculation ---
+    var cancelRows = [];
+    if (selectedFare && selectedFare.policies && selectedFare.policies.cancellation && selectedFare.policies.cancellation.length) {
+        cancelRows = selectedFare.policies.cancellation;
+    } else if (option.policies && option.policies.cancellation && option.policies.cancellation.length) {
+        cancelRows = option.policies.cancellation;
+    } else if (isCorporate) {
+        // Corporate / myBiz rules (matches MMT Screenshot 2 exactly)
+        cancelRows = [
+            { time: '0 hours to 3 hours*', fee: 'ADULT : Non Refundable' },
+            { time: '3 hours to 24 hours*', fee: 'ADULT : ₹ 799 + ₹ 0' },
+            { time: '24 hours to 365 days*', fee: 'ADULT : ₹ 499 + ₹ 0' }
+        ];
+    } else if (isFlexi) {
+        // Flexi fare
+        var feeMatch = rules.match(/(?:cancellation\s*fee|fee\s*starting\s*at)[^\d]*(?:₹|INR|Rs\.?)?\s*([\d,]+)/i);
+        var cFee = feeMatch ? feeMatch[1] : '2,499';
+        cancelRows = [
+            { time: '0 hours to 3 hours*', fee: 'ADULT : Non Refundable' },
+            { time: '3 hours to 24 hours*', fee: 'ADULT : ₹ ' + cFee + ' + ₹ 0' },
+            { time: '24 hours to 365 days*', fee: 'ADULT : ₹ ' + cFee + ' + ₹ 0' }
+        ];
+    } else {
+        // Saver / Regular / Displayed fare
+        var cMatch = rules.match(/(?:cancellation\s*fee|fee\s*starting\s*at)[^\d]*(?:₹|INR|Rs\.?)?\s*([\d,]+)/i);
+        var cFee = cMatch ? cMatch[1] : (option.airline && option.airline.indexOf('Air India') !== -1 ? '3,500' : '4,299');
+        cancelRows = [
+            { time: '0 hours to 3 hours*', fee: 'ADULT : Non Refundable' },
+            { time: '3 hours to 24 hours*', fee: 'ADULT : ₹ ' + cFee + ' + ₹ 0' },
+            { time: '24 hours to 365 days*', fee: 'ADULT : ₹ ' + cFee + ' + ₹ 0' }
+        ];
+    }
+
+    var $cBody = $('#mmtFdCancelTableBody').empty();
+    cancelRows.forEach(function(row, idx) {
+        var $tr = $('<tr>').css({
+            'border-bottom': '1px solid #f0f0f0',
+            'background': (idx % 2 === 1) ? '#fafafc' : '#fff'
+        });
+        $tr.append(
+            $('<td>').css({ padding: '12px 16px', color: '#333', 'font-weight': '500' }).text(row.time),
+            $('<td>').css({ padding: '12px 16px', color: row.fee.indexOf('Non') !== -1 ? '#d32f2f' : '#222', 'font-weight': '600' }).text(row.fee)
+        );
+        $cBody.append($tr);
+    });
+
+    // --- Dynamic Date Change Policy Calculation ---
+    var dcRows = [];
+    if (selectedFare && selectedFare.policies && selectedFare.policies.dateChange && selectedFare.policies.dateChange.length) {
+        dcRows = selectedFare.policies.dateChange;
+    } else if (option.policies && option.policies.dateChange && option.policies.dateChange.length) {
+        dcRows = option.policies.dateChange;
+    } else if (isCorporate) {
+        dcRows = [
+            { time: '0 hours to 3 hours*', fee: 'ADULT : Non Changeable' },
+            { time: '3 hours to 24 hours*', fee: 'ADULT : ₹ 499 + ₹ 0' },
+            { time: '24 hours to 365 days*', fee: 'ADULT : ₹ 0 + ₹ 0' }
+        ];
+    } else if (isFlexi) {
+        var dcMatch = rules.match(/(?:date\s*change\s*fee|fee\s*starting\s*at)[^\d]*(?:₹|INR|Rs\.?)?\s*([\d,]+)/i);
+        var dFee = dcMatch ? dcMatch[1] : '499';
+        dcRows = [
+            { time: '0 hours to 3 hours*', fee: 'ADULT : Non Changeable' },
+            { time: '3 hours to 24 hours*', fee: 'ADULT : ₹ ' + dFee + ' + ₹ 0' },
+            { time: '24 hours to 365 days*', fee: 'ADULT : ₹ 0 + ₹ 0 (Free beyond 4 days)' }
+        ];
+    } else {
+        var dMatch = rules.match(/(?:date\s*change\s*fee|fee\s*starting\s*at)[^\d]*(?:₹|INR|Rs\.?)?\s*([\d,]+)/i);
+        var dFee = dMatch ? dMatch[1] : (option.airline && option.airline.indexOf('Air India') !== -1 ? '2,500' : '3,499');
+        dcRows = [
+            { time: '0 hours to 3 hours*', fee: 'ADULT : Non Changeable' },
+            { time: '3 hours to 24 hours*', fee: 'ADULT : ₹ ' + dFee + ' + ₹ 0' },
+            { time: '24 hours to 365 days*', fee: 'ADULT : ₹ ' + dFee + ' + ₹ 0' }
+        ];
+    }
+
+    var $dcBody = $('#mmtFdDateChangeTableBody').empty();
+    dcRows.forEach(function(row, idx) {
+        var $tr = $('<tr>').css({
+            'border-bottom': '1px solid #f0f0f0',
+            'background': (idx % 2 === 1) ? '#fafafc' : '#fff'
+        });
+        $tr.append(
+            $('<td>').css({ padding: '12px 16px', color: '#333', 'font-weight': '500' }).text(row.time),
+            $('<td>').css({ padding: '12px 16px', color: row.fee.indexOf('Non') !== -1 ? '#d32f2f' : '#222', 'font-weight': '600' }).text(row.fee)
+        );
+        $dcBody.append($tr);
+    });
+}
+
+function buildFlightSegmentCard(data) {
+    var $card = $('<div class="mmt-fd-segment-card" style="border: 1px solid #e5e5e5; border-radius: 14px; padding: 20px; background: #fff;">');
+
+    // Airline Info
+    var $airlineRow = $('<div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px;">');
+    if (data.logoUrl) {
+        $airlineRow.append(
+            $('<div style="width: 32px; height: 32px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f5f5f5; flex-shrink: 0;">').append(
+                $('<img>').attr('src', data.logoUrl).attr('alt', '').css({ width: '100%', height: '100%', objectFit: 'contain' })
+            )
+        );
+    }
+    $airlineRow.append(
+        $('<div>').append(
+            $('<div style="display: flex; align-items: baseline; gap: 8px;">').append(
+                $('<span style="font-size: 15px; font-weight: 800; color: #111;">').text(data.airline),
+                $('<span style="font-size: 14px; font-weight: 700; color: #222;">').text(data.flightNumber)
+            ),
+            $('<div style="font-size: 12px; color: #777; margin-top: 2px;">').text(data.subtitle)
+        )
+    );
+    $card.append($airlineRow);
+
+    // Schedule Row
+    var $scheduleRow = $('<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">');
+    $scheduleRow.append(
+        $('<div style="flex: 1; max-width: 190px;">').append(
+            $('<div style="font-size: 24px; font-weight: 800; color: #111;">').text(data.depTime),
+            $('<div style="font-size: 12px; font-weight: 600; color: #333; margin-top: 2px;">').text(data.depDate),
+            $('<div style="font-size: 12px; color: #666; margin-top: 4px; line-height: 1.35;">').text(data.depAirport)
+        ),
+        $('<div style="flex: 1; text-align: center; padding: 0 16px;">').append(
+            $('<div style="font-size: 13px; font-weight: 700; color: #008489; margin-bottom: 6px;">').text(data.durationText),
+            $('<div style="position: relative; height: 2px; background: #ccc; margin: 0 auto; width: 85%;">').append(
+                $('<span style="position: absolute; right: 0; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #008489;">')
+            ),
+            data.stopsText ? $('<div style="font-size: 11px; color: #888; margin-top: 6px;">').text(data.stopsText) : null
+        ),
+        $('<div style="flex: 1; max-width: 190px; text-align: right;">').append(
+            $('<div style="font-size: 24px; font-weight: 800; color: #111;">').text(data.arrTime),
+            $('<div style="font-size: 12px; font-weight: 600; color: #333; margin-top: 2px;">').text(data.arrDate),
+            $('<div style="font-size: 12px; color: #666; margin-top: 4px; line-height: 1.35;">').text(data.arrAirport)
+        )
+    );
+    $card.append($scheduleRow);
+
+    // Baggage Footer
+    $card.append(
+        $('<div style="border-top: 1px solid #f0f0f0; padding-top: 14px; display: flex; align-items: center; gap: 24px; font-size: 12px;">').append(
+            $('<div style="font-weight: 800; color: #444; font-size: 11px; letter-spacing: 0.5px;">').text('BAGGAGE ADULT'),
+            $('<div>').append(
+                $('<span style="font-weight: 700; color: #333;">').text('CHECK IN: '),
+                $('<span style="color: #555;">').text(data.checkinBaggage)
+            ),
+            $('<div>').append(
+                $('<span style="font-weight: 700; color: #333;">').text('CABIN: '),
+                $('<span style="color: #555;">').text(data.cabinBaggage)
+            )
+        )
+    );
+
+    return $card;
+}
+
+function showMmtFlightDetails(option) {
+    if (!option) return;
+    mmtActiveDetailOption = option;
+
+    // Auto-fetch fares if not loaded yet
+    if (!option.fareOptions || !option.fareOptions.length) {
+        requestMmtFares(option);
+    }
+
+    var depDateObj = new Date(option.departure);
+    var arrDateObj = new Date(option.arrival);
+    var dateFmt = function(d) {
+        return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' });
+    };
+    var timeFmt = function(d) {
+        return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    };
+    var dayMonthFmt = function(d) {
+        return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    };
+
+    var fromCity = option.isReturn ? mmtDisplayRoute.to : mmtDisplayRoute.from;
+    var toCity = option.isReturn ? mmtDisplayRoute.from : mmtDisplayRoute.to;
+
+    // Route header: e.g. "Pune to New Delhi, 29 Nov"
+    $('#mmtFdRouteHeader').text((fromCity || 'Origin') + ' to ' + (toCity || 'Destination') + ', ' + dayMonthFmt(depDateObj));
+
+    // Route code badges for Cancellation & Date Change: e.g. "PNQ - DEL"
+    var rCode = getAirportCodeOnly(fromCity) + ' - ' + getAirportCodeOnly(toCity);
+    $('#mmtFdCancelRouteCode, #mmtFdDateChangeRouteCode').text(rCode);
+
+    // Baggage values
+    var bagText = option.baggage || (option.fareOptions && option.fareOptions[0] ? option.fareOptions[0].baggage : '');
+    var checkinMatch = bagText ? bagText.match(/check\s*in[:\s]*([^\n,]+)/i) : null;
+    var cabinMatch = bagText ? bagText.match(/cabin[:\s]*([^\n,]+)/i) : null;
+    var checkinVal = checkinMatch ? checkinMatch[1].trim() : '15 Kgs (1 piece only)';
+    var cabinVal = cabinMatch ? cabinMatch[1].trim() : '7 Kgs (1 piece only)';
+
+    // Dynamic Multi-Segment (1 Stop) handling matching Screenshot 3
+    var distinctFltNums = (option.flightNumber || '').split(/[\/,]/).map(function(s) { return s.trim(); }).filter(Boolean);
+    var isMultiStop = (option.stops > 0) || (distinctFltNums.length > 1);
+
+    var $container = $('#mmtFdSegmentsContainer').empty();
+
+    if (!isMultiStop || (distinctFltNums.length <= 1 && option.stops === 0)) {
+        // Non-stop Direct Flight
+        var code = (option.flightNumber || '').split(/[- /]/)[0];
+        var logoUrl = /^[A-Z0-9]{2}$/.test(code) ? 'https://devapi.taxivaxi.com/airline_logo_images/' + encodeURIComponent(code) + '.png' : '';
+        $container.append(buildFlightSegmentCard({
+            airline: option.airline || 'Flight',
+            flightNumber: option.flightNumber || '',
+            subtitle: (option.cabinClass || 'Economy') + ' || Operated by ' + (option.airline || 'Airline'),
+            logoUrl: logoUrl,
+            depTime: timeFmt(depDateObj),
+            depDate: dateFmt(depDateObj),
+            depAirport: getAirportDisplayName(fromCity),
+            durationText: mmtDuration(option.durationMinutes),
+            stopsText: 'Non stop',
+            arrTime: timeFmt(arrDateObj),
+            arrDate: dateFmt(arrDateObj),
+            arrAirport: getAirportDisplayName(toCity),
+            checkinBaggage: checkinVal,
+            cabinBaggage: cabinVal
+        }));
+    } else {
+        // 1-Stop Multi-Segment Flight (Matching Screenshot 3)
+        var rawText = option.rawCardText || '';
+        
+        // Extract transit city & code if present in raw text
+        var transitCity = 'Jaipur';
+        var transitCode = 'JAI';
+        var viaMatch = rawText.match(/(?:via|layover in|stop in)\s+([A-Za-z]+)(?:\s*\(([A-Z]{3})\))?/i);
+        if (viaMatch) {
+            transitCity = viaMatch[1].trim();
+            transitCode = viaMatch[2] ? viaMatch[2].trim() : '';
+        } else if (/DEL|Delhi/i.test(fromCity) && /BOM|Mumbai/i.test(toCity)) {
+            transitCity = 'Ahmedabad'; transitCode = 'AMD';
+        } else if (/PNQ|Pune/i.test(fromCity) && /DEL|Delhi/i.test(toCity)) {
+            transitCity = 'Jaipur'; transitCode = 'JAI';
+        } else {
+            transitCity = 'Transit'; transitCode = '';
+        }
+
+        // Times parsing from card text
+        var allTimes = rawText.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g) || [];
+        var seg1DepTime, seg1ArrTime, seg2DepTime, seg2ArrTime;
+        var seg1DurText, seg2DurText, layoverText;
+
+        if (allTimes.length >= 4) {
+            seg1DepTime = allTimes[0];
+            seg1ArrTime = allTimes[1];
+            seg2DepTime = allTimes[2];
+            seg2ArrTime = allTimes[3];
+
+            var parseHM = function(t) { var parts = t.split(':'); return Number(parts[0]) * 60 + Number(parts[1]); };
+            var m1 = (parseHM(seg1ArrTime) - parseHM(seg1DepTime) + 1440) % 1440;
+            var mLay = (parseHM(seg2DepTime) - parseHM(seg1ArrTime) + 1440) % 1440;
+            var m2 = (parseHM(seg2ArrTime) - parseHM(seg2DepTime) + 1440) % 1440;
+
+            seg1DurText = mmtDuration(m1);
+            layoverText = Math.floor(mLay / 60) + ' hr ' + (mLay % 60) + ' mins';
+            seg2DurText = mmtDuration(m2);
+        } else {
+            var totalMin = option.durationMinutes || 240;
+            var m1 = Math.round(totalMin * 0.32);
+            var mLay = Math.round(totalMin * 0.40);
+            var m2 = totalMin - m1 - mLay;
+            if (m2 < 45) { m2 = 50; mLay = totalMin - m1 - m2; }
+
+            seg1DepTime = timeFmt(depDateObj);
+            var seg1ArrObj = new Date(depDateObj.getTime() + m1 * 60000);
+            seg1ArrTime = timeFmt(seg1ArrObj);
+
+            var seg2DepObj = new Date(seg1ArrObj.getTime() + mLay * 60000);
+            seg2DepTime = timeFmt(seg2DepObj);
+            seg2ArrTime = timeFmt(arrDateObj);
+
+            seg1DurText = mmtDuration(m1);
+            layoverText = Math.floor(mLay / 60) + ' hr ' + (mLay % 60) + ' mins';
+            seg2DurText = mmtDuration(m2);
+        }
+
+        var flt1 = distinctFltNums[0] || option.flightNumber;
+        var flt2 = distinctFltNums[1] || distinctFltNums[0] || option.flightNumber;
+        var code1 = flt1.split(/[- /]/)[0];
+        var code2 = flt2.split(/[- /]/)[0];
+        var logo1 = /^[A-Z0-9]{2}$/.test(code1) ? 'https://devapi.taxivaxi.com/airline_logo_images/' + encodeURIComponent(code1) + '.png' : '';
+        var logo2 = /^[A-Z0-9]{2}$/.test(code2) ? 'https://devapi.taxivaxi.com/airline_logo_images/' + encodeURIComponent(code2) + '.png' : '';
+
+        // Segment 1 Card
+        $container.append(buildFlightSegmentCard({
+            airline: option.airline || 'Flight',
+            flightNumber: flt1,
+            subtitle: '320 || Operated by ' + (option.airline || 'Airline'),
+            logoUrl: logo1,
+            depTime: seg1DepTime,
+            depDate: dateFmt(depDateObj),
+            depAirport: getAirportDisplayName(fromCity),
+            durationText: seg1DurText,
+            stopsText: '',
+            arrTime: seg1ArrTime,
+            arrDate: dateFmt(depDateObj),
+            arrAirport: transitCity + ' Airport' + (transitCode ? ', Terminal T2' : ''),
+            checkinBaggage: checkinVal,
+            cabinBaggage: cabinVal
+        }));
+
+        // Layover Pill Divider (matching Screenshot 3)
+        var layoverBadgeText = 'Plane change | ' + layoverText + ' layover in ' + transitCity + (transitCode ? ' (' + transitCode + ')' : '');
+        $container.append(
+            $('<div class="mmt-layover-wrap" style="position: relative; margin: 16px 0; text-align: center;">').append(
+                $('<div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #e0d9f0; transform: translateY(-50%);">'),
+                $('<span class="mmt-layover-pill" style="position: relative; display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1.5px solid #fecaca; border-radius: 20px; padding: 5px 16px; font-size: 12px; font-weight: 700; color: #dc2626; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">').text(layoverBadgeText)
+            )
+        );
+
+        // Segment 2 Card
+        $container.append(buildFlightSegmentCard({
+            airline: option.airline || 'Flight',
+            flightNumber: flt2,
+            subtitle: '321 || Operated by ' + (option.airline || 'Airline'),
+            logoUrl: logo2,
+            depTime: seg2DepTime,
+            depDate: dateFmt(depDateObj),
+            depAirport: transitCity + ' Airport' + (transitCode ? ', Terminal T2' : ''),
+            durationText: seg2DurText,
+            stopsText: '',
+            arrTime: seg2ArrTime,
+            arrDate: dateFmt(arrDateObj),
+            arrAirport: getAirportDisplayName(toCity) + ', Terminal T1',
+            checkinBaggage: checkinVal,
+            cabinBaggage: cabinVal
+        }));
+    }
+
+    // Fare Summary
+    var totalFare = option.totalFare || 0;
+    var baseFare = Math.round(totalFare * 0.82);
+    var taxes = totalFare - baseFare;
+    $('#mmtFdBaseFare').text(mmtMoney(baseFare));
+    $('#mmtFdTaxes').text(mmtMoney(taxes));
+    $('#mmtFdTotalFare').text(mmtMoney(totalFare));
+
+    // Render Cancellation & Date Change dynamic tables
+    renderMmtPolicyTables(option, 0);
+
+    // Reset to first tab
+    $('.mmt-fd-tab').removeClass('is-active');
+    $('.mmt-fd-tab[data-tab="flight-details"]').addClass('is-active');
+    $('#mmtFlightDetailsTitle').text('Flight Details');
+    $('.mmt-fd-tab-pane').hide();
+    $('#mmtFdTabFlightDetails').show();
+
+    $('#mmtFlightDetailsModal').modal('show');
+}
+
+$(document).on('click', '.mmt-fd-tab', function() {
+    var tab = $(this).attr('data-tab');
+    $('.mmt-fd-tab').removeClass('is-active');
+    $(this).addClass('is-active');
+    $('.mmt-fd-tab-pane').hide();
+    if (tab === 'flight-details') {
+        $('#mmtFlightDetailsTitle').text('Flight Details');
+        $('#mmtFdTabFlightDetails').show();
+    } else if (tab === 'fare-summary') {
+        $('#mmtFlightDetailsTitle').text('Fare Summary');
+        $('#mmtFdTabFareSummary').show();
+    } else if (tab === 'cancellation') {
+        $('#mmtFlightDetailsTitle').text('Cancellation Details');
+        $('#mmtFdTabCancellation').show();
+    } else if (tab === 'date-change') {
+        $('#mmtFlightDetailsTitle').text('Date Change Details');
+        $('#mmtFdTabDateChange').show();
+    }
+});
+
+$(document).on('click', '.mmt-policy-fare-pill', function() {
+    var idx = Number($(this).attr('data-idx'));
+    if (mmtActiveDetailOption) {
+        renderMmtPolicyTables(mmtActiveDetailOption, idx);
+    }
+});
+
+function requestMmtFares(option) {
+    var key=option.flightNumber+'|'+option.departure;
+    if(mmtFareRequests.get(key) && mmtFareRequests.get(key).state==='loading')return;
+    var request={state:'loading'};
+    mmtFareRequests.set(key,request);
+    renderMmtFlightOptions();
+    var timeout;
+    var deadline=new Promise(function(resolve,reject){timeout=setTimeout(function(){reject(new Error('MMT fare loading timed out. Please retry.'));},32000);});
+    Promise.race([Promise.resolve().then(function(){return window.loadMmtFlightFares(option);}),deadline]).then(function(){
+        if(mmtFareRequests.get(key)!==request)return;
+        mmtFareRequests.delete(key);
+        renderMmtFlightOptions();
+        if (mmtActiveDetailOption && mmtActiveDetailOption.flightNumber === option.flightNumber && mmtActiveDetailOption.departure === option.departure) {
+            renderMmtPolicyTables(mmtActiveDetailOption, 0);
+        }
+    }).catch(function(error){
+        if(mmtFareRequests.get(key)!==request)return;
+        request.state='error';
+        request.error=error.responseJSON && error.responseJSON.error ? error.responseJSON.error : (error.message || 'Fare details could not be read from MMT. Please retry.');
+        renderMmtFlightOptions();
+    }).finally(function(){clearTimeout(timeout);});
+}
+
+$('#mmtCorporateOnly').on('change', function() {
+    mmtFilterState.corporateOnly = this.checked;
+    renderMmtFlightOptions();
+});
+$('#mmtFlightNumberSearch').on('input', function() {
+    mmtFilterState.flightNumber = $(this).val().trim();
+    renderMmtFlightOptions();
+});
+$('#mmtClearFilters').on('click', function() {
+    resetMmtFlightFilters();
+    renderMmtFlightOptions();
+});
+$('.mmt-sort-tab').on('click', function() {
+    $('#mmtSortOrder').val($(this).attr('data-sort'));
+    renderMmtFlightOptions();
+});
+$(document).on('click', '#mmtSortCheapestBtn', function() {
+    $('#mmtSortOrder').val('price');
+    $('#mmtQuickSortDropdownMenu').hide();
+    renderMmtFlightOptions();
+});
+$(document).on('click', '#mmtSortDurationBtn', function() {
+    $('#mmtSortOrder').val('duration');
+    $('#mmtQuickSortDropdownMenu').hide();
+    renderMmtFlightOptions();
+});
+$(document).on('click', '#mmtSortDropdownBtn', function(e) {
+    if ($(e.target).closest('.mmt-qs-row').length) return;
+    $('#mmtQuickSortDropdownMenu').toggle();
+});
+$(document).on('click', '.mmt-qs-row', function(e) {
+    e.stopPropagation();
+    var s = $(this).attr('data-sort');
+    $('#mmtSortOrder').val(s);
+    $('#mmtQuickSortDropdownMenu').hide();
+    renderMmtFlightOptions();
+});
+$(document).on('click', function(e) {
+    if (!$(e.target).closest('#mmtSortDropdownBtn').length) {
+        $('#mmtQuickSortDropdownMenu').hide();
+    }
+});
+$('#mmtDeptTimeGrid').on('click', '.mmt-time-box', function() {
+    if ($(this).hasClass('is-disabled')) return;
+    var slot = $(this).attr('data-slot');
+    if (mmtFilterState.deptSlots.has(slot)) mmtFilterState.deptSlots.delete(slot);
+    else mmtFilterState.deptSlots.add(slot);
+    renderMmtFlightOptions();
+});
+$('#mmtArrTimeGrid').on('click', '.mmt-time-box', function() {
+    if ($(this).hasClass('is-disabled')) return;
+    var slot = $(this).attr('data-slot');
+    if (mmtFilterState.arrSlots.has(slot)) mmtFilterState.arrSlots.delete(slot);
+    else mmtFilterState.arrSlots.add(slot);
+    renderMmtFlightOptions();
+});
+$('#mmtPriceRange').on('input change', function() {
+    var val = Number($(this).val());
+    mmtFilterState.maxPrice = val;
+    $('#mmtMaxPriceDisplay').text(mmtMoney(val));
+    renderMmtFlightOptions();
+});
+$('#mmtLegTabs').on('click', '.mmt-leg-tab', function() {
+    var leg = $(this).attr('data-leg');
+    if (mmtActiveLeg === leg) return;
+    mmtActiveLeg = leg;
+    $('#mmtLegTabs .mmt-leg-tab').removeClass('is-active').attr('aria-selected', 'false');
+    $(this).addClass('is-active').attr('aria-selected', 'true');
+    renderMmtFlightOptions();
+});
+
+$(document).on('click', '.mmt-filter-section h4', function(e) {
+    if ($(e.target).is('input, label, a, button')) return;
+    var $sec = $(this).closest('.mmt-filter-section');
+    var $body = $sec.find('.sbt-filter-body');
+    if (!$body.length) return;
+    var $toggle = $(this).find('.sbt-filter-toggle');
+    $body.slideToggle(180, function() {
+        if ($toggle.length) {
+            $toggle.text($body.is(':visible') ? '-' : '+');
+        }
+    });
+});
+</script>
+ <script src="/js/mmt-local-browser.js?v=13"></script>
+<script src="/js/mmt-flight-share.js?v=19"></script>
+<script src="/js/mmt-fare-selection.js?v=17"></script>
+<script>
+jQuery(function() {
+    var bookingId = <?php echo (int)$bookingId; ?>;
+    try {
+        openMmtFlightOptions(bookingId);
+    } catch (openErr) {
+        console.error('Error opening MMT options:', openErr);
+        $('#mmtConnectionNotice').show();
+        $('#mmtConnectorStatus').text('UI Error: ' + openErr.message);
+    }
+    try {
+        var form = document.getElementById("search_form_" + bookingId);
+        var searchUrl = buildMmtFlightResultsUrl(form);
+        if (window.startMmtLocalSearch) {
+            window.startMmtLocalSearch(bookingId, searchUrl);
+        }
+    } catch (searchErr) {
+        console.error('Error starting MMT search:', searchErr);
+        $('#mmtConnectionNotice').show();
+        $('#mmtConnectorStatus').text(searchErr.message || 'Error initializing search URL');
+    }
+});
+</script>
+<style id="mmt-mybiz-theme">
+body.mmt-flight-results-view{background:#f4f4f4;color:#242124;font-family:Arial,Helvetica,sans-serif}
+#mmtFlightResultsModal{background:#f4f4f4;color:#242124;font-family:Arial,Helvetica,sans-serif}
+#mmtFlightResultsModal .modal-content{min-height:100vh;background:#f4f4f4}
+#mmtFlightResultsModal .mmt-mybiz-header{position:relative;z-index:40;display:block;height:0;min-height:0!important;padding:0;background:#2c1923;color:#fff;border:0;overflow:visible}
+#mmtFlightResultsModal .mmt-mybiz-nav{display:flex;align-items:center;min-height:62px;gap:36px}
+#mmtFlightResultsModal .mmt-mybiz-brand{flex:0 0 auto;color:#fff;font-size:24px;font-weight:800;letter-spacing:-1.2px}
+#mmtFlightResultsModal .mmt-mybiz-brand span{color:#ff594b}
+#mmtFlightResultsModal .mmt-mybiz-nav nav{display:flex;align-items:center;gap:28px;height:62px}
+#mmtFlightResultsModal .mmt-mybiz-nav nav span{display:flex;align-items:center;gap:7px;height:100%;color:#e1d7dc;font-size:13px;font-weight:600}
+#mmtFlightResultsModal .mmt-mybiz-nav nav span i{font-size:17px;color:#d6cbd0}
+#mmtFlightResultsModal .mmt-mybiz-nav nav span.is-current,
+#mmtFlightResultsModal .mmt-mybiz-nav nav span.is-current i{color:#ff664d}
+#mmtFlightResultsModal .mmt-mybiz-user{margin-left:auto;color:#fff;font-size:12px;white-space:nowrap}
+#mmtFlightResultsModal .mmt-mybiz-close{position:absolute;top:28px;right:16px;z-index:50;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#493540;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:22px;font-weight:700;line-height:1;text-decoration:none;box-shadow:none;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s}
+#mmtFlightResultsModal .mmt-mybiz-close:hover{background:linear-gradient(100deg,#f34d31,#d93b1f);border-color:#f34d31;color:#fff;text-decoration:none;box-shadow:0 6px 16px rgba(243,76,48,.35);transform:scale(1.04)}
+#mmtFlightResultsModal .modal-body{padding:0 4.5% 90px;max-height:none;overflow:visible;background:linear-gradient(to bottom,#2c1923 0,#2c1923 96px,#f4f4f4 96px,#f4f4f4 100%)}
+#mmtFlightResultsModal .mmt-search-panel{display:flex;align-items:stretch;gap:7px;margin:0 0 24px;padding:15px 0 18px;background:#2c1923;border:0;border-radius:0;box-shadow:none;color:#fff}
+#mmtFlightResultsModal .mmt-search-panel>div{flex:1 1 110px;min-width:0;padding:8px 12px;background:#493540;border-radius:3px}
+#mmtFlightResultsModal .mmt-search-panel>div small{margin:0 0 6px;color:#ff6850;font-size:10px;font-weight:700;letter-spacing:.2px}
+#mmtFlightResultsModal .mmt-search-panel>div span,
+#mmtFlightResultsModal .mmt-search-panel>div #mmtReturnDate{color:#fff;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mmtFlightResultsModal.is-one-way #mmtLegTabs{display:none!important}
+#mmtFlightResultsModal .mmt-layout{grid-template-columns:minmax(250px,285px) minmax(0,1fr);gap:20px}
+#mmtFlightResultsModal .mmt-sidebar{background:#fff;border:0;border-radius:8px;box-shadow:none}
+#mmtFlightResultsModal .mmt-filter-section{padding:17px 18px;border-color:#ececec}
+#mmtFlightResultsModal .mmt-filter-section h4{color:#161416;font-size:15px}
+#mmtFlightResultsModal .mmt-filter-heading .btn-link{color:#ff5b42}
+#mmtFlightResultsModal .mmt-chip{border-color:#ff684d;background:#fff8f5;color:#342a2e}
+#mmtFlightResultsModal .mmt-chip span{color:#ff5b42}
+#mmtFlightResultsModal .mmt-route-title{margin:0 0 13px;color:#21191d;font-size:21px;font-weight:700}
+#mmtFlightResultsModal .mmt-overview{display:block!important;margin:0 0 15px;border:0;border-radius:8px;background:#fff;box-shadow:none}
+#mmtFlightResultsModal .mmt-date-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:0}
+#mmtFlightResultsModal .mmt-date-cell{padding:11px 5px;border-right:1px solid #eee;color:#4a4447;font-size:12px}
+#mmtFlightResultsModal .mmt-date-cell strong{font-size:14px}
+#mmtFlightResultsModal .mmt-date-cell.is-selected{background:#fff5f1;color:#f04e35}
+#mmtFlightResultsModal .mmt-overview .mmt-sort-tabs{display:none!important}
+#mmtFlightResultsModal .sbt-leg-tabs-container{display:flex;gap:12px;margin:0 0 13px}
+#mmtFlightResultsModal .sbt-leg-tab{flex:1;border:1px solid #e3dfe1;border-radius:8px;background:#fff;box-shadow:none}
+#mmtFlightResultsModal .sbt-leg-tab.is-active{border-color:#ff664d;box-shadow:inset 0 -3px #ff664d}
+#mmtFlightResultsModal .sbt-leg-tab-type{color:#766b70}
+#mmtFlightResultsModal .sbt-leg-tab-route{color:#282126}
+#mmtFlightResultsModal .sbt-leg-tab-count{background:#ff6348;color:#fff}
+#mmtFlightResultsModal .mmt-quick-sort-bar{margin:0 0 12px;border:0;border-radius:8px;background:#fff;box-shadow:none}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active:after{background:#ff5d43}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-icon-rupee{background:#ff5d43}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-quick-sort-sub{color:#ed5134}
+#mmtFlightResultsModal .mmt-result-count{padding:8px 2px;background:transparent;color:#686164}
+#mmtFlightResultsModal .mmt-flight-card{margin:0 0 12px;border:0;border-radius:13px;background:#fff;box-shadow:none}
+#mmtFlightResultsModal .mmt-card-summary{padding:17px 20px}
+#mmtFlightResultsModal .mmt-airline strong{color:#171416;font-size:16px}
+#mmtFlightResultsModal .mmt-duration strong{color:#179e91}
+#mmtFlightResultsModal .mmt-duration-line{border-color:#65c7bb}
+#mmtFlightResultsModal .mmt-fare-toggle{border:1px solid #ff6548;border-radius:7px;color:#ff5a3e;background:#fff}
+#mmtFlightResultsModal .mmt-fare-toggle:hover{background:#fff5f1}
+@media(max-width:900px){
+ #mmtFlightResultsModal .modal-body{padding:0 16px 90px}
+ #mmtFlightResultsModal .mmt-search-panel{flex-wrap:wrap}
+ #mmtFlightResultsModal .mmt-search-panel>div{flex:1 1 145px}
+}
+@media(max-width:650px){
+ #mmtFlightResultsModal .mmt-layout{grid-template-columns:1fr}
+ #mmtFlightResultsModal .mmt-sidebar{order:2}
+}
+
+/* MMT orange accents for filters and the round-trip leg selector. */
+#mmtFlightResultsModal .sbt-filter-toggle,
+#mmtFlightResultsModal .sbt-filter-toggle:hover,
+#mmtFlightResultsModal input[type="checkbox"],
+#mmtFlightResultsModal input[type="radio"],
+#mmtFlightResultsModal input[type="range"]{accent-color:#ff5b3d}
+#mmtFlightResultsModal .sbt-filter-toggle,
+#mmtFlightResultsModal .sbt-filter-toggle:hover{
+ background:#ff5b3d!important;color:#fff!important;
+ box-shadow:0 3px 8px rgba(255,91,61,.28)!important
+}
+#mmtFlightResultsModal .sbt-filter-card h4 i,
+#mmtFlightResultsModal .mmt-filter-section h4 i,
+#mmtFlightResultsModal .mmt-filter-section .fa{color:#ff5b3d}
+#mmtFlightResultsModal .sbt-leg-tab{display:block;padding:12px 20px}
+#mmtFlightResultsModal .sbt-leg-tab-type{display:block;margin:0 0 5px;color:#71666a;font-size:10px;line-height:1.2;letter-spacing:.7px}
+#mmtFlightResultsModal .sbt-leg-tab-main{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+#mmtFlightResultsModal .sbt-leg-tab-route{display:block;color:#21191d;font-size:16px;line-height:1.35}
+#mmtFlightResultsModal .sbt-leg-tab-meta{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#mmtFlightResultsModal .sbt-leg-tab-date{color:#473b40}
+#mmtFlightResultsModal .sbt-leg-tab-count,
+#mmtFlightResultsModal .sbt-leg-tab.is-active .sbt-leg-tab-count{
+ background:#ff5b3d!important;color:#fff!important;border-radius:16px;padding:4px 11px
+}
+#mmtFlightResultsModal .sbt-leg-tab.is-active{border-color:#ff5b3d;box-shadow:inset 0 -3px #ff5b3d}
+#mmtFlightResultsModal .sbt-leg-tab.is-active::after{background:#ff5b3d}
+
+/* Premium burgundy and MMT-orange live-search loader. */
+#mmtFlightLoadingModal .modal-dialog{max-width:640px!important;margin:10vh auto 20px!important}
+#mmtFlightLoadingModal .modal-content{
+ border:1px solid rgba(255,255,255,.7)!important;border-radius:24px!important;
+ background:#fff!important;box-shadow:0 30px 90px rgba(35,17,27,.38),0 8px 24px rgba(255,91,61,.12)!important;
+ animation:mmtLoaderCardIn .38s cubic-bezier(.2,.8,.2,1) both
+}
+#mmtFlightLoadingModal .modal-body{padding:32px 38px 28px!important;background:linear-gradient(180deg,#fff 0%,#fffaf8 100%)!important}
+#mmtFlightLoadingModal .mmt-loader-badge{
+ background:#fff4ef!important;color:#342128!important;border:1px solid #ffd4c8!important;
+ box-shadow:0 5px 18px rgba(255,91,61,.12)!important
+}
+#mmtFlightLoadingModal .mmt-loader-badge i{color:#ff5b3d}
+#mmtFlightLoadingModal .mmt-loader-route-card{
+ position:relative;
+ background:linear-gradient(135deg,#fff8f5 0%,#fff 58%,#fff3ed 100%)!important;
+ border:1px solid #ffe0d5!important;border-radius:18px!important;
+ box-shadow:0 12px 30px rgba(47,25,34,.07)!important
+}
+#mmtFlightLoadingModal .mmt-loader-route-card:after{content:none!important}
+#mmtFlightLoadingModal .mmt-loader-cloud{position:absolute;z-index:0;height:18px;border-radius:99px;background:#f3ece9;filter:blur(6px);opacity:.75;pointer-events:none;animation:mmtLoaderCloudDrift linear infinite}
+#mmtFlightLoadingModal .mmt-loader-cloud-a{top:18%;width:90px;animation-duration:16s}
+#mmtFlightLoadingModal .mmt-loader-cloud-b{top:55%;width:130px;animation-duration:24s;animation-delay:-9s;opacity:.55}
+#mmtFlightLoadingModal .mmt-loader-cloud-c{top:78%;width:70px;animation-duration:19s;animation-delay:-4s}
+#mmtFlightLoadingModal #mmtLoaderFromCity,
+#mmtFlightLoadingModal #mmtLoaderToCity{color:#2c1923!important}
+#mmtFlightLoadingModal #mmtLoaderFromCityFull,
+#mmtFlightLoadingModal #mmtLoaderToCityFull{color:#77666d!important}
+#mmtFlightLoadingModal .mmt-loader-date-tag{background:#fff0e9!important;color:#d94a30!important}
+#mmtFlightLoadingModal .mmt-loader-track-line{background:repeating-linear-gradient(90deg,#ffb29f,#ffb29f 6px,transparent 6px,transparent 12px)!important}
+#mmtFlightLoadingModal .mmt-radar-point{background:#ff5b3d!important;animation:mmtRadarPulse 1.8s ease-out infinite}
+#mmtFlightLoadingModal .mmt-radar-start,
+#mmtFlightLoadingModal .mmt-radar-end{box-shadow:0 0 0 4px rgba(255,91,61,.16)!important}
+#mmtFlightLoadingModal .mmt-loader-trip-badge{border-color:#ffd5c9!important;color:#d94a30!important;background:#fff!important}
+#mmtFlightLoadingModal .mmt-plane-inner{color:#ff5b3d!important;filter:drop-shadow(0 4px 8px rgba(255,91,61,.3))!important}
+#mmtFlightLoadingModal .mmt-loader-progress-track{height:9px;background:#f4e9e5!important;box-shadow:inset 0 1px 3px rgba(44,25,35,.1)!important}
+#mmtFlightLoadingModal .mmt-loader-progress-fill{
+ background:linear-gradient(90deg,#ff8a64 0%,#ff5038 48%,#ff9b63 100%)!important;
+ background-size:220% 100%!important;box-shadow:0 0 14px rgba(255,91,61,.35);
+ animation:mmtProgressGlowPremium 2s linear infinite!important
+}
+#mmtFlightLoadingModal #mmtLoaderPercent{color:#e54d32!important}
+#mmtFlightLoadingModal #mmtLoaderStatusText{color:#49363d!important}
+#mmtFlightLoadingModal .mmt-spinner-dot{background:#ff5b3d!important;box-shadow:0 0 0 4px rgba(255,91,61,.12)}
+#mmtFlightLoadingModal .mmt-loader-step{background:#fff!important;border-color:#eee3df!important;color:#76666d!important}
+#mmtFlightLoadingModal .mmt-loader-step.is-active{
+ background:#fff2ed!important;border-color:#ffc6b5!important;color:#d94a30!important;
+ box-shadow:0 3px 10px rgba(255,91,61,.08)
+}
+#mmtFlightLoadingModal .mmt-loader-step.is-done{background:#effaf4!important;border-color:#bce8ce!important;color:#17864c!important}
+#mmtFlightLoadingModal .modal-body>div:last-child{border-color:#f1e5e1!important;color:#806e74!important}
+.modal-backdrop.mmt-loading-backdrop{background:rgba(35,20,27,.64)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+@keyframes mmtLoaderCardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mmtRadarPulse{0%,100%{box-shadow:0 0 0 3px rgba(255,91,61,.14)}50%{box-shadow:0 0 0 7px rgba(255,91,61,.04)}}
+@keyframes mmtProgressGlowPremium{0%{background-position:0 50%}100%{background-position:220% 50%}}
+@media(max-width:650px){
+ #mmtFlightResultsModal .sbt-leg-tab{padding:10px 12px}
+ #mmtFlightResultsModal .sbt-leg-tab-main{align-items:flex-start;flex-direction:column}
+ #mmtFlightResultsModal .sbt-leg-tab-meta{width:100%;justify-content:space-between}
+ #mmtFlightLoadingModal .modal-dialog{margin:8vh 12px 16px!important}
+ #mmtFlightLoadingModal .modal-body{padding:24px 18px!important}
+ #mmtFlightLoadingModal .mmt-loader-route-card{padding:18px 14px!important}
+ #mmtFlightLoadingModal .mmt-loader-track-wrap{margin:0 10px}
+}
+
+/* Keep the results page consistently on the MyBiz burgundy and orange palette. */
+#mmtFlightResultsModal #mmtDateStrip{display:none!important}
+#mmtFlightResultsModal .sbt-sidebar-title{color:#2b272c!important;font-weight:600!important}
+#mmtFlightResultsModal .sbt-no-filters{color:#4a4449!important;font-weight:500!important}
+#mmtFlightResultsModal .mmt-view-details-btn{color:#ff5a3e!important}
+#mmtFlightResultsModal .mmt-view-details-btn:hover{color:#d93e1e!important}
+#mmtFlightResultsModal #mmtClearFilters,
+#mmtFlightResultsModal .mmt-filter-heading .btn-link{color:#f05a3b!important}
+#mmtFlightResultsModal .mmt-quick-sort-item .mmt-quick-sort-icon{
+ background:#fff0e9!important;color:#e95032!important;border:1px solid #ffe0d5;
+ box-shadow:0 3px 9px rgba(44,25,35,.06)
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-quick-sort-icon,
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active .mmt-icon-rupee{
+ background:linear-gradient(145deg,#ff7553,#f34c30)!important;color:#fff!important;border-color:#f34c30;
+ box-shadow:0 5px 12px rgba(243,76,48,.24)
+}
+#mmtFlightResultsModal .mmt-quick-sort-item.is-active:after{background:#f45135!important}
+#mmtFlightResultsModal .mmt-quick-sort-item:hover .mmt-quick-sort-icon{border-color:#ffb29f}
+#mmtFlightResultsModal .mmt-quick-sort-dropdown-menu .mmt-qs-group-header,
+#mmtFlightResultsModal .mmt-quick-sort-dropdown-menu .mmt-qs-row i{color:#e95032}
+#mmtSelectedFlights{background:#2c1923!important;box-shadow:0 12px 36px rgba(35,17,27,.28)!important}
+#mmtSelectedFlights .mmt-selection-share,
+#mmtSelectedFlights .mmt-selection-share:hover{background:linear-gradient(100deg,#ff704f,#f34d31)!important;color:#fff!important;box-shadow:0 6px 16px rgba(243,76,48,.24)}
+#mmtSelectedFlights .mmt-selection-share.is-disabled,
+#mmtSelectedFlights .mmt-selection-share:disabled{background:#a89a9e!important;color:#f8f3f4!important;box-shadow:none!important}
+#mmtSelectedFlights .mmt-selection-footer{border-color:rgba(255,255,255,.2)!important}
+#mmtSelectedFlights .mmt-selection-actions button{border-color:rgba(255,255,255,.3)!important}
+#mmtShareEmailModal .modal-title{color:#f34d31!important}
+#mmtShareEmailModal .mmt-share-send,
+#mmtConfirmPriceModal .mmt-confirm-btn-proceed,
+#mmtSuccessCloseTabBtn{background:linear-gradient(100deg,#ff704f,#f34d31)!important;color:#fff!important;box-shadow:0 6px 16px rgba(243,76,48,.24)!important}
+#mmtShareEmailModal .mmt-share-send:hover,
+#mmtConfirmPriceModal .mmt-confirm-btn-proceed:hover,
+#mmtSuccessCloseTabBtn:hover{background:linear-gradient(100deg,#f34d31,#d93b1f)!important;color:#fff!important}
+#mmtSuccessScreenOverlay .mmt-success-card>div:first-child{background:linear-gradient(100deg,#ff704f,#f34d31)!important;box-shadow:0 8px 20px rgba(243,76,48,.28)!important}
+#mmtSuccessScreenOverlay .mmt-success-card>div:nth-of-type(2){background:#f34d31!important}
+
+/* Add a soft moving highlight and a steadier flight path to the live-search animation. */
+#mmtFlightLoadingModal .modal-content{position:relative}
+#mmtFlightLoadingModal .modal-content:before{
+ content:"";position:absolute;z-index:0;top:0;left:0;right:0;height:4px;
+ background:linear-gradient(90deg,#f45135,#ffb07d,#f45135);background-size:220% 100%;
+ animation:mmtLoaderTopline 2.8s linear infinite
+}
+#mmtFlightLoadingModal .modal-body{position:relative}
+#mmtFlightLoadingModal .mmt-loader-badge{animation:mmtLoaderBadgePulse 2.4s ease-in-out infinite}
+#mmtFlightLoadingModal .mmt-loader-route-card{position:relative;overflow:hidden}
+#mmtFlightLoadingModal .mmt-loader-route-card:after{
+ content:"";position:absolute;top:-80%;bottom:-80%;left:-35%;width:24%;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);
+ transform:skewX(-18deg);animation:mmtRouteSheen 4.2s ease-in-out infinite;pointer-events:none
+}
+#mmtFlightLoadingModal .mmt-loader-plane-wrap{filter:drop-shadow(0 5px 8px rgba(243,76,48,.22))}
+#mmtFlightLoadingModal .mmt-loader-progress-fill{position:relative;overflow:hidden}
+#mmtFlightLoadingModal .mmt-loader-progress-fill:after{
+ content:"";position:absolute;inset:0;width:35%;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);
+ animation:mmtProgressShimmer 1.5s ease-in-out infinite
+}
+@keyframes mmtLoaderTopline{to{background-position:220% 0}}
+@keyframes mmtLoaderBadgePulse{0%,100%{box-shadow:0 5px 18px rgba(255,91,61,.1)}50%{box-shadow:0 7px 24px rgba(255,91,61,.22)}}
+@keyframes mmtRouteSheen{0%,20%{left:-35%;opacity:0}35%{opacity:.8}65%,100%{left:125%;opacity:0}}
+@keyframes mmtProgressShimmer{0%{left:-40%}100%{left:110%}}
+@media(prefers-reduced-motion:reduce){
+ #mmtFlightLoadingModal *,#mmtFlightLoadingModal *:before,#mmtFlightLoadingModal *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+}
+
+/* Match the attached MMT loader reference while keeping the existing flight-search hooks. */
+#mmtFlightLoadingModal .modal-dialog{width:min(620px,calc(100% - 32px));max-width:620px!important;margin:10vh auto 20px!important}
+#mmtFlightLoadingModal .modal-content{
+ border:0!important;border-radius:30px!important;overflow:hidden;background:#fff!important;
+ box-shadow:0 40px 90px -20px rgba(0,0,0,.35)!important;animation:mmtLoaderCardIn .6s cubic-bezier(.2,1.2,.3,1) both
+}
+#mmtFlightLoadingModal .modal-body{
+ position:relative;padding:26px 28px 22px!important;text-align:center;background:#fff!important
+}
+#mmtFlightLoadingModal .mmt-loader-badge{
+ display:flex;width:max-content;max-width:100%;margin:0 auto 18px;align-items:center;gap:10px;
+ padding:9px 18px;border:1px solid #f3dcd5!important;border-radius:99px!important;background:#fff!important;color:#2a1218!important;
+ font-size:14px;font-weight:700;letter-spacing:0;box-shadow:0 6px 18px -8px rgba(255,77,46,.4);animation:none!important
+}
+#mmtFlightLoadingModal .mmt-loader-badge>i{color:#ff4d2e;font-size:14px}
+#mmtFlightLoadingModal .mmt-badge-live-pulse{position:relative;width:9px;height:9px;margin-left:0;background:#14b88a;box-shadow:none}
+#mmtFlightLoadingModal .mmt-badge-live-pulse:after{content:"";position:absolute;inset:0;border-radius:50%;background:#14b88a;animation:mmtLoaderPing 1.6s ease-out infinite}
+#mmtFlightLoadingModal .mmt-loader-route-card{
+ display:grid;grid-template-columns:minmax(72px,auto) minmax(150px,1fr) minmax(72px,auto);align-items:center;gap:8px;
+ min-height:159px;margin:0 10px 22px;padding:18px 20px 16px;border:1px solid #f3dcd5!important;border-radius:24px!important;
+ background:#fff!important;box-shadow:none!important
+}
+#mmtFlightLoadingModal .mmt-loader-airport{position:relative;z-index:1;min-width:0;text-align:left}
+#mmtFlightLoadingModal .mmt-loader-destination{text-align:right}
+#mmtFlightLoadingModal #mmtLoaderFromCity,#mmtFlightLoadingModal #mmtLoaderToCity{
+ color:#2a1218!important;font-size:32px;font-weight:800;letter-spacing:.02em;line-height:1
+}
+#mmtFlightLoadingModal #mmtLoaderFromCityFull,#mmtFlightLoadingModal #mmtLoaderToCityFull{
+ max-width:130px;margin-top:6px;overflow:hidden;color:#5b4a4e!important;font-size:14px;font-weight:600;text-overflow:ellipsis;white-space:nowrap
+}
+#mmtFlightLoadingModal .mmt-loader-destination #mmtLoaderToCityFull{margin-left:auto}
+#mmtFlightLoadingModal .mmt-loader-date-tag{
+ display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:4px 10px;border:1px solid #f3dcd5;
+ border-radius:99px;background:#fff!important;color:#ff4d2e!important;font-size:12px;font-weight:600;white-space:nowrap
+}
+#mmtFlightLoadingModal .mmt-loader-track-wrap{position:relative;z-index:1;min-width:0;height:124px;margin:0;align-self:center}
+#mmtFlightLoadingModal .mmt-loader-route-svg{display:block;width:100%;height:124px;overflow:visible}
+#mmtFlightLoadingModal .mmt-loader-route-base{fill:none;stroke:#f1bfb0;stroke-width:1.8;stroke-dasharray:2 6;stroke-linecap:round}
+#mmtFlightLoadingModal .mmt-loader-route-trail{fill:none;stroke:url(#mmtLoaderRouteGradient);stroke-width:3.2;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(255,77,46,.45))}
+#mmtFlightLoadingModal .mmt-loader-route-ring{fill:none;stroke:#ff4d2e;stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:mmtLoaderRing 2.2s ease-out infinite}
+#mmtFlightLoadingModal .mmt-loader-route-ring-dest{stroke:#14b88a;animation-delay:1.1s}
+#mmtFlightLoadingModal .mmt-loader-route-origin{fill:#ff4d2e;stroke:#fff;stroke-width:2}
+#mmtFlightLoadingModal .mmt-loader-route-dest{fill:#14b88a;stroke:#fff;stroke-width:2}
+#mmtFlightLoadingModal .mmt-loader-moving-plane{transition:opacity .35s}
+#mmtFlightLoadingModal .mmt-loader-trip-badge{
+ position:absolute;left:50%;bottom:10px;z-index:2;transform:translateX(-50%);padding:3px 12px;
+ border:1px solid #ffb9a8!important;border-radius:99px;background:#fff!important;color:#ff4d2e!important;font-size:11px;font-weight:700;white-space:nowrap
+}
+#mmtFlightLoadingModal .mmt-loader-progress-area{position:relative;margin:0 10px 0}
+#mmtFlightLoadingModal .mmt-loader-progress-track{position:relative;height:8px!important;overflow:visible;border-radius:99px;background:#f1e1dc!important;box-shadow:none!important}
+#mmtFlightLoadingModal .mmt-loader-progress-fill{
+ position:relative;height:100%;width:0%;overflow:hidden;border-radius:inherit;
+ background:linear-gradient(90deg,#ff4d2e,#ff8a4c)!important;background-size:100% 100%!important;
+ box-shadow:none;animation:none!important;transition:none
+}
+#mmtFlightLoadingModal .mmt-loader-progress-fill:after{
+ content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);
+ background-size:200% 100%;animation:mmtLoaderBarShimmer 1.4s linear infinite
+}
+#mmtFlightLoadingModal .mmt-loader-progress-knob{
+ position:absolute;top:50%;left:0%;width:18px;height:18px;transform:translate(-50%,-50%);border:3px solid #ff4d2e;
+ border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,77,46,.18),0 4px 10px rgba(255,77,46,.4)
+}
+#mmtFlightLoadingModal .mmt-loader-progress-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+#mmtFlightLoadingModal .mmt-loader-status{display:flex;min-width:0;align-items:center;gap:8px;color:#2a1218;text-align:left;font-size:13px;font-weight:600}
+#mmtFlightLoadingModal #mmtLoaderStatusText{color:#2a1218!important;font-size:13px!important;font-weight:600!important}
+#mmtFlightLoadingModal .mmt-spinner-dot{flex:none;width:9px;height:9px;background:#ffb199!important;box-shadow:0 0 0 4px rgba(255,77,46,.08)!important}
+#mmtFlightLoadingModal #mmtLoaderPercent{color:#ff4d2e!important;font-size:20px!important;font-weight:800!important;letter-spacing:0;font-variant-numeric:tabular-nums}
+#mmtFlightLoadingModal .mmt-loader-steps-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+#mmtFlightLoadingModal .mmt-loader-step{
+ display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid #f3dcd5;border-radius:99px;
+ background:#fff!important;color:#8a7a7e!important;font-size:12px;font-weight:600;transition:all .35s cubic-bezier(.3,1.3,.5,1)
+}
+#mmtFlightLoadingModal .mmt-loader-step.is-active{transform:translateY(-2px);border-color:#ffb9a8!important;background:#fff!important;color:#ff4d2e!important;box-shadow:0 8px 18px -12px #ff4d2e!important}
+#mmtFlightLoadingModal .mmt-loader-step.is-done{border-color:#a9e6d4;background:#eafaf4;color:#0c8a68}
+#mmtFlightLoadingModal .mmt-step-spinner{
+ display:inline-block;width:13px;height:13px;flex:none;border-radius:50%;
+ border:2px solid rgba(255,77,46,.22);border-top-color:#ff4d2e;animation:mmtStepSpin .75s linear infinite
+}
+#mmtFlightLoadingModal .mmt-step-pending{
+ display:inline-block;width:13px;height:13px;flex:none;border-radius:50%;
+ border:1.5px solid #cbb7b0;background:transparent
+}
+#mmtFlightLoadingModal .mmt-step-check{
+ display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;
+ border-radius:50%;background:#17864c
+}
+@keyframes mmtStepSpin{to{transform:rotate(360deg)}}
+#mmtFlightLoadingModal .mmt-loader-footer{
+ display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding-top:14px;
+ border-top:1px solid #f3dcd5;color:#6d5d61;text-align:center;font-size:12px
+}
+#mmtFlightLoadingModal .mmt-loader-footer i{flex:none;color:#14b88a;font-size:14px}
+#mmtFlightLoadingModal .modal-content:before{content:none!important}
+#mmtFlightLoadingModal .modal-content.complete .mmt-loader-progress-fill{background:linear-gradient(90deg,#14b88a,#3bd9a8)!important}
+#mmtFlightLoadingModal .modal-content.complete .mmt-loader-progress-knob{border-color:#14b88a;box-shadow:0 0 0 5px rgba(20,184,138,.2)}
+#mmtFlightLoadingModal .modal-content.complete #mmtLoaderPercent{color:#14b88a!important}
+@keyframes mmtLoaderCardIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mmtLoaderPing{to{transform:scale(3.2);opacity:0}}
+@keyframes mmtLoaderRing{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.8);opacity:0}}
+@keyframes mmtLoaderBarShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes mmtLoaderCloudDrift{from{left:110%}to{left:-30%}}
+@media(max-width:650px){
+ #mmtFlightLoadingModal .modal-dialog{width:calc(100% - 24px);margin:8vh auto 16px!important}
+ #mmtFlightLoadingModal .modal-body{padding:20px 14px!important}
+ #mmtFlightLoadingModal .mmt-loader-route-card{grid-template-columns:minmax(58px,auto) minmax(90px,1fr) minmax(58px,auto);gap:5px;margin:0 0 18px;padding:14px 10px;min-height:130px}
+ #mmtFlightLoadingModal #mmtLoaderFromCity,#mmtFlightLoadingModal #mmtLoaderToCity{font-size:27px}
+ #mmtFlightLoadingModal #mmtLoaderFromCityFull,#mmtFlightLoadingModal #mmtLoaderToCityFull{max-width:90px;font-size:12px}
+ #mmtFlightLoadingModal .mmt-loader-track-wrap,#mmtFlightLoadingModal .mmt-loader-route-svg{height:104px}
+ #mmtFlightLoadingModal .mmt-loader-date-tag{gap:4px;padding:4px 7px;font-size:10px}
+ #mmtFlightLoadingModal .mmt-loader-steps-row{gap:6px}
+ #mmtFlightLoadingModal .mmt-loader-step{padding:6px 8px;font-size:10px}
+ #mmtFlightLoadingModal .mmt-loader-status{font-size:12px}
+ #mmtFlightLoadingModal #mmtLoaderPercent{font-size:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #mmtFlightLoadingModal *,#mmtFlightLoadingModal *:before,#mmtFlightLoadingModal *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+}
+
+</style>

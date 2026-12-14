@@ -1,0 +1,217 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    $bookings = array();
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookings = $bookingsData['response']['Bookings'];
+    }
+    
+    $amount_remaining = floatval(0);
+?>
+<?php echo $this->mess ;?>
+
+<style>
+.modify_btn{
+  background-color:#e2e2e2;
+}
+</style>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+    	<?php
+    		switch($this->type)
+    		{
+          case '0': echo "Payments : No Action"; break;
+				  case '1': echo "Payments : Pending/Partial"; break;
+				  case '2': echo "Payments : Done"; break;
+        }
+      ?>
+    </div><br>
+
+    <div class="col-xs-12 text-center">
+      <a href="/businesstaxivaxi/hotel-payments/0" class="btn modify_btn <?php if($this->type == '0') echo 'active'; ?>">No Action</a>
+      <a href="/businesstaxivaxi/hotel-payments/1" class="btn modify_btn change_text <?php if($this->type == '1') echo 'active'; ?>">Pending/Partial</a>
+      <a href="/businesstaxivaxi/hotel-payments/2" class="btn modify_btn <?php if($this->type == '2') echo 'active'; ?>">Complete</a>
+    </div>
+
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Booking ID</th>
+                                <!--<th>From City</th>-->
+                                <th>City/Area</th>
+                                <?php if($this->type == '1') { ?>
+                                <th>Payment Request Date</th>
+                                <?php }else { ?>
+                                <th>Booking Date</th>
+                                <?php } ?>
+                                <th>Check-In Date</th>
+                                <th>Check-Out Date</th>
+                                <th>Hotel Assigned</th>
+                                <th>Portal Used</th>
+                                <th>Agent Booking ID</th>
+                                <th>Nights</th>
+                                <?php if($this->type == '1') {?>
+                                <th>Payment Mode</th>
+                                <?php } ?>
+                                <?php if($this->type == '0') {?>
+                                <th>Total Amount to be paid</th>
+                                <?php } ?>
+                                <th>Amount Paid</th>
+                                <?php if($this->type == '1') {?><th>Amount Pending</th><?php } ?>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($bookings as $booking){
+                                $booking_id = $booking['id'];
+                            ?>
+                            <tr style="font-size:11px;  <?php if($booking['status_auth_taxivaxi'] == '4') echo 'background-color: #b3ffff' ?>" class="my_row" id="<?php echo $booking['id'] ?>">
+                              <td><?php $l = $booking['id']; ?>
+                                <a href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="color: #000000">
+                                  <?php echo $booking['reference_no']; ?>
+                                </a>
+                              </td>
+
+                              <td><?php echo $booking['city'] ?></td>
+
+							  <?php if($this->type == '1') { ?>
+                              <td><?php echo date("d M Y", strtotime($booking['requested_date_of_payment']))." (".$booking['requested_by'].")"; ?></td>
+                              <?php }else { ?>
+                              <th><?php echo date("d M Y - H:i", strtotime($booking['auth_accept_time'])); ?></th>
+                              <?php } ?>
+
+                              <td><?php echo date("d M Y - H:i", strtotime($booking['arrival_datetime'])); ?></td>
+
+                              <td><?php echo date("d M Y - H:i", strtotime($booking['dep_datetime'])); ?></td>
+
+                              <td><?php echo $booking['assigned_hotel'] ?></td>
+                              
+                              <td><?php echo $booking['portal_used'] ?></td>
+                              
+                              <td><?php echo $booking['agent_id'] ?></td>
+
+                              <td><?php echo $booking['days'] ?></td>
+                              <?php if($this->type == '1') {?>
+                              <td><?php echo $booking['requested_account_no'] ?></td>
+                              <?php } ?>
+							  <?php if($this->type == '0') {?>
+                              <td><?php echo "Rs." . $booking['paid_by_taxivaxi'] ?></td>
+							  <?php } ?>
+                              <td>
+                                <?php if($this->type == '1' || $this->type == '0') {?>
+                                  <?php if($booking['is_prepaid_booking'] == '0') { ?>
+                                    <?php echo "Rs." . $booking['amount_paid']; ?>
+                                  <?php }else { ?>
+                                    <button class="partial_complete_btn" id="partial_complete_btn_<?= $booking_id; ?>"><i class="glyphicon glyphicon-ok"></i></button>
+                                  <?php } ?>
+                                <?php } else { ?>
+                                  <?php echo "Rs." . $booking['paid_by_taxivaxi']; ?>
+                                <?php } ?>
+                              </td>
+
+                              <?php if($this->type == '1') {?>
+                                <?php if($booking['is_prepaid_booking'] == '0') {
+                                  $amount_remaining = $amount_remaining + ( (floatval($booking['paid_by_taxivaxi']) - floatval($booking['amount_paid'])) );
+                                  ?>
+                                  <td><?php echo "Rs." . (floatval($booking['paid_by_taxivaxi']) - floatval($booking['amount_paid'])); ?></td>
+                                <?php }else { ?>
+                                  <td>NA</td>
+                                <?php } ?>
+                              <?php } ?>
+
+                              <td>
+                                <?php $l = $booking['id']; ?>
+                                <a id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                  <i class="glyphicon glyphicon-search icon-white"></i>
+                                </a>
+                              </td>
+
+                              <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $booking['status_auth_taxivaxi']; ?>">
+                              <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $booking['is_assign']; ?>">
+                              <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $booking['is_invoice']; ?>">
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    var type = "<?php echo $this->type; ?>";
+    var amount_remaining = String("<?php echo $amount_remaining ?>");
+    if(type == 1) {
+      $('.change_text').text("Pending/Partial(Rs."+amount_remaining+")");
+    }
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    $('#table_booking').on('click', '.partial_complete_btn', function() {
+      var id = $(this).attr('id').split("_").pop();
+
+      var conf = confirm("Are you sure you want to mark this as complete ?");
+
+      if(conf) {
+        jQuery.ajax({
+          url: '<?php echo API_HOTEL_URL ?>' + 'markHotelPrepaidPaymentComplete',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            booking_id: id
+          },
+          dataType: 'json',
+          success: function (data) {
+              if(data.success == '0')
+              {
+                alert('Error Recording!!');
+              }
+              else
+              {
+                alert('Recorded Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {
+          }
+        });
+      }
+
+    });
+
+});
+</script>

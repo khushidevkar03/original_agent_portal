@@ -1,0 +1,1014 @@
+<?php
+
+$decodeList = function ($json) {
+    $decoded = json_decode((string)$json, true);
+    return is_array($decoded) ? $decoded : array();
+};
+
+$bookingDetails = $decodeList($this->bookingsData ?? '');
+$bookings = !empty($bookingDetails['response']['TotalBookings'][0]) && is_array($bookingDetails['response']['TotalBookings'][0])
+    ? $bookingDetails['response']['TotalBookings'][0]
+    : array();
+
+$totalAssignBusBookings = $decodeList($bookings['TotalAssignBusBookings'] ?? '[]');
+$totalAssignTrainBookingDetails = $decodeList($bookings['TotalAssignTrainBookings'] ?? '[]');
+$totalAssignHotelBookingDetails = $decodeList($bookings['TotalAssignHotelBookings'] ?? '[]');
+$totalAssignFlightBookingDetails = $decodeList($bookings['TotalAssignFlightBookings'] ?? '[]');
+$taxiAssignRaw = isset($bookings['TotalAssignTaxiBookings']) ? $bookings['TotalAssignTaxiBookings'] : ($bookings['TotalAssigntaxiBookings'] ?? '[]');
+$totalAssignTaxiBookingDetails = $decodeList($taxiAssignRaw);
+// var_dump($totalAssignTrainBookingDetails);die;
+$currentDate = new DateTime();
+$year = $currentDate->format("Y");
+
+?>
+
+<style>
+.row {
+    display: flex;
+    align-items: center;
+}
+
+.col {
+    flex: 1;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.search-container {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.attractive-form {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+
+}
+
+.custom-select {
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f2f2f2;
+    color: #333;
+    font-size: 12px;
+    width: 120px;
+}
+
+.search-button {
+    padding: 5px;
+    border: none;
+    border-radius: 5px;
+    background-color: #007bff;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.search-button i {
+    margin-right: 1px;
+}
+
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.7);
+  z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+
+.profit-row{
+  background-color: #00FF00;
+}
+
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+
+<div class="loader" style="display:none">
+  <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+
+    <div class="row">
+   <div class="col-md-6 col-sm-12 col-xs-12" style=""><p id="year_id" style="text-align:right; margin-bottom: 25px;  margin-left: 80px;font-weight: bold; font-size: 20px;"> Bookings Overview(<?php echo $year ?>-<?php echo $year+1 ?>)</p>
+    </div>
+   
+    <div class="col-md-6 col-sm-12 col-xs-12 search-container" style="margin-right: 30px; margin-bottom: 10px;">
+        <select id="ddlYears" name="year" class="custom-select years" style="width:80px;margin-right:2px" onchange="getYearlyBookingDetails(this)">
+            <option value="" disabled selected>Year</option>
+        </select>
+        <form class="attractive-form" >
+            <select id="monthNo" name="monthNo" class="custom-select" onchange="searchMonthlyBookingDetails(this)">
+                <option value="">Select Month</option>
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+            </select>
+        </form>
+    </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="box box-warning">
+            <div class="box-header with-border" style="padding-bottom:0px">
+                <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Bus Bookings</h3>
+                <div class="box-tools pull-right">
+                </div>
+            </div>
+
+
+            <div class="box-body" style="padding-top:0px;padding-left:8px;padding-right:8px;padding-bottom:8px">
+              <h5 id="busBookingAssignDate">Bookings as per Journey Date</h5>
+                <table class="table table-striped table-bordered" id="busBookings">
+                    <tr>
+                        <th scope="row">Total Bookings</th>
+                        <td><?php echo $bookings['busBookingCount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total Passenger</th>
+                        <td><?php echo $bookings['totalBusBookingPassenger'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Base Price<br>(Including Service Fee)</th>
+                        <td>Rs. <?php echo $bookings['busTotalBaseAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total GST</th>
+                        <td>Rs. <?php echo $bookings['busGSTAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Sub Total</th>
+                        <td>Rs. <?php echo $bookings['busSubTotalAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Paid by Taxivaxi</th>
+                        <td>Rs. <?php echo $bookings['busPaidByTaxivaxiAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Management Fee</th>
+                        <td>Rs. <?php echo $bookings['busmgtFee'] ?></td>
+                    </tr>
+                    <?php if ($bookings['busProfitAmount'] < 0) {?>
+                      <tr style="background-color: #FFA500">
+                          <th scope="row">Total Profit</th>
+                          <td>Rs. <?php echo $bookings['busProfitAmount']; ?></td>
+                      </tr>
+                    <?php } else if ($bookings['busProfitAmount'] >= 0) {?>
+                        <tr style="background-color: #00FF00">
+                            <th scope="row">Total Profit</th>
+                            <td>Rs. <?php echo $bookings['busProfitAmount']; ?></td>
+                        </tr>
+                    <?php }?>
+                    <tr>
+                        <th scope="row">Total Assigned Booking</th>
+                        <td><?php echo $bookings['totalAssignBusBookingCount'] ?> <span> <a href="#" data-toggle="collapse"
+                      class="expand-link"><span class="expand-icon-bus" style="float:right"><i class="fa fa-chevron-down"></i></span></a></td>
+                    </tr>
+                </table>
+
+            </div>
+        </div>
+
+        <div class="box box-warning collapse" id="assignedBookingDetails">
+            <div class="box-header with-border">
+                <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Assigned Booking Details</h3>
+                <div class="box-tools pull-right d-flex align-items-center">
+                <input type="checkbox" class="checkbox-container" id="myCheckbox" value="bus"><span class="checkbox-label" style="margin-top:-2px"> Assigned Date</span>
+                </div>
+            </div>
+
+            <div class="box-body">
+              <h4 class="box-title text-center" style="font-size: 12px; font-weight: bold;display:none" id="busAssignDateText" >Bookings as per Assign Date</h4>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="row">Total Bookings</th>
+                    <th scope="row">Assign By</th>
+                    <th scope="row">Bookings(8 PM TO 8 AM)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($totalAssignBusBookings as $totalAssignBusBooking) {?>
+                  <tr>
+                    <td><?php echo $totalAssignBusBooking['number_of_bookings']; ?></td>
+                    <td><?php echo $totalAssignBusBooking['assign_by_name']; ?></td>
+                    <td><?php echo $totalAssignBusBooking['overNightBookings']; ?></td>
+                  </tr>
+                  <?php }?>
+                </tbody>
+              </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="box box-warning">
+            <div class="box-header with-border" style="padding-bottom:0px">
+                <h3 class="box-title" style="font-size: 15px; font-weight: bold">Train Bookings</h3>
+                <div class="box-tools pull-right">
+                </div>
+            </div>
+            <div class="box-body" style="padding-top:0px;padding-left:8px;padding-right:8px;padding-bottom:8px">
+            <h5 id="trainBookingAssignDate">Bookings as per Journey Date</h5>
+            <table class="table table-striped table-bordered" id="trainBookings">
+                    <tr>
+                        <th scope="row">Total Bookings</th>
+                        <td><?php echo $bookings['trainBookingCount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total Passenger</th>
+                        <td><?php echo $bookings['totalTrainBookingPassenger'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Base Price<br>(Including Service Fee)</th>
+                        <td>Rs. <?php echo $bookings['trainTotalBaseAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total GST</th>
+                        <td>Rs. <?php echo $bookings['trainGSTAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Sub Total</th>
+                        <td>Rs. <?php echo $bookings['trainSubTotalAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Paid by Taxivaxi</th>
+                        <td>Rs. <?php echo $bookings['trainPaidByTaxivaxiAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Management Fee</th>
+                        <td>Rs. <?php echo $bookings['trainmgtFee'] ?></td>
+                    </tr>
+                    <?php if ($bookings['trainProfitAmount'] < 0) {?>
+                    <tr style="background-color: #FFA500">
+                        <th scope="row">Total Profit</th>
+                        <td>Rs. <?php echo $bookings['trainProfitAmount'] ?></td>
+                    </tr>
+                    <?php } else if ($bookings['trainProfitAmount'] >= 0) {?>
+                      <tr style="background-color: #00FF00">
+                        <th scope="row">Total Profit</th>
+                        <td>Rs. <?php echo $bookings['trainProfitAmount'] ?></td>
+                    </tr><?php }?>
+                    <tr>
+                        <th scope="row">Total Assigned Booking</th>
+                        <td><?php echo $bookings['totalAssignTrainBookingCount'] ?> <span> <a href="#"
+                                    data-toggle="collapse" class="expand-link-train"><span class="expand-icon-train"
+                                        style="float:right"><i class="fa fa-chevron-down"></i></span></a></td>
+                    </tr>
+                </table>
+
+            </div>
+        </div>
+
+        <div class="box box-warning collapse" id="assignedBookingDetails1">
+            <div class="box-header with-border">
+                <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Assigned Booking Details
+                </h3>
+                <div class="box-tools pull-right">
+                <input type="checkbox" class="checkbox-container" value="train"><span style="margin-top:-2px"> Assigned Date</span>
+                </div>
+            </div>
+            <div class="box-body">
+            <h4 class="box-title text-center" style="font-size: 12px; font-weight: bold;display:none" id="trainAssignDateText" >Bookings as per Assign Date</h4>
+                <table class="table">
+                    <th scope="row">Total Bookings</th>
+                    <th scope="row">Assign By</th>
+                    <th scope="row">Bookings(8 PM TO 8 AM)</th>
+                    <?php foreach ($totalAssignTrainBookingDetails as $totalAssignTrainBookingDetail) {?>
+                    <tr>
+                        <td><?php echo $totalAssignTrainBookingDetail['number_of_bookings']; ?></td>
+                        <td><?php echo $totalAssignTrainBookingDetail['assign_by_name']; ?></td>
+                        <td><?php echo $totalAssignTrainBookingDetail['overNightBookings']; ?></td>
+                    </tr>
+                    <?php }?>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="box box-warning collapsed-box">
+            <div class="box-header with-border" style="padding-bottom:0px">
+                <h3 class="box-title" style="font-size: 15px; font-weight: bold">Hotel Bookings</h3>
+                <div class="box-tools pull-right">
+                    </div>
+            </div>
+            <div class="box-body" style="padding-top:0px;padding-left:8px;padding-right:8px;padding-bottom:8px">
+            <h5 id="hotelBookingAssignDate"> Booking as per Arrival Date</h5>
+                <table class="table table-striped table-bordered" id="hotelBookings">
+                    <tr>
+                        <th scope="row">Total Bookings</th>
+                        <td><?php echo $bookings['hotelBookingCount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total Nights</th>
+                        <td><?php echo $bookings['totalHotelBookingNight'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Base Price<br>(Including Service Fee)</th>
+                        <td>Rs. <?php echo $bookings['hotelTotalBaseAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total GST</th>
+                        <td>Rs. <?php echo $bookings['hotelGSTAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Sub Total</th>
+                        <td>Rs. <?php echo $bookings['hotelSubTotalAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Paid by Taxivaxi</th>
+                        <td>Rs. <?php echo $bookings['hotelPaidByTaxivaxiAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Management Fee</th>
+                        <td>Rs. <?php echo $bookings['hotelmgtFee'] ?></td>
+                    </tr>
+                    <?php if ($bookings['hotelProfitAmount'] < 0) {?>
+                      <tr style="background-color: #FFA500">
+                          <th scope="row">Total Profit</th>
+                          <td>Rs. <?php echo $bookings['hotelProfitAmount']; ?></td>
+                      </tr>
+                  <?php } else if ($bookings['hotelProfitAmount'] >= 0) {?>
+                      <tr style="background-color: #00FF00">
+                          <th scope="row">Total Profit</th>
+                          <td>Rs. <?php echo $bookings['hotelProfitAmount']; ?></td>
+                      </tr>
+                  <?php }?>
+
+                    <tr>
+                        <th scope="row">Total Assigned Booking</th>
+                        <td><?php echo $bookings['totalAssignHotelBookingCount'] ?> <span> <a href="#"
+                                    data-toggle="collapse" class="expand-link-hotel"><span class="expand-icon"
+                                        style="float:right"><i class="fa fa-chevron-down"></i></span></a></td>
+                    </tr>
+                </table>
+
+            </div>
+        </div>
+
+        <div class="box box-warning collapse" id="assignedBookingDetails2">
+            <div class="box-header with-border">
+                <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Assigned Booking Details
+                </h3>
+                <div class="box-tools pull-right">
+                <input type="checkbox" class="checkbox-container" value="hotel"><span style="margin-top:-2px"> Assigned Date</span>
+                </div>
+            </div>
+            <div class="box-body">
+            <h4 class="box-title text-center" style="font-size: 12px; font-weight: bold;display:none" id="hotelAssignDateText" >Bookings as per Assign Date</h4>
+                <table class="table">
+                    <th scope="row">Total Bookings</th>
+                    <th scope="row">Assign By</th>
+                    <th scope="row">Bookings(8 PM TO 8 AM)</th>
+                    <?php foreach ($totalAssignHotelBookingDetails as $totalAssignHotelBookingDetail) {?>
+                    <tr>
+                        <td><?php echo $totalAssignHotelBookingDetail['number_of_bookings']; ?></td>
+                        <td><?php echo $totalAssignHotelBookingDetail['assign_by_name']; ?></td>
+                        <td><?php echo $totalAssignHotelBookingDetail['overNightBookings']; ?></td>
+                    </tr>
+                    <?php }?>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="box box-warning collapsed-box">
+            <div class="box-header with-border" style="padding-bottom:0px">
+                <h3 class="box-title" style="font-size: 15px; font-weight: bold">Flight Bookings</h3>
+                <div class="box-tools pull-right">
+                </div>
+            </div>
+            <div class="box-body" style="padding-top:0px;padding-left:8px;padding-right:8px;padding-bottom:8px">
+              <h5 id="flightBookingAssignDate"> Booking as per Departure Date</h5>
+                <table class="table table-striped table-bordered" id="flightBookings">
+                    <th scope="row">Total Bookings</th>
+                    <td><?php echo $bookings['flightBookingCount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total Passenger</th>
+                        <td><?php echo $bookings['totalFlightBookingPassenger'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Base Price<br>(Including Service Fee)</th>
+                        <td>Rs. <?php echo $bookings['flightTotalBaseAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Total GST</th>
+                        <td>Rs. <?php echo $bookings['flightGSTAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Sub Total</th>
+                        <td>Rs. <?php echo $bookings['flightSubTotalAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Paid by Taxivaxi</th>
+                        <td>Rs. <?php echo $bookings['flightPaidByTaxivaxiAmount'] ?></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Management Fee</th>
+                        <td>Rs. <?php echo $bookings['flightmgtFee'] ?></td>
+                    </tr>
+                    <?php if ($bookings['flightProfitAmount'] < 0) {?>
+                      <tr style="background-color: #FFA500">
+                          <th scope="row">Total Profit</th>
+                          <td>Rs. <?php echo $bookings['flightProfitAmount']; ?></td>
+                      </tr>
+                    <?php } else if ($bookings['flightProfitAmount'] >= 0) {?>
+                        <tr style="background-color: #00FF00">
+                            <th scope="row">Total Profit</th>
+                            <td>Rs. <?php echo $bookings['flightProfitAmount']; ?></td>
+                        </tr>
+                    <?php }?>
+                    <tr>
+                        <th scope="row">Total Assigned Booking</th>
+                        <td><?php echo $bookings['totalAssignFlightBookingCount'] ?> <span> <a href="#" data-toggle="collapse" class="expand-link-flight"><span class="expand-icon-flight"
+                        style="float:right"><i class="fa fa-chevron-down"></i></span></a></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="box box-warning collapse" id="assignedBookingDetails3">
+            <div class="box-header with-border">
+                <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Assigned Booking Details
+                </h3>
+                <div class="box-tools pull-right">
+                <input type="checkbox" class="checkbox-container" value="flight"><span style="margin-top:-2px"> Assigned Date</span>
+                </div>
+            </div>
+            <div class="box-body">
+            <h4 class="box-title text-center" style="font-size: 12px; font-weight: bold;display:none" id="flightAssignDateText" >Bookings as per Assign Date</h4>
+                <table class="table">
+                    <th scope="row">Total Bookings</th>
+                    <th scope="row">Assign By</th>
+                    <th scope="row">Bookings(8 PM TO 8 AM)</th>
+
+                    <?php foreach ($totalAssignFlightBookingDetails as $totalAssignFlightBookings) {?>
+                    <tr>
+                        <td><?php echo $totalAssignFlightBookings['number_of_bookings']; ?></td>
+                        <td><?php echo $totalAssignFlightBookings['assign_by_name']; ?></td>
+                        <td><?php echo $totalAssignFlightBookings['overNightBookings']; ?></td>
+                    </tr>
+                    <?php }?>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-md-3">
+      <div class="box box-warning">
+          <div class="box-header with-border" style="padding-bottom:0px">
+              <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Taxi Bookings</h3>
+              <div class="box-tools pull-right">
+           
+              </div>
+          </div>
+
+          <div class="box-body" style="padding-top:0px;padding-left:8px;padding-right:8px;padding-bottom:8px">
+            <h5 id="taxiBookingAssignDate">Bookings as per Journey Date</h5>
+              <table class="table table-striped table-bordered" id="taxiBookings">
+                  <tr>
+                      <th scope="row">Total Bookings</th>
+                      <td><?php echo $bookings['taxiBookingCount'] ?></td>
+                  </tr>
+                  <tr>
+                      <th scope="row">Base Price<br>(Including Service Fee)</th>
+                      <td>Rs. <?php echo $bookings['taxiTotalBaseAmount'] ?></td>
+                  </tr>
+                  <tr>
+                      <th scope="row">Total GST</th>
+                      <td>Rs. <?php echo $bookings['taxiGSTAmount'] ?></td>
+                  </tr>
+                  <tr>
+                      <th scope="row">Sub Total</th>
+                      <td>Rs. <?php echo $bookings['taxiSubTotalAmount'] ?></td>
+                  </tr>
+                  <?php if ($bookings['taxiProfitAmount'] < 0) {?>
+                      <tr style="background-color: #FFA500">
+                          <th scope="row">Total Profit</th>
+                          <td>Rs. <?php echo $bookings['taxiProfitAmount']; ?></td>
+                      </tr>
+                    <?php } else if ($bookings['taxiProfitAmount'] >= 0) {?>
+                        <tr style="background-color: #00FF00">
+                            <th scope="row">Total Profit</th>
+                            <td>Rs. <?php echo $bookings['taxiProfitAmount']; ?></td>
+                        </tr>
+                    <?php }?>
+                    <tr>
+                        <th scope="row">Management Fee</th>
+                        <td>Rs. <?php echo $bookings['taximgtFee'] ?></td>
+                    </tr>
+                  <tr>
+                      <th scope="row">Total Assigned Booking</th>
+                      <td><?php echo $bookings['totalAssignTaxiBookingCount'] ?> <span> <a href="#" data-toggle="collapse"
+                    class="expand-link-taxi"><span class="expand-icon-taxi" style="float:right"><i class="fa fa-chevron-down"></i></span></a></td>
+                  </tr>
+              </table>
+          </div>
+      </div>
+
+
+        <div class="box box-warning collapse" id="assignedBookingDetails4">
+              <div class="box-header with-border">
+                  <h3 class="box-title text-center" style="font-size: 15px; font-weight: bold">Assigned Booking Details</h3>
+                  <div class="box-tools pull-right d-flex align-items-center">
+                  <input type="checkbox" class="checkbox-container" id="myCheckbox" value="taxi"><span class="checkbox-label" style="margin-top:-2px"> Assigned Date</span>
+                  </div>
+              </div>
+
+              <div class="box-body">
+                <h4 class="box-title text-center" style="font-size: 12px; font-weight: bold;display:none" id="taxiAssignDateText" >Bookings as per Assign Date</h4>
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th scope="row">Total Bookings</th>
+                      <th scope="row">Assign By</th>
+                      <th scope="row">Bookings(8 PM TO 8 AM)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php foreach ($totalAssignTaxiBookingDetails as $totalAssignTaxiBooking) {?>
+                    <tr>
+                      <td><?php echo $totalAssignTaxiBooking['number_of_bookings']; ?></td>
+                      <td><?php echo $totalAssignTaxiBooking['assign_by_name']; ?></td>
+                      <td><?php echo $totalAssignTaxiBooking['overNightBookings']; ?></td>
+                    </tr>
+                    <?php }?>
+                  </tbody>
+                </table>
+              </div>
+      </div>
+                    </div>
+        </div>
+
+<script>
+var jq = jQuery.noConflict();
+var analyticsUrl = '<?php echo API_ANALYTICS_URL; ?>';
+var accessToken = '<?php echo htmlspecialchars($_SESSION['access_token_business_taxivaxi'] ?? '', ENT_QUOTES, 'UTF-8'); ?>';
+var fallbackYear = <?php echo (int)$year; ?>;
+
+var serviceConfig = {
+    bus: {
+        mainTable: '#busBookings',
+        bookingDateLabel: '#busBookingAssignDate',
+        bookingDateDefault: 'Bookings as per Journey Date',
+        bookingDateAssigned: 'Booking as per Assign Date',
+        assignedInfoLabel: '#busAssignDateText',
+        assignedTable: '#assignedBookingDetails table',
+        assignedCollapse: '#assignedBookingDetails',
+        expandClass: 'expand-link',
+        expandIconClass: 'expand-icon-bus',
+        assignKeys: ['TotalAssignBusBookings'],
+        rows: [
+            { type: 'value', label: 'Total Bookings', key: 'busBookingCount' },
+            { type: 'value', label: 'Total Passenger', key: 'totalBusBookingPassenger' },
+            { type: 'value', label: 'Base Price<br>(Including Service Fee)', key: 'busTotalBaseAmount', money: true },
+            { type: 'value', label: 'Total GST', key: 'busGSTAmount', money: true },
+            { type: 'value', label: 'Sub Total', key: 'busSubTotalAmount', money: true },
+            { type: 'value', label: 'Paid by Taxivaxi', key: 'busPaidByTaxivaxiAmount', money: true },
+            { type: 'value', label: 'Management Fee', key: 'busmgtFee', money: true },
+            { type: 'profit', label: 'Total Profit', key: 'busProfitAmount' },
+            { type: 'assigned', label: 'Total Assigned Booking', key: 'totalAssignBusBookingCount' }
+        ]
+    },
+    train: {
+        mainTable: '#trainBookings',
+        bookingDateLabel: '#trainBookingAssignDate',
+        bookingDateDefault: 'Bookings as per Journey Date',
+        bookingDateAssigned: 'Booking as per Assign Date',
+        assignedInfoLabel: '#trainAssignDateText',
+        assignedTable: '#assignedBookingDetails1 table',
+        assignedCollapse: '#assignedBookingDetails1',
+        expandClass: 'expand-link-train',
+        expandIconClass: 'expand-icon-train',
+        assignKeys: ['TotalAssignTrainBookings'],
+        rows: [
+            { type: 'value', label: 'Total Bookings', key: 'trainBookingCount' },
+            { type: 'value', label: 'Total Passenger', key: 'totalTrainBookingPassenger' },
+            { type: 'value', label: 'Base Price<br>(Including Service Fee)', key: 'trainTotalBaseAmount', money: true },
+            { type: 'value', label: 'Total GST', key: 'trainGSTAmount', money: true },
+            { type: 'value', label: 'Sub Total', key: 'trainSubTotalAmount', money: true },
+            { type: 'value', label: 'Paid by Taxivaxi', key: 'trainPaidByTaxivaxiAmount', money: true },
+            { type: 'value', label: 'Management Fee', key: 'trainmgtFee', money: true },
+            { type: 'profit', label: 'Total Profit', key: 'trainProfitAmount' },
+            { type: 'assigned', label: 'Total Assigned Booking', key: 'totalAssignTrainBookingCount' }
+        ]
+    },
+    hotel: {
+        mainTable: '#hotelBookings',
+        bookingDateLabel: '#hotelBookingAssignDate',
+        bookingDateDefault: 'Booking as per Arrival Date',
+        bookingDateAssigned: 'Booking as per Assign Date',
+        assignedInfoLabel: '#hotelAssignDateText',
+        assignedTable: '#assignedBookingDetails2 table',
+        assignedCollapse: '#assignedBookingDetails2',
+        expandClass: 'expand-link-hotel',
+        expandIconClass: 'expand-icon',
+        assignKeys: ['TotalAssignHotelBookings'],
+        rows: [
+            { type: 'value', label: 'Total Bookings', key: 'hotelBookingCount' },
+            { type: 'value', label: 'Total Nights', key: 'totalHotelBookingNight' },
+            { type: 'value', label: 'Base Price<br>(Including Service Fee)', key: 'hotelTotalBaseAmount', money: true },
+            { type: 'value', label: 'Total GST', key: 'hotelGSTAmount', money: true },
+            { type: 'value', label: 'Sub Total', key: 'hotelSubTotalAmount', money: true },
+            { type: 'value', label: 'Paid by Taxivaxi', key: 'hotelPaidByTaxivaxiAmount', money: true },
+            { type: 'value', label: 'Management Fee', key: 'hotelmgtFee', money: true },
+            { type: 'profit', label: 'Total Profit', key: 'hotelProfitAmount' },
+            { type: 'assigned', label: 'Total Assigned Booking', key: 'totalAssignHotelBookingCount' }
+        ]
+    },
+    flight: {
+        mainTable: '#flightBookings',
+        bookingDateLabel: '#flightBookingAssignDate',
+        bookingDateDefault: 'Booking as per Departure Date',
+        bookingDateAssigned: 'Booking as per Assign Date',
+        assignedInfoLabel: '#flightAssignDateText',
+        assignedTable: '#assignedBookingDetails3 table',
+        assignedCollapse: '#assignedBookingDetails3',
+        expandClass: 'expand-link-flight',
+        expandIconClass: 'expand-icon-flight',
+        assignKeys: ['TotalAssignFlightBookings'],
+        rows: [
+            { type: 'value', label: 'Total Bookings', key: 'flightBookingCount' },
+            { type: 'value', label: 'Total Passenger', key: 'totalFlightBookingPassenger' },
+            { type: 'value', label: 'Base Price<br>(Including Service Fee)', key: 'flightTotalBaseAmount', money: true },
+            { type: 'value', label: 'Total GST', key: 'flightGSTAmount', money: true },
+            { type: 'value', label: 'Sub Total', key: 'flightSubTotalAmount', money: true },
+            { type: 'value', label: 'Paid by Taxivaxi', key: 'flightPaidByTaxivaxiAmount', money: true },
+            { type: 'value', label: 'Management Fee', key: 'flightmgtFee', money: true },
+            { type: 'profit', label: 'Total Profit', key: 'flightProfitAmount' },
+            { type: 'assigned', label: 'Total Assigned Booking', key: 'totalAssignFlightBookingCount' }
+        ]
+    },
+    taxi: {
+        mainTable: '#taxiBookings',
+        bookingDateLabel: '#taxiBookingAssignDate',
+        bookingDateDefault: 'Bookings as per Journey Date',
+        bookingDateAssigned: 'Booking as per Assign Date',
+        assignedInfoLabel: '#taxiAssignDateText',
+        assignedTable: '#assignedBookingDetails4 table',
+        assignedCollapse: '#assignedBookingDetails4',
+        expandClass: 'expand-link-taxi',
+        expandIconClass: 'expand-icon-taxi',
+        assignKeys: ['TotalAssignTaxiBookings', 'TotalAssigntaxiBookings'],
+        rows: [
+            { type: 'value', label: 'Total Bookings', key: 'taxiBookingCount' },
+            { type: 'value', label: 'Base Price<br>(Including Service Fee)', key: 'taxiTotalBaseAmount', money: true },
+            { type: 'value', label: 'Total GST', key: 'taxiGSTAmount', money: true },
+            { type: 'value', label: 'Sub Total', key: 'taxiSubTotalAmount', money: true },
+            { type: 'value', label: 'Paid by Taxivaxi', key: 'taxiPaidByTaxivaxiAmount', money: true },
+            { type: 'profit', label: 'Total Profit', key: 'taxiProfitAmount' },
+            { type: 'value', label: 'Management Fee', key: 'taximgtFee', money: true },
+            { type: 'assigned', label: 'Total Assigned Booking', key: 'totalAssignTaxiBookingCount' }
+        ]
+    }
+};
+
+var monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+function getVal(obj, key) {
+    if (!obj || typeof obj[key] === 'undefined' || obj[key] === null || obj[key] === '') {
+        return 0;
+    }
+    return obj[key];
+}
+
+function toNumber(value) {
+    var n = parseFloat(value);
+    return isNaN(n) ? 0 : n;
+}
+
+function money(value) {
+    return 'Rs. ' + getVal({ v: value }, 'v');
+}
+
+function safeJsonParse(payload) {
+    if (!payload) return [];
+    if (Array.isArray(payload)) return payload;
+    if (typeof payload === 'object') return Object.values(payload);
+    try {
+        var parsed = JSON.parse(payload);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && typeof parsed === 'object') return Object.values(parsed);
+        if (typeof parsed === 'string') {
+            var parsedTwice = JSON.parse(parsed);
+            if (Array.isArray(parsedTwice)) return parsedTwice;
+            if (parsedTwice && typeof parsedTwice === 'object') return Object.values(parsedTwice);
+        }
+        return [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function getAssignedList(totalBookings, cfg, service) {
+    if (!totalBookings || typeof totalBookings !== 'object') return [];
+    var i;
+
+    // 1) Exact configured keys first.
+    for (i = 0; i < cfg.assignKeys.length; i++) {
+        var parsed = safeJsonParse(totalBookings[cfg.assignKeys[i]]);
+        if (parsed.length > 0 || totalBookings[cfg.assignKeys[i]]) {
+            return parsed;
+        }
+    }
+
+    // 2) Case-insensitive and typo-tolerant fallback keys.
+    var keys = Object.keys(totalBookings);
+    var serviceLc = (service || '').toLowerCase();
+    var candidates = [];
+    for (i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var kl = k.toLowerCase();
+        if (kl.indexOf('totalassign') !== -1 && kl.indexOf('booking') !== -1 && kl.indexOf(serviceLc) !== -1) {
+            candidates.push(k);
+        }
+    }
+    for (i = 0; i < candidates.length; i++) {
+        var parsedFallback = safeJsonParse(totalBookings[candidates[i]]);
+        if (parsedFallback.length > 0 || totalBookings[candidates[i]]) {
+            return parsedFallback;
+        }
+    }
+
+    return [];
+}
+
+function buildSummaryRows(totalBookings, cfg) {
+    var html = '';
+    cfg.rows.forEach(function(row) {
+        if (row.type === 'value') {
+            var cellValue = row.money ? money(totalBookings[row.key]) : getVal(totalBookings, row.key);
+            html += '<tr><th scope="row">' + row.label + '</th><td>' + cellValue + '</td></tr>';
+            return;
+        }
+        if (row.type === 'profit') {
+            var profit = toNumber(totalBookings[row.key]);
+            var color = profit >= 0 ? '#00FF00' : '#FFA500';
+            html += '<tr style="background-color: ' + color + '"><th scope="row">' + row.label + '</th><td>' + money(totalBookings[row.key]) + '</td></tr>';
+            return;
+        }
+        if (row.type === 'assigned') {
+            html += '<tr><th scope="row">' + row.label + '</th><td>' + getVal(totalBookings, row.key) +
+                ' <span><a href="#" data-toggle="collapse" class="' + cfg.expandClass + '">' +
+                '<span class="' + cfg.expandIconClass + '" style="float:right"><i class="fa fa-chevron-down"></i></span>' +
+                '</a></span></td></tr>';
+        }
+    });
+    return html;
+}
+
+function buildAssignedRows(list) {
+    if (!list.length) {
+        return '<tr><td colspan="3" style="text-align:center;">No data found.</td></tr>';
+    }
+    var html = '';
+    list.forEach(function(item) {
+        html += '<tr><td>' + getVal(item, 'number_of_bookings') + '</td>' +
+            '<td>' + getVal(item, 'assign_by_name') + '</td>' +
+            '<td>' + getVal(item, 'overNightBookings') + '</td></tr>';
+    });
+    return html;
+}
+
+function renderService(service, totalBookings, isAssignDateMode) {
+    var cfg = serviceConfig[service];
+    if (!cfg || !totalBookings) return;
+
+    jq(cfg.mainTable + ' tbody').html(buildSummaryRows(totalBookings, cfg));
+
+    var assignedRows = buildAssignedRows(getAssignedList(totalBookings, cfg, service));
+    jq(cfg.assignedTable).html(
+        '<thead><tr><th scope="row">Total Bookings</th><th scope="row">Assign By</th><th scope="row">Bookings(8 PM TO 8 AM)</th></tr></thead>' +
+        '<tbody>' + assignedRows + '</tbody>'
+    );
+
+    jq(cfg.bookingDateLabel).text(isAssignDateMode ? cfg.bookingDateAssigned : cfg.bookingDateDefault);
+    if (isAssignDateMode) {
+        jq(cfg.assignedInfoLabel).show();
+    } else {
+        jq(cfg.assignedInfoLabel).hide();
+    }
+}
+
+function renderAllServices(totalBookings, isAssignDateMode) {
+    ['bus', 'train', 'hotel', 'flight', 'taxi'].forEach(function(service) {
+        renderService(service, totalBookings, isAssignDateMode);
+    });
+}
+
+function getTotalBookingsFromResponse(response) {
+    if (!response || !response.response || !response.response.TotalBookings || !response.response.TotalBookings[0]) {
+        return null;
+    }
+    return response.response.TotalBookings[0];
+}
+
+function getSelectedFilters() {
+    var month = parseInt(jq('#monthNo').val(), 10) || 0;
+    var year = parseInt(jq('#ddlYears').val(), 10) || fallbackYear;
+    return { month: month, year: year };
+}
+
+function updateHeading(text) {
+    jq('#year_id').text(text);
+}
+
+function requestAnalytics(endpoint, payload, onSuccess) {
+    jq('.loader').show();
+    jq.ajax({
+        url: analyticsUrl + endpoint,
+        type: 'post',
+        data: payload,
+        success: function(response) {
+            jq('.loader').hide();
+            onSuccess(response);
+        },
+        error: function() {
+            jq('.loader').hide();
+            location.reload();
+        }
+    });
+}
+
+function refreshOverviewForCurrentFilters() {
+    var filters = getSelectedFilters();
+    if (filters.month > 0) {
+        fetchMonthlyOverview(filters.month, filters.year);
+    } else {
+        fetchYearlyOverview(filters.year);
+    }
+}
+
+function fetchMonthlyOverview(month, year) {
+    requestAnalytics('getYearlyBookingDetails', {
+        access_token: accessToken,
+        month: month,
+        year: year
+    }, function(response) {
+        var totalBookings = getTotalBookingsFromResponse(response);
+        if (!totalBookings) {
+            location.reload();
+            return;
+        }
+        updateHeading('Total Bookings (' + monthNames[month - 1] + ' ' + year + ')');
+        renderAllServices(totalBookings, false);
+        jq('.checkbox-container').prop('checked', false);
+    });
+}
+
+function fetchYearlyOverview(year) {
+    requestAnalytics('getYearlyBookingDetails', {
+        access_token: accessToken,
+        year: year,
+        month: 0
+    }, function(response) {
+        var totalBookings = getTotalBookingsFromResponse(response);
+        if (!totalBookings) {
+            location.reload();
+            return;
+        }
+        updateHeading('Total Bookings (' + year + '-' + (parseInt(year, 10) + 1) + ')');
+        renderAllServices(totalBookings, false);
+        jq('.checkbox-container').prop('checked', false);
+    });
+}
+
+function fetchAssignedDateOverview(service) {
+    var filters = getSelectedFilters();
+    requestAnalytics('getAssignedBookingDetailsByAssignDate', {
+        access_token: accessToken,
+        bookingType: service,
+        year: filters.year,
+        month: filters.month
+    }, function(response) {
+        var totalBookings = getTotalBookingsFromResponse(response);
+        if (!totalBookings) {
+            location.reload();
+            return;
+        }
+        renderService(service, totalBookings, true);
+    });
+}
+
+function populateYearDropdown() {
+    var ddlYears = document.getElementById('ddlYears');
+    if (!ddlYears) return;
+    var currentYear = new Date().getFullYear();
+    var fragment = document.createDocumentFragment();
+    for (var i = 2020; i <= currentYear; i++) {
+        var option = document.createElement('option');
+        option.textContent = i;
+        option.value = i;
+        if (i === currentYear) option.selected = true;
+        fragment.appendChild(option);
+    }
+    ddlYears.appendChild(fragment);
+}
+
+function bindExpandHandlers() {
+    var allExpandSelectors = Object.keys(serviceConfig).map(function(service) {
+        return '.' + serviceConfig[service].expandClass;
+    }).join(', ');
+
+    function toggleAssignedSection(selector) {
+        var $section = jq(selector);
+        if (!$section.length) return;
+
+        // Use Bootstrap collapse when available; otherwise fallback to basic toggle.
+        if (typeof $section.collapse === 'function') {
+            $section.collapse('toggle');
+            return;
+        }
+
+        if ($section.is(':visible')) {
+            $section.hide();
+            $section.removeClass('in');
+        } else {
+            $section.show();
+            $section.addClass('in');
+        }
+    }
+
+    jq(document).off('click.totalBookingExpand').on('click.totalBookingExpand', allExpandSelectors, function(e) {
+        e.preventDefault();
+        var $link = jq(this);
+        var service = null;
+
+        Object.keys(serviceConfig).some(function(key) {
+            if ($link.hasClass(serviceConfig[key].expandClass)) {
+                service = key;
+                return true;
+            }
+            return false;
+        });
+
+        if (!service) return;
+        var cfg = serviceConfig[service];
+        $link.find('.' + cfg.expandIconClass + ' i').toggleClass('fa-chevron-down fa-chevron-up');
+        toggleAssignedSection(cfg.assignedCollapse);
+    });
+}
+
+jq(document).ready(function() {
+    populateYearDropdown();
+    bindExpandHandlers();
+
+    jq('.checkbox-container').on('change', function() {
+        var service = this.value;
+        if (this.checked) {
+            fetchAssignedDateOverview(service);
+        } else {
+            refreshOverviewForCurrentFilters();
+        }
+    });
+});
+
+function searchMonthlyBookingDetails(monthEl) {
+    if (window.event) window.event.preventDefault();
+    var selectedMonth = parseInt(monthEl.value, 10) || 0;
+    if (!selectedMonth) {
+        refreshOverviewForCurrentFilters();
+        return;
+    }
+    var selectedYear = parseInt(jq('#ddlYears').val(), 10) || fallbackYear;
+    fetchMonthlyOverview(selectedMonth, selectedYear);
+}
+
+function getYearlyBookingDetails(yearEl) {
+    if (window.event) window.event.preventDefault();
+    jq('#monthNo').val('');
+    var selectedYear = parseInt(yearEl.value, 10) || fallbackYear;
+    fetchYearlyOverview(selectedYear);
+}
+</script>

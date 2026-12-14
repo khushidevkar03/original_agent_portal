@@ -1,0 +1,350 @@
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-times"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?= $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?= $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places&sensor=false&key=AIzaSyDhNKv2nSAgOoF7-O2zfQrgvYxSy4PDT2c"></script>
+
+
+<div id="my_table">
+ 
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div style="flex: 1; text-align: center; font-weight: bold; font-size: 16px;">
+            Events List
+        </div>
+        
+           <div style="text-align: right; font-weight: bold; font-size: 16px;">
+            <a href="/taxivaxi/add-events" class="btn btn-primary">Add Events</a>
+        </div>
+      
+    </div>
+
+    
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+                 <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_admins">
+                       <thead>
+    <tr style="width:100%; font-size:11px">
+        <th>ID</th>
+        <th>Event Code</th>
+        <th>Event Name</th>
+        <th>Client name</th>
+        <th>Event Description</th>
+        <th>City</th>
+        <th>Location</th>
+        <th>Event Start Date</th>
+        <th>Event End Date</th>
+        <th>Organizer Name</th>
+        <th>Organizer Contact</th>
+        <th>Client Contact Person Name</th>
+        <th>Contact Person Mobile </th>
+        <th>Action</th>
+        
+        
+    </tr>
+</thead>
+<tbody>
+    <?php foreach ($events as $event) { ?>
+        <tr style="font-size:11px;">
+            <td><?= $event['id']; ?></td>
+            <td><?= $event['event_code'] ?: 'N/A'; ?></td>
+            <td><?= $event['event_name']; ?></td>
+            <td><?= $event['corporate_name']; ?></td>
+            <td><?= $event['event_description'] ?: 'N/A'; ?></td>
+            <td><?= $event['city_name']; ?></td>
+            <td><?= $event['event_location']; ?></td>
+            <td><?= date("d M Y", strtotime($event['event_start_date'])); ?></td>
+            <td><?= date("d M Y", strtotime($event['event_end_date'])); ?></td>
+            <td><?= $event['organizer_name'] ?: 'N/A'; ?></td>
+            <td><?= $event['organizer_contact'] ?: 'N/A'; ?></td>
+            <td><?= $event['contact_person_name'] ?: 'N/A'; ?></td>
+            <td><?= $event['contact_no'] ?: 'N/A'; ?></td>
+            <td><a href="#" class="edit_event" data-toggle="modal" data-target="#editEventModal" data-id="<?php echo $event['id']; ?>"
+            data-event_code="<?php echo $event['event_code']; ?>" data-event_name="<?php echo $event['event_name']; ?>" data-event_description="<?php echo $event['event_description']; ?>" data-event_city_id="<?php echo $event['event_city_id']; ?>"
+            data-event_start_date="<?php echo $event['event_start_date']; ?>" data-event_end_date="<?php echo $event['event_end_date']; ?>" data-event_location="<?php echo $event['event_location']; ?>" 
+            data-organizer_name="<?php echo $event['organizer_name']; ?>" data-organizer_contact="<?php echo $event['organizer_contact']; ?>" data-status="<?php echo $event['status']; ?>" data-admin_id="<?php echo $event['admin_id']; ?>"
+            data-contact_person_name="<?php echo $event['contact_person_name']; ?>" data-contact_no="<?php echo $event['contact_no']; ?>">Edit</a></td>
+        </tr>
+    <?php } ?>
+</tbody>
+
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="editEventModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form id="edit-event-form" action="/postEditEvents" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="event_id" id="event_id" value="">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">Edit Event</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <table class="table table-striped table-bordered">
+                                <tr>
+                                    <th>Select Company</th>
+                                    <td>
+                                        <select name="admin_id" id="admin_id" class="form-control js-basic-single" required disabled>
+                                            <option value="">-- Select Company --</option>
+                                            <?php if(isset($companies['response']['Companies'])): ?>
+                                                <?php foreach($companies['response']['Companies'] as $comp): ?>
+                                                    <option value="<?= $comp['id']; ?>">
+                                                        <?= htmlspecialchars($comp['corporate_name']); ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <input type="hidden" name="company_id" id="company_id">
+                               <tr>
+                                    <th>Event Code</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="event_code" name="event_code" type="text" class="form-control" required />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                 <tr>
+                                    <th>Event Name</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="event_name" name="event_name" type="text" class="form-control" required />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Select City</th>
+                                    <td>
+                                        <div class="form-group">
+                                           <select id="event_city_id" name="event_city_id" class="form-control js-basic-single" style="width:100%" required>
+                                                <?php foreach($cities['response']['Cities'] as $comp) {
+                                                    echo '<option value="'.$comp['id'].'">'.$comp['name'].'</option>';
+                                                } ?>
+                                            </select>
+
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Event Location</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="event_location" name="event_location" type="text" class="form-control" required />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Event Description</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="event_description" name="event_description" type="text" class="form-control" />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                 <tr>
+                                    <th>Event Start Date</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="event_start_date" name="event_start_date" type="date" class="form-control" required />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                 <tr>
+                                    <th>Event End Date</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="event_end_date" name="event_end_date" type="date" class="form-control" required />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                
+                                
+                                <tr>
+                                    <th>Organizer Name</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="organizer_name" name="organizer_name" type="text" class="form-control" />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Organizer Contact</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="organizer_contact" name="organizer_contact" type="text" class="form-control" />
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Contact Person Name</th>
+                                    <td><input type="text" name="person_name" id="person_name" class="form-control" ></td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Contact Person Contact</th>
+                                    <td><input type="text" name="person_contact" id="person_contact" class="form-control" ></td>
+                                </tr>
+                                
+                                <tr>
+                                    <th>Status</th>
+                                    <td>
+                                        <div class="form-group">
+                                              <select class="form-control js-basic-single" name="status" id="status" style="width:100%">
+            
+                                                <option value="active">Active</option>
+                                                <option value="inactive">Inactive</option>
+            
+                                            </select>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Edit Event</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<style>
+.pac-container {
+  z-index: 100000 !important;
+}
+</style>
+
+<script>
+$(document).ready(function () {
+    $('#table_admins').DataTable({
+        paging: true,
+        sort: false,
+        stateSave: true,
+        pageLength: 15
+    });
+
+    let auto1 = null;
+    let placeListener = null;
+
+    $('#editEventModal').on('shown.bs.modal', function (event) {
+        var button = $(event.relatedTarget);
+        $('#event_id').val(button.data('id'));
+        $('#event_code').val(button.data('event_code'));
+        $('#event_name').val(button.data('event_name'));
+        $('#event_city_id').val(button.data('event_city_id')).trigger('change');
+        $('#event_description').val(button.data('event_description'));
+        $('#event_start_date').val(button.data('event_start_date'));
+        $('#status').val(button.data('status'));
+        $('#event_end_date').val(button.data('event_end_date'));
+        $('#organizer_name').val(button.data('organizer_name'));
+        $('#organizer_contact').val(button.data('organizer_contact'));
+        $('#event_location').val(button.data('event_location'));
+        $('#admin_id').val(button.data('admin_id')).trigger('change');
+        $('#person_name').val(button.data('contact_person_name'));
+        $('#person_contact').val(button.data('contact_no'));
+        $('#company_id').val(button.data('admin_id'))
+
+        var input = document.getElementById('event_location');
+        if (!input) {
+            console.error('event_location input not found');
+            return;
+        }
+        if (auto1) {
+            if (placeListener) {
+                google.maps.event.removeListener(placeListener);
+                placeListener = null;
+            }
+            try { google.maps.event.clearInstanceListeners(auto1); } catch (e) {}
+        }
+
+        var options = {
+            types: [] 
+        };
+
+        auto1 = new google.maps.places.Autocomplete(input, options);
+
+        placeListener = auto1.addListener('place_changed', function () {
+            var place = auto1.getPlace();
+            if (!place || !place.address_components) {
+                console.log('No place details available');
+                return;
+            }
+
+            var city = '';
+            var state = '';
+            var country = '';
+            place.address_components.forEach(function(comp){
+                var types = comp.types;
+                if (types.indexOf('locality') > -1) city = comp.long_name;
+                if (types.indexOf('administrative_area_level_1') > -1) state = comp.long_name;
+                if (types.indexOf('country') > -1) country = comp.long_name;
+            });
+
+            if (city) $('#event_city_name').val(city);   
+            if (state) $('#event_state').val(state);     
+
+            $('#event_location').val(place.formatted_address || input.value);
+        });
+
+        input.focus();
+    });
+
+    $('#editEventModal').on('hidden.bs.modal', function () {
+        if (auto1 && placeListener) {
+            google.maps.event.removeListener(placeListener);
+            placeListener = null;
+        }
+    });
+});
+</script>
+
+
+
+
+

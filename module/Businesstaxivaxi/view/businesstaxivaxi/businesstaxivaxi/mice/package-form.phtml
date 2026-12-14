@@ -1,0 +1,207 @@
+<?php
+$p = (array) $this->package;
+$v = function ($k) use ($p) { return isset($p[$k]) ? $p[$k] : ''; };
+$states = isset($this->states) && is_array($this->states) ? $this->states : array();
+$cities = isset($this->cities) && is_array($this->cities) ? $this->cities : array();
+$selectedState = (int) $v('state_id');
+$selectedCity = (int) $v('city_id');
+$existingImage = trim((string) $v('image_path'));
+?>
+<div class="mice-wrap">
+<?php echo $this->partial('businesstaxivaxi/businesstaxivaxi/mice/_header.phtml', array('successMessages' => $this->successMessages)); ?>
+
+<div class="mice-hero">
+    <div class="mice-hero-content">
+        <div class="mice-eyebrow"><?php echo $this->editing ? 'Package catalog' : 'New MICE package'; ?></div>
+        <h1><?php echo $this->editing ? 'Edit Package' : 'Add New Package'; ?></h1>
+        <p>Create destination-wise MICE packages with pricing, description and cover image.</p>
+    </div>
+    <div class="mice-hero-actions">
+        <a class="btn btn-default" href="/taxivaxi/mice/packages"><i class="fa fa-list"></i> View All Packages</a>
+    </div>
+</div>
+
+<?php if ($this->errors): ?>
+<div class="alert alert-danger">
+    <b><i class="fa fa-exclamation-circle"></i> Please correct the following:</b>
+    <ul style="margin:7px 0 0">
+        <?php foreach ($this->errors as $e): ?>
+        <li><?php echo $this->escapeHtml($e); ?></li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
+<form method="post" enctype="multipart/form-data" id="mice_package_form">
+    <input type="hidden" name="csrf_token" value="<?php echo $this->escapeHtmlAttr($this->csrfToken); ?>">
+    <div class="mice-box">
+        <div class="mice-box-head">
+            <span><i class="fa fa-gift"></i> Package Details</span>
+            <small class="text-muted">Fields marked * are required</small>
+        </div>
+        <div class="mice-box-body">
+            <div class="mice-form-section">
+                <div class="row">
+                    <div class="form-group col-md-12">
+                        <label>Package Name <span class="required">*</span> <small class="text-muted">(English)</small></label>
+                        <input type="text" class="form-control" name="package_name" required maxlength="255"
+                               value="<?php echo $this->escapeHtmlAttr($v('package_name')); ?>"
+                               placeholder="Enter Package Name in English">
+                    </div>
+
+                    <div class="form-group col-md-12">
+                        <label>Description <span class="required">*</span> <small class="text-muted">(English)</small></label>
+                        <textarea class="form-control" name="description" id="mice_pkg_description" rows="6"
+                                  placeholder="Enter package description in English"><?php echo $this->escapeHtml($v('description')); ?></textarea>
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>State <span class="required">*</span></label>
+                        <select class="form-control" name="state_id" id="pkg_state" required>
+                            <option value="">Select State</option>
+                            <?php foreach ($states as $st): ?>
+                            <option value="<?php echo (int) $st['id']; ?>" <?php echo $selectedState === (int) $st['id'] ? 'selected' : ''; ?>>
+                                <?php echo $this->escapeHtml($st['name']); ?>
+                            </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>City <span class="required">*</span></label>
+                        <select class="form-control" name="city_id" id="pkg_city" required data-selected-city="<?php echo $selectedCity; ?>">
+                            <option value="">Select City</option>
+                            <?php foreach ($cities as $ct): ?>
+                            <option value="<?php echo (int) $ct['id']; ?>" <?php echo $selectedCity === (int) $ct['id'] ? 'selected' : ''; ?>>
+                                <?php echo $this->escapeHtml($ct['name']); ?>
+                            </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>Products Price <span class="required">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-addon">₹</span>
+                            <input type="number" class="form-control" name="products_price" min="0" step="0.01" required
+                                   value="<?php echo $this->escapeHtmlAttr($v('products_price')); ?>"
+                                   placeholder="Enter Package Price">
+                        </div>
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>Image <?php if (!$this->editing || $existingImage === ''): ?><span class="required">*</span><?php endif; ?></label>
+                        <div class="mice-pkg-upload-wrap">
+                            <input type="file" name="image" id="pkg_image_input" accept="image/*" style="display:none" <?php echo (!$this->editing || $existingImage === '') ? '' : ''; ?>>
+                            <button type="button" class="btn btn-primary" id="btn_pkg_add_image" style="border-radius:8px;">
+                                <i class="fa fa-image"></i> <?php echo $existingImage !== '' ? 'Change Image' : 'Add Image'; ?>
+                            </button>
+                            <span id="pkg_image_filename" class="text-muted" style="margin-left:10px;font-size:12px;">
+                                <?php echo $existingImage !== '' ? 'Current image uploaded' : 'Upload default package image (JPG, PNG, WEBP)'; ?>
+                            </span>
+                            <div id="pkg_image_preview_wrap" style="margin-top:10px;<?php echo $existingImage === '' ? 'display:none;' : ''; ?>">
+                                <img id="pkg_image_preview" src="<?php echo $this->escapeHtmlAttr($existingImage); ?>" alt="Package Image"
+                                     style="max-height:110px;max-width:200px;border-radius:8px;border:1px solid #d7e3eb;padding:3px;background:#fff;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mice-form-actions">
+        <a class="btn btn-default" href="/taxivaxi/mice/packages">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i class="fa fa-check-circle"></i> <?php echo $this->editing ? 'Update Package' : 'Save & Continue'; ?></button>
+    </div>
+</form>
+</div>
+
+<script src="/js/plugins/ckeditor/ckeditor.js"></script>
+<script>
+jQuery(function ($) {
+    var apiToken = <?php echo json_encode(isset($_SESSION['access_token_business_taxivaxi']) ? $_SESSION['access_token_business_taxivaxi'] : ''); ?>;
+    var $state = $('#pkg_state');
+    var $city = $('#pkg_city');
+    var isEditing = <?php echo $this->editing ? 'true' : 'false'; ?>;
+    var hasExistingImage = <?php echo $existingImage !== '' ? 'true' : 'false'; ?>;
+
+    if (window.CKEDITOR && $('#mice_pkg_description').length) {
+        try {
+            CKEDITOR.replace('mice_pkg_description', {
+                height: 190,
+                removeButtons: 'Flash,Iframe,Form,Checkbox,Radio,TextField,Textarea,Select,Button,ImageButton,HiddenField'
+            });
+        } catch (e) {}
+    }
+
+    function loadCitiesForState(stateId, selectedCityId) {
+        $city.empty().append($('<option>').val('').text(stateId ? 'Loading cities...' : 'Select City'));
+        $city.trigger('change.select2');
+        if (!stateId) return;
+        $.ajax({
+            url: '/api/mice/portal',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                access_token: apiToken,
+                operation: 'package_masters',
+                state_id: stateId
+            }
+        }).done(function (res) {
+            var rows = (res && res.response && res.response.data && res.response.data.cities) || [];
+            $city.empty().append($('<option>').val('').text('Select City'));
+            $.each(rows, function (_, row) {
+                var $opt = $('<option>').val(row.id).text(row.name);
+                if (selectedCityId && String(selectedCityId) === String(row.id)) {
+                    $opt.prop('selected', true);
+                }
+                $city.append($opt);
+            });
+            $city.trigger('change.select2');
+        }).fail(function () {
+            $city.empty().append($('<option>').val('').text('Select City')).trigger('change.select2');
+        });
+    }
+
+    $state.on('change', function () {
+        loadCitiesForState($(this).val(), '');
+    });
+    if ($state.val() && $city.find('option').length <= 1) {
+        loadCitiesForState($state.val(), $city.data('selected-city') || '');
+    }
+
+    $('#btn_pkg_add_image').on('click', function () {
+        $('#pkg_image_input').click();
+    });
+    $('#pkg_image_input').on('change', function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        $('#pkg_image_filename').text(file.name);
+        if (window.FileReader) {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                $('#pkg_image_preview').attr('src', ev.target.result);
+                $('#pkg_image_preview_wrap').show();
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    $('#mice_package_form').on('submit', function (e) {
+        if (window.CKEDITOR && CKEDITOR.instances && CKEDITOR.instances.mice_pkg_description) {
+            CKEDITOR.instances.mice_pkg_description.updateElement();
+        }
+        var descText = $('<div>').html($('#mice_pkg_description').val() || '').text().trim();
+        if (!descText) {
+            alert('Please enter Description.');
+            e.preventDefault();
+            return false;
+        }
+        if ((!isEditing || !hasExistingImage) && (!$('#pkg_image_input')[0].files || !$('#pkg_image_input')[0].files.length)) {
+            alert('Please select a Package Image.');
+            e.preventDefault();
+            return false;
+        }
+    });
+});
+</script>

@@ -1,0 +1,309 @@
+<?php 
+    
+
+//Client's Name  
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+//print_r($companiesData);
+if(isset($companiesData['response'])){
+    $companies = $companiesData['response']['Companies'];
+}
+  
+//TaxiVaxi Billing Entities
+
+$entitysData = json_decode($this->taxivaxi_entities, true);
+$taxivaxi_entities = array();
+if(isset($entitysData['response'])){
+    $taxivaxi_entities = $entitysData['response']['BillingEntities'];
+}
+
+//Service Types
+
+$service_typesData = json_decode($this->service_types, true);
+if(isset($service_typesData['response'])){
+    $service_types = $service_typesData['response']['ServiceTypes'];
+}
+  
+?>
+
+<?php
+if(isset($_COOKIE['fail']))
+{
+	?>
+	<div class="alert alert-danger alert-dismissable">
+		<i class="fa fa-check">
+		</i>
+		<button type="button" class="close" data-dismiss="alert">
+			&times;
+		</button>
+		<?php echo $_COOKIE['fail'] ?>
+	</div>
+	<?php
+} ?>
+
+<?php
+if(isset($_COOKIE['success']))
+{
+	?>
+	<div class="alert alert-success alert-dismissable">
+		<i class="fa fa-check">
+		</i>
+		<button type="button" class="close" data-dismiss="alert">
+			&times;
+		</button>
+		<?php echo $_COOKIE['success'] ?>
+	</div>
+	<?php
+} ?>
+
+<form action="/taxivaxi/add-new-bill" method="POST" id="add_grp_form" enctype="multipart/form-data">
+<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+<input type="hidden" name="client_gst" id="client_gst">
+<input type="hidden" name="taxivaxi_gst" id="taxivaxi_gst">
+<div class="row" style="font-size: 12px">
+	<div class="col-md-12" style="text-align: center">
+		<h2 class="box-title" style="font-size: 16px; font-weight: bold;">Add New Bill Details</h2>
+		<hr>
+	</div>
+	<div class="col-md-4">
+		<div class="box">
+			<div class="box-header">
+				<h3 class="box-title" style="font-size: 14px; font-weight: bold;">General Details</h3>
+			</div>
+			<div class="box-body">
+				<table class="table table-striped table-bordered">           
+                    <tr>
+                        <th>TaxiVaxi Billing Entity</th>
+                        <td>
+                            <select name="taxivaxi_billing_entity" id="taxivaxi_billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                <option value="">--Select TaxiVaxi Billing Entity--</option>
+                                <?php foreach($taxivaxi_entities as $taxivaxi_entity) {?>
+                                        <option value="<?php echo $taxivaxi_entity['id']; ?>"  data-gst_id="<?php echo $taxivaxi_entity['gst_id']; ?>">
+                                                <?php echo $taxivaxi_entity['billing_entity_name']; ?>
+                                        </option>
+                                        <?php } ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Client Name</th>
+                        <td>
+                            <select name="company_id" id="admin_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                <option value="">--Select Client--</option>
+                                <?php foreach($companies as $company) { ?>
+                                    <option value="<?php echo $company['id']; ?>">
+                                        <?php echo $company['corporate_name']; ?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+                        </td>
+					</tr>
+                    <tr>
+                        <th>Billing Entity Name</th>
+                        <td>
+                            <select name="billing_entity" id="billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                <option value="">--Select Billing Entity--</option>
+                            </select>
+                        </td>
+					</tr>
+                    <tr>
+                        <th>Billing Period</th>
+                        <td>
+                            <input type="text" id="billing_period" name="billing_period" class="form-control" required>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Services Billed</th>
+                        <td>
+                            <select name="services_billed[]" class="form-control js-basic-single" style="width: 100%;" required multiple>
+                            <option value="">--Select Services--</option>
+                            <?php foreach($service_types as $service_type) { ?>
+                                    <option value="<?php echo $service_type['id']; ?>"  <?php if(isset($service_type_id)){ if($service_type_id == $service_type['id']) echo 'selected';} ?>>
+                                        <?php echo $service_type['service_name']; ?>
+                                    </option>
+                            <?php } ?>
+                            </select>
+                        </td>
+                    </tr>                     
+                    <tr>
+						<th>Bill Number</th>
+						<td><input type="text" class="form-control" name="bill_no" id="bill_no" required></td>
+					</tr>
+					<tr>
+						<th>Bill Date</th>
+						<td><input type="text" class="form-control" name="bill_date" id="bill_date" required></td>
+					</tr>
+                </table>    	
+			</div>
+		</div>
+	</div>
+	<div class="col-md-4">
+		<div class="box">
+			<div class="box-header">
+				<h3 class="box-title" style="font-size: 14px; font-weight: bold;">Cost Details</h3>
+			</div>
+			<div class="box-body">
+				<table class="table table-striped table-bordered">
+                    <tr>
+						<th>Reimbursement Amount</th>
+                        <td><input type="number" step="0.01" class="form-control" id="reimbursement_amount" name="reimbursement_amount" placeholder="Reimbursement Amount" required></td>
+					</tr>	
+                    <tr>
+						<th>Taxable Amount</th>
+						<td><input type="number" step="0.01" class="form-control" id="basic_value" name="basic_value" placeholder="Taxable Amount" required></td>
+					</tr>
+					<tr>
+						<th>Management Fee</th>
+						<td><input type="number" step="0.01" class="form-control" name="management_fee" id="management_fee" placeholder="Management Fee" required></td>
+                    </tr>
+                    <tr>
+						<th>GST Amount</th>
+						<td><input type="number" step="0.01" class="form-control" name="total_tax" id="total_tax" placeholder="GST Amount" required></td>
+					</tr>
+
+                    <tr>
+						<th>Total Amount</th>
+						<td><input type="number" step="0.01" class="form-control" name="bill_amount" id="bill_amount" placeholder="Total Bill Amount" required></td>
+					</tr>
+                </table>    	
+			</div>
+		</div>
+	</div>
+
+
+	<div class="col-md-4">
+		<div class="box">
+			<div class="box-header">
+				<h3 class="box-title" style="font-size: 14px; font-weight: bold;">Attachments</h3>
+			</div>
+			<div class="box-body">
+				<table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Billing Excel Sheet</th>
+                        <td>
+                            <input class="btn btn-default btn-sm" type="file" name="bill_data" id="bill_data" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" required>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Bill Copy</th>
+                        <td>
+                            <input class="btn btn-default btn-sm" type="file" name="bill_copy" id="bill_copy" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" required>
+                        </td>
+                    </tr>
+                </table>    	
+			</div>
+		</div>
+	</div>
+
+
+</div>
+<div class="row">
+	<div class="col-md-4"></div>
+	<div class="col-md-4" style="text-align: center"><button type="submit" class="btn btn-primary btn-lg">Submit</button></div>
+	<div class="col-md-4"></div>
+</div>
+</form>
+
+
+<script>
+$(document).ready(function() {
+
+    $(".js-basic-single").select2();
+
+    $('#bill_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+
+    $("#taxivaxi_billing_entity").change(function(){
+        var selected = $(this).find('option:selected');
+        var gst_id = selected.data('gst_id'); 
+        $("#taxivaxi_gst").val(gst_id);
+    });
+
+    $("#billing_entity").change(function(){
+        var selected = $(this).find('option:selected');
+        var gst_id = selected.data('gst_id'); 
+        $("#client_gst").val(gst_id);
+    });
+
+
+    $("#admin_id").change(function()
+    {
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var admin_id = $('#admin_id').val();
+        if(admin_id)
+        {
+            getBillingEntities(at, admin_id);
+        }
+    });
+    var getBillingEntities = (function(at, admin_id)
+    {
+        //alert("ajax call");
+        jQuery.ajax(
+            {
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                type: 'post',
+                data:
+                {
+                    access_token: at,
+                    admin_id : admin_id
+                },
+                dataType: 'json',
+                success: function (data)
+                {
+                    if(data.success == '0')
+                    {
+                        $('#billing_entity')
+                        .find('option')
+                        .remove();
+
+                        alert('No Billing Entity found. Please add one.');
+                    }
+                    else
+                    {
+                        //alert("success");
+                        $('#billing_entity')
+                        .find('option')
+                        .remove();
+
+                        var entities = data.response.BillingEntities;
+                        var len = entities.length;
+                        //alert(len);
+
+                        $('#billing_entity')
+                        .append($("<option></option>")
+                            .attr("value","")
+                            .text("--Select Entity--"));
+
+
+                        if(len>0)
+                        {
+                            for(var i=0; i<len; i++)
+                            {
+                                $('#billing_entity')
+                                .append($("<option></option>")
+                                    .attr("value",entities[i]['id'])
+                                    .attr("data-gst_id",entities[i]['gst_id'])
+                                    .text(entities[i]['entity_name']));
+                            }
+                        }
+
+                    }
+                },
+                error: function(data)
+                {
+                }
+            });
+    });
+
+});
+</script>

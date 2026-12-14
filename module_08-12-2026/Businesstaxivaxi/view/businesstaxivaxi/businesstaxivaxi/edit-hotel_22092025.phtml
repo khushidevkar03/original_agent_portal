@@ -1,0 +1,1985 @@
+<?php
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+	$citiesData = json_decode($this->cities, true);
+  	if($citiesData['error'] == '')
+    	$citiesCount = count($citiesData['response']['Cities']);
+	else
+		$citiesCount = 0;
+		
+    $hotelData = json_decode($this->hotel, true);
+    $hotel = $hotelData['response']['Hotel'];
+
+$pricing_details= $hotel['hotel_room_pricing_details'];
+
+$hotel_recent_booking_data = json_decode($this->hotel_recent_booking, true);
+
+  	if($hotel_recent_booking_data['error'] == '')
+    	$hotel_booking_Count = count($hotel_recent_booking_data['response']);
+	else
+		$hotel_booking_Count = 0;
+		
+?>
+
+<script type="text/javascript"
+    src="https://maps.googleapis.com/maps/api/js?libraries=places&sensor=false&key=AIzaSyDhNKv2nSAgOoF7-O2zfQrgvYxSy4PDT2c">
+   
+</script>
+
+ <script type="text/javascript" src="https://maps.googleapis.com/maps/api/place/nearbysearch/json?type=lodging&key=AIzaSyDhNKv2nSAgOoF7-O2zfQrgvYxSy4PDT2c"></script>
+
+
+<?php if(isset($_COOKIE['error'])) { ?>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $_COOKIE['error'] ?></strong>
+    </div>
+</div>
+
+
+<?php } 
+    
+    $vouchersData = json_decode($this->vendor_vouchers, true);
+
+    if(isset($vouchersData['response'])){
+        $vouchersCount = count($vouchersData['response']['vouchers']);
+    }
+    else{
+        $vouchersCount = 0;
+    }
+   
+
+    ?>
+
+
+
+   <?php
+$accountData = json_decode($account_details, true);
+
+$allAccounts = [];
+
+if (isset($accountData['response']['accounts'])) {
+    foreach ($accountData['response']['accounts'] as $acc) {
+        // Add status field directly for easier use in table
+        if ($acc['is_approved'] == '1') {
+            $acc['status'] = 'Approved';
+        } elseif (!empty($acc['is_rejected']) && $acc['is_rejected'] == '1') {
+            $acc['status'] = 'Rejected';
+        } else {
+            $acc['status'] = 'Pending';
+        }
+
+        $allAccounts[] = $acc;
+    }
+}
+?>
+
+
+<?php if (!empty($_SESSION['success'])): ?>
+    <div class="alert alert-success">
+        <?= htmlspecialchars($_SESSION['success']) ?>
+    </div>
+    <?php unset($_SESSION['success']); ?>
+<?php endif; ?>
+
+<?php if (!empty($_SESSION['fail'])): ?>
+    <div class="alert alert-danger">
+        <?= htmlspecialchars($_SESSION['fail']) ?>
+    </div>
+    <?php unset($_SESSION['fail']); ?>
+<?php endif; ?>
+
+
+
+
+<section class="content" style="font-size: 12px">
+
+
+    <form id="add-hotel-form" action="/taxivaxi/edit-hotel/<?php echo $hotel['id']; ?>" method="POST"
+        enctype="multipart/form-data">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="col-md-12">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="box">
+                                <div class="box-header" data-original-title="">
+                                    <h2 class="box-title">General Details
+                                    </h2>
+                                </div>
+                                <div class="box-body">
+                                    <table class="table table-striped table-bordered">
+                                        <tr>
+                                            <th>Hotel Name*</th>
+                                            <td><input type="text" class="form-control" name="hotel_name"
+                                                    id="hotel_name" placeholder="Hotel Name" value="<?php echo $hotel['hotel_name']; ?>" required>
+                                                      <span id="hotel_name_span" style="color:red;display:none"></span></td>
+                                                   
+                                        </tr>
+                                        <tr>
+                                            <th>City*</th>
+                                            <td>
+                                                <input type="text" name="city_name" id="city_name" class="form-control" value="<?php echo $hotel['city_name']; ?>" required readonly>
+                                                <input type="hidden" name="city_id" id="city_id" class="form-control" value="<?php echo $hotel['city_id']; ?>">
+                                                <input type="hidden" name="state_name" id="state_name" class="form-control" value="<?php echo $hotel['state_name']; ?>">
+                                                <input type="hidden" name="country_name" id="country_name" class="form-control" value="<?php echo $hotel['country_name']; ?>">
+                                                
+                                                <!--<select name="city_id" id="city_id" data-rel="chosen"-->
+                                                <!--    class="form-control js-basic-single" style="width: 100%" required>-->
+                                                <!--    <option value="">Select City</option>-->
+                                                <!--    <?php for($x=0; $x<$citiesCount; $x++){ ?>-->
+                                                <!--    <option-->
+                                                <!--        value="<?php echo $citiesData['response']['Cities'][$x]['id'] ?>"-->
+                                                <!--        <?php if($hotel['city_id'] == $citiesData['response']['Cities'][$x]['id']) echo 'selected'; ?>>-->
+                                                <!--        <?php echo $citiesData['response']['Cities'][$x]['name'] ?>-->
+                                                <!--    </option>-->
+                                                <!--    <?php } ?>-->
+                                                <!--</select>-->
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Hotel Email</th>
+                                            <td><input type="text" class="form-control" name="hotel_email"
+                                                    id="hotel_email" placeholder="Hotel Email"
+                                                    value="<?php echo $hotel['hotel_email']; ?>"></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Hotel Contact*</th>
+                                            <td><input type="text" class="form-control" name="hotel_contact"
+                                                    id="hotel_contact" placeholder="Hotel Contact" pattern="[0-9]*"
+                                                    required value="<?php echo $hotel['hotel_contact']; ?>"></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Reception Number* </th>
+                                            <td><input type="text" class="form-control" name="reception_number"
+                                                    id="reception_number" placeholder="Reception Number"
+                                                    value="<?php echo $hotel['reception_number']; ?>" required></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Hotel Address</th>
+                                            <td><textarea name="hotel_address" id="hotel_address"
+                                                    style="width:100%" readonly><?php echo $hotel['hotel_address']; ?></textarea>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Hotel Google Address*</th>
+                                            <td><input type="text" class="form-control" name="hotel_google_address"
+                                                    id="hotel_google_address" placeholder="Hotel Google Address"
+                                                    value="<?php echo $hotel['hotel_google_address']; ?>" required readonly></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Website</th>
+                                            <td><input type="text" class="form-control" name="website" id="website"
+                                                    placeholder="Website" value="<?php echo $hotel['website']; ?>"></td>
+                                        </tr>
+
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="box">
+                                <div class="box-header" data-original-title="">
+                                    <h2 class="box-title"> Contact Details (Main)</h2>
+                                </div>
+                                <div class="box-body">
+                                    <table class="table table-striped table-bordered">
+                                        <tr>
+                                            <th>Contact Name*</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+                                                    <input type="text" class="form-control" name="contact_name"
+                                                        id="contact_name" placeholder="Contact Name" required
+                                                        value="<?php echo $hotel['contact_name']; ?>" onkeydown="return /[a-z]/i.test(event.key)">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Contact Email</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+
+                                                    <input type="text" class="form-control" name="contact_email"
+                                                        id="contact_email" placeholder="Contact Email"
+                                                        value="<?php echo $hotel['contact_email']; ?>">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Contact No*</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+
+                                                    <input type="text" class="form-control" name="contact_no"
+                                                        id="contact_no" placeholder="Contact No" required
+                                                        value="<?php echo $hotel['contact_no']; ?>">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="box">
+                                <div class="box-header" data-original-title="">
+                                    <h2 class="box-title">Contact Details 2</h2>
+                                </div>
+                                <div class="box-body">
+                                    <table class="table table-striped table-bordered">
+                                        <tr>
+                                            <th>Contact Name</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+                                                    <input type="text" class="form-control" name="contact_name_2"
+                                                        id="contact_name_2" placeholder="Contact Name"
+                                                        value="<?php if(count($hotel['Contacts']) > 0) echo $hotel['Contacts'][0]['name']; ?>" onkeydown="return /[a-z]/i.test(event.key)">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Contact Email</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+
+                                                    <input type="text" class="form-control" name="contact_email_2"
+                                                        id="contact_email_2" placeholder="Contact Email"
+                                                        value="<?php if(count($hotel['Contacts']) > 0) echo $hotel['Contacts'][0]['email']; ?>">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Contact No</th>
+                                            <td>
+                                                <input type="text" class="form-control" name="contact_no_2"
+                                                    id="contact_no_2" placeholder="Contact No"
+                                                    value="<?php if(count($hotel['Contacts']) > 0) echo $hotel['Contacts'][0]['phone']; ?>">
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="box">
+                                <div class="box-header" data-original-title="">
+                                    <h2 class="box-title">Contact Details 3</h2>
+                                </div>
+                                <div class="box-body">
+                                    <table class="table table-striped table-bordered">
+                                        <tr>
+                                            <th>Contact Name</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+                                                    <input type="text" class="form-control" name="contact_name_3"
+                                                        id="contact_name_3" placeholder="Contact Name"
+                                                        value="<?php if(!empty($hotel['Contacts'][1]['email'])) if(count($hotel['Contacts']) > 0) echo $hotel['Contacts'][1]['name']; ?>" onkeydown="return /[a-z]/i.test(event.key)">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Contact Email</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+
+                                                    <input type="text" class="form-control" name="contact_email_3"
+                                                        id="contact_email_3" placeholder="Contact Email"
+                                                        value="<?php if(!empty($hotel['Contacts'][1]['email'])) if(count($hotel['Contacts']) > 0) echo $hotel['Contacts'][1]['email']; ?>">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Contact No</th>
+                                            <td>
+                                                <div class="form-group" style="clear:left;">
+
+                                                    <input type="text" class="form-control" name="contact_no_3"
+                                                        id="contact_no_3" placeholder="Contact No"
+                                                        value="<?php if(!empty($hotel['Contacts'][1]['email'])) if(count($hotel['Contacts']) > 0) echo $hotel['Contacts'][1]['phone']; ?>">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+
+                                <div class="box">
+                                    <div class="box-header" data-original-title="">
+                                        <h2 class="box-title">Inventory Details</h2>
+                                    </div>
+                                    <div class="box-body">
+                                        <table class="table table-striped table-bordered">
+                                            <tr>
+                                                <th>No of Rooms*</th>
+                                                <td>
+                                                    <div class="form-group" style="clear:left;">
+                                                        <input type="text" class="form-control" name="no_of_rooms"
+                                                            id="no_of_rooms" placeholder="No of Rooms"
+                                                            value="<?php echo $hotel['no_of_rooms']; ?>" required>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <th>Is Conference Room</th>
+                                                <td>
+                                                    <div class="form-group" style="clear:left;">
+                                                        <select type="text" class="form-control"
+                                                            name="is_conference_room" id="is_conference_room">
+                                                            <option value="NA">NA</option>
+                                                            <option value="1"
+                                                                <?php if($hotel['is_conference_room'] == 1) echo 'selected'; ?>>
+                                                                Yes</option>
+                                                            <option value="0"
+                                                                <?php if($hotel['is_conference_room'] == 0) echo 'selected'; ?>>
+                                                                No</option>
+                                                        </select>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <tr id="seating_capacity_row">
+                                                <th>Seating Capacity</th>
+                                                <td>
+                                                    <div class="form-group" style="clear:left;">
+                                                        <input type="text" class="form-control" name="seating_capacity"
+                                                            id="seating_capacity" placeholder="Seating Capacity"
+                                                            value="<?php echo $hotel['seating_capacity'] ?>">
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="box">
+                                <div class="box-header" data-original-title="">
+                                    <h2 class="box-title">Edit Room Pricing </h2>
+                                </div>
+                                <div class="box-body">
+                                    <table class="table table-striped table-bordered pricing_details_table">
+                                        <tr>
+                                            <th>Pricing Type</th>
+                                            <th>Room Type</th>
+                                            <th>Capacity</th>
+                                            <th>No of Rooms</th>
+                                            <th>Expected Price</th>
+                                            <th>Effective From</th>
+                                            <th>Effective Till</th>
+                                            <th>Action</th>
+                                        </tr>
+                                        <?php foreach($pricing_details as $index => $pricing_detail) { ?>
+                                        <tr>
+                                            <input type="hidden" class="form-control" name="room_count" id="room_count">
+                                            <td>
+                                                <select name="pricing_type_<?php echo $index + 1 ?>" id="pricing_type_<?php echo $index + 1 ?>" class="form-control" required>
+                                                    <option value="">Select Pricing Type</option>
+                                                    <option value="1" <?php if ($pricing_detail['pricing_type'] == 1) echo 'selected'; ?>> Static</option>
+                                                    <option value="2" <?php if ($pricing_detail['pricing_type'] == 2) echo 'selected'; ?>> Dynamic</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control"
+                                                    name="room_type_display_<?php echo $index + 1 ?>"
+                                                    id="room_type_display_<?php echo $index + 1 ?>"
+                                                    value="<?php echo $pricing_detail['category_name'] ?>"
+                                                    placeholder="<?php echo $pricing_detail['category_name'] ?>"
+                                                    readonly>
+
+                                                <input type="hidden" name="room_type_<?php echo $index + 1 ?>"
+                                                    id="room_type_<?php echo $index + 1 ?>"
+                                                    value="<?php echo $pricing_detail['category_id'] ?>">
+                                            </td>
+
+                                            <td> <input type="number" class="form-control"
+                                                    name="capacity_<?php echo $index + 1 ?>"
+                                                    id="capacity_<?php echo $index + 1 ?>" placeholder="Capacity"
+                                                    value="<?php echo $pricing_detail['capacity'] ?>" required></td>
+
+                                            <td><input type="number" class="form-control"
+                                                    name="no_of_rooms_<?php echo $index + 1 ?>"
+                                                    id="noOfRooms_<?php echo $index + 1 ?>" placeholder="No of Rooms"
+                                                    value="<?php echo $pricing_detail['no_of_rooms'] ?>" required></td>
+
+                                            <td><input type="number" class="form-control"
+                                                    name="expected_price_<?php echo $index + 1 ?>"
+                                                    id="expected_price_<?php echo $index + 1 ?>"
+                                                    placeholder="Expected Price"
+                                                    value="<?php echo $pricing_detail['price'] ?>"></td>
+
+                                            <td><input type="date" class="form-control datepickerfrom"
+                                                    name="effective_from_<?php echo $index + 1 ?>"
+                                                    id="effective_from_<?php echo $index + 1 ?>"
+                                                    placeholder="Effective from"
+                                                    value="<?php echo $pricing_detail['effective_from'] ?>" required>
+                                            </td>
+
+                                            <td> <input type="date" class="form-control datepickerfrom"
+                                                    name="effective_till_<?php echo $index + 1 ?>"
+                                                    id="effective_till_<?php echo $index + 1 ?>"
+                                                    value="<?php echo $pricing_detail['effective_till'] ?>"
+                                                    placeholder="Effective Till" required></td>
+
+                                            <td>
+                                                <button type="button" class="btn btn-primary edit-room-btn"
+                                                    onclick="openEditModal('<?php echo $pricing_detail['pricing_type']; ?>', '<?php echo $pricing_detail['category_name']; ?>','<?php echo $pricing_detail['category_id']; ?>', '<?php echo $pricing_detail['capacity']; ?>', '<?php echo $pricing_detail['no_of_rooms']; ?>', '<?php echo $pricing_detail['price']; ?>', '<?php echo $pricing_detail['effective_from']; ?>', '<?php echo $pricing_detail['effective_till']; ?>', '<?php echo $pricing_detail['id']; ?>')">
+                                                    Edit
+                                                </button>
+                                            </td>
+
+                                        </tr>
+                                        <?php } ?>
+
+                                    </table>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- <div class="col-md-4" >
+                    <div class="col-md-12">
+                        <div class="box" style="dispaly:none">
+                            <div class="box-header" data-original-title="">
+                                <h2 class="box-title"> Bank Details</h2>
+                            </div>
+                            <div class="box-body">
+                                <table class="table table-striped table-bordered">
+                                    <tr>
+                                        <th>Beneficiary Name</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <input type="text" class="form-control" name="beneficiary_name"
+                                                    id="beneficiary_name" placeholder="Beneficiary Name"
+                                                    value="<?php echo $hotel['beneficiary_name']; ?>" onkeydown="return /[a-z]/i.test(event.key)">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Account Number</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+
+                                                <input type="text" class="form-control" name="beneficiary_account_no"
+                                                    id="beneficiary_account_no" placeholder="Beneficiary Account Number"
+                                                    maxlength="17"
+                                                    value="<?php echo $hotel['beneficiary_account_no']; ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Bank Name</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+
+                                                <input type="text" class="form-control" name="bank_name" id="bank_name"
+                                                    placeholder="Beneficiary Bank Name"
+                                                    value="<?php echo $hotel['bank_name']; ?>" onkeydown="return /[a-z]/i.test(event.key)">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>IFSC Code</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+
+                                                <input type="text" class="form-control" name="ifsc_code" id="ifsc_code"
+                                                    placeholder="IFSC Code" maxlength="11"
+                                                    value="<?php echo $hotel['ifsc_code']; ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th> QR Code </th>
+                                        <td>
+                                            
+                                        <?php if (!empty($hotel['upi_qr_code'])): ?>
+                                            <?php 
+                                                $fileExtension = pathinfo($hotel['upi_qr_code'], PATHINFO_EXTENSION);
+                                            ?>
+                                        
+                                            <?php if (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png', 'gif'])): ?>
+                                                <a href="<?php echo $hotel['upi_qr_code']; ?>" target="_blank">
+                                                    <img src="<?php echo $hotel['upi_qr_code']; ?>" alt="PAN Copy" style="max-width: 100px; max-height: 100px;"/>
+                                                </a>
+                                            <?php else: ?>
+                                                   <a href="<?php echo $hotel['upi_qr_code']; ?>" target="_blank">View Uploaded PDF</a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                         <input type="hidden" name="existing_upi_qr_code" value="<?php echo $hotel['upi_qr_code']; ?>">
+                            
+                                            <input class="btn btn-default btn-sm" type="file" name="upi_qr_code"
+                                                id="upi_qr_code" accept="image/*"
+                                                value="<?php echo $hotel['upi_qr_code']; ?>">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>UPI Id</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <input type="text" class="form-control" name="upi_id" id="upi_id"
+                                                    placeholder="UPI Id" value="<?php echo $hotel['upi_id'] ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>PAN</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <input type="text" class="form-control" name="pan_no" id="pan_no"
+                                                    placeholder="PAN" value="<?php echo $hotel['pan_no'] ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>PAN Copy </th>
+                                        <td>
+                                            <?php if (!empty($hotel['pan_copy'])): ?>
+                                            <?php 
+                                                $fileExtension = pathinfo($hotel['pan_copy'], PATHINFO_EXTENSION);
+                                            ?>
+                                        
+                                            <?php if (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png', 'gif'])): ?>
+                                                <a href="<?php echo $hotel['pan_copy']; ?>" target="_blank">
+                                                    <img src="<?php echo $hotel['pan_copy']; ?>" alt="PAN Copy" style="max-width: 100px; max-height: 100px;"/>
+                                                </a>
+                                            <?php else: ?>
+                                                   <a href="<?php echo $hotel['pan_copy']; ?>" target="_blank">View Uploaded PDF</a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                        
+                                          <input type="hidden" name="existing_pan_copy" value="<?php echo $hotel['pan_copy']; ?>">
+                                            <input class="btn btn-default btn-sm" type="file" name="pan_copy"
+                                                id="pan_copy" accept="image/*" value="<?php echo $hotel['pan_copy'] ?>">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>GST/TDS</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <select type="text" class="form-control" name="is_gst_tds"
+                                                    id="is_gst_tds">
+                                                    <option value="1"
+                                                        <?php if($hotel['is_gst_tds'] == 1) echo 'selected' ?>>Yes
+                                                    </option>
+                                                    <option value="0"
+                                                        <?php if($hotel['is_gst_tds'] == 0) echo 'selected' ?>>No
+                                                    </option>
+                                                </select>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>GST ID</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <input type="text" class="form-control" name="gst_id" id="gst_id"
+                                                    placeholder="GST ID" maxlength="15"
+                                                    value="<?php echo $hotel['gst_id'] ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>GST Entity Name</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <input type="text" class="form-control" name="gst_entity_name"
+                                                    id="gst_entity_name" placeholder="GST Entity Name" maxlength="15"
+                                                    value="<?php echo $hotel['gst_entity_name'] ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Gst Billing Address</th>
+                                        <td><textarea name="gst_billing_address" id="gst_billing_address"
+                                                style="width:100%"><?php echo $hotel['gst_billing_address'] ?></textarea>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th> Gst Certificate Copy </th>
+                                        <td>
+                                        <?php if (!empty($hotel['gst_certificate_copy'])): ?>
+                                            <?php 
+                                                $fileExtension = pathinfo($hotel['gst_certificate_copy'], PATHINFO_EXTENSION);
+                                            ?>
+                                        
+                                            <?php if (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png', 'gif'])): ?>
+                                                <a href="<?php echo $hotel['gst_certificate_copy']; ?>" target="_blank">
+                                                    <img src="<?php echo $hotel['gst_certificate_copy']; ?>" alt=" Gst Certificate Copy" style="max-width: 100px; max-height: 100px;"/>
+                                                </a>
+                                            <?php else: ?>
+                                                   <a href="<?php echo $hotel['gst_certificate_copy']; ?>" target="_blank">View Uploaded PDF</a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                         <input type="hidden" name="existing_gst_certificate_copy" value="<?php echo $hotel['gst_certificate_copy']; ?>">
+                                            <input class="btn btn-default btn-sm" type="file"
+                                                name="gst_certificate_copy" id="gst_certificate_copy" accept="image/*"
+                                                value="<?php echo $hotel['gst_certificate_copy'] ?>">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Cancelled Cheque</th>
+                                        <td>
+                                           <?php if (!empty($hotel['cancelled_cheque'])): ?>
+                                            <?php 
+                                                $fileExtension = pathinfo($hotel['cancelled_cheque'], PATHINFO_EXTENSION);
+                                            ?>
+                                        
+                                            <?php if (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png', 'gif'])): ?>
+                                                <a href="<?php echo $hotel['cancelled_cheque']; ?>" target="_blank">
+                                                    <img src="<?php echo $hotel['cancelled_cheque']; ?>" alt="Cancelled Cheque" style="max-width: 100px; max-height: 100px;"/>
+                                                </a>
+                                            <?php else: ?>
+                                                   <a href="<?php echo $hotel['cancelled_cheque']; ?>" target="_blank">View Uploaded PDF</a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                            <input type="hidden" name="existing_cancelled_cheque" value="<?php echo $hotel['cancelled_cheque']; ?>">
+                                            <input class="btn btn-default btn-sm" type="file" name="cancelled_cheque"
+                                                id="cancelled_cheque" accept="image/*"
+                                                value="<?php echo $hotel['cancelled_cheque'] ?>">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Email</th>
+                                        <td>
+                                            <div class="form-group" style="clear:left;">
+                                                <input type="text" class="form-control" name="bank_email"
+                                                    id="bank_email" placeholder="Bank Email"
+                                                    value="<?php echo $hotel['bank_email'] ?>">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div> -->
+            </div>
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="box">
+                        <div class="box-body" style="text-align: center">
+                            <button type="submit" class="btn-block btn-lg btn-primary">Save Hotel Details</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+    </form>
+</section>
+
+<div class="row">
+    <div class="col-sm-12">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title">Bank Account Details</h3>
+            </div>
+
+             <div class="pull-right" style="margin-left:-100px;">
+         
+                          
+                            <td colspan="<?= $colspan ?>" class="text-right">
+                                <a href="#" class="btn btn-success btn-xs" data-toggle="modal" data-target="#account_add" data-id="<?= $hotel['id'] ?>">
+                                    <i class="glyphicon glyphicon-plus icon-green"></i> Add New Account
+                                </a>
+                            </td>
+
+                                            </div>
+                       
+            <div class="box-body table-responsive">
+                <table class="table table-striped table-bordered datatable">
+                    
+                    <thead>
+                        <tr>
+                            <th>Beneficiary Name</th>
+                            <th>Account No.</th>
+                            <th>Bank Name</th>
+                            <th>IFSC Code</th>
+                            <th>Added On</th>
+                              <th>Added By</th>
+                               <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                               <th>Validate Account Data</th>
+
+                                   <?php } ?>
+                           
+                            <th>Status</th>
+                            <th>QR Code</th>
+                            <th>Aadhaar Card</th>
+                            <th>Cancelled Cheque</th>
+                            <?php if ($_SESSION['taxivaxi_user_id'] == '8' OR $_SESSION['taxivaxi_user_id'] == '142') { ?>
+                                <th>Edit</th>
+                            <?php } ?>
+                            <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                                <th>Action</th>
+                            <?php } ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($accountData['response']['accounts'] as $acc) { ?>
+                            <tr>
+                                <td><?= htmlspecialchars($acc['beneficiary_name']) ?></td>
+                                <td><?= htmlspecialchars($acc['beneficiary_account_no']) ?></td>
+                                <td><?= htmlspecialchars($acc['bank_name']) ?></td>
+                                <td><?= htmlspecialchars($acc['ifsc_code']) ?></td>
+                                     
+                                <td><?= date('d M Y', strtotime($acc['created_at'])) ?></td>
+                               
+                                 <td><?= htmlspecialchars($acc['username']) ?></td>
+                                     <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                                  <td><?= htmlspecialchars($acc['validate_account_data']) ?></td>
+                                   <?php } ?>
+                              
+                               <td>
+    <?php
+        if ($acc['is_deleted'] == '1') {
+            echo '<span class="text-warning" style="font-weight:bold;">Deleted</span>';
+        } elseif ($acc['is_approved'] == '1') {
+            echo '<span style="color:green;font-weight:bold;">Approved</span>';
+        } elseif ($acc['is_rejected'] == '1') {
+            echo '<span style="color:red;font-weight:bold;">Rejected</span>';
+        } else {
+            echo '<span style="color:orange;font-weight:bold;">Pending</span>';
+        }
+    ?>
+</td>
+
+                          <td>
+    <?php if (!empty($acc['upi_qr_code'])) { ?>
+        <img style="width:120px;" src="<?= $acc['upi_qr_code'] ?>" />
+    <?php } else { echo 'NA'; } ?>
+</td>
+                                <td><?= !empty($acc['aadhaar_copy']) ? '<a href="'.$acc['aadhaar_copy'].'" target="_blank">Download</a>' : 'NA' ?></td>
+                                <td><?= !empty($acc['cancelled_cheque']) ? '<a href="'.$acc['cancelled_cheque'].'" target="_blank">Download</a>' : 'NA' ?></td>
+                                
+                                <?php if ($_SESSION['taxivaxi_user_id'] == '8' OR $_SESSION['taxivaxi_user_id'] == '142') { ?>
+                                    <td>
+                                        <a href="#" data-toggle="modal" data-target="#account_edit"
+                                           data-id="<?= $acc['id'] ?>"
+                                           data-name="<?= htmlspecialchars($acc['beneficiary_name']) ?>"
+                                           data-acno="<?= htmlspecialchars($acc['beneficiary_account_no']) ?>"
+                                           data-bname="<?= htmlspecialchars($acc['bank_name']) ?>"
+                                           data-ifsc="<?= htmlspecialchars($acc['ifsc_code']) ?>"
+                                           data-pan_no="<?= htmlspecialchars($acc['pan_no']) ?>"
+                                           data-is_verified="<?= $acc['is_verified'] ?>"
+                                           data-is_active="<?= $acc['is_active'] ?>"
+                                           data-operator_id="<?= $acc['taxivaxi_user_id'] ?>"
+                                           data-qr_code="<?= $acc['upi_qr_code'] ?>"
+                                           data-aadhaar_copy="<?= $acc['aadhaar_copy'] ?>"
+                                           data-cancelled_cheque="<?= $acc['cancelled_cheque'] ?>">
+                                           <i class="glyphicon glyphicon-pencil icon-green"></i> Edit
+                                        </a>
+                                    </td>
+                                <?php } ?>
+                                
+                              <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+    <td>
+        <?php if ($acc['is_approved'] == '' or $acc['is_approved'] == '0' ) { ?>
+            <a href="#" data-toggle="modal" data-target="#approveHotelModal" 
+               data-id="<?= $acc['id']; ?>" 
+               data-is_edited_account="1" 
+               class="text-success">
+               Approve
+            </a>
+            <br>
+        <?php } ?>
+
+          <?php if ($acc['is_rejected'] == '' or $acc['is_rejected'] == '0' ) { ?>
+        
+        <a href="#" data-toggle="modal" data-target="#rejectHotelModal" 
+           data-id="<?= $acc['id']; ?>" 
+           data-is_edited_account="1" 
+           class="text-danger">
+           Reject
+        </a>
+         <br>
+        
+           <?php } ?>
+              <?php if ($acc['is_deleted'] == '' or $acc['is_deleted'] == '0' ) { ?>
+            <a href="#" data-toggle="modal" data-target="#deleteHotelModal" 
+   data-id="<?= $acc['id']; ?>" 
+   data-is_edited_account="1" 
+   class="text-warning">
+   Delete
+</a>
+   <?php } ?>
+    </td>
+<?php } ?>
+
+                            </tr>
+                        <?php } ?>
+
+                        
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title">Operator Voucher Details</h3>
+            </div>
+
+            <div class="box-body table-responsive no-padding">
+                <table class="table table-striped table-bordered datatable" id="table_voucher">
+                    <thead>
+                        <tr style="width:100%; font-size:11px">
+                            <th>Voucher ID</th>
+                            <th>Vendor Name</th>
+                            <th>Service Type</th>
+                            <th>Payment Type</th>
+                            <th>Bill Amount</th>
+                            <th>Adjest/Deduction Amount</th>
+                            <th>GST</th>
+                            <th>TDS</th>
+                            <th>Net Amount</th>
+
+                            <th>Paid Amount</th>
+                            <th>Remaining Amount</th>
+
+                            <th>Remark</th>
+
+                            <th>Status</th>
+                            <th>Date & Time </th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <?php for($i=0; $i<$vouchersCount; $i++){ $voucher = $vouchersData['response']['vouchers'][$i] ;
+                
+                ?>
+                        <tr style="font-size:11px;" class="my_row"
+                            id="<?php echo $vouchersData['response']['vouchers'][$i]['id'] ?>">
+                            <td style="text-transform:uppercase;">
+                                <?php echo 'VCH-'.$voucher['service_type'].'-'.$voucher['id']; ?></td>
+
+                            <td><?php
+                  if($voucher['vendor_id'] == '0'){
+                   
+                    echo $voucher['voucher_vendor_name'];
+
+                  }else{
+                    
+                    if($voucher['service_type'] == 'Taxi'){
+                      echo $voucher['operator_name'];
+                    }elseif($voucher['service_type'] == 'WaterBottle'){
+                      echo $voucher['water_bottel_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Meals'){
+                      echo $voucher['meal_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Bus'){
+                      echo $voucher['bus_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Flight'){
+                      echo $voucher['flight_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Train'){
+                      echo $voucher['train_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Hotel'){
+                      echo $voucher['hotel_vendor_name'];
+                    }
+                    else{
+                      echo $voucher['vendor_name'];
+                    }
+                  }
+                  
+                  ?></td>
+
+
+                            <td style="text-transform:uppercase;"><?php echo $voucher['service_type']; ?></td>
+                            <td><?php if ($voucher['payment_type'] == "0") { echo 'Bill Payment'; }
+                  elseif($voucher['payment_type'] == "1"){ echo 'Advance'; }
+                  elseif($voucher['payment_type'] == "2"){ echo 'Recharge'; }
+                  elseif($voucher['payment_type'] == "3"){ echo 'Reimbursement'; }
+                  else{ echo 'Other'; } ?></td>
+                            <td><?php echo $voucher['bill_amount'];?></td>
+
+                            <td><?php 
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else
+                  echo $voucher['adj_dedu_amount']; ?></td>
+
+                            <td><?php
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else echo $voucher['gst']; ?></td>
+
+                            <td><?php
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else echo $voucher['tds']; ?></td>
+                            <td><?php echo $voucher['net_amount'] ?></td>
+
+
+                            <td><?php echo $voucher['voucher_paid_amount'] ?></td>
+                            <td><?php echo $voucher['voucher_remaining_amount'] ?></td>
+
+
+                            <td><?php echo $voucher['remarks']; ?></td>
+
+                            <td><?php
+                  if($voucher['voucher_status'] == '0')
+                    echo 'Raised'."<br/> By :(".$voucher['raised_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '1')
+                    echo 'Pending Accounts Verification'."<br/> Accept By :(".$voucher['voucher_approved_by_name'].' )';
+                    elseif($voucher['voucher_status'] == '12')
+                    echo 'Pending for Payment Approval'."<br/> Accept By :(".$voucher['account_approved_by_name'].' )';
+                    elseif($voucher['voucher_status'] == '123')
+                    echo 'Pending for Payment'."<br/> Accept By :(".$voucher['approved_level2_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '2'){
+                     echo 'Paid';
+                    
+                  }
+                  elseif($voucher['voucher_status'] == '3'){
+                    echo'Raised For Correction' ."<br/> Rejected By :(".$voucher['voucher_reject_name'].' )' .'<br/> Reason : <b>'.$voucher['voucher_reject_reason'].'</b><br>' ;
+                    
+                    if(!empty($voucher['reject_doc_file_name'])) {
+                      echo '<a href="'.$voucher['reject_doc_file_name'].'" target="_blank" >Download</a>';
+                    }
+                  }
+                  elseif($voucher['voucher_status'] == '5')
+                    echo'Urgent'."<br/> Raised By :(".$voucher['raised_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '6'){
+                    echo 'Partial Payment';
+                    $counter = 1;
+                    for($j=0; $j<$vouchers_paydone_Count; $j++){ 
+                      
+                      $vouchers_paydone = $vouchers_paydone_Data['response']['vouchers_payment'][$j] ;
+                     
+                      if($voucher['id'] == $vouchers_paydone['voucher_id']){
+                        
+                        
+                        if(!empty($vouchers_paydone['payment_voucher'])){
+                          echo '<br/><a href="'.$vouchers_paydone['payment_voucher'].'" target="_blank" >Download</a> <br/>';
+                        }
+                        $counter++;
+                      }
+                      
+                    }
+                    
+                  }
+                    
+                  else 
+                    echo'Deleted'."<br/> By :(".$voucher['voucher_delete_name'].' )'. '<br/> Reason : <b>'.$voucher['voucher_delete_reason'].'</b>';
+                  
+                  ?></td>
+
+                            <?php if(($voucher['voucher_status'] == '0'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['created'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '1'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['approved_date'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '12'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_account_approved_date'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '123'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_approved_level2_date'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '2'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['payment_status_updated_date'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '3'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_reject_date'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '4'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['voucher_delete_date'] ) ).' </td>';
+                    elseif(($voucher['voucher_status'] == '5'))
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['created'] ) ).' </td>';
+                    else
+                    echo '<td> '.date( 'd-m-Y m:i',  strtotime( $voucher['payment_status_updated_date'] ) ).' </td>';
+                  ?>
+
+                            <td><a
+                                    href="/businesstaxivaxi/accounts/outflow/taxis/show-vouchers-details/<?php echo $voucher['id']; ?>">View</a>
+                            </td>
+                        </tr>
+
+                        <?php 
+            
+            } ?>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title">Hotel Recent Bookings</h3>
+            </div>
+
+            <div class="box-body table-responsive no-padding">
+                <table class="table table-striped table-bordered datatable" id="recent_bookings">
+                    <thead>
+                        <tr style="width:100%; font-size:11px">
+                               <th>ID</th>
+
+                                           
+                                                        <th>Nearby Location</th>
+
+                                                        <th>Check-In Date</th>
+
+                                                        <th>Check-Out Date</th>
+
+                                                        <th>Vendor Nights/Client Nights</th>
+
+                                                        <th>Room Occupancy</th>
+
+                                                        <th>Passenger Details</th>
+
+                                                        <th>Room Type Assigned</th>
+
+                                                        <th>Portal Used</th>
+
+                                                        <th>Payment Status</th>
+                                                        
+                                                        <th>Is GST Applicable</th>
+                                                        
+                                                        <th>Vendor Per Night Price</th>
+
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <?php for($i=0; $i<$hotel_booking_Count; $i++){ $booking = $hotel_recent_booking_data['response'][$i] ;
+                
+                ?>
+                        <tr style="font-size:11px;" class="my_row"
+                            id="<?php echo $booking['id'] ?>">
+                            <td><?php $l = $booking['id']; ?>
+
+                                                            <a href="/businesstaxivaxi/viewHotelBooking/<?php echo $l ; ?>"
+                                                                style="color: #000000">
+
+                                                                <?php echo $booking['reference_no'] .' ('.$booking['corporate_name'].')' ?>
+
+
+
+                                                            </a>
+
+                                                        </td>
+
+                                                        
+                                                        <td><?php echo $booking['nearby_location'] ?></td>
+                                                        
+
+                                                        </td>
+                                                        </td>
+
+                                                        <td><?php echo date("d M Y - H:i", strtotime($booking['arrival_datetime'])); ?>
+
+                                                        </td>
+
+
+
+                                                        <td><?php echo date("d M Y - H:i", strtotime($booking['dep_datetime'])); ?>
+
+                                                        </td>
+
+                                                        <td><?php echo $booking['vendor_room_nights'] ?>/<?php echo $booking['days'] ?></td>
+
+                                                        <td><?php echo $booking['room_occupancy'] ?></td>
+                                                      
+
+                                                        <td>
+
+                                                            <?php echo $booking['passenger_details']; ?>
+
+                                                        </td>
+                                                        
+                                                         <td>
+
+                                                            <?php echo $booking['assigned_room_type']; ?>
+
+                                                        </td>
+
+
+                                                        <td><?php echo $booking['portal_used']; ?></td>
+
+                                                        <td><?php if ($booking['is_payment_complete'] == '1') echo "<b style='color: green'>Complete</b>"; else echo "<b style='color: orange'>Pending</b>"; ?>
+
+                                                        </td>
+                                                        
+                                                        <td><?php echo $booking['is_vendor_gst_applicable']; ?></td>
+                                                        
+                                                        <td><?php echo $booking['vendor_per_night_price']; ?></td>
+
+                        
+
+                        </tr>
+
+                        <?php 
+            
+            } ?>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<div id="approveHotelModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Hotel Account Approval</h5>
+            </div>
+            <div class="modal-body">
+                <form id="confirmHotelForm">
+                    <p>Are you sure you want to approve this hotel account?</p>
+                    <input type="hidden" id="selected_hotel_account_id">
+                    <input type="hidden" id="is_edited_hotel_account">
+                </form>
+              
+                <button type="button" class="btn btn-info mt-2" id="validateHotelAccount">
+                    Validate Account
+                </button>
+                <div id="validationResult" class="mt-3"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="confirmHotelApprove">Yes, Approve</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="rejectHotelModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Hotel Account Rejection</h5>
+            </div>
+            <div class="modal-body">
+                <form id="rejectHotelForm">
+                    <p>Are you sure you want to reject this hotel account?</p>
+                    <div class="form-group">
+                        <label for="rejected_reason">Reason for rejection</label>
+                        <textarea class="form-control" id="rejected_reason" rows="3" placeholder="Enter reason"></textarea>
+                    </div>
+                    <input type="hidden" id="selected_hotel_account_id_reject">
+                    <input type="hidden" id="is_edited_hotel_account_reject">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmHotelReject">Yes, Reject</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="deleteHotelModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Hotel Account Deletion</h5>
+            </div>
+            <div class="modal-body">
+                <form id="deleteHotelForm">
+                    <p>Are you sure you want to delete this hotel account?</p>
+                    <input type="hidden" id="selected_hotel_account_id_delete">
+                    <input type="hidden" id="is_edited_hotel_account_delete">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmHotelDelete">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+<div class="modal fade" id="account_add" tabindex="-1" role="dialog" aria-labelledby="hotelModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <form id="accountForm" method="post" action="/taxivaxi/add-hotel-account" enctype="multipart/form-data">
+      <input type="hidden" id="hotel_id" name="hotel_id">
+      <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="hotelModalLabel">Add Bank Account Details (Hotel)</h5>
+          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row form-group">
+            <div class="col-xs-4"><label>Beneficiary Name</label></div>
+            <div class="col-xs-6"><input type="text" class="form-control" name="beneficiary_name" id="beneficiary_namelatest"></div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-xs-4"><label>Account Number</label></div>
+            <div class="col-xs-6"><input type="text" class="form-control" name="beneficiary_account_no" id="beneficiary_account_nolatest" maxlength="17"></div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-xs-4"><label>Bank Name</label></div>
+            <div class="col-xs-6"><input type="text" class="form-control" name="bank_name" id="bank_namelatest"></div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-xs-4"><label>IFSC Code</label></div>
+            <div class="col-xs-6"><input type="text" class="form-control" name="ifsc_code" id="ifsc_codelatest" maxlength="11"></div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-xs-4"><label>QR Code</label></div>
+            <div class="col-xs-6"><input type="file" name="upi_qr_code" id="upi_qr_codelatest" class="form-control" accept="image/*,application/pdf"></div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-xs-4"><label>Aadhar Copy</label></div>
+            <div class="col-xs-6"><input type="file" name="aadhaar_copy" id="aadhaar_copylatest" class="form-control" accept="image/*,application/pdf"></div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-xs-4"><label>Cancelled Cheque</label></div>
+            <div class="col-xs-6"><input type="file" name="cancelled_cheque" id="cancelled_chequelatest" class="form-control" accept="image/*,application/pdf"></div>
+          </div>
+
+
+            <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                               <div class="row form-group">
+            <div class="col-xs-4"><label>To Mail</label></div>
+            <div class="col-xs-6"><input type="text" class="form-control" name="to_mail" id="to_mail"></div>
+          </div>
+                            <?php } ?>
+
+           
+
+          <div class="row form-group">
+            <!-- <div class="col-xs-4"><label>Is Verified</label></div>
+            <div class="col-xs-6">
+              <select id="is_verified" name="is_verified" class="form-control">
+                <option value="1">Yes</option>
+                <option value="0">No</option>
+              </select>
+            </div> -->
+          </div>
+        </div>
+
+        
+
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-success">Save changes</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal fade" id="account_edit" tabindex="-1" role="dialog" aria-labelledby="hotelEditLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="/taxivaxi/edit-hotel-account" enctype="multipart/form-data">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+            <input type="hidden" id="edit_account_id" name="account_id">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="hotelEditLabel">Edit Bank Account Details (Hotel)</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Beneficiary Name</label></div>
+                        <div class="col-xs-6"><input type="text" class="form-control" id="edit_beneficiary_name" name="beneficiary_name" required></div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Account Number</label></div>
+                        <div class="col-xs-6"><input type="text" class="form-control" id="edit_beneficiary_account_no" name="beneficiary_account_no" maxlength="17" required></div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Bank Name</label></div>
+                        <div class="col-xs-6"><input type="text" class="form-control" id="edit_bank_name" name="bank_name" required></div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>IFSC Code</label></div>
+                        <div class="col-xs-6"><input type="text" class="form-control" id="edit_ifsc_code" name="ifsc_code" maxlength="11"></div>
+                    </div>
+
+                 
+
+
+                  <div class="row form-group">
+    <div class="col-xs-4"><label>QR Code</label></div>
+    <div class="col-xs-6">
+        <input type="file" name="upi_qr_code" class="form-control" accept="image/*,application/pdf">
+        <input type="hidden" name="existing_upi_qr_code" value="<?= htmlspecialchars($account['upi_qr_code']) ?>">
+        <?php if (!empty($account['upi_qr_code'])) { ?>
+            <p>
+                <a href="<?= htmlspecialchars($account['upi_qr_code']) ?>" target="_blank" style="color:blue;">
+                    Download Existing QR Code
+                </a>
+            </p>
+        <?php } ?>
+    </div>
+</div>
+
+<div class="row form-group">
+    <div class="col-xs-4"><label>Aadhar Copy For Contact Person</label></div>
+    <div class="col-xs-6">
+        <input type="file" name="aadhaar_copy" class="form-control" accept="image/*,application/pdf">
+        <input type="hidden" name="existing_aadhaar_copy" value="<?= htmlspecialchars($account['aadhaar_copy']) ?>">
+        <?php if (!empty($account['aadhaar_copy'])) { ?>
+            <p>
+                <a href="<?= htmlspecialchars($account['aadhaar_copy']) ?>" target="_blank" style="color:blue;">
+                    Download Existing Aadhar Copy
+                </a>
+            </p>
+        <?php } ?>
+    </div>
+</div>
+
+<div class="row form-group">
+    <div class="col-xs-4"><label>Cancelled Cheque</label></div>
+    <div class="col-xs-6">
+        <input type="file" name="cancelled_cheque" class="form-control" accept="image/*,application/pdf">
+        <input type="hidden" name="existing_cancelled_cheque" value="<?= htmlspecialchars($account['cancelled_cheque']) ?>">
+        <?php if (!empty($account['cancelled_cheque'])) { ?>
+            <p>
+                <a href="<?= htmlspecialchars($account['cancelled_cheque']) ?>" target="_blank" style="color:blue;">
+                    Download Existing Cancelled Cheque
+                </a>
+            </p>
+        <?php } ?>
+    </div>
+</div>
+
+
+                    <div class="row form-group">
+                        <!-- <div class="col-xs-4"><label>Is Verified</label></div>
+                        <div class="col-xs-6">
+                            <select id="edit_is_verified" name="is_verified" class="form-control">
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div> -->
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+
+<div class="modal fade" role="dialog" id="modaleditRooms">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status text-center">Add Room Details</h4>
+                <h4 class="modal-title-status text-center" id="hotelName" style="font-weight:bold"></h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div enctype="multipart/form-data">
+                <input type="hidden" name="hotelId" id="hotelId">
+                <input type="hidden" name="room_id" id="room_id">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="">
+
+                        <tr>
+                            <th>Pricing Type</th>
+                            <td>
+                                <select name="pricing_type" id="pricing_type" class="form-control" required>
+                                    <option value="">Select Pricing Type</option>
+                                    <option value="1">Static</option>
+                                    <option value="2">Dynamic</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Room Type Name</th>
+                            <td>
+                                <input type="hidden" class="form-control" name="room_type" id="room_type" placeholder="Room Type Name" required>
+                                    <input type="text" class="form-control" name="roomTypeName" id="roomTypeName"
+                                    placeholder="Room Type Name" required>
+                                    
+                            </td>
+
+                        </tr>
+
+                        <tr>
+                            <th>Capacity</th>
+                            <td>
+                                <input type="number" class="form-control" name="capacity" id="capacity"
+                                    placeholder="Capacity" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>No of Rooms</th>
+                            <td>
+                                <input type="number" class="form-control" name="no_of_rooms" id="noOfRooms"
+                                    placeholder="No of Rooms" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Expected Price</th>
+                            <td>
+                                <input type="number" class="form-control" name="expected_price" id="expected_price"
+                                    placeholder="Expected Price">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Effective from</th>
+                            <td>
+                                <input type="date" class="form-control datepickerfrom" name="effective_from"
+                                    id="effective_from" placeholder="Effective_from" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Effective till</th>
+                            <td>
+                                <input type="date" class="form-control datepickerfrom" name="effective_till"
+                                    id="effective_till" placeholder="effective_till" required>
+                            </td>
+                        </tr>
+
+                    </table>
+                    <div class="text-center" id="errorMsg" style="color:red; font-weight:bold"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="edit_room_details_btn">Add Room Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+$(function() {
+    $(".js-basic-single").select2();
+    $('#table_booking,#recent_bookings').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true,
+        'scrollX': true  
+    });
+});
+</script>
+
+
+<script>
+
+function openEditModal(pricingType,roomTypeName, roomType, capacity, noOfRooms, expectedPrice, effectiveFrom, effectiveTill,
+    roomId) {
+    document.getElementById('pricing_type').value = pricingType;
+    document.getElementById('room_type').value = roomType;
+    document.getElementById('roomTypeName').value = roomTypeName;
+    document.getElementById('capacity').value = capacity;
+    document.getElementById('noOfRooms').value = noOfRooms;
+    document.getElementById('expected_price').value = expectedPrice;
+    document.getElementById('effective_from').value = effectiveFrom;
+    document.getElementById('effective_till').value = effectiveTill;
+    document.getElementById('room_id').value = roomId;
+
+    $('#modaleditRooms').modal('show');
+}
+
+$('#pricing_type').on('change', function() {
+    if ($('#pricing_type').val() == 1) {
+        $('#expected_price').attr('required', true);
+    } else {
+        $('#expected_price').attr('required', false);
+    }
+});
+
+</script>
+
+<script>
+$(document).ready(function() {
+    $('#edit_room_details_btn').on('click', function(event) {
+
+        event.preventDefault();
+        $.ajax({
+            url: '<?php echo API_HOTEL_URL; ?>' + 'editHotelRoomDetails',
+            type: 'post',
+            data: {
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+                hotel_id: '<?php echo $hotel['id']; ?>',
+                room_type_ids: $('#room_type').val(),
+                pricing_type: $('#pricing_type').val(),
+                capacity: $('#capacity').val(),
+                no_of_rooms: $('#noOfRooms').val(),
+                room_id: $('#room_id').val(),
+                expected_price: $('#expected_price').val(),
+                effective_from: $('#effective_from').val(),
+                effective_till: $('#effective_till').val(),
+            },
+            dataType: 'json',
+            success: function(data) {
+                if (data.success == '1') {
+                    var successAlert = $('.alert-success');
+                    successAlert.find('strong').text('Room Details Added Successfully.');
+                    successAlert.show();
+                    location.reload();
+                } else {
+                    var dangerAlert = $('.alert-danger');
+                    dangerAlert.find('strong').text('Something went wrong. Room Details not Added.');
+                    dangerAlert.show();
+                }
+            },
+            error: function(data) {
+                console.log('Error:', data);
+            }
+        });
+    });
+});
+
+    $('#pan_no').on('input', function() {
+        const panNumber = $('#pan_no').val();
+        const panPattern = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+
+        if (!panPattern.test(panNumber)) {
+            $('#pan_number_span').show();  
+            return false;
+        } else {
+            $('#pan_number_span').hide(); 
+            return true;
+        }
+    });
+
+    $('#gst_id').on('input', function() {
+        const gstNumber = $('#gst_id').val();
+        const gstPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[A-Z0-9]{1}[A-Z0-9]{1}[0-9]{1}$/;
+        
+        if (!gstPattern.test(gstNumber)) {
+            $('#gstNumberError').show();  
+            return false;
+        } else {
+            $('#gstNumberError').hide(); 
+            return true;
+        }
+    });
+</script>
+
+<script>
+
+    $(document).on('click', '[data-target="#account_add"]', function () {
+    var hotelId = $(this).data('id'); // get data-id from clicked button
+    $('#account_add #hotel_id').val(hotelId); // set it into modal's hidden/text field
+});
+
+</script>
+
+
+<script>
+$('#approveHotelModal').on('shown.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+    var selectedAccountId = button.data('id'); 
+    var is_edited_account = button.data('is_edited_account'); 
+
+    var modal = $(this);
+    modal.find('#selected_hotel_account_id').val(selectedAccountId); 
+    modal.find('#is_edited_hotel_account').val(is_edited_account);
+
+    
+    $('#validationResult').html('');
+});
+
+
+$('#validateHotelAccount').on('click', function() {
+    var selectedAccountId = $('#selected_hotel_account_id').val();
+    $('#validationResult').html('<p class="bank-info">Validating account details...</p>');
+
+    $.ajax({
+        url: '<?php echo API_HOTEL_URL ?>validateHotelAccount',
+        type: 'POST',
+        data: { 
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+            account_details_id: selectedAccountId 
+        },
+        dataType: 'json',
+        success: function(response) {
+            $('#validationResult').html('');
+
+            if(response.success == "1") {
+                var data = response.response.validate_account_data;
+
+                if(data === null) {
+                    $('#validationResult').html(`
+                        <div class="validation-error text-warning">
+                            <p><b>Status:</b> Beneficiary account number is empty</p>
+                        </div>
+                    `);
+                } else if(data.valid === true && data.ifsc.valid === true) {
+                    $('#validationResult').html(`
+                        <div class="bank-info">
+                            <p><b>Account Name:</b> ${data.name}</p>
+                            <p><b>IFSC:</b> ${data.ifsc.ifsc}</p>
+                            <p><b>Bank:</b> ${data.ifsc.bank}</p>
+                            <p><b>Branch:</b> ${data.ifsc.branch}</p>
+                            <p><b>City:</b> ${data.ifsc.city}</p>
+                            <p><b>Status:</b> ${data.status}</p>
+                        </div>
+                    `);
+                } else {
+                    $('#validationResult').html(`
+                        <div class="validation-error text-danger">
+                            <p><b>Status:</b> Account validation failed or wrong details</p>
+                        </div>
+                    `);
+                }
+            } else {
+                $('#validationResult').html('<p class="validation-error text-danger">Failed to fetch validation data.</p>');
+            }
+        },
+        error: function() {
+            $('#validationResult').html('<p class="validation-error text-danger">Error fetching account validation.</p>');
+        }
+    });
+});
+
+
+$('#confirmHotelApprove').on('click', function() {
+    var selectedAccountId = $('#selected_hotel_account_id').val(); 
+    var is_edited_account = $('#is_edited_hotel_account').val(); 
+    $('.loader').fadeIn(); 
+
+    if(is_edited_account == 1){
+        $.ajax({
+            url: '<?php echo API_HOTEL_URL ?>approveHotelAccount',
+            type: 'POST',
+            data: { 
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                account_details_id: selectedAccountId 
+            },
+            success: function(response) {
+                console.log("AJAX response:", response); // <-- log full response
+
+                if (String(response.success) === "1") {
+                    console.log("Hotel account approved successfully"); // <-- log success
+                    $('#approveHotelModal').modal('hide');
+                    $('.loader').fadeOut(); 
+                    $('#success_response').html('<i class="fa fa-check"></i> Hotel account approved successfully').fadeIn();
+
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    console.log("Hotel account not approved:", response.error); // <-- log error from API
+                    $('#error_response').html('<i class="fa fa-times"></i> Hotel account not approved').fadeIn();
+                    $('.loader').fadeOut(); 
+                    setTimeout(() => location.reload(), 2000);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX error:", status, error); // <-- log AJAX errors
+                $('#error_response').html('<i class="fa fa-times"></i> Hotel account not approved').fadeIn();
+                $('.loader').fadeOut(); 
+                setTimeout(() => location.reload(), 2000);
+            }
+        });
+    } else {
+        console.log("No edited account selected or approval not required");
+        $('.loader').fadeOut();
+    }
+});
+</script>
+
+<script>
+    $('#rejectHotelModal').on('shown.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+    var id = button.data('id'); 
+    var is_edited_account = button.data('is_edited_account'); 
+
+    var modal = $(this);
+    modal.find('#selected_hotel_account_id_reject').val(id); 
+    modal.find('#is_edited_hotel_account_reject').val(is_edited_account);
+});
+
+$('#confirmHotelReject').on('click', function() {
+    var selectedAccountId = $('#selected_hotel_account_id_reject').val(); 
+    var is_edited_account = $('#is_edited_hotel_account_reject').val(); 
+    var rejectedReason = $('#rejected_reason').val().trim();
+
+    if(rejectedReason === ""){
+        alert("Please enter a rejection reason.");
+        return;
+    }
+
+    $('.loader').fadeIn(); 
+
+    if(is_edited_account == 1){
+        $.ajax({
+            url: '<?php echo API_HOTEL_URL ?>rejectHotelAccount',
+            type: 'POST',
+            data: { 
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                account_details_id: selectedAccountId,
+                rejected_reason: rejectedReason
+            },
+            success: function(response) {
+                console.log("AJAX response:", response);
+
+                if (String(response.success) === "1") {
+                    console.log("Hotel account rejected successfully");
+                    $('#rejectHotelModal').modal('hide');
+                    $('.loader').fadeOut(); 
+                    $('#success_response').html('<i class="fa fa-check"></i> Hotel account rejected successfully').fadeIn();
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    console.log("Hotel account not rejected:", response.error);
+                    $('#error_response').html('<i class="fa fa-times"></i> Hotel account not rejected').fadeIn();
+                    $('.loader').fadeOut(); 
+                    setTimeout(() => location.reload(), 2000);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX error:", status, error);
+                $('#error_response').html('<i class="fa fa-times"></i> Hotel account not rejected').fadeIn();
+                $('.loader').fadeOut(); 
+                setTimeout(() => location.reload(), 2000);
+            }
+        });
+    } else {
+        console.log("No edited account selected or rejection not required");
+        $('.loader').fadeOut();
+    }
+});
+
+    </script>
+
+
+
+<script>
+$('#deleteHotelModal').on('shown.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+    var id = button.data('id'); 
+    var is_edited_account = button.data('is_edited_account'); 
+
+    var modal = $(this);
+    modal.find('#selected_hotel_account_id_delete').val(id); 
+    modal.find('#is_edited_hotel_account_delete').val(is_edited_account);
+});
+
+$('#confirmHotelDelete').on('click', function() {
+    var selectedAccountId = $('#selected_hotel_account_id_delete').val(); 
+    var is_edited_account = $('#is_edited_hotel_account_delete').val(); 
+
+    $('.loader').fadeIn(); 
+
+    if(is_edited_account == 1){
+        $.ajax({
+            url: '<?php echo API_HOTEL_URL ?>deleteHotelAccount',
+            type: 'POST',
+            data: { 
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                account_details_id: selectedAccountId
+            },
+            success: function(response) {
+                console.log("AJAX response:", response);
+
+                if (String(response.success) === "1") {
+                    console.log("Hotel account deleted successfully");
+                    $('#deleteHotelModal').modal('hide');
+                    $('.loader').fadeOut(); 
+                    $('#success_response').html('<i class="fa fa-check"></i> Hotel account deleted successfully').fadeIn();
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    console.log("Hotel account not deleted:", response.error);
+                    $('#error_response').html('<i class="fa fa-times"></i> Hotel account not deleted').fadeIn();
+                    $('.loader').fadeOut(); 
+                    setTimeout(() => location.reload(), 2000);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX error:", status, error);
+                $('#error_response').html('<i class="fa fa-times"></i> Hotel account not deleted').fadeIn();
+                $('.loader').fadeOut(); 
+                setTimeout(() => location.reload(), 2000);
+            }
+        });
+    } else {
+        console.log("No edited account selected or deletion not required");
+        $('.loader').fadeOut();
+    }
+});
+</script>
+
+<script>
+$('#account_edit').on('shown.bs.modal', function(event) {
+    var button = $(event.relatedTarget);
+
+    $('#edit_account_id').val(button.data('id'));
+    $('#edit_beneficiary_name').val(button.data('name'));
+    $('#edit_beneficiary_account_no').val(button.data('acno'));
+    $('#edit_bank_name').val(button.data('bname'));
+    $('#edit_ifsc_code').val(button.data('ifsc'));
+    $('#edit_pan_no').val(button.data('pan_no')); 
+    $('#edit_is_verified').val(button.data('is_verified'));
+
+
+    $('input[name="existing_upi_qr_code"]').val(button.data('qr_code'));
+    $('input[name="existing_aadhaar_copy"]').val(button.data('aadhaar_copy'));
+    $('input[name="existing_cancelled_cheque"]').val(button.data('cancelled_cheque'));
+});
+
+</script>
+
+
+
+<script>
+document.getElementById("accountForm").addEventListener("submit", function(e) {
+    let qrCode  = document.getElementById("upi_qr_codelatest").files;
+    let accNo   = document.getElementById("beneficiary_account_nolatest").value.trim();
+    let name    = document.getElementById("beneficiary_namelatest").value.trim();
+    let bank    = document.getElementById("bank_namelatest").value.trim();
+    let ifsc    = document.getElementById("ifsc_codelatest").value.trim();
+    let cheque  = document.getElementById("cancelled_chequelatest").files;
+
+    console.log("Validation Start ---");
+    console.log("UPI QR Code:", qrCode.length > 0 ? "File selected" : "No file");
+    console.log("Account No:", accNo);
+    console.log("Beneficiary Name:", name);
+    console.log("Bank Name:", bank);
+    console.log("IFSC Code:", ifsc);
+    console.log("Cancelled Cheque:", cheque.length > 0 ? "File selected" : "No file");
+
+
+    if (qrCode.length > 0) {
+        console.log("UPI QR uploaded → skipping bank + document validation.");
+        return true;
+    }
+
+   
+    if (accNo !== "") {
+        if (name === "" || bank === "" || ifsc === "" || cheque.length === 0) {
+            alert("Please fill Beneficiary Name, Bank Name, IFSC Code, and upload Cancelled Cheque when providing Account Number.");
+            e.preventDefault();
+            return false;
+        } else {
+            console.log("All bank details + cheque uploaded → allow submit.");
+        }
+    } else {
+        alert("Please provide either UPI QR Code OR complete Bank Account details with Cheque.");
+        e.preventDefault();
+        return false;
+    }
+});
+</script>
+
+
+<script>
+let hotelSelected = false; 
+
+function initAutocomplete() {
+    var input = document.getElementById("hotel_name");
+
+    var options = {
+        types: ["lodging"],
+        componentRestrictions: { country: "in" }
+    };
+
+    var autocomplete = new google.maps.places.Autocomplete(input, options);
+
+    autocomplete.addListener("place_changed", function () {
+        var place = autocomplete.getPlace();
+
+        if (place) {
+            let isLodging = place.types && place.types.includes("lodging");
+            let invalidKeywords = ["railway", "station", "airport", "bus stand", "junction"];
+            let placeName = (place.name || "").toLowerCase();
+            let placeAddress = (place.formatted_address || "").toLowerCase();
+
+            let hasInvalidKeyword = invalidKeywords.some(k => 
+                placeName.includes(k) || placeAddress.includes(k)
+            );
+
+            document.getElementById("hotel_name").value = "";
+
+            if (isLodging && !hasInvalidKeyword) {
+                let city = "", state = "", country = "";
+
+                place.address_components.forEach(function(component) {
+                    let types = component.types;
+                    if (types.includes("locality")) city = component.long_name;
+                    if (types.includes("administrative_area_level_1")) state = component.long_name;
+                    if (types.includes("country")) country = component.long_name;
+                });
+
+                document.getElementById("hotel_name").value = place.name || "";
+                document.getElementById("hotel_google_address").value = place.formatted_address || "";
+                document.getElementById("hotel_address").value = place.formatted_address || "";
+                
+                document.getElementById("city_name").value = city || "";
+                document.getElementById("state_name").value = state || "";
+                document.getElementById("country_name").value = country || "";
+                
+                hotelSelected = true;
+            }
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    initAutocomplete();
+
+    // If hotel name already exists from DB (edit mode), allow it
+    let hotelInput = document.getElementById("hotel_name");
+    if (hotelInput.value.trim() !== "") {
+        hotelSelected = true;
+    }
+
+    document.getElementById("add-hotel-form").addEventListener("submit", function (e) {
+        let hotelName = hotelInput.value.trim();
+
+        if (!hotelName || !hotelSelected) {
+            e.preventDefault();
+            document.getElementById("hotel_name_span").innerText = "Please select a hotel from suggestions.";
+            document.getElementById("hotel_name_span").style.display = "inline";
+            return false;
+        }
+    });
+
+    hotelInput.addEventListener("input", function () {
+        hotelSelected = false;
+        document.getElementById("hotel_name_span").style.display = "none";
+    });
+});
+</script>
+
+

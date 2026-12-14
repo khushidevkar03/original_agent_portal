@@ -1,0 +1,301 @@
+
+<?php $messages = $this->flashMessenger()->getMessages(); ?>
+
+<?php if (!empty($messages)) : ?>
+    <?php foreach ($messages as $msg) : ?>
+        <div class="alert alert-<?= $msg['type'] == 'success' ? 'success' : 'danger' ?>">
+            <?= $msg['text']; ?>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<?php if($this->err) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $this->err; ?>
+    </div>
+<?php } ?>
+<?php
+
+if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['success']; ?>
+    </div>
+<?php }
+
+if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-times"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['fail']; ?>
+    </div>
+<?php }
+?>
+
+<style>
+    .odd {
+        font-size: 11px !important;
+    }
+    .even{
+       font-size: 11px !important; 
+    }
+</style>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">All Employee</div>
+     <div style="text-align:right; float: right;">
+        <a href="/taxivaxi/add-new-employee-details"><button class="btn btn-success pull-right">Add New Employee</button></a>
+    </div> 
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="font-size:11px">
+                                <th>ID</th>
+                                <th>Company/Owner Name</th>
+                                <th>Group Name</th>
+                                <th>SubGroup Name</th>
+                                <th>Spoc Name</th>
+                                <th>Employee ID</th>
+                                <th>Employee Name</th>
+                                <th>Email</th>
+                                <th>Contact</th>
+                                <th>Age</th>
+                                <th>Gender</th>
+                                <th>Seat Preference</th>
+                                <th>Meal Preference</th>
+                                <th>Passport Copy</th>
+                                <th>Passport Issue Date</th>
+                                <th>Passport Expiry Date</th>
+                                <th>Visa</th>
+                                <th>Extra Baggage</th>
+                                <th>Frequent Flyer Details</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="frequent_flyer_details_modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status" id="ff_modal_title">Frequent Flyer Details</h4>
+            </div>
+            <form id="#" action="" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="payment_voucher_id" id="">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <div id="frequent_flyer_message" class="mb-2"></div>
+                    <table class="table table-striped table-bordered" id="frequent_flyer_details_table">
+                        <thead>
+                            <tr>
+                                <th>Sr. No. </th>
+                                <th>Passenger Name</th>
+                                <th>Airline Name</th>
+                                <th>Frequent Flyer Number</th>
+                            </tr>
+                        </thead>
+                        
+                        <tbody>
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" id="confirm_no" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<!-- ======================= JS + DataTable ======================= -->
+<!--<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>-->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(document).ready(function () {
+
+    console.log('DataTable init');
+
+    var token = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?? ""; ?>';
+    if (!token) {
+        alert("Access token missing. Please login again.");
+        return;
+    }
+
+    $('#table_booking').DataTable({
+        processing: false,
+        serverSide: true,
+        ordering: false,
+        pageLength: 10,
+        ajax: {
+            url: '<?php echo API_COMPANY_URL; ?>getAllEmployee',
+            type: "POST",
+            dataType: "json",
+            data: function (d) {
+                return {
+                    access_token: token,
+                    only_active: 'no',
+                    length: d.length,
+                    start: d.start,
+                    draw: d.draw,
+                    search: d.search 
+                };
+            },
+            error: function(xhr) {
+                console.error('AJAX ERROR:', xhr.responseText);
+            }
+        },
+        columns: [
+            { data: "id" },
+            { data: "corporate_name" },
+            { data: "group_name" },
+            { data: "subgroup_name" },
+            { data: "user_name" },
+            { data: "people_cid" },
+            { data: "people_name" },
+            { data: "people_email" },
+            { data: "people_contact" },
+            { data: "age" },
+            { data: "gender" },
+            { data: "seat_preference" },
+            { data: "meal_preference" },
+            {
+                data: "passport_doc",
+                render: function (data) {
+                    if (!data) return 'N/A';
+            
+                    return '<a href="' + data + '" target="_blank">View Passport</a>';
+                }
+            },
+
+            { data: "passport_issue_date" },
+            { data: "passport_expiry_date" },
+            {
+                data: "visa_copy",
+                render: function (data) {
+                    if (!data) return 'N/A';
+            
+                    return '<a href="' + data + '" target="_blank">View Visa</a>';
+                }
+            },
+            { data: "extra_baggage" },
+            {
+                data: "id",
+                render: function (id, type, row) {
+          return `<a href="javascript:void(0);" 
+            class="view-ff text-primary" 
+            data-id="${id}">
+            View Details
+        </a>`;
+
+                }
+            },
+            {
+                data: "id",
+                render: function(id) {
+                    return '<a href="/taxivaxi/edit-employee-details/' + id + '">Edit</a>';
+                }
+            }
+        ]
+    });
+
+});
+</script>
+<script>
+$(document).ready(function() {
+
+    $(document).on('click', '.view-ff', function () {
+
+        var employee_id = $(this).data('id');
+
+        $.ajax({
+            url: '<?php echo API_FLIGHT_URL ?>isFrequentFlyerAvailable',
+            type: 'POST',
+            data: {
+                people_ids: [employee_id]
+            },
+            success: function(response) {
+
+                if (response.success == 1) {
+
+                    var details = response.response.frequent_flyer_details || [];
+                    var tableContent = '';
+                    if (details.length > 0) {
+                        var peopleName = details[0].people_name;
+                        $('#ff_modal_title').text('Frequent Flyer Details - ' + peopleName);
+                     }
+
+                    details.forEach(function(item, index) {
+                        tableContent += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>${item.people_name}</td>
+                                <td>${item.airline_name}</td>
+                                <td>${item.frequent_flyer_no || "N/A"}</td>
+                            </tr>
+                        `;
+                    });
+
+                    $('#frequent_flyer_details_table tbody').empty()
+                        .append(tableContent);
+
+                    $('#frequent_flyer_details_modal').modal('show');
+                }else{
+                    $('#frequent_flyer_details_table tbody')
+                    .html(`
+                        <tr>
+                            <td colspan="4" class="text-center text-danger">
+                                Data not found.
+                            </td>
+                        </tr>
+                    `);
+            
+                $('#frequent_flyer_details_modal').modal('show');
+                }
+            },
+            error:function(response){
+                alert(JSON.stringify(response))
+                 $('#frequent_flyer_details_table tbody')
+                    .html(`
+                        <tr>
+                            <td colspan="4" class="text-center text-danger">
+                                Something went wrong. Please try again.
+                            </td>
+                        </tr>
+                    `);
+            
+                $('#frequent_flyer_details_modal').modal('show');
+            }
+        });
+
+    });
+
+});
+
+</script>

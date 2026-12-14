@@ -1,0 +1,195 @@
+<!-- Header Section -->
+ <?php
+$hotel_name = isset($_GET['hotel_name']) ? urldecode($_GET['hotel_name']) : '';
+?>
+<h4 class="mb-3 text-center">
+    All Transactions <?= $hotel_name ? ' - <b>'.$hotel_name.'</b>' : '' ?>
+</h4>
+
+
+<div class="card" style="background-color:white; padding-top:20px;">
+    <div class="card-body">
+        <table id="transactionTable" class="table table-bordered table-striped text-center">
+            <thead class="bg-white">
+<tr>
+    <th>#</th>
+    <th>Booking Ref</th>
+    <th>Check-in</th>
+    <th>Check-out</th>
+    <th>Early Checkout</th>
+    <th>Total Nights</th>
+   
+    <th>Per Night</th>
+
+    <th>Requested Amount</th>
+    <th>Paid Amount</th>
+    <th>Bank Details</th>
+    <th>QR Code</th>
+    <th>Link</th>
+    <th>Payment Date</th>
+     <th>Unused Nights</th>
+    <th>Outstanding Amount</th>
+    <th>Payment Status</th>
+</tr>
+</thead>
+
+            <tbody>
+                <?php if(!empty($this->transactions)){ ?>
+                    <?php $i=1; foreach($this->transactions as $row){ ?>
+
+                        <?php
+                      
+                        $status = $row['status_text'];
+
+                        if($status == 'Completed'){
+                            $bg = '#e8f5e9';
+                            $color = '#2e7d32';
+                        }
+                        elseif($status == 'Pending Approval'){
+                            $bg = '#fff3e0';
+                            $color = '#ef6c00'; 
+                        }
+                        elseif($status == 'Approved Pending Payment'){
+                            $bg = '#e3f2fd';
+                            $color = '#1565c0'; 
+                        }
+                        else{
+                            $bg = '#ffebee';
+                            $color = '#c62828'; 
+                        }
+                        ?>
+
+                        <tr>
+                    <td><?= $i++ ?></td>
+
+                    <td><?= $row['reference_no'] ?></td>
+
+                    <?php
+                    
+                    $checkin  = !empty($row['arrival_datetime']) ? date('d-m-Y', strtotime($row['arrival_datetime'])) : '-';
+                    $checkout = !empty($row['dep_datetime']) ? date('d-m-Y', strtotime($row['dep_datetime'])) : '-';
+                    $early    = !empty($row['early_checkout_datetime']) ? date('d-m-Y', strtotime($row['early_checkout_datetime'])) : '-';
+
+                
+                    $totalNights = $row['days'] ?? 0;
+
+                   $unusedNights = 0;
+
+                if (!empty($row['early_checkout_datetime'])) {
+                    $unusedNights = max(
+                        floor(
+                            (strtotime($row['dep_datetime']) - strtotime($row['early_checkout_datetime'])) / (60*60*24)
+                        ),
+                        0
+                    );
+                }
+
+                    
+                    $perNight = ($row['days'] > 0) ? ($row['paid_by_taxivaxi'] / $row['days']) : 0;
+
+                    
+                    $bankDetails = 
+                        ($row['requested_account_no'] ?? '-') . '<br>' .
+                        ($row['requested_bank_name'] ?? '-') . '<br>' .
+                        ($row['requested_ifsc_code'] ?? '-');
+                    ?>
+
+                    <td><?= $checkin ?></td>
+                    <td><?= $checkout ?></td>
+                    <td><?= $early ?></td>
+                    <td><?= $totalNights ?></td>
+                
+
+                    <td>₹ <?= number_format($perNight,0) ?></td>
+
+                
+
+                    <td style="color:#ef6c00; font-weight:600;">
+                        ₹ <?= number_format($row['requested_amount'],0) ?>
+                    </td>
+
+                <td style="color:#2e7d32; font-weight:600;">
+                    <?= floatval($row['amount_paid']) == 0 ? '-' : '₹ ' . number_format($row['amount_paid'], 0) ?>
+                </td>
+
+
+                <td><?= $bankDetails ?></td>
+
+                <td>
+                    <?= $row['upi_qr_code'] ? '<a href="'.$row['upi_qr_code'].'" target="_blank">View</a>' : '-' ?>
+                </td>
+
+                <td>
+                    <?= $row['payment_link'] ? '<a href="'.$row['payment_link'].'" target="_blank">View</a>' : '-' ?>
+                </td>
+
+                <td><?= !empty($row['payment_date']) ? date('d-m-Y', strtotime($row['payment_date'])) : '-' ?></td>
+                <td><?= $unusedNights ?></td>
+                    <td style="color:#c62828; font-weight:600;">
+                    ₹ <?= number_format($row['outstanding_amount'],0) ?>
+                </td>
+
+                <td>
+                    <span style="
+                        background: <?= $bg ?>;
+                        color: <?= $color ?>;
+                        padding: 5px 14px;
+                        border-radius: 30px;
+                        font-weight: 600;
+                        font-size: 13px;
+                        display: inline-block;">
+                        <?= $status ?>
+                    </span>
+                </td>
+            </tr>
+
+                                <?php } ?>
+                            <?php } else { ?>
+                                <tr>
+                                    <td colspan="11" class="text-center">No Records Found</td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+
+
+
+<style>
+
+#transactionTable thead th {
+    background-color: #ffffff !important;
+    color: #000;
+}
+
+
+#transactionTable tbody tr:nth-child(odd) {
+    background-color: #f9f9f9;
+}
+
+
+#transactionTable th,
+#transactionTable td {
+    text-align: center;
+    vertical-align: middle;
+}
+</style>
+
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    $('#transactionTable').DataTable({
+        pageLength: 10,
+        lengthMenu: [10, 25, 50, 100],
+        ordering: true,
+        searching: true,
+        responsive: true
+    });
+});
+</script>

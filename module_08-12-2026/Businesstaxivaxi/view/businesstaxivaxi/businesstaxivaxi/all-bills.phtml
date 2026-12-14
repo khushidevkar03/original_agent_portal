@@ -1,0 +1,102 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+
+    $billsData = json_decode($this->bills, true);
+	
+    if(isset($billsData['response'])){
+        $bills = $billsData['response']['Bills'];
+        $billsCount = count($billsData['response']['Bills']);
+    }
+    else{
+        $bills ="";
+        $billsCount = 0;
+    }
+
+?>
+
+
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        All Bills
+    </div>
+    
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <div class="box-tools">
+                        <?php if($type == '0') { ?>
+                            <div class="input-group">
+                                <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="multiple_button" >Pay Multiple Billing</button>
+                            </div>
+                        <?php } ?>
+                    </div>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_bills">
+                        <thead>
+                            <tr style="width:100%; font-size:12px">
+                                <th>BILL ID</th>
+                                <th>Company Name (Billing Entity)</th>
+                                <th>No. of Invoices</th>
+                                <th>Bill Date</th>
+                                <th>Bill Type</th>
+                                <th>Bill Amount</th>
+                                <th>PO#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        
+                            <?php foreach($bills as $bill){ ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $bill['id'] ?>">
+                                <td><?php echo $bill['bill_reference_no']; ?></td>
+                                <td><?php echo $bill['corporate_name']; if($bill['billing_entity']) echo " (".$bill['billing_entity']. ")"; ?></td>
+                                <td><?php echo $bill['invoice_count']; ?></td>
+                                <td class="bill_date"><?php echo date("d M Y", strtotime($bill['created_at'])); ?></td>
+                                <td><?php echo $bill['bill_type']; ?></td>
+                                <td><?php echo $bill['bill_amount']; ?></td>
+                                <td><?php echo $bill['po_number']; ?></td>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+ 
+    $('#table_bills').DataTable({
+            'paging': true,
+            'sort' : true,
+            "stateSave": true,
+            "processing": true,
+            "serverSide": true,
+            "ajax": "/api/billing/getAllBills"
+        });
+});
+
+
+</script>

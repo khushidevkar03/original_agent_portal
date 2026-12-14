@@ -1,0 +1,187 @@
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+    if($this->partial_type == 'requested') {
+      $t_amt_requested = 0;
+      for($i=0; $i<$bookingsCount; $i++) {
+        $t_amt_requested = $t_amt_requested + $bookingsData['response']['Bookings'][$i]['requested_requested_amount'];
+      }
+    }
+
+?>
+
+<style>
+.modify_btn{
+  background-color:#e2e2e2;
+}
+</style>
+
+<div id="my_table">
+
+  <div style="text-align:center; font-weight:bold; font-size:18px;">
+    <?php if($this->partial_type == 'requested') { echo "Pending Payments:Requested (Rs. " . number_format($t_amt_requested, 2) . ")";  } ?>
+    <?php if($this->partial_type == 'paid'){ ?> Pending Payments:Paid <?php } ?>
+  </div><br>
+
+  <div class="col-xs-12 text-center">
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/noaction" class="btn modify_btn">No Action</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/noactionadvance" class="btn modify_btn">No Action:Advance Request</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/unverified" class="btn modify_btn">Unverified</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/verified" class="btn modify_btn">Verified for Billing</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/partial/requested" class="btn modify_btn <?php if($this->partial_type == 'requested') echo 'active'; ?> ">Pending Payments:Requested</a>
+    <!--<a href="/businesstaxivaxi/accounts/outflow/taxis/partial/paid" class="btn modify_btn <?php if($this->partial_type == 'paid') echo 'active'; ?>">Partial Payments:Paid</a>-->
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/complete" class="btn modify_btn">Complete Payments</a>
+  </div>
+
+  <div style="text-align:right; float: right;">
+    <?php if($this->partial_type == 'requested') {?><a href="/download/taxi/payment/detail/4"><?php }else{?><a href="/download/taxi/payment/detail/5"><?php } ?>
+      <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download</button>
+    </a>
+  </div>
+  <br>
+
+  <div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title"></h3>
+          <div class="box-tools">
+            <div class="input-group"></div>
+          </div>
+        </div>
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_booking">
+            <thead>
+              <tr>
+                <th>Operator Name</th>
+                <th>Bill No</th>
+                <th>Bill Date</th>
+                <th>Booking Ids</th>
+                <th>Last Payment Date</th>
+                <th>Bill Amount(After TDS, After Adjustment)</th>
+                <th>System Bill Amount</th>
+                <th>Difference</th>
+                <th>Amount Paid</th>
+                <th>Request Date</th>
+                <th>Net Payable</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php for($i=0; $i<$bookingsCount; $i++){
+                $booking = $bookingsData['response']['Bookings'][$i];
+                $booking_ids = str_replace(",", "_", $booking['booking_ids']);
+                $total_bill_amount = $booking['total_bill_amount'];
+                $total_adjustment_amount = $booking['total_adjustment_amount'];
+                $total_basic_service_tax = $booking['total_basic_service_tax'];
+                $total_kkc = $booking['total_kkc'];
+                $total_sbc = $booking['total_sbc'];
+                $total_igst = $booking['total_igst'];
+                $total_cgst = $booking['total_cgst'];
+                $total_sgst = $booking['total_sgst'];
+                $total_tds = $booking['total_tds'];
+                $total_amount_payable = floatval($booking['total_amount_payable']);
+                $total_amount_paid = floatval($booking['total_advance_paid']) + floatval($booking['total_partial_paid']);
+                $operator_id = $booking['operator_id'];
+                $bill_number = $booking['bill_number']; ?>
+                <tr>
+                  <td><?php echo $booking['operator_name']; ?></td>
+                  <td><?php echo $booking['bill_number']; ?></td>
+                  <td><?php echo date('d M Y', strtotime($booking['operator_bill_date'])); ?></td>
+                  <td><?php echo $booking['booking_ids']; ?></td>
+                  <td><?php if($booking['latest_payment_date']) echo date('d M Y', strtotime($booking['latest_payment_date'])); else echo 'NA'; ?></td>
+                  <td><?php echo number_format($booking['total_amount_payable'], 2); ?></td>
+                  <td><?php echo number_format($booking['total_amount_payable_system'], 2); ?></td>
+                  <td><?php echo number_format($booking['total_amount_payable']-$booking['total_amount_payable_system'], 2); ?></td>
+                  <td>
+                    <?php echo number_format(floatval($booking['total_advance_paid']) + floatval($booking['total_partial_paid']), 2) ; ?>
+                  </td>
+                 <td><?php if($booking['req_date']) echo date('d-M-Y', strtotime($booking['req_date'])); else echo "NA"; ?></td>
+                  <td>
+                    <?php echo number_format(floatval($booking['total_amount_payable']) -(floatval($booking['total_advance_paid']) + floatval($booking['total_partial_paid'])), 2) ; ?>
+                  </td>
+                  <td><a href="/admintaxivaxi/taxis/partialComplete/details/<?= $operator_id ?>/<?php echo str_replace("/", "*", $bill_number); ?>">Details</a></td>
+                </tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+$(document).ready(function() {
+
+  $('#table_booking').DataTable({
+    'paging': true,
+    'sort': false,
+    "stateSave": true
+  });
+
+  $('#table_booking').on('click', 'input[name=multiple_select]', function() {
+    $('input:checkbox').not(this).prop('checked', false);
+    var c = $(this).attr('class');
+
+    $("input:checkbox").each(function(){
+      var $this = $(this);
+
+      if($this.attr('class') == c) {
+        // $('input:checkbox').not(this).prop('checked', this.checked);
+        $this.prop('checked', true);
+      }
+    });
+  });
+
+  //For Multiple Operation Button
+  $('#partial_payment_button').click(function() {
+
+    var string_booking_ids = '';
+    var operator_id;
+    var bill_number;
+
+    var bill_amount = parseFloat(0);
+    var adj = parseFloat(0);
+    var st = parseFloat(0);
+    var kkc = parseFloat(0);
+    var sbc = parseFloat(0);
+    var tds = parseFloat(0);
+    var amt_payable = parseFloat(0);
+    var amt_paid = parseFloat(0);
+
+    $("input:checkbox").each(function(){
+      var $this = $(this);
+
+      if($this.is(":checked")) {
+        bill_amount = bill_amount + parseFloat($this.attr('id').split('_')[1]);
+        adj = adj + parseFloat($this.attr('id').split('_')[2]);
+        st = st + parseFloat($this.attr('id').split('_')[3]);
+        kkc = kkc + parseFloat($this.attr('id').split('_')[4]);
+        sbc = sbc + parseFloat($this.attr('id').split('_')[5]);
+        tds = tds + parseFloat($this.attr('id').split('_')[6]);
+        amt_payable = amt_payable + parseFloat($this.attr('id').split('_')[7]);
+        amt_paid = amt_paid + parseFloat($this.attr('id').split('_')[8]);
+
+        string_booking_ids = string_booking_ids + $this.attr("id").split('_')[0] + ",";
+        operator_id = $this.attr("class").split('_')[0];
+        bill_number = $this.attr("class").split('_')[1];
+      }
+    });
+
+    Partial.render(string_booking_ids, bill_amount, adj, st, kkc, sbc, tds, amt_payable, amt_paid, operator_id, bill_number);
+
+   });
+
+});
+</script>

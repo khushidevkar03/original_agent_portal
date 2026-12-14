@@ -1,0 +1,1255 @@
+<?php
+    $bookings = json_decode($this->bookings, true);
+    $bookingsData = array();
+    
+    //var_dump($bookings); die;
+    if(isset($bookings['response'])){
+        $bookingsCount = count($bookings['response']['Bookings']);
+        $bookingsData = $bookings['response']['Bookings'];
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    $typeData = json_decode($this->types, true);
+    $types = array();
+    if(isset($typeData['response'])){
+        $types = $typeData['response']['Types'];
+    }
+    
+    $statusData = json_decode($this->status, true);
+    $statuss = array();
+    if(isset($statusData['response'])){
+        $statuss = $statusData['response']['Status'];
+    }
+
+?>
+<!-- Start FRRO Page -->
+
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<?php if(isset($_COOKIE['success'])) { ?>
+		<div class="success-alert-box">
+			<p><?php echo $_COOKIE['success'] ?></p>
+		</div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		<div class="error-alert-box">
+			<p><?php echo $_COOKIE['fail'] ?></p>
+		</div>
+		<?php } ?>
+		<h4><i class="fa fa-handshake-o" aria-hidden="true"></i> FRRO</h4>
+	</div>
+	
+	<div class="head-rate-cont-2">
+
+	<div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#frro-book" data-toggle="tab">FRRO Requests</a>
+                </li>
+                <li class="tab2">
+                    <a href="#frro-invoice" data-toggle="tab">FRRO Invoices</a>
+                </li>
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+
+        <div class="panel-body">
+			<div class="tab-content">
+				<div role="tabpanel" class="tab-pane active fade in" id="frro-book">
+
+					<ul class="nav nav-tabs sub-tabs" id="">
+                        <li class="active"><a href="#unapproved" role="tab" data-toggle="tab">Unapproved Requests</a></li>
+                        
+                        <li><a href="#approved" role="tab" data-toggle="tab">Approved Requests</a></li>
+                        <li><a href="#acknowledged" role="tab" data-toggle="tab">Acknowledged By TaxiVaxi</a></li>
+                        <li><a href="#documents-pending" role="tab" data-toggle="tab">Documents Pending</a></li>
+                        <li><a href="#submitted" role="tab" data-toggle="tab">Application Submitted</a></li>
+                        <li><a href="#under-process" role="tab" data-toggle="tab">Under Process</a></li>
+                        <li><a href="#completed" role="tab" data-toggle="tab">Completed | Certificate Issued</a></li>
+                        <li><a href="#cancelled" role="tab" data-toggle="tab">Cancelled / Rejected Request</a></li>
+                    </ul>
+					<div class="tab-content">
+                    	<div role="tabpanel" class="tab-pane fade in active" id="unapproved">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-unapproved">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'unapproved') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span>
+                                                                                
+                                                                                </td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+						<div role="tabpanel" class="tab-pane fade in" id="approved">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-approved">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'approved') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="acknowledged">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-acknowledged">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th>  
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'acknowledged') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                                            
+                                            
+                                            <div role="tabpanel" class="tab-pane fade in" id="documents-pending">
+
+                    		<form action="/businessauthone/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-documents-pending">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th> 
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'documents-pending') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessauthone/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>  
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="submitted">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-submitted">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th> 
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'submitted') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="under-process">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-under-process">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'under-process') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="completed">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-completed">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th> 
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'completed') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a target='_blank' href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="cancelled">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+                                        <div class="pull-right">
+
+                                                <div class="col-xs-4">
+                                                        <select class="form-control" name="request_type" id="request_type">
+                                                            <option value="">--All Request type--</option>
+                                                        <?php foreach($types as $code){ ?>
+                                                            <option value="<?php echo $code['id'] ?>"><?php echo $code['name']; ?></option>
+                                                        <?php } ?>
+                                                        </select>
+                                                </div>
+                                            <div class="col-xs-4">
+                                                        <select class="form-control" name="request_status" id="request_status">
+                                                            <option value="">--All Status--</option>
+                                                            <?php foreach($statuss as $status){ ?>
+                                                            <option value="<?php echo $status['id'] ?>"><?php echo $status['status']; ?></option>
+                                                        <?php } ?>
+
+                                                        </select>
+                                                </div>
+                                                <input type="submit" class="btn save_btn" value="Download Report">
+                                                </div>
+                                        </div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-cancelled">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Employee Name</th>
+										<th>Employee Email</th>
+										<th>Request Type</th>
+										<th>Booking Date | Time</th>
+										<th>Client Status</th>
+										<th>TaxiVaxi Status</th>
+										<th>FRRO Status</th> 
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'cancelled') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['employee_name']; ?></td>
+										<td><?php echo $booking['employee_email']; ?></td>
+										<td><?php echo $booking['request_type_name']; ?></td>
+										
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										
+										<td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+										<td><span style="color: <?php echo $booking['status_frro_color']; ?>"><?php echo $booking['status_frro']; ?></span></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    </div>
+					
+				</div><!-- End Tab Panel -->
+
+				<div role="tabpanel" class="tab-pane fade in" id="frro-invoice">
+					<ul class="nav nav-tabs sub-tabs" id="">
+                        <li class="active"><a href="#taxi-unbilled-invoice" role="tab" >Unbilled | Pending SPOC Approval</a></li>
+                        <li><a href="#taxi-clear-spoc" role="tab" data-toggle="tab">Unbilled | Pending Admin Approval</a></li>
+                        <li><a href="#taxi-bill-admin" role="tab" data-toggle="tab">Unbilled | Cleared for Billing</a></li>
+                        <li><a href="#taxi-correct-admin" role="tab" data-toggle="tab">Pending | Under Correction / Comments</a></li>
+                        <li><a href="#taxi-unpaid-bill" role="tab" data-toggle="tab">Billed | Unpaid</a></li>
+                        <li><a href="#taxi-paid-bill" role="tab" data-toggle="tab">Billed | Paid</a></li>
+                    </ul>
+
+                    <div class="tab-content">
+                    	<div role="tabpanel" class="tab-pane fade in active" id="taxi-unbilled-invoice">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="1">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+			
+							<table class="table table-bordered" id="table-unbilled">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'unbilled') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['from_city']; ?></td>
+										<td><?php echo $booking['to_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['departure_date'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-clear-spoc">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="2">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-pending-approval">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date | Time</th>
+										<th>SPOC Clearance Date | Time</th>
+										<th>Approve</th>
+										<th>Comment</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'pending_spoc_approval') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['from_city']; ?></td>
+										<td><?php echo $booking['to_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['departure_date'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['spoc_accept_time'])); ?></td>
+										<td id="<?php echo $booking['invoice_id']; ?>" class="td_clear" style="cursor: pointer">Approve</td>
+                                        <td id="td_comment_<?php echo $booking['invoice_id']; ?>">
+	                                       	<textarea id="txt_comment_<?php echo $booking['invoice_id']; ?>" class="form-control txt_comment"></textarea><br>
+	                                       	<button type="button" class="btn btn-sm save_btn btn_comment" id="btn_comment_<?php echo $booking['invoice_id']; ?>">Submit</button>
+                                    	</td> <td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+										<td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-bill-admin">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="6">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-cleared-billing">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date | Time</th>
+										<th>SPOC Clearance Date | Time</th>
+										<th>Admin Clearance Date | Time</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'cleared_for_billing') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['from_city']; ?></td>
+										<td><?php echo $booking['to_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['departure_date'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['spoc_accept_time'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['admin_accept_time'])); ?></td>
+                                                                                <td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+										<td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-correct-admin">
+
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="3">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+
+                    		<table class="table table-bordered" id="table-correction">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Invoice Date</th>
+										<th>Admin Comment</th>
+										<th>Correction Requested By</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'pending_correction') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['from_city']; ?></td>
+										<td><?php echo $booking['to_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['departure_date'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['invoice_created'])); ?></td>
+										<td><?php echo $booking['comment_client']; ?></td>
+										<td><?php echo $booking['rejected_by']; ?></td>
+                                                                                <td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+										<td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-unpaid-bill">
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="4">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-billed">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>Bill ID | Date</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking Date | Time</th>
+										<th>Pickup Date | Time</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'billed') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['bill_reference_no']." | ".date('d M Y',strtotime($booking['bill_date'])); ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['from_city']; ?></td>
+										<td><?php echo $booking['to_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['departure_date'])); ?></td>
+                                                                                <td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+										<td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="taxi-paid-bill">
+                    		<form action="/businessadmin/download/frrobooking/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+										</div>
+										<div class="col-xs-4">
+											<input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="5">
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-paid">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                                                                <th>FRRO Application ID</th>
+										<th>Bill ID | Date</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking Date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Payment Date</th>
+                                                                                <th>Certificate</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'paid') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+                                                                                <td><?php echo ($booking['frro_application_id'] != '') ? $booking['frro_application_id'] : 'NA' ?></td>
+										<td><?php echo $booking['bill_reference_no']." | ".date('d M Y',strtotime($booking['bill_date'])); ?></td>
+										<td><?php echo $booking['user_name']; ?></td>
+										<td><?php echo $booking['from_city']; ?></td>
+										<td><?php echo $booking['to_city']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['departure_date'])); ?></td>
+										<td><?php echo date('d M Y',strtotime($booking['payment_date'])); ?></td>
+										<td><?php echo ($booking['frro_certificate'] != '') ? "<a href='".$booking['frro_certificate']."'>Download</a>" : 'NA' ?></td>
+                                                                                <td class="detail-td">
+											<a href="/businessadmin/view-frro-booking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    </div>
+				</div>
+				
+			</div><!-- End Tab Content -->
+		</div>
+	</div><!-- End head-rate-cont-2 -->
+
+</div><!-- End FRRO Page -->
+<script>
+$(document).ready(function() {
+		/*$("a[data-toggle=\"tab\"]").on("shown.bs.tab", function (e) {
+              $($.fn.dataTable.tables(true)).DataTable()
+                  .columns.adjust()
+                  .responsive.recalc();
+            });*/
+            
+		$('#table-unapproved').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-approved').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-acknowledged').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+                
+		$('#table-documents-pending').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+                
+		$('#table-submitted').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-under-process').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-completed').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-cancelled').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-pending-approval').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-cleared-billing').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-correction').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-billed').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$('#table-paid').DataTable({
+			'paging': true,
+		    'sort': false,
+		    "stateSave": true
+		});
+		
+		$("#table-unassigned").on("click", ".btn_cancel", function(){
+	        var btn_cancel_id = $(this).attr('id');
+	        var txt = btn_cancel_id.split('_');
+	        var booking_id = txt[2];
+	        //alert(invoice_id);
+	       	var at = '<?php echo $_COOKIE["access_token_business_spoc"]?>' ;
+			var cancelBooking = (function(at, invoice_id){
+	            jQuery.ajax({
+	                        url: '/api/frros/rejectSpocFRROBooking',
+	                        type: 'post',
+	                        data: {
+	                            access_token: at,
+	                            booking_id: booking_id
+	                        },
+	                        dataType: 'json',
+	                        success: function (data) {
+	                            if(data.success == '0')
+	                            {
+	                                alert('Error');
+	                            }
+	                            else
+	                            {
+	                                $('#td_cancel_'+booking_id).html('<strong style="color: red">Cancelled</strong>');
+	                            }
+	                        },
+	                        error: function(data)
+	                        {
+	                        }
+	                    });
+	        });
+	        cancelBooking(at, booking_id);
+	    });
+	    
+		$("#table-unbilled").on("click", ".td_clear", function(){
+        var invoice_id = parseInt($(this).attr('id'));
+        //alert(invoice_id);
+       	var at = '<?php echo $_COOKIE["access_token_business_spoc"]?>' ;
+		var approveInvoice = (function(at, invoice_id){
+            jQuery.ajax({
+                        url: '/api/frros/spocClearFRROInvoice',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            invoice_id: invoice_id,
+                            accepted_by: 'Spoc'
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('Error');
+                            }
+                            else
+                            {
+                                $('#'+invoice_id).html('<strong style="color: green">Approved</strong>');
+                                $('#td_comment_'+invoice_id).html('');
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        approveInvoice(at, invoice_id);
+    });
+		
+		$("#table-unbilled").on("click", ".btn_comment", function(){
+        var btn_comment_id = $(this).attr('id');
+        var txt = btn_comment_id.split('_');
+        var invoice_id = txt[2];
+        
+        //alert(invoice_id);
+        var comment = $('#txt_comment_'+invoice_id).val();
+        if(comment == '')
+        {
+			alert("Please enter some comment in the box");
+			return false;
+		}	
+       	var at = '<?php echo $_COOKIE["access_token_business_spoc"]?>' ;
+		var commentInvoice = (function(at, invoice_id,comment){
+            jQuery.ajax({
+                        url: '/api/frros/spocCommentFRROInvoice',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            invoice_id: invoice_id,
+                            comment: comment,
+                            rejected_by: 'Spoc'
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('Error');
+                            }
+                            else
+                            {
+                                $('#td_comment_'+invoice_id).html(comment);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        commentInvoice(at, invoice_id, comment);
+    });
+});
+
+
+$(document).on("click", ".btn_reject", function () {
+     var myBookId = $(this).data('booking_id');
+     var booking_status = $(this).data('booking_status');
+     $("#booking_id_1").val( myBookId );
+     $("#booking_status_1").val( booking_status );
+});
+</script>

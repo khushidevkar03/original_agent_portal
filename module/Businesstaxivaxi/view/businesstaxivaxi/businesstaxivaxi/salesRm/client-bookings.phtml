@@ -1,0 +1,415 @@
+<?php
+$responseData = json_decode($this->response, true);
+$data = isset($responseData['data']) ? $responseData['data'] : array();
+$company = isset($data['company']) ? $data['company'] : array();
+$services = isset($data['services']) ? $data['services'] : array();
+$availableServices = isset($data['available_services']) ? $data['available_services'] : array();
+$filters = isset($data['filters']) ? $data['filters'] : array();
+$adminId = isset($this->admin_id) ? $this->admin_id : (isset($company['id']) ? $company['id'] : '');
+$selectedService = isset($filters['service']) ? $filters['service'] : (isset($this->service) ? $this->service : 'all');
+$fromDate = isset($filters['from_date']) ? $filters['from_date'] : (isset($this->from_date) ? $this->from_date : '');
+$toDate = isset($filters['to_date']) ? $filters['to_date'] : (isset($this->to_date) ? $this->to_date : '');
+
+if (!function_exists('rmClientBookingEsc')) {
+    function rmClientBookingEsc($value) {
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('rmClientBookingServiceLabel')) {
+    function rmClientBookingServiceLabel($key, $label) {
+        return $key == 'cab' ? 'Taxi' : $label;
+    }
+}
+
+if (!function_exists('rmClientBookingColumnTotal')) {
+    function rmClientBookingColumnTotal($rows, $column) {
+        $total = 0;
+        foreach ($rows as $row) {
+            $value = isset($row[$column]) ? str_replace(',', '', $row[$column]) : 0;
+            if (is_numeric($value)) {
+                $total += (float)$value;
+            }
+        }
+        return number_format($total, 2, '.', '');
+    }
+}
+
+if (!function_exists('rmClientBookingColumnsTotal')) {
+    function rmClientBookingColumnsTotal($rows, $columns) {
+        $total = 0;
+        foreach ($rows as $row) {
+            foreach ($columns as $column) {
+                if (isset($row[$column])) {
+                    $value = str_replace(',', '', $row[$column]);
+                    if (is_numeric($value)) {
+                        $total += (float)$value;
+                    }
+                    break;
+                }
+            }
+        }
+        return number_format($total, 2, '.', '');
+    }
+}
+?>
+
+<style>
+    .rm-bookings-page {
+        padding: 6px 0 24px;
+    }
+    .rm-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding: 15px 16px;
+        border: 1px solid #d8dee8;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #ffffff 0%, #f5f9fc 100%);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .rm-page-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0;
+    }
+    .rm-page-client {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: #6b7280;
+        margin-top: 5px;
+    }
+    .rm-page-header .btn {
+        border-radius: 5px;
+        font-weight: 600;
+    }
+    .rm-filter-box {
+        border: 1px solid #d8dee8;
+        border-radius: 8px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+        background: #fff;
+        margin-bottom: 16px;
+    }
+    .rm-filter-box .box-body {
+        padding: 16px 12px;
+    }
+    .rm-filter-box label {
+        color: #374151;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+        margin-bottom: 7px;
+    }
+    .rm-filter-box .form-control {
+        height: 38px;
+        border-color: #ccd3dd;
+        box-shadow: none;
+        border-radius: 5px;
+    }
+    .rm-filter-box .form-control:focus {
+        border-color: #3c8dbc;
+        box-shadow: 0 0 0 2px rgba(60, 141, 188, 0.12);
+    }
+    .rm-filter-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding-top: 25px;
+    }
+    .rm-filter-actions .btn {
+        height: 38px;
+        border-radius: 5px;
+        font-weight: 600;
+    }
+    .rm-service-tabs {
+        border-bottom: 1px solid #d8dee8;
+        margin-bottom: 16px;
+    }
+    .rm-service-tabs > li > a {
+        border-radius: 7px 7px 0 0;
+        color: #337ab7;
+        font-weight: 600;
+        padding: 10px 16px;
+        transition: all .15s ease;
+    }
+    .rm-service-tabs > li > a:hover {
+        background: #eef6fb;
+        border-color: #d8dee8;
+    }
+    .rm-service-tabs > li.active > a,
+    .rm-service-tabs > li.active > a:hover,
+    .rm-service-tabs > li.active > a:focus {
+        border-color: #d8dee8 #d8dee8 transparent;
+        color: #111827;
+        background: #fff;
+        box-shadow: inset 0 3px 0 #3c8dbc;
+    }
+    .rm-service-tabs .badge {
+        background: #8b949e;
+        margin-left: 4px;
+    }
+    .rm-service-panel {
+        border: 1px solid #d8dee8;
+        border-radius: 8px;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+        overflow: visible;
+    }
+    .rm-service-panel .box-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fbfcfe;
+    }
+    .rm-service-panel .box-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1f2937;
+    }
+    .rm-service-panel .box-body {
+        padding: 14px;
+    }
+    .rm-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(160px, 1fr));
+        gap: 10px;
+        margin: 0 0 18px;
+    }
+    .rm-summary-card {
+        min-height: 76px;
+        border: 1px solid #dce3ec;
+        border-left: 4px solid #3c8dbc;
+        border-radius: 7px;
+        padding: 12px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .rm-summary-card:nth-child(2) {
+        border-left-color: #00a65a;
+    }
+    .rm-summary-card:nth-child(3) {
+        border-left-color: #f39c12;
+    }
+    .rm-summary-card:nth-child(4) {
+        border-left-color: #605ca8;
+    }
+    .rm-summary-card:nth-child(5) {
+        border-left-color: #00c0ef;
+    }
+    .rm-summary-card:nth-child(6) {
+        border-left-color: #dd4b39;
+    }
+    .rm-summary-card:nth-child(7) {
+        border-left-color: #39cccc;
+    }
+    .rm-summary-card:nth-child(8) {
+        border-left-color: #d81b60;
+    }
+    .rm-summary-card strong {
+        display: block;
+        color: #4b5563;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+    }
+    .rm-summary-value {
+        color: #111827;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+        word-break: break-word;
+    }
+    .rm-client-booking-table thead th {
+        background: #f8fafc;
+        color: #111827;
+        vertical-align: middle !important;
+        white-space: nowrap;
+        border-bottom: 2px solid #cfd8e3 !important;
+    }
+    .rm-client-booking-table tbody td {
+        vertical-align: middle !important;
+    }
+    .rm-table-wrap {
+        border: 1px solid #e1e6ee;
+        border-radius: 7px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .rm-service-panel .dataTables_wrapper {
+        padding-top: 0;
+    }
+    @media (max-width: 1199px) {
+        .rm-summary-grid {
+            grid-template-columns: repeat(2, minmax(160px, 1fr));
+        }
+    }
+    @media (max-width: 767px) {
+        .rm-summary-grid {
+            grid-template-columns: 1fr;
+        }
+        .rm-filter-actions {
+            padding-top: 10px;
+        }
+    }
+</style>
+
+<div id="my_table" class="rm-bookings-page">
+    <div class="rm-page-header">
+        <h2 class="rm-page-title">
+            Client Bookings
+            <?php if (!empty($company['corporate_name'])) { ?>
+                <span class="rm-page-client"><?php echo rmClientBookingEsc($company['corporate_name']); ?></span>
+            <?php } ?>
+        </h2>
+        <a href="/taxivaxi/rm-client" class="btn btn-default"><i class="fa fa-arrow-left"></i>&nbsp;&nbsp;Back</a>
+    </div>
+
+    <div class="box rm-filter-box">
+        <div class="box-body">
+            <form method="post" action="/taxivaxi/rm-client-bookings/<?php echo rmClientBookingEsc($adminId); ?>" class="row">
+                <div class="col-md-3">
+                    <label>From Date</label>
+                    <input type="date" name="from_date" class="form-control" value="<?php echo rmClientBookingEsc($fromDate); ?>">
+                </div>
+                <div class="col-md-3">
+                    <label>To Date</label>
+                    <input type="date" name="to_date" class="form-control" value="<?php echo rmClientBookingEsc($toDate); ?>">
+                </div>
+                <div class="col-md-3">
+                    <label>Service</label>
+                    <select name="service" class="form-control">
+                        <option value="all" <?php echo $selectedService == 'all' ? 'selected' : ''; ?>>All</option>
+                        <?php foreach ($availableServices as $serviceKey => $serviceLabel) { ?>
+                            <option value="<?php echo rmClientBookingEsc($serviceKey); ?>" <?php echo $selectedService == $serviceKey ? 'selected' : ''; ?>>
+                                <?php echo rmClientBookingEsc(rmClientBookingServiceLabel($serviceKey, $serviceLabel)); ?>
+                            </option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="col-md-3 rm-filter-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i>&nbsp;&nbsp;View</button>
+                    <a href="/taxivaxi/rm-client-bookings/<?php echo rmClientBookingEsc($adminId); ?>" class="btn btn-default">
+                        <i class="fa fa-refresh"></i>&nbsp;&nbsp;Reset
+                    </a>
+                    <button type="submit" class="btn btn-success" formaction="/taxivaxi/download-rm-client-bookings/<?php echo rmClientBookingEsc($adminId); ?>" formmethod="post">
+                        <i class="fa fa-download"></i>&nbsp;&nbsp;Download
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <?php if (empty($services)) { ?>
+        <div class="alert alert-info">No booking service access found for this client.</div>
+    <?php } else { ?>
+        <ul class="nav nav-tabs rm-service-tabs" role="tablist">
+            <?php $tabIndex = 0; foreach ($services as $serviceKey => $serviceData) { ?>
+                <li role="presentation" class="<?php echo $tabIndex == 0 ? 'active' : ''; ?>">
+                    <a href="#booking_<?php echo rmClientBookingEsc($serviceKey); ?>" aria-controls="booking_<?php echo rmClientBookingEsc($serviceKey); ?>" role="tab" data-toggle="tab">
+                        <?php echo rmClientBookingEsc($serviceData['label']); ?>
+                        <span class="badge"><?php echo count(isset($serviceData['rows']) ? $serviceData['rows'] : array()); ?></span>
+                    </a>
+                </li>
+            <?php $tabIndex++; } ?>
+        </ul>
+
+        <div class="tab-content" style="padding-top:15px;">
+            <?php $tabIndex = 0; foreach ($services as $serviceKey => $serviceData) {
+                $columns = isset($serviceData['columns']) ? $serviceData['columns'] : array();
+                $rows = isset($serviceData['rows']) ? $serviceData['rows'] : array();
+                $totalReimbursementAmount = rmClientBookingColumnTotal($rows, 'Reimbursement Amount');
+                $totalTaxableAmount = rmClientBookingColumnTotal($rows, 'Taxable Amount');
+                $totalGstAmount = rmClientBookingColumnTotal($rows, 'GST Amount');
+                $totalAmount = rmClientBookingColumnTotal($rows, 'Total');
+                $totalTicketPrice = rmClientBookingColumnsTotal($rows, array('Ticket Price', 'Total Price'));
+                $totalCancellationCharge = rmClientBookingColumnTotal($rows, 'Cancellation Charge');
+                $totalManagementFee = rmClientBookingColumnTotal($rows, 'Management Fee');
+                $totalManagementGst = rmClientBookingColumnTotal($rows, 'GST (@ 18%)');
+                ?>
+                <div role="tabpanel" class="tab-pane <?php echo $tabIndex == 0 ? 'active' : ''; ?>" id="booking_<?php echo rmClientBookingEsc($serviceKey); ?>">
+                    <div class="box rm-service-panel">
+                        <div class="box-header">
+                            <h3 class="box-title"><?php echo rmClientBookingEsc($serviceData['label']); ?> Booking Details</h3>
+                        </div>
+                        <div class="box-body">
+                            <div class="rm-summary-grid">
+                                <div class="rm-summary-card">
+                                    <strong>Total Ticket Price</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalTicketPrice); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total Cancellation Charge</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalCancellationCharge); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total Management Fee</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalManagementFee); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total GST (@ 18%)</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalManagementGst); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total Reimbursement Amount</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalReimbursementAmount); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total Taxable Amount</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalTaxableAmount); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total GST</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalGstAmount); ?></div>
+                                </div>
+                                <div class="rm-summary-card">
+                                    <strong>Total Amount</strong>
+                                    <div class="rm-summary-value"><?php echo rmClientBookingEsc($totalAmount); ?></div>
+                                </div>
+                            </div>
+                            <?php if (empty($rows)) { ?>
+                                <div class="alert alert-info" style="margin:10px;">No bookings found.</div>
+                            <?php } else { ?>
+                                <div class="rm-table-wrap">
+                                    <table class="table table-striped table-bordered rm-client-booking-table" style="width:100%">
+                                        <thead>
+                                            <tr style="font-size:11px;">
+                                                <?php foreach ($columns as $column) { ?>
+                                                    <th><?php echo rmClientBookingEsc($column); ?></th>
+                                                <?php } ?>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($rows as $row) { ?>
+                                                <tr style="font-size:11px;">
+                                                    <?php foreach ($columns as $column) { ?>
+                                                        <td><?php echo rmClientBookingEsc(isset($row[$column]) ? $row[$column] : ''); ?></td>
+                                                    <?php } ?>
+                                                </tr>
+                                            <?php } ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
+            <?php $tabIndex++; } ?>
+        </div>
+    <?php } ?>
+</div>
+
+<script>
+$(document).ready(function () {
+    $('.rm-client-booking-table').DataTable({
+        paging: true,
+        sort: false,
+        stateSave: true,
+        scrollX: true
+    });
+});
+</script>

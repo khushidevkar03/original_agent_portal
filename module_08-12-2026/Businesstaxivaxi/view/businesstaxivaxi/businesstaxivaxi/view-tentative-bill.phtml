@@ -1,0 +1,259 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+$details = json_decode($this->details, true);
+//var_dump($details); die;
+$billDetails = $details['response']['TentativeBill'];
+$bill_reference_no = $billDetails['bill_reference_no'];
+$bookings = $billDetails['bookings'];
+$col1 = 0;
+$col2 = 0;
+$col3 = 0;
+$col4 = 0;
+$t = 0;
+?>
+
+<style type="text/css" media="print">
+  a[href]:after {
+    content: none !important;
+  }
+  #Header, #Footer { display: none !important; }
+  #print_button { display: none !important; }
+</style>
+
+    <section class="invoice" id="proforma_invoice">
+          <!-- title row -->
+          <div class="row" style="padding:20px">
+            <div class="col-xs-12">
+              <h2 class="page-header" style="font-size:14px">
+                <i class=""></i> <?=$billDetails['$reference_no']; ?>
+                <medium class="pull-right">Invoice Date: <?php echo date("d M Y", strtotime($billDetails['created_at'])); ?> </medium>
+              </h2>
+            </div><!-- /.col -->
+          </div>
+          <!-- info row -->
+          <div class="row invoice-info" style="padding:20px">
+            <div class="col-sm-4 invoice-col">
+              From
+              <address>
+                <strong><?=$billDetails['taxivaxi_company_name']; ?></strong><br>
+                <?=$billDetails['taxivaxi_address_1']; ?><br>
+                <?=$billDetails['taxivaxi_address_2']; ?><br>
+                <?=$billDetails['taxivaxi_address_3']; ?><br>
+                <b>GST No: </b><?= $billDetails['taxivaxi_gst_id']; ?><br>
+                <b>PAN No: </b> <?=$billDetails['taxivaxi_pan_no']; ?><br>
+                <b>CIN No: </b><?=$billDetails['taxivaxi_cin_number']; ?>
+              </address>
+            </div><!-- /.col -->
+            <div class="col-sm-4 invoice-col">
+              To
+              <address>
+                <strong><?php echo $billDetails['billing_company_name']; ?></strong><br>
+                <?=$billDetails['address_1']; ?><br>
+                <?=$billDetails['address_2']; ?><br>
+                <?=$billDetails['address_3']; ?><br>
+                <b>GST No: </b><?= $billDetails['gst_id']; ?><br>
+                <b>PAN No: </b> <?=$billDetails['pan_no']; ?>
+              </address>
+            </div><!-- /.col -->
+            <div class="col-sm-4 invoice-col">
+              <b>Tentative Bill ID: <?php echo $billDetails['bill_reference_no']; ?></b><br><br>
+            </div><!-- /.col -->
+          </div><!-- /.row -->
+
+          <!-- Table row -->
+          <div class="row" style="padding:20px">
+            <div class="col-xs-12 table-responsive">
+            <div class="box">
+              <div class="box-header">
+                  <h3 class="box-title"></h3>
+                  <div class="box-tools">
+                      <div class="input-group">
+                          <button class="btn btn-sm btn-danger" id="btn_remove_bookings">Remove Bookings</button>
+                      </div>
+                  </div>
+              </div><!-- /.box-header -->
+              <table class="table table-striped">
+                <thead>
+                  <tr style="text-align:left">
+                    <th>&nbsp;</th>
+                    <th>Booking ID</th>
+                    <th style="text-align:right">Service Type</th>
+		                <th style="text-align:right">Booking Date</th>
+                    <th style="text-align:right">Service Date</th>
+                    <th style="text-align:right">Usage Charge</th>
+                    <th style="text-align:right">Cancellation Charge</th>
+                    <th style="text-align:right">Management Fee</th>
+                    <th style="text-align:right">GST</th>
+                    <th style="text-align:right">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                    <?php foreach($bookings as $booking) { ?>
+                      <tr style="text-align:right;">
+                      <td>
+                          <input type="checkbox" name="multiple_select" id="<?php echo $booking['invoice_id'].'_'.$booking['service_type'].'_'.$booking['reference_no'].'_ms'; ?>"
+                          class="<?php echo $booking['invoice_id'].'_ms' ; ?> form-control">
+
+                          </td>
+                        <td style="text-align:left">
+                            <a href="/taxivaxi/view-tentative-bill/<?php echo $booking['booking_id']; ?>">
+                                <?=$booking['reference_no']; ?>
+                            </a>
+                        </td>
+                        <td>
+                            <?= $booking['service_type']; ?>
+                        </td>
+                        <td>
+                            <?= date('d M Y', strtotime($booking['booking_date'])); ?>
+                        </td>
+                        <td>
+                            <?= date('d M Y', strtotime($booking['service_date'])); ?>
+                        </td>
+                        <td>
+                            <?= number_format($booking['usage_charge'],2); ?>
+                        </td>
+                        <td>
+                            <?= number_format($booking['cancellation_charge'],2); ?>
+                        </td>
+                        <td>
+                            <?= number_format($booking['management_fee'],2); ?>
+                        </td>
+                        <td>
+                            <?= number_format($booking['gst'],2); ?>
+                        </td>
+                        <td>
+                            <?= number_format($booking['sub_total'],2); ?>
+                        </td>
+                        
+                      </tr>
+                    <?php } ?>
+                </tbody>
+              </table>
+            </div><!-- /.box -->
+          </div><!-- /.col -->
+        </div><!-- /.row -->
+
+          <div class="col-xs-12" id="print_button" style="padding:20px">
+            <a class="btn btn-primary"><i class="fa fa-print"></i> Print</a>
+          </div>
+          <!-- this row will not appear when printing -->
+          <div class="row no-print">
+            
+          </div>
+        </section><!-- /.content -->
+
+
+<script>
+$(document).ready(
+    function(){
+        $('input:file').change(
+            function(){
+                if ($(this).val()) {
+                    $('input:submit').attr('disabled',false);
+                    // or, as has been pointed out elsewhere:
+                    // $('input:submit').removeAttr('disabled'); 
+                } 
+            }
+            );
+
+        $('#btn_remove_bookings').click(function () {
+        //var pi_id = '';
+        var fun = (function(url, at, invoice_ids, tentative_bill_id){
+            jQuery.ajax({
+                url: url,
+                type: 'post',
+                data: {
+                    access_token: at,
+                    invoice_ids: invoice_ids,
+                    tentative_bill_id: tentative_bill_id 
+                },
+                dataType: 'json',
+                success: function (data) 
+                {
+                  setTimeout(function(){
+                  document.cookie = 'success'+"="+'Booking IDs '+booking_ids+' Removed Successfully'+expires+"; path=/";
+                  location.reload(); 
+              }, 1000);
+                },
+                error: function(data)
+                {
+                    setTimeout(function(){
+                    document.cookie = 'fail'+"="+'Something Went Wrong!!!'+"; path=/";
+                    location.reload(); 
+                }, 1000);
+                }
+            });
+        });
+        var date = new Date();
+        date.setTime(date.getTime()+(5*1000));
+        var expires = "; expires="+date.toGMTString();
+
+        var arr_invoice_ids=[]; //Invoice Ids Array
+        var invoice_ids = ''; //Invoice Ids String
+        var booking_ids = ''; //Booking Ids String
+
+        
+
+        $("input:checkbox").each(function(){
+            var $this = $(this);
+
+            if($this.is(":checked"))
+            {
+                //alert($this.attr["id"]);
+                arr_invoice_ids.push($this.attr("id").split("_")[0]);
+                invoice_ids = invoice_ids + $this.attr("id") + ",";
+                //alert(invoice_ids);
+                booking_ids = booking_ids + $this.attr("id").split("_")[2] + ",";
+            }
+        });
+
+        var len = arr_invoice_ids.length ;
+        var invoice_count = '<?php echo $billDetails['invoice_count'] ; ?>';
+        var tentative_bill_id = '<?php echo $billDetails['id'] ; ?>';
+        
+        if(len == invoice_count)
+        {
+            alert("You Cannot delete all the Bookings from the Tentative Bill! Please contact Site Administrator");
+            //document.cookie = 'fail'+"="+'You Cannot delete all the Tentative Bills from the Proforma Invoice! Please contact Site Administrator'+expires+"; path=/";
+            //location.reload(); 
+            return; 
+        }
+        if(len > 0)
+        {
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ; ?>';
+            var url='';
+            url = '<?php echo API_BILLING_URL ?>' + 'removeFromTentativeBill';
+            alert(invoice_ids);
+            fun(url, at, invoice_ids, tentative_bill_id);
+        }
+    });
+
+    });
+
+  $('#print_button').click(function()
+  {
+    document.title = 'New Bill ' + '<?php echo $bill_reference_no;?>';
+    var prtContent = document.getElementById("proforma_invoice");
+    var WinPrint = window.open('', '', 'left=0,top=0,width=800,height=900,toolbar=0,scrollbars=0,status=0');
+    WinPrint.document.write(prtContent.innerHTML);
+    WinPrint.document.write(cssLinkTag)
+    WinPrint.document.close();
+    WinPrint.focus();
+    WinPrint.print();
+    WinPrint.close();
+  });
+</script>

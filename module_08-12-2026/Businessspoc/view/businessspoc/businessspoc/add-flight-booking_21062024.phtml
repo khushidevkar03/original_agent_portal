@@ -1,0 +1,471 @@
+<?php 
+	header("Access-Control-Allow-Origin: *");
+    
+    $citiesData = json_decode($this->cities, true);
+    $cities = array();
+    if($citiesData['error'] == '')
+    	$cities = $citiesData['response']['Cities'];
+    
+    $assessment_citiesData = json_decode($this->assessment_cities, true);
+    $assessment_cities = array();
+    if($assessment_citiesData['error'] == '')
+    	$assessment_cities = $assessment_citiesData['response']['Cities'];
+    		
+    $employeesData = json_decode($this->employees, true);
+    $employees = array();
+    if(isset($employeesData['response'])){
+        $employees = $employeesData['response']['People'];
+    }
+    
+    $employeesCount = count($employees);
+   
+    $codeData = json_decode($this->ass_codes, true);
+    $codes = array();
+    if(isset($codeData['response'])){
+        $codes = $codeData['response']['AssCodes'];
+    }
+
+?>
+
+<!-- Add Booking Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<?php if(isset($_COOKIE['success'])) { ?>
+		<div class="success-alert-box">
+			<p><?php echo $_COOKIE['success'] ?></p>
+		</div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		<div class="error-alert-box">
+			<p><?php echo $_COOKIE['fail'] ?></p>
+		</div>
+		<?php } ?>
+		<h4><i class="fa fa-plane" aria-hidden="true"></i> Add Flight Booking</h4>
+	</div>
+	<div class="head-rate-cont-2">
+		<div id="group_add-user">
+			<form id="booking_form" class="acode-form add_taxi_form" action="/businessspoc/add-flight-booking" method="post">
+				<input type="hidden" name="admin_id" value="<?php echo intval($_COOKIE['admin_id_business_spoc']); ?>">
+                <input type="hidden" name="group_id" value="<?php echo intval($_COOKIE['group_id_business_spoc']); ?>">
+                <input type="hidden" name="subgroup_id" value="<?php echo intval($_COOKIE['subgroup_id_business_spoc']); ?>">
+				<input type="hidden" name="has_single_employee" value="<?php echo intval($_COOKIE['has_single_employee']); ?>">
+                <input type="hidden" name="trip_type" value="One Way"/>
+                <div class="col-xs-4">
+					
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="trip_type">Trip Type<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<select name="trip_type" id="trip_type" data-rel="chosen" class="form-control" required>
+                                <option value="One Way" selected>One Way</option>
+                                <option value="Round Trip">Round Trip</option>
+                            </select>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="seat_type">Select Class<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<select name="seat_type" id="seat_type" data-rel="chosen" class="form-control" required>	                    								<option value="Economy">Economy</option>
+			                    <option value="Premium Economy">Premium Economy</option>
+			                    <option value="Business">Business</option> 
+				            </select>
+						</div>
+					</div>
+					
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="from_city">From City<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<input type="text" class="form-control" name="from_city" id="from_city" placeholder="From City" required>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="drop_city">To City<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<input type="text" class="form-control" name="to_city" id="to_city" placeholder="To City" required>
+						</div>
+					</div>
+					
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="departure_date">Departure Date<span class="required">*</span>
+						</label>
+						<div class="col-xs-8 input-group date-time-block" id="div_dep_date">
+							<input id="departure_date" class="form-control" name="departure_date" required="required" type="text" placeholder="Departure Date" autocomplete="off">
+							<span class="input-group-addon">
+					            <span class="glyphicon glyphicon-calendar"></span>
+					        </span>
+						</div>
+					</div>
+					<div class="item form-group" id="div_return" style="display: none">
+						<label class="control-label col-xs-2" for="return_date">Return Date<span class="required">*</span>
+						</label>
+						<div class="col-xs-8 input-group date-time-block" id="div_return_date">
+							<input id="return_date" class="form-control" name="return_date" type="text" placeholder="Return Date">
+							<span class="input-group-addon">
+					            <span class="glyphicon glyphicon-calendar"></span>
+					        </span>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="spoc_comment">Comment/Preferred Flight Timing</label>
+						<div class="col-xs-8">
+							<textarea class="form-control" id="spoc_comment" name="spoc_comment" placeholder="Any Comment regarding Flight timing"></textarea>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="preferred_flight">Preferred Flights</label>
+						<div class="col-xs-8">
+							<input type="text" class="form-control" name="preferred_flight" id="preferred_flight" placeholder="Preferred Flights">
+						</div>
+					</div>
+					<?php if($_COOKIE['has_assessment_codes_business_spoc'] == '1') { ?>	
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="ass_code">Assessment Code<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<select class="form-control" name="ass_code" id="ass_code" required>
+							<option value="">--Select--</option>
+                            <?php foreach($codes as $code){ ?>
+                                <option value="<?php echo $code['assessment_code'] ?>"><?php echo $code['assessment_code']; ?></option>
+                            <?php } ?>
+                        	</select>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="assessment_city">Assessment City<span class="required">*</span>
+						</label>
+						<div class="col-xs-8 select_overflow">
+							<select class="form-control select2" name="assessment_city" id="assessment_city" required>
+							<option value="">--Select--</option>
+                            <?php foreach($assessment_cities as $city){ ?>
+                                <option value="<?php echo $city['name'] ?>"><?php echo $city['name']; ?></option>
+                            <?php } ?>
+                        	</select>
+						</div>
+					</div>
+					<?php } ?>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="reason_booking">Booking Reason/ Comment<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<textarea class="form-control" name="reason_booking" required placeholder="Reason/Comment for Booking">
+							</textarea>
+						</div>
+					</div>
+					<?php if($_COOKIE['has_single_employee'] == '0') { ?>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="no_of_seats_o">Number Of Employees<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<select id="no_of_seats" name="no_of_seats" class="form-control no_of_seats">
+								<option value="1">1</option>
+								<option value="2">2</option>
+								<option value="3">3</option>
+								<option value="4">4</option>
+							</select>
+						</div>
+					</div>	
+					<?php } ?>
+
+				</div>
+				<?php if($_COOKIE['has_single_employee'] == '0') { ?>
+				<div class="col-xs-8 enclose_repeat">
+					<div class="col-xs-2 vertical_emp_repeat_block">
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5>Employee 1</h5>
+							<div class="item form-group">
+								<div class="col-xs-12">
+									<ul>
+										<li>
+											<select name="employee_id_1" id="employee_id_1" data-rel="chosen" class="form-control" required>
+			                                    <option selected value="">--Select--</option>
+			                                    <?php foreach($employees as $employee) { ?>
+			                                    <option value="<?php echo $employee['id'] ?>"><?php echo $employee['people_name']."/".$employee['people_cid']; ?></option>
+			                                  	<?php } ?>
+			                                </select>
+										</li>
+										<li>
+											<input id="employee_contact_1" class="form-control" name="employee_contact_1" required="required" type="text" placeholder="Contact No">
+										</li>
+										<li class="alter-width">
+											<input type="text" class="form-control" name="age_1" id="age_1" placeholder="Age" required>
+										</li>
+										<li class="alter-width">
+											<select class="form-control" id="gender_1" name="gender_1" required>
+												<option value="">Gender</option>
+												<option value="Male">Male</option>
+												<option value="Female">Female</option>
+											</select>
+										</li>
+										<li>
+											<select name="id_proof_type_1" id="id_proof_type_1" class="form-control" required>
+												<option value="">ID Proof Type</option>
+		                                        <option value="Aadhaar Card" selected>Aadhaar Card</option>
+		                                        <option value="Voter ID">Voter ID</option>
+		                                        <option value="Driving License">Driving License</option>
+		                                        <option value="PAN Card">PAN Card</option>
+		                                    </select>
+										</li>
+										<li>
+											<input type="text" class="form-control" name="id_proof_no_1" id="id_proof_no_1" placeholder="ID Card Number" required>
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>	
+					<div class="col-xs-2 vertical_emp_repeat_block"  id="div_employee_2" style="display: none">
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5>Employee 2</h5>
+							<div class="item form-group">
+								<div class="col-xs-12">
+									<ul>
+										<li>
+											<select name="employee_id_2" id="employee_id_2" data-rel="chosen" class="form-control">
+			                                    <option selected value="">--Select--</option>
+			                                    <?php foreach($employees as $employee) { ?>
+			                                    <option value="<?php echo $employee['id'] ?>"><?php echo $employee['people_name']."/".$employee['people_cid']; ?></option>
+			                                  	<?php } ?>
+			                                </select>
+										</li>
+										<li>
+											<input id="employee_contact_2" class="form-control" name="employee_contact_2" type="text" placeholder="Contact No">
+										</li>
+										<li class="alter-width">
+											<input type="text" class="form-control" name="age_2" id="age_2" placeholder="Age">
+										</li>
+										<li class="alter-width">
+											<select class="form-control" id="gender_2" name="gender_2">
+												<option value="">Gender</option>
+												<option value="Male">Male</option>
+												<option value="Female">Female</option>
+											</select>
+										</li>
+										<li>
+											<select name="id_proof_type_2" id="id_proof_type_2" class="form-control">
+												<option value="">ID Proof Type</option>
+		                                        <option value="Aadhaar Card" selected>Aadhaar Card</option>
+		                                        <option value="Voter ID">Voter ID</option>
+		                                        <option value="Driving License">Driving License</option>
+		                                        <option value="PAN Card">PAN Card</option>
+		                                    </select>
+										</li>
+										<li>
+											<input type="text" class="form-control" name="id_proof_no_2" id="id_proof_no_2" placeholder="ID Card Number">
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-xs-2 vertical_emp_repeat_block" id="div_employee_3" style="display: none">
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5>Employee 3</h5>
+							<div class="item form-group">
+								<div class="col-xs-12">
+									<ul>
+										<li>
+											<select name="employee_id_3" id="employee_id_3" data-rel="chosen" class="form-control">
+			                                    <option selected value="">--Select--</option>
+			                                    <?php foreach($employees as $employee) { ?>
+			                                    <option value="<?php echo $employee['id'] ?>"><?php echo $employee['people_name']."/".$employee['people_cid']; ?></option>
+			                                  	<?php } ?>
+			                                </select>
+										</li>
+										<li>
+											<input id="employee_contact_3" class="form-control" name="employee_contact_3" type="text" placeholder="Contact No">
+										</li>
+										<li class="alter-width">
+											<input type="text" class="form-control" name="age_3" id="age_3" placeholder="Age">
+										</li>
+										<li class="alter-width">
+											<select class="form-control" id="gender_3" name="gender_3">
+												<option value="">Gender</option>
+												<option value="Male">Male</option>
+												<option value="Female">Female</option>
+											</select>
+										</li>
+										<li>
+											<select name="id_proof_type_3" id="id_proof_type_3" class="form-control">
+												<option value="">ID Proof Type</option>
+		                                        <option value="Aadhaar Card" selected>Aadhaar Card</option>
+		                                        <option value="Voter ID">Voter ID</option>
+		                                        <option value="Driving License">Driving License</option>
+		                                        <option value="PAN Card">PAN Card</option>
+		                                    </select>
+										</li>
+										<li>
+											<input type="text" class="form-control" name="id_proof_no_3" id="id_proof_no_3" placeholder="ID Card Number">
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-xs-2 vertical_emp_repeat_block" id="div_employee_4" style="display: none">
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5>Employee 4</h5>
+							<div class="item form-group">
+								<div class="col-xs-12">
+									<ul>
+										<li>
+											<select name="employee_id_4" id="employee_id_4" data-rel="chosen" class="form-control">
+			                                    <option selected value="">--Select--</option>
+			                                    <?php foreach($employees as $employee) { ?>
+			                                    <option value="<?php echo $employee['id'] ?>"><?php echo $employee['people_name']."/".$employee['people_cid']; ?></option>
+			                                  	<?php } ?>
+			                                </select>
+										</li>
+										<li>
+											<input id="employee_contact_4" class="form-control" name="employee_contact_4" type="text" placeholder="Contact No">
+										</li>
+										<li class="alter-width">
+											<input type="text" class="form-control" name="age_4" id="age_4" placeholder="Age">
+										</li>
+										<li class="alter-width">
+											<select class="form-control" id="gender_4" name="gender_4">
+												<option value="">Gender</option>
+												<option value="Male">Male</option>
+												<option value="Female">Female</option>
+											</select>
+										</li>
+										<li>
+											<select name="id_proof_type_4" id="id_proof_type_4" class="form-control">
+												<option value="">ID Proof Type</option>
+		                                        <option value="Aadhaar Card" selected>Aadhaar Card</option>
+		                                        <option value="Voter ID">Voter ID</option>
+		                                        <option value="Driving License">Driving License</option>
+		                                        <option value="PAN Card">PAN Card</option>
+		                                    </select>
+										</li>
+										<li>
+											<input type="text" class="form-control" name="id_proof_no_4" id="id_proof_no_4" placeholder="ID Card Number">
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<?php } ?>
+				<?php if($_COOKIE['is_flight_business_spoc'] == '1') { ?>
+				<div class="row btn-row">
+					<div class="col-xs-12 text-center">
+						<input type="submit" id="send" class="btn save_btn" value="<?php if($_COOKIE['has_auth_level_business_spoc'] == '1') echo 'Apply for Approval and Book'; else echo 'Book Now'; ?>" name="send">
+					</div>
+				</div>
+				<?php } else { ?>
+				<div class="row btn-row">
+					<div class="col-xs-12 text-center">
+						<strong style="color: red">You do not have access to add Flight Booking.</strong>
+					</div>
+				</div>
+				<?php } ?>
+			</form>
+		</div><!-- End Tab Panel -->
+		
+	</div><!-- End head-rate-cont-2 -->
+
+</div><!-- End rate-row -->
+
+
+<!-- End Add Booking code -->
+
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places&sensor=false&key=AIzaSyDhNKv2nSAgOoF7-O2zfQrgvYxSy4PDT2c"></script>
+<script>
+        
+	var pickup_city = document.getElementById('from_city');
+	var drop_city = document.getElementById('to_city');
+	
+	var options = {
+	  types: ['(cities)'],
+	  componentRestrictions: {country: 'in'}
+	};
+	var ac_pickup_city = new google.maps.places.Autocomplete(pickup_city, options);
+	var ac_drop_city = new google.maps.places.Autocomplete(drop_city, options);
+	
+	var admin_id = "<?php echo $_COOKIE['admin_id_business_spoc']; ?>";
+    var at = "<?php echo $_COOKIE['access_token_business_spoc']; ?>";
+    
+    //Disable double submit
+    $('#booking_form').submit(function(){
+        $('input[type=submit]', this).attr('disabled', 'disabled');
+    });
+	
+    $('#trip_type').change(function()
+    {
+		var trip_type = $('#trip_type').val();
+		if(trip_type == 'One Way')
+		{
+			$('#div_return').css("display","none");
+			$('#return_date').attr('required',false);
+			$('#return_date').val("0000-00-00");
+		}
+		else
+		{
+			$('#div_return').css("display","block");
+			$('#return_date').attr('required',true);
+		}
+	});
+		
+   	$("#no_of_seats").change(function()
+   	{
+        var count =  $("#no_of_seats").val();
+        var emp_count = parseInt('<?php echo $employeesCount; ?>');
+        if( count > emp_count)
+        {
+            alert('You do not have these many Employees.');
+            $('#no_of_seats').val(emp_count);
+            $('#no_of_seats').trigger("change");
+        }
+        else
+        {
+            for(i=1;i<=count;i++)
+            {
+            	//alert(i);
+            	$('#div_employee_'+i).css("display","block");
+            	$('#employee_id_'+i).attr('required',true);
+            	$('#employee_contact_'+i).attr('required',true);
+			}
+			var j = parseInt(count) + 1;
+			for(j=j; j<=6; j++)
+			{
+				$('#div_employee_'+j).css("display","none");
+				$('#employee_id_'+j).attr('required',false);
+            	$('#employee_contact_'+j).attr('required',false);
+			}
+        }
+    });
+            
+	$("#employee_id_1, #employee_id_2, #employee_id_3, #employee_id_4").change(function(){
+		var tid = $(this).attr('id');
+    	var res = tid.split('_');
+    	var i = res[2];
+    	var people_id = parseInt($(this).val());
+	
+        if(people_id)
+        {
+            jQuery.ajax({
+                url: '/api/viewPeopleProfile',
+                type: 'post',
+                data: {
+                    people_id: people_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    $('#employee_contact_'+i.toString()).val(data.response.people_contact);
+                    $('#age_'+i.toString()).val(data.response.age);
+                    $('#gender_'+i.toString()).val(data.response.gender);
+                    $('#id_proof_type_'+i.toString()).val(data.response.id_proof_type);
+                    $('#id_proof_no_'+i.toString()).val(data.response.id_proof_no);
+                },
+                error: function(data)
+                {
+                }
+            });
+        }
+    });
+</script>

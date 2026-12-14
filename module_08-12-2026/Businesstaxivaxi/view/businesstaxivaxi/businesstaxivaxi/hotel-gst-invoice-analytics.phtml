@@ -1,0 +1,843 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php } ?>
+
+<?php
+
+$pendingInvoiceAnalyticsData = json_decode($this->pendingInvoiceAnalyticsData, true);
+$pendingInvoiceAnalyticsDatas = $pendingInvoiceAnalyticsData['data'];
+// var_dump($pendingInvoiceAnalyticsDatas);die;
+$TCSSlabBaseAnaliticsData = json_decode($this->TCSSlabBaseAnaliticsData, true);
+$TCSSlabBaseAnaliticsDatas = $TCSSlabBaseAnaliticsData['data'];
+
+$NonTCSSlabBaseAnaliticsData = json_decode($this->NonTCSSlabBaseAnaliticsData, true);
+$NonTCSSlabBaseAnaliticsDatas = $NonTCSSlabBaseAnaliticsData['data'];
+
+$statewiseGstInvoiceAnalytics = json_decode($this->statewiseGstInvoiceAnalytics, true);
+$statewiseGstInvoiceAnalyticss = $statewiseGstInvoiceAnalytics['data'];
+$tcsStatewiseData=$statewiseGstInvoiceAnalyticss['tcs_state_wise_analytics_data'];
+$nontcsStatewiseData=$statewiseGstInvoiceAnalyticss['non_tcs_state_wise_analytics_data'];
+
+$hotelwiseGstInvoiceAnalytics = json_decode($this->hotelwiseGstInvoiceAnalytics, true);
+$hotelwiseGstInvoiceAnalyticss = $hotelwiseGstInvoiceAnalytics['data'];
+$tcsHotelwiseData=$hotelwiseGstInvoiceAnalyticss['tcs_hotel_wise_analytics_data'];
+$nontcsHotelwiseData=$hotelwiseGstInvoiceAnalyticss['non_tcs_hotel_wise_analytics_data'];
+
+
+$portalUsedwiseGstInvoiceAnalytics = json_decode($this->portalUsedwiseGstInvoiceAnalytics, true);
+$portalUsedwiseGstInvoiceAnalyticss = $portalUsedwiseGstInvoiceAnalytics['data'];
+
+$rmwiseGstInvoiceAnalytics = json_decode($this->rmwiseGstInvoiceAnalytics, true);
+$rmwiseGstInvoiceAnalyticss = $rmwiseGstInvoiceAnalytics['data'];
+
+$uploadedInvoiceAnalyticsData = json_decode($this->uploadedInvoiceAnalytics, true);
+$uploadedInvoiceAnalyticsDatas = $uploadedInvoiceAnalyticsData['data'];
+
+$pendingEmailCopyAnalyticsData = json_decode($this->pendingEmailCopyAnalytics, true);
+$pendingEmailCopyAnalyticsDatas = $pendingEmailCopyAnalyticsData['data'];
+
+$pendingCancelEmailCopyAnalyticsData = json_decode($this->pendingCancelEmailCopyAnalytics, true);
+$pendingCancelEmailCopyAnalyticsDatas = $pendingCancelEmailCopyAnalyticsData['data'];
+
+$getPendingInvoiceAnalyticsData = json_decode($this->getPendingInvoiceAnalytics, true);
+
+$count_todays_invoice_uploaded = $getPendingInvoiceAnalyticsData['data']['count_todays_invoice_uploaded']['count_todays_invoice_uploaded'];
+$count_invoice_pending = $getPendingInvoiceAnalyticsData['data']['invoice_pending_count'];
+$count_gst_invoice_pending=$count_invoice_pending['gst_invoice_pending_count'];
+$count_non_gst_invoice_pending=$count_invoice_pending['non_gst_invoice_pending_count'];
+$total_invoice_pending=(int)$count_gst_invoice_pending+(int)$count_non_gst_invoice_pending;
+
+$rmWiseInvoiceAnalyticsData = json_decode($this->getrmWiseInvoiceAnalytics, true);
+$rmWiseInvoiceAnalyticsDatas = $rmWiseInvoiceAnalyticsData['data'];
+
+// var_dump($count_gst_invoice_pending);die;
+
+function formatIndianNumber($number, $decimals = 2) {
+    $number = number_format($number, $decimals, '.', '');
+    $parts = explode('.', $number);
+    $integerPart = $parts[0];
+    $decimalPart = isset($parts[1]) ? '.' . $parts[1] : '';
+
+    $len = strlen($integerPart);
+    if ($len <= 3) {
+        return $integerPart . $decimalPart;
+    }
+
+    $last3 = substr($integerPart, -3);
+    $restUnits = substr($integerPart, 0, $len - 3);
+    $restUnits = preg_replace("/\B(?=(\d{2})+(?!\d))/", ",", $restUnits);
+
+    return $restUnits . ',' . $last3 . $decimalPart;
+}
+
+?>
+
+<?php echo $this->mess; ?>
+
+<style>
+.attractive-form {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.custom-select {
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f2f2f2;
+    color: #333;
+    font-size: 12px;
+    width: 120px;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+<!--<p>All the data for pending gst invoices</p>-->
+<div id="">
+    <div style="text-align:center; font-weight:bold; font-size:16px;" id="page_label">Hotel GST Analytics Dashboard (Since April 1, 2024)</div>
+
+    <br>
+
+    <div class="row">
+        <div class="col-xs-6">
+
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h5 class="box-title" id="AnalyticsHeader">Consolidated GST Invoice Summary (TCS and Non-TCS)</h5>
+                </div>
+
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="spoc_rm_analytics_table">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Particular</th>
+                                <th>Total Invoices Pending</th>
+                                <th>Total Base Amount</th>
+                                <th>Total GST Amount</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Invoices Pending Upload</td>
+                                <td><?php echo $pendingInvoiceAnalyticsDatas['total_invoice_pending_data']['total_invoice_pending_count'] ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['total_invoice_pending_data']['total_pending_invoice_base_amount']);  ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['total_invoice_pending_data']['total_gst']) ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['total_invoice_pending_data']['total_pending_invoice_total_amount']) ?></td>
+                            </tr>
+                            
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Invoice Pending Upload - TCS</td>
+                                <td><?php echo $pendingInvoiceAnalyticsDatas['tcs_invoice_pending_data']['tcs_invoice_pending_count'] ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['tcs_invoice_pending_data']['tcs_pending_invoice_base_amount']);  ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['tcs_invoice_pending_data']['total_gst']) ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['tcs_invoice_pending_data']['tcs_pending_invoice_total_amount']) ?></td>
+                            </tr>
+
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Invoice Pending Upload - Non TCS</td>
+                                <td><?php echo $pendingInvoiceAnalyticsDatas['non_tcs_invoice_pending_data']['non_tcs_invoice_pending_count'] ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['non_tcs_invoice_pending_data']['non_tcs_pending_invoice_base_amount']);  ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['non_tcs_invoice_pending_data']['total_gst']) ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['non_tcs_invoice_pending_data']['non_tcs_pending_invoice_total_amount']) ?></td>
+                            </tr>
+                            
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Invoices Uploaded Till Date</td>
+                                <td><?php echo $pendingInvoiceAnalyticsDatas['invoice_uploaded_data']['count_gst_invoice_uploaded'] ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['invoice_uploaded_data']['uploaded_invoice_total_base_amount']);  ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['invoice_uploaded_data']['uploaded_invoice_total_gst']) ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['invoice_uploaded_data']['uploaded_invoice_total_amount']) ?></td>
+                            </tr>
+                            
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Invoices Rejected Till Date</td>
+                                <td><?php echo $pendingInvoiceAnalyticsDatas['rejected_invoice_data']['count_gst_invoice_rejected'] ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['rejected_invoice_data']['rejected_invoice_total_base_amount']);  ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['rejected_invoice_data']['rejected_invoice_total_gst']) ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['rejected_invoice_data']['rejected_invoice_total_amount']) ?></td>
+                            </tr>
+                            
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Invoices: Input Not received Till Date</td>
+                                <td><?php echo $pendingInvoiceAnalyticsDatas['input_not_receive_data']['gst_invoice_not_receive_count'] ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['input_not_receive_data']['gst_invoice_not_receive_base_amount']);  ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['input_not_receive_data']['total_gst']) ?></td>
+                                <td><?php echo formatIndianNumber($pendingInvoiceAnalyticsDatas['input_not_receive_data']['gst_invoice_not_receive_total_amount']) ?></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                  
+                </div>
+            </div>
+            
+      
+            <div class="box" style="padding: 1%;">
+                <div class="box-header">
+                    <h5 class="box-title" id="AnalyticsHeader1">
+                        Consolidated GST Invoice Summary [Today's Data]
+                    </h5>
+                </div>
+            
+                <div class="box-body table-responsive">
+                   <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal"  style="float: right; margin-bottom: 5px;margin-top: -20px;">
+                        Filter
+                    </button>
+                    <!-- Table -->
+                    <table class="table table-striped table-bordered datatable" id="updated_invoice_details_table">
+                        <thead>
+                            <tr style="font-size:11px">
+                                <th>Particular</th>
+                                <th>Total Invoices Uploaded</th>
+                                <th>Total Base Amount</th>
+                                <th>Total GST Amount</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="my_row" style="font-size:11px;">
+                                <td>GST Invoices Uploaded</td>
+                                <td><?= $uploadedInvoiceAnalyticsDatas['count_gst_invoice_uploaded']; ?></td>
+                                <td><?= formatIndianNumber($uploadedInvoiceAnalyticsDatas['uploaded_invoice_total_base_amount']); ?></td>
+                                <td><?= formatIndianNumber($uploadedInvoiceAnalyticsDatas['uploaded_invoice_total_gst']); ?></td>
+                                <td><?= formatIndianNumber($uploadedInvoiceAnalyticsDatas['uploaded_invoice_total_amount']); ?></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="AnalyticsHeader3">Slab Wise Vendor GST Pending (TCS & Non-TCS)</h4>
+                </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="spoc_rm_non_tcs_analytics_table">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th></th>
+                                <th>Particulars</th>
+                                <th>0-30 Days</th>
+                                <th>30-60 Days</th>
+                                <th>60-90 Days</th>
+                                <th>90-120 Days</th>
+                                <th>More Than 120 Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                           
+                            <tr style="font-size:11px;" class="my_row">
+                                <td rowspan="4">TCS</td>
+                                <td>No of Bookings</td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['count_within_30_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['count_between_30_and_60_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['count_between_60_and_90_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['count_between_90_and_120_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['count_greater_120_days'] ?></td>
+                            </tr>
+
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>No of Nights</td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['total_night_within_30_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['total_night_between_30_and_60_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['total_night_between_60_and_90_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['total_night_between_90_and_120_days'] ?></td>
+                                <td><?php echo $TCSSlabBaseAnaliticsDatas['total_night_greater_120_days'] ?></td>
+                            </tr>
+
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>Base Amount</td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['total_amount_within_30_days']) ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['total_amount_between_30_and_60_days']) ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['total_amount_between_60_and_90_days']) ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['total_amount_between_90_and_120_days']) ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['total_amount_greater_120_days']) ?></td>
+                            </tr>
+                              
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Amount</td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['gst_within_30_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['gst_between_30_and_60_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['gst_between_60_and_90_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['gst_between_90_and_120_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($TCSSlabBaseAnaliticsDatas['gst_greater_120_days']);  ?></td>  
+                            </tr>
+                            
+                             <tr style="font-size:11px;" class="my_row">
+                                <td rowspan="4">NON-TCS</td>
+                                <td>No of Bookings</td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['count_within_30_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['count_between_30_and_60_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['count_between_60_and_90_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['count_between_90_and_120_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['count_greater_120_days'] ?></td>
+                            </tr>
+
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>No of Nights</td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['total_night_within_30_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['total_night_between_30_and_60_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['total_night_between_60_and_90_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['total_night_between_90_and_120_days'] ?></td>
+                                <td><?php echo $NonTCSSlabBaseAnaliticsDatas['total_night_greater_120_days'] ?></td>
+                            </tr>
+
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>Base Amount</td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['total_amount_within_30_days']) ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['total_amount_between_30_and_60_days']) ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['total_amount_between_60_and_90_days']) ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['total_amount_between_90_and_120_days']) ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['total_amount_greater_120_days']) ?></td>
+                            </tr>
+                              
+                            <tr style="font-size:11px;" class="my_row">
+                                <td>GST Amount</td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['gst_within_30_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['gst_between_30_and_60_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['gst_between_60_and_90_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['gst_between_90_and_120_days']);  ?></td>
+                                <td><?php echo formatIndianNumber($NonTCSSlabBaseAnaliticsDatas['gst_greater_120_days']);  ?></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                  
+                </div>
+            </div>
+
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">TCS Hotel Wise Data</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_tcs_hotel_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>Hotel Name</th>
+                                <th>City Name</th>
+                                <th>No of Booking</th>
+                                <th>No of Nights</th>
+                                <th>Total Amount (Including GST)</th>
+                                <th>GST Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($tcsHotelwiseData as $hotelwiseGstInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['hotel_name'] ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['city_name'] ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['total_bookings'] ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['total_nights'] ?></td>
+                                    <td><?php echo formatIndianNumber($hotelwiseGstInvoiceAnalytics['total_amount']) ?></td>
+                                    <td><?php echo formatIndianNumber($hotelwiseGstInvoiceAnalytics['gst_amount']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">NON-TCS Hotel Wise Data</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_non_tcs_hotel_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>Hotel Name</th>
+                                <th>City Name</th>
+                                <th>No of Booking</th>
+                                <th>No of Nights</th>
+                                <th>Total Amount (Including GST)</th>
+                                <th>GST Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($nontcsHotelwiseData as $hotelwiseGstInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['hotel_name'] ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['city_name'] ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['total_bookings'] ?></td>
+                                    <td><?php echo $hotelwiseGstInvoiceAnalytics['total_nights'] ?></td>
+                                    <td><?php echo formatIndianNumber($hotelwiseGstInvoiceAnalytics['total_amount']) ?></td>
+                                    <td><?php echo formatIndianNumber($hotelwiseGstInvoiceAnalytics['gst_amount']);  ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">Mail Confirmation Pending Data [Non-TCS](Since April 1, 2025)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_email_confirmation_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>Client Name</th>
+                                <th>No of Booking</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($pendingEmailCopyAnalyticsDatas as $emailConfirmationPendingData): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $emailConfirmationPendingData['client_name'] ?></td>
+                                    <td><?php echo $emailConfirmationPendingData['total_bookings'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">Cancellation Mail Pending Data  [Non-TCS] (Since April 1, 2025)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_email_confirmation_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>Client Name</th>
+                                <th>No of Booking</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($pendingCancelEmailCopyAnalyticsDatas as $cancelEmailPendingData): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $cancelEmailPendingData['client_name'] ?></td>
+                                    <td><?php echo $cancelEmailPendingData['total_bookings'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+          
+        </div>
+
+        <div class="col-xs-6">
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">TCS State Wise Data</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_tcs_tba_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>State Name</th>
+                                <th>No of Booking</th>
+                                <th>No of Nights</th>
+                                <th>Total Amount (Including GST)</th>
+                                <th>GST Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($tcsStatewiseData as $statewiseGstInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $statewiseGstInvoiceAnalytics['state_name'] ?></td>
+                                    <td><?php echo $statewiseGstInvoiceAnalytics['total_bookings'] ?></td>
+                                    <td><?php echo $statewiseGstInvoiceAnalytics['total_nights'] ?></td>
+                                    <td><?php echo formatIndianNumber($statewiseGstInvoiceAnalytics['total_amount']) ?></td>
+                                    <td><?php echo formatIndianNumber($statewiseGstInvoiceAnalytics['gst_amount']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+             <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">NON-TCS State Wise Data</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="non_tcs_state_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>State Name</th>
+                                <th>No of Booking</th>
+                                <th>No of Nights</th>
+                                <th>Total Amount (Including GST)</th>
+                                <th>GST Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                             <?php $i = 1; ?>
+                            <?php foreach($nontcsStatewiseData as $statewiseGstInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $statewiseGstInvoiceAnalytics['state_name'] ?></td>
+                                    <td><?php echo $statewiseGstInvoiceAnalytics['total_bookings'] ?></td>
+                                    <td><?php echo $statewiseGstInvoiceAnalytics['total_nights'] ?></td>
+                                    <td><?php echo formatIndianNumber($statewiseGstInvoiceAnalytics['total_amount']) ?></td>
+                                    <td><?php echo formatIndianNumber($statewiseGstInvoiceAnalytics['gst_amount']);  ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+
+          <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">Portal Used Wise Data</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="portal_used_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>Portal Name</th>
+                                <th>No of Booking</th>
+                                <th>No of Nights</th>
+                                <th>Total Amount (Including GST)</th>
+                                <th>GST Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                             <?php $i = 1; ?>
+                            <?php foreach($portalUsedwiseGstInvoiceAnalyticss as $portalUsedGstInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $portalUsedGstInvoiceAnalytics['portal_used'] ?></td>
+                                    <td><?php echo $portalUsedGstInvoiceAnalytics['total_bookings'] ?></td>
+                                    <td><?php echo $portalUsedGstInvoiceAnalytics['total_nights'] ?></td>
+                                    <td><?php echo formatIndianNumber($portalUsedGstInvoiceAnalytics['total_amount']) ?></td>
+                                    <td><?php echo formatIndianNumber($portalUsedGstInvoiceAnalytics['gst_amount']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+           
+           <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">TCS RM Wise Data(Highest to lowest GST Amount)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="rm_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>RM Name</th>
+                                <th>No of Booking</th>
+                                <th>No of Nights</th>
+                                <th>Total Amount (Including GST)</th>
+                                <th>GST Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                             <?php $i = 1; ?>
+                            <?php foreach($rmwiseGstInvoiceAnalyticss as $rmGstInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $rmGstInvoiceAnalytics['username'] ?></td>
+                                    <td><?php echo $rmGstInvoiceAnalytics['total_bookings'] ?></td>
+                                    <td><?php echo $rmGstInvoiceAnalytics['total_nights'] ?></td>
+                                    <td><?php echo formatIndianNumber($rmGstInvoiceAnalytics['total_amount']) ?></td>
+                                    <td><?php echo formatIndianNumber($rmGstInvoiceAnalytics['gst_amount']);  ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+           
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">Bill Voucher Analytics Data (Since April 1, 2025)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered" id="">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Particular</th>
+                                <th>No of Bookings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td>Uploaded Today</td>
+                                    <td><?= $count_todays_invoice_uploaded ?></td>
+                                </tr>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td>Total Invoice Pending</td>
+                                    <td><?= $total_invoice_pending ?></td>
+                                </tr>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td>GST Invoice Pending</td>
+                                    <td><?= $count_gst_invoice_pending ?></td>
+                                </tr>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td>NON-GST Invoice Pending</td>
+                                    <td><?= $count_non_gst_invoice_pending ?></td>
+                                </tr>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">RM Wise Pending Bill Voucher Analytics Data (Since April 1, 2025)</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="rm_wise_gst_nongst_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Sr No</th>
+                                <th>RM Name</th>
+                                <th>No. of GST Invoice</th>
+                                <th>No. of NON GST Invoice</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                             <?php $i = 1; ?>
+                            <?php foreach($rmWiseInvoiceAnalyticsDatas as $rmInvoiceAnalytics): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $i++; ?></td>
+                                    <td><?php echo $rmInvoiceAnalytics['username'] ?></td>
+                                    <td><?php echo $rmInvoiceAnalytics['gst_applicable_count'] ?></td>
+                                    <td><?php echo $rmInvoiceAnalytics['non_gst_applicable_count'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+  
+        </div>
+    </div>
+</div>
+
+
+
+<div id="filterModal" class="modal fade" tabindex="-1" role="dialog"
+                            aria-labelledby="displayDetailsLabel" aria-hidden="true">
+
+                            <div class="modal-dialog" role="document">
+
+                                <div class="modal-content">
+
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="" style="font-size:15px;font-weight:bold">Gst Invoice Uploaded Data Filter by Date </h5>
+                                    </div>
+
+                                    <div class="modal-body">
+                                    <div class="mb-2">
+                                      <label for="fromDate" class="form-label">From Date</label>
+                                      <input type="date" id="fromDate" class="form-control">
+                                    </div>
+                                    <div class="mb-2">
+                                      <label for="toDate" class="form-label">To Date</label>
+                                      <input type="date" id="toDate" class="form-control">
+                                    </div>
+                                  </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                           <button class="btn btn-primary" id="filterDateBtn">Apply Filter</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                        
+
+<script>
+
+
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 2000);
+    });
+
+});
+</script>
+
+<script>
+$(document).ready(function() {
+$(".js-basic-single").select2();
+
+$('#table_tcs_tba_booking,#non_tcs_state_wise_data,#table_tcs_hotel_wise_data,#table_non_tcs_hotel_wise_data,#portal_used_wise_data,#rm_wise_data,#rm_wise_gst_nongst_data,#table_email_confirmation_data').DataTable({
+'paging': true,
+'sort': false,
+"stateSave": true
+});
+})
+
+$(document).ready(function () {
+    // Set max date to today
+    var today = new Date().toISOString().split('T')[0];
+    $('#toDate').attr('max', today);
+    $('#fromDate').attr('max', today);
+});
+
+</script>
+
+<script>
+$(document).ready(function () {
+
+function formatIndianNumber(x) {
+    x = parseFloat(x || 0).toFixed(2);
+    return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+
+    $('#filterDateBtn').on('click', function () {
+        $('#filterModal').modal('hide');
+         $('.loader').fadeIn();
+        var fromDate = $('#fromDate').val();
+        var toDate = $('#toDate').val();
+
+        if (!fromDate || !toDate) {
+            alert("Please select both From and To dates.");
+            return;
+        }
+
+        $.ajax({
+        type: "post",
+        url: '<?php echo API_HOTEL_URL ?>' + 'getUploadedInvoiceAnalyticsDetails',
+        data: {
+            filter_by:1,
+            access_token: '<?php echo $_SESSION['access_token_business_taxivaxi'] ?>',
+            filter_from_date: fromDate,
+            filter_to_date:toDate
+        },
+        dataType: "JSON",
+        success: function(data) {
+             $('.loader').fadeOut();
+            var result = data.data;
+        
+            var tbody = $('#updated_invoice_details_table tbody');
+            tbody.empty();
+        
+            var newRow = `<tr style="font-size:11px;" class="my_row">
+                <td>GST Invoices Uploaded</td>
+                <td>${result.count_gst_invoice_uploaded}</td>
+                <td>${formatIndianNumber(result.uploaded_invoice_total_base_amount)}</td>
+                <td>${formatIndianNumber(result.uploaded_invoice_total_gst)}</td>
+                <td>${formatIndianNumber(result.uploaded_invoice_total_amount)}</td>
+            </tr>`;
+           $('#AnalyticsHeader1').text(`Consolidated GST Invoice Summary [${fromDate} to ${toDate}]`);
+            tbody.append(newRow);
+        },
+
+        error: function(data) {
+             $('.loader').fadeOut();
+            console.error("Error fetching flight options", data);
+        }
+    });
+    });
+});
+</script>

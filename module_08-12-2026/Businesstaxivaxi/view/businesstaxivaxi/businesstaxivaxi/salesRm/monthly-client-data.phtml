@@ -1,0 +1,317 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+$clientData = json_decode($this->client_data, true);
+$clientDatas = $clientData['data']['results'];
+$fromDate = $clientData['data']['fromDate'];
+$toDate = $clientData['data']['toDate'];
+$type = $this->type;
+// var_dump($clientDatas);die;
+$companiesData = json_decode($this->companies, true);
+$companyData = $companiesData['response']['Companies'];
+
+
+?>
+
+<?php echo $this->mess; ?>
+
+<style>
+.attractive-form {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.custom-select {
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f2f2f2;
+    color: #333;
+    font-size: 12px;
+    width: 120px;
+}
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.7);
+  z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;" id="page_label">Monthly Client Data By Booking Date <?php echo "(" ;echo date('M Y',strtotime($fromDate)) ?> - <?php echo date('M Y',strtotime($toDate)); echo ")" ?> </div>
+    <!--<div style="text-align:right; float: right;">
+       <a href="/download/operators/detail"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Companies Detail</button></a>
+   </div> -->
+   <br>
+
+        <div class="col-xs-10 text-center" style="padding-bottom:30px;padding-left:20%">
+            <a href="/taxivaxi/monthly-client-data/all" class="btn <?php if ($type == 'all') echo "btn-info";
+            else echo "btn-default"; ?>" style="width:120px;margin-right:15px">All</a>
+            <a href="/taxivaxi/monthly-client-data/taxi" class="btn <?php if ($type == 'taxi') echo "btn-info";
+            else echo "btn-default"; ?>" style="width:120px;margin-right:15px">Taxi</a>
+            <a href="/taxivaxi/monthly-client-data/train" class="btn <?php if ($type == 'train') echo "btn-info";
+            else echo "btn-default"; ?>" style="width:120px;margin-right:15px">Train</a>
+            <a href="/taxivaxi/monthly-client-data/bus" class="btn <?php if ($type == 'bus') echo "btn-info";
+            else echo "btn-default"; ?>" style="width:120px;margin-right:15px">Bus</a>
+            <a href="/taxivaxi/monthly-client-data/hotel" class="btn <?php if ($type == 'hotel') echo "btn-info";
+            else echo "btn-default"; ?>" style="width:120px;margin-right:15px">Hotel</a>
+            <a href="/taxivaxi/monthly-client-data/flight" class="btn <?php if ($type == 'flight') echo "btn-info";
+            else echo "btn-default"; ?>" style="width:120px">Flight</a>
+    </div>
+
+    <!-- <div class="col-xs-2">
+    <form class="attractive-form" >
+        <select id="ddlYears" name="year" class="custom-select years" style="width:100px; margin-right:2px">
+            <option value="" Disabled selected>Year</option>
+        </select>
+        <select id="monthNo" name="monthNo" class="custom-select Month_No" placeholder="Select Month" style="width:110px">
+           <option value="" disabled selected> Month</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option> 
+        </select>
+        </form>
+    </div> -->
+
+    <br>
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+            <div class="box-header" style="margin-bottom: -10px;">
+                <form action="<?php echo "/taxivaxi/monthly-client-data/$type"; ?>" method="post">
+                    <div class="row" style="display:flex; justify-content:end;margin-top: 14px; margin-right: 31px;">
+                        <div class="col-md-2" style="width:250px;padding-right:1px;padding-top: 1px">
+                            <div class="form-group">
+                            <select class="form-control js-basic-multiple" name="company_id[]" id="company_id" multiple style="width: 100%; padding:7px; border:1px solid #ccc">
+                                <option value="">Select Company</option>
+                                <?php foreach($companyData as $company) { ?>
+                                    <option value="<?php echo $company['id']; ?>"><?php echo $company['corporate_name']; ?></option>
+                                <?php } ?>
+                            </select>
+
+                            </div>
+                        </div>
+                        <div class="col-md-2" style="width:150px;padding-right:1px">
+                            <div class="form-group">
+                                <input type="date" class="form-control" name="from_date" id="from_date" placeholder="From Date" style="width: 100%;">
+                            </div>
+                        </div>
+                        <div class="col-md-2" style="width:150px;padding-right:1px">
+                            <div class="form-group">
+                                <input type="date" class="form-control" name="to_date" id="to_date" placeholder="To Date" style="width: 100%;">
+                            </div>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-success btn-sm" style="  width: 116px; padding: 3px; font-size: 16px;">Filter</button>
+                        </div>
+                    </div>
+   
+                </form>              
+                <h3 class="box-title" style="padding-top:0px"></h3>
+            </div>
+
+                <div class="box-body table-responsive no-padding">
+                    
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Company Name</th>
+                                <th>Rm Details</th>
+                                <th>Total Booking</th>
+                                <th>Total Taxable Amount</th>
+                                <th>Total Reimbursement amount</th>
+                                <th>Total Management Fee</th>
+                                <th>Total GST</th>
+                                <th>Total Amount</th>
+                                <th>Total Gross Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($clientDatas as $clientData) { ?>
+                                <tr style="font-size:11px;" class="my_row" >
+
+                                    <td><?php echo $clientData['id'] ?></td>
+
+                                    <td><?php echo $clientData['corporate_name'] ?></td>
+
+                                    <td><?php if($clientData['username'] != '') echo $clientData['username']." (".$clientData['rm_contact'].")"; ?></td>
+
+                                    <td><?php echo $clientData['total_bookings'] ?></td>
+                                    
+                                    <td><?php echo number_format($clientData['taxable_amount'],2,'.','') ?> </td>
+
+                                    <td><?php echo number_format($clientData['reimbursement_amount'],2,'.','') ?></td>
+
+                                    <td><?php echo number_format($clientData['total_management_fee'],2,'.','') ?></td>
+
+                                    <td><?php echo number_format($clientData['total_gst'],2,'.','') ?></td>
+
+                                    <td><?php echo number_format($clientData['total_amount'],2,'.','') ?></td>
+
+                                    <td><?php echo $clientData['total_profit'] ?></td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+
+        $('#table_booking').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $(window).on('load', function() {
+            setTimeout(function() {
+                $('.loader').fadeOut();
+            }, 2000);
+     });
+    });
+</script>
+
+<script>
+    let ddlYears = document.getElementById("ddlYears");
+    populateYearsDropdown(ddlYears);
+
+    function populateYearsDropdown(dropDownElement) {
+    var currentYear = new Date().getFullYear();
+
+    for (var i = 2023; i <= currentYear; i++) {
+        var option = document.createElement("option");
+        option.innerHTML = i;
+        option.value = i;
+        if(i == currentYear){
+         option.selected=true;   
+        }
+        dropDownElement.appendChild(option);
+    }
+    }
+
+$('#ddlYears,#monthNo').on('change', function() {
+    var dataTable = $('#table_booking').DataTable();
+    var currentUrl = window.location.href;
+    var type = currentUrl.substring(currentUrl.lastIndexOf('/') + 1);
+    if(type == '')
+    var type ='taxi'
+    var monthNames = ["January", "February", "March", "April", "May", "June",  "July", "August", "September", "October", "November", "December"];
+
+    console.log("monthNo",$('#monthNo').val());
+    console.log("ddlYears",$('#ddlYears').val());
+    
+    $('.loader').fadeIn();
+    $.ajax({
+        type: "POST",
+        url: '<?php echo API_SALES_RM_URL ?>' + "getClientData",
+        data: {
+            type:type,
+            month:$('#monthNo').val(),
+            year:$('#ddlYears').val(),
+        },
+        dataType: "json",
+        success: function (data) {
+            
+            dataTable.clear().destroy();
+           $('#table_booking tbody').empty();
+           let response=data.data.results;
+
+           $('.loader').fadeOut();
+            if(response.length > 0){
+                $.each(response,function(index,clientData){
+                    var row = '<tr style="font-size:11px;" class="my_row">' +
+                        '<td>' + clientData.id + '</td>'+
+                        '<td>'+ clientData.corporate_name + '</td>'+
+                        '<td>'+ (clientData.username !== '' ? clientData.username + " (" + clientData.rm_contact + ")" : '') +'</td>'+
+                        '<td>'+ clientData.total_bookings + '</td>'+
+                        '<td>' + clientData.taxable_amount + '</td>'+
+                        '<td>'+ clientData.reimbursement_amount +'</td>'+
+                        '<td>'+ clientData.total_management_fee + '</td>'+
+                        '<td>' + clientData.total_gst + '</td>'+
+                        '<td>'+ clientData.total_amount + '</td>'+
+                        '<td>'+ clientData.total_profit +'</td>'+
+                        '</tr>';
+                        $('#table_booking tbody').append(row);
+                    });
+
+                    if (monthNo) {
+                        monthName = monthNames[monthNo - 1]; 
+                    }
+
+                    if (typeof monthName === 'undefined' || monthName === '') {
+                        monthName = ''; 
+                    }
+                    $('#page_label').html('Monthly Data of the client ( '+monthName + " "+ $('#ddlYears').val() + ")");
+                    
+            } else {
+            $('#table_booking tbody').append('<tr><td colspan="10">No data available</td></tr>');
+        }
+            dataTable = $('#table_booking').DataTable();
+        },
+        error: function (data) {
+            alert(JSON.stringify(data));
+        }
+    });
+});
+
+
+</script>
+
+<script>
+   $(document).ready(function() {
+            $('#company_id').select2({
+                placeholder: 'Select Company',
+                allowClear: true,
+                width: '100%'
+            });
+        });
+</script>
+
+
+

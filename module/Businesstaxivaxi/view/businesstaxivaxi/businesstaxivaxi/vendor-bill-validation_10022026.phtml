@@ -1,0 +1,851 @@
+<?php
+$invoiceData = json_decode($this->taxivaxi_invoice, true);
+$op_invoiceData = json_decode($this->operator_invoice, true);
+
+$invoice_id=$invoiceData['response']['Invoice']['id'];
+$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http";
+$host = $_SERVER['HTTP_HOST'];
+$base_url = $protocol . "://" . $host;
+
+?>
+<style>
+.boxed {
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    padding: 15px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    margin-top: 64px
+}
+
+.card {
+    margin-bottom: 17px
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+
+.tdClass {
+    padding-left: 34px !important;
+}
+
+.tableFixHead {
+    overflow: auto;
+    height: 500px;
+}
+
+.tableFixHead thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-top: 2px solid #ddd;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 8px 16px;
+    border: 2px solid #ddd;
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div class="alert alert-danger alert-dismissable" id="error_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="row">
+    <div style="text-align:center; font-weight:bold; font-size:17px;margin-bottom:25px">Vendor Invoices Variations </div>
+
+    <div class="box col-md-12">
+        <div class="row">
+            <div class="col-md-8" style="margin-right:60px;margin-left:12%">
+                <h2 style="margin-left:425px;"> Invoice : <a href="/businesstaxivaxi/viewBooking/<?php echo $invoiceData['response']['Invoice']['booking_id'] ?>"> <?php echo $invoiceData['response']['Invoice']['reference_no']; ?></a>
+    <a href="<?php echo $invoiceData['response']['Invoice']['duty_slip']; ?>" target="_blank" style="font-size:18px">
+       ( Open Duty Slip )
+    </a></h2>
+
+                <div class="tableFixHead">
+                    <table class="table table-striped table-bordered bootstrap-datatable datatable responsive "
+                        style="width:800px; margin-left:150px; font-size: 12px">
+                        <thead style="position: sticky;">
+                            <tr>
+                                <th style="background: #eee;"></th>
+                                <th style="background: #eee;" class="tdClass">Vendor Calculation</th>
+                                <th style="background: #eee;" class="tdClass">Taxivaxi Calculation</th>
+                            </tr>
+                        </thead>
+                        <tbody style="overflow: scroll;">
+                            <tr>
+                                <th>Package Type</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['tour_type']; ?></td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['tour_type']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Vehicle Type</th>
+                                <td class="tdClass">
+                                    <?php echo $op_invoiceData['response']['Invoice']['taxi_model_name']; ?>
+                                </td>
+                                <td class="tdClass">
+                                    <?php echo $invoiceData['response']['Invoice']['taxi_model_name']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Package Name</th>
+                                <td class="tdClass">
+                                    <?php echo $op_invoiceData['response']['Invoice']['package_name']; ?></td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['package_name']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Pickup Date</th>
+                                <td class="tdClass">
+                                    <?php echo date("d M Y", strtotime($invoiceData['response']['Invoice']['pickup_date'])); ?>
+                                </td>
+                                <td class="tdClass">
+                                    <?php echo date("d M Y", strtotime($invoiceData['response']['Invoice']['pickup_date'])); ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Pickup Time</th>
+                                <td class="tdClass">
+                                    <?php echo date("h:i a", strtotime($invoiceData['response']['Invoice']['pickup_time'])); ?>
+                                </td>
+                                <td class="tdClass">
+                                    <?php echo date("h:i a", strtotime($invoiceData['response']['Invoice']['pickup_time'])); ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Drop Date</th>
+                                <td class="tdClass">
+                                    <?php echo date("d M Y", strtotime($invoiceData['response']['Invoice']['drop_date'])); ?>
+                                </td>
+                                <td class="tdClass">
+                                    <?php echo date("d M Y", strtotime($invoiceData['response']['Invoice']['drop_date'])); ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Drop Time</th>
+                                <td class="tdClass">
+                                    <?php echo date("h:i a", strtotime($invoiceData['response']['Invoice']['drop_time'])); ?>
+                                </td>
+                                <td class="tdClass">
+                                    <?php echo date("h:i a", strtotime($invoiceData['response']['Invoice']['drop_time'])); ?>
+                                </td>
+                            </tr>
+
+                            <?php if($invoiceData['response']['Invoice']['tour_type'] == 'Local') { ?>
+                            <tr>
+                                <th>Total Hours Done</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['hours_done']; ?>
+                                </td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['hours_done']; ?>
+                                </td>
+                            </tr>
+                            <?php } else { ?>
+                            <tr>
+                                <th>No of days</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['days_done']; ?>
+                                </td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['days_done']; ?>
+                                </td>
+                            </tr>
+                            <?php } ?>
+
+                            <?php if($invoiceData['response']['Invoice']['tour_type'] == 'Local') { ?>
+                            <tr>
+                                <th>Allowed Hours</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['allowed_hrs']; ?>
+                                </td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['allowed_hrs']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Extra Hours</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['extra_hours']; ?>
+                                </td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['extra_hours']; ?>
+                                </td>
+                            </tr>
+                            <?php } ?>
+
+                            <tr>
+                                <th>Starting Km</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['start_km']; ?></td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['start_km']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Ending Km</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['end_km']; ?></td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['end_km']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Total Kms Done</th>
+                                <td class="tdClass"><?php echo $op_invoiceData['response']['Invoice']['kms_done']; ?>
+                                </td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['kms_done']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Allowed Kms</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['allowed_kms']; ?>
+                                </td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['allowed_kms']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Extra Kms</th>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['extra_kms']; ?></td>
+                                <td class="tdClass"><?php echo $invoiceData['response']['Invoice']['extra_kms']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Package Base Rate</th>
+                                <td>
+                                <input type="checkbox" name="operator_base_rate" id="operator_base_rate" class="select-row" data-description="Operator Package Base Fare"
+                                    data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['recorded_base_package']; ?>"
+                                    style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['recorded_base_package']; ?>
+                                </td>
+                                <td>
+                                    <input type="checkbox" name="taxivaxi_base_rate" id="taxivaxi_base_rate" class="select-row" data-description="Taxivaxi Package Base Fare"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['base_rate']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['base_rate']; ?>
+                                </td>
+                            </tr>
+
+                          
+                            <tr>
+                                <th>Extra Hours Charge</th>
+                                <td>
+                                    <input type="checkbox" id="operator_extra_hour_charge" class="select-row"
+                                        data-description="Operator Extra Hours Charge"
+                                        data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['recorded_extra_hours_charge']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['recorded_extra_hours_charge']; ?>
+                                </td>
+                                <td>
+                                    <input type="checkbox" class="select-row" id="taxivaxi_extra_hour_charge"
+                                        data-description="Taxivaxi Extra Hours Charge"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['extra_hours_charge']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['extra_hours_charge']; ?>
+                                </td>
+                            </tr>
+               
+
+                            <tr>
+                                <th>Extra Kms Charge</th>
+                                <td>
+                                    <input type="checkbox" id="operator_extra_kms_charge" name="operator_extra_kms_charge" class="select-row"
+                                        data-description="Operator Extra Kms Charge"
+                                        data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['recorded_extra_kms_charge']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['recorded_extra_kms_charge']; ?>
+                                </td>
+                                <td>
+                                    <input type="checkbox" id="taxivaxi_extra_kms_charge" name="taxivaxi_extra_kms_charge" class="select-row"
+                                        data-description="Taxivaxi Extra Kms Charge"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['extra_kms_charge']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['extra_kms_charge']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Driver Charges</th>
+                                <td>
+                                    <input type="checkbox" id="operator_driver" class="select-row"
+                                        data-description="Operator Driver Allowance"
+                                        data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['recorded_driver_allowance']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['recorded_driver_allowance']; ?>
+                                </td>
+                                <td><input type="checkbox" id="taxivaxi_driver" class="select-row"
+                                        data-description="Taxivaxi Driver Allowance"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['driver']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['driver']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Fuel Charges</th>
+                                <td>
+                                    <input type="checkbox" class="select-row" id="operator_fuel_charges" data-description="Operator Fuel Charges"
+                                        data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['recorded_fuel_charge']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['recorded_fuel_charge']; ?>
+                                </td>
+                                <td><input type="checkbox" class="select-row" id="taxivaxi_fuel_charges" data-description="Taxivaxi Fuel Charges"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['fuel_allowance']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['fuel_allowance']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Others (Parking, Toll Tax etc.)</th>
+                                <td style="vertical-align: middle;">
+                                    <input type="checkbox" class="select-row" id="operator_extras" data-description="Operator Extras"
+                                        data-operatorValue="<?php echo $invoiceData['response']['Invoice']['extras']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['extras']; ?>
+                                </td>
+                                <td style="vertical-align: middle;">
+                                    <input type="checkbox" class="select-row" id="taxivaxi_extras" data-description="Taxivaxi Extras"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['taxivaxi_extras']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['taxivaxi_extras']; ?>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>Total (Excluding Tax)</th>
+                                <!-- <input type="hidden" name="op_total_ex_tax" id="op_total_ex_tax" value="<?php echo $op_invoiceData['response']['Invoice']['total_ex_tax']; ?>">
+                                <input type="hidden" name="taxivaxi_total_ex_tax" id="taxivaxi_total_ex_tax" value="<?php echo $invoiceData['response']['Invoice']['total_ex_tax']; ?>"> -->
+
+                                <td><input type="checkbox" class="select-row" id="operator_total_ex_tax" data-description="Operator Total Ex Tax"
+                                        data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['total_ex_tax']+$invoiceData['response']['Invoice']['extras']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['total_ex_tax']+$invoiceData['response']['Invoice']['extras']; ?></td>
+                                        
+                                        <input type="hidden" id="operator_total_ex_tax_input" value="<?php echo $op_invoiceData['response']['Invoice']['total_ex_tax']+$invoiceData['response']['Invoice']['extras']; ?>">
+                                        <input type="hidden" id="taxivaxi_total_ex_tax_input" value="<?php echo $invoiceData['response']['Invoice']['total_ex_tax']+$invoiceData['response']['Invoice']['taxivaxi_extras']; ?>">
+
+                                <td> <input type="checkbox" class="select-row" id="taxivaxi_total_ex_tax" data-description="Taxivaxi Total Ex Tax"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['total_ex_tax']+$invoiceData['response']['Invoice']['taxivaxi_extras']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $invoiceData['response']['Invoice']['total_ex_tax']+$invoiceData['response']['Invoice']['taxivaxi_extras']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Tax(GST)</th>
+                                <td>
+                                    <input type="checkbox" class="select-row" id="operator_tax" data-description="Operator Tax"
+                                        data-operatorValue="<?php echo $op_invoiceData['response']['Invoice']['op_total_gst']; ?>"
+                                        style="margin: 7px; vertical-align: middle;"><?php echo $op_invoiceData['response']['Invoice']['op_total_gst']; ?>
+                                </td>
+                                <td>
+                                    <input type="checkbox" class="select-row" id="taxivaxi_tax" data-description="Taxivaxi Tax"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['tax']; ?>"
+                                        style="margin: 7px; vertical-align: middle;">
+                                    <?php echo $invoiceData['response']['Invoice']['tax']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Total (Rs)</th>
+                                    <input type="hidden" id="operator_total_input" value="<?php echo $op_invoiceData['response']['Invoice']['amount_payable_level_2']; ?>">
+                                        <input type="hidden" id="taxivaxi_total_input" value="<?php echo $invoiceData['response']['Invoice']['sub_total']; ?>">
+                                <td><input type="checkbox" id="operator_total_checkbox" class="select-row" data-description="Operator Total"
+                                        data-taxivaxiValue="<?php echo $op_invoiceData['response']['Invoice']['amount_payable_level_2']; ?>"
+                                        style="margin: 7px; vertical-align: middle;">
+                                        <?php echo $op_invoiceData['response']['Invoice']['amount_payable_level_2']; ?>
+                                </td>
+                                <td><input type="checkbox" id="taxivaxi_total_checkbox" class="select-row" data-description="Taxivaxi Total"
+                                        data-taxivaxiValue="<?php echo $invoiceData['response']['Invoice']['sub_total']; ?>"
+                                        style="margin: 7px; vertical-align: middle;">
+                                        <?php echo $invoiceData['response']['Invoice']['sub_total']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Advance</th>
+                                <td colspan="2"  class="tdClass">
+                                    <?php echo number_format($invoiceData['response']['Invoice']['advance_payment_amount'],2,'.',''); ?>
+                                    <input type="hidden" name="advance_payment_val" id="advance_payment_val" value="<?php echo $invoiceData['response']['Invoice']['advance_payment_amount'] ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Comment</th>
+                                <td colspan="2"  class="tdClass">
+                                    <textarea type="text" name="comment" id="comment_2" style="width:200px" value=""></textarea>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>Adjustment</th>
+                                <td>
+                                    <label style="font-size:12px;color:#666;">Manual</label><br>
+                                    <input type="text"
+                                           name="manual_adjustment"
+                                           id="manual_adjustment"
+                                           class="form-control"
+                                           placeholder="Enter manual adjustment" value="<?php echo $op_invoiceData['response']['Invoice']['adjustment_level_2'] ?>" readonly>
+                                </td>
+                                <td>
+                                    <label style="font-size:12px;color:#666;">System</label><br>
+                                    <input type="text"
+                                           name="sys_adjustment"
+                                           id="sys_adjustment"
+                                           value=""
+                                           readonly
+                                           class="form-control">
+                                </td>
+                                
+                            </tr>
+
+                            
+                            <tr>
+                                <th>Adjustment</th>
+                                <td colspan="2"  class="tdClass">
+                                    <input type="text" name="adjustment" id="adjustment" value="">
+                                   
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>Adjustment Comment for Vendor</th>
+                                <td colspan="2"  class="tdClass">
+                                    <textarea name="adjustment_comment_for_vendor" id="adjustment_comment_for_vendor" value="">
+                                   </textarea>
+                                </td>
+                            </tr>
+
+                            <tr colspan="1" bgcolor="#1fc516">
+                                <th>Bill Amount</th>
+                                <td colspan="" id="final_amount_payable_id"> </td>
+                                <td>
+                            </tr>
+                            <tr colspan="3">
+                                <td colspan="3">
+                                  
+                                    <button type="submit" class="btn btn-success" id="approve_btn">Approve</button>
+                                    <span style="color:red;font-size:14px;margin-left:5px;font-weight:500">At least one checkbox selection required</span>
+                                </td>
+                            </tr>
+                         
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-md-5 boxed" style="display:none">
+                <form action="/send_vendor_invoice_correction_email" method="post" id="vendor_invoice_send_email_form"
+                    enctype="multipart/form-data">
+                    <input type="hidden" name="selected_options[]" id="selected_option">
+                    <input type="hidden" name="booking_id"
+                        value="<?php echo $invoiceData['response']['Invoice']['booking_id'] ?>">
+                    <input type="hidden" name="operator_bill_no"
+                        value="<?php echo $op_invoiceData['response']['Invoice']['bill_number']; ?>">
+                    <input type="hidden" id="op_final_bill_amount" name="op_final_bill_amount">
+                    <input type="hidden" id="tax" name="tax">
+                    <input type="hidden" id="extras" name="extras">
+                    <input type="hidden" id="driver" name="driver">
+                    <input type="hidden" id="base_fare" name="base_fare">
+                    <input type="hidden" id="extra_kms_charge" name="extra_kms_charge">
+                    <input type="hidden" id="extra_hour_charge" name="extra_hour_charge">
+                    <input type="hidden" id="fuel_charges" name="fuel_charges">
+                    <input type="hidden" id="tds" name="tds">
+                    <input type="hidden" id="advance_payment" name="advance_payment">
+                    <input type="hidden" id="total" name="total">
+                    <input type="hidden" id="total_ex_tax" name="total_ex_tax">
+
+                    
+                    <div class="card">
+                        <div class="card-body">
+                            <div>
+                                <label for="comment" class="form-label">Comment</label>
+                                <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row" style="display:flex;">
+                        <div class="card" style="margin-right:10px;margin-left:15px">
+                            <div class="card-body">
+                                <div>
+                                    <button type="submit" class="btn btn-primary" id="send_email_btn">Send
+                                        Email</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 100);
+
+        $('#approve_btn').prop('disabled',true);
+    });
+
+    const selectedData = [];
+
+    $('.select-row').change(function() {
+        const description = $(this).data('description');
+        const opValue = $(this).data('operatorvalue') || $(this).data('operatorvalue');
+        const taxivaxiValue = $(this).data('taxivaxivalue') || $(this).data('taxivaxivalue');
+
+        if ($(this).is(':checked')) {
+            selectedData.push({
+                description: description,
+                opValue: opValue,
+                taxivaxiValue: taxivaxiValue
+            });
+        } else {
+            const index = selectedData.findIndex(item => item.description === description);
+            if (index !== -1) {
+                selectedData.splice(index, 1);
+            }
+        }
+
+        selectedData.reduce((total, item) => {
+            let itemVal = (parseFloat(item.opValue) || 0) + (parseFloat(item.taxivaxiValue) ||  0); 
+
+            if (item.description == 'Operator Tax' || item.description == 'Taxivaxi Tax') {
+                $('#tax').val(itemVal);
+            } else if (item.description == 'Operator Extras' || item.description ==
+                'Taxivaxi Extras') {
+                $('#extras').val(itemVal);
+            } else if (item.description == 'Operator Driver Allowance' || item.description ==
+                'Taxivaxi Driver Allowance') {
+                $('#driver').val(itemVal);
+            } else if (item.description == 'Operator Package Base Fare' || item.description == 'Taxivaxi Package Base Fare') {
+            
+                if (item.description == 'Operator Package Base Fare') {
+                    $('#total_ex_tax').val($('#operator_total_ex_tax_input').val());
+                    $('#total').val($('#operator_total_input').val());
+                    
+                } else {
+                    $('#total_ex_tax').val($('#taxivaxi_total_ex_tax_input').val());
+                    $('#total').val($('#taxivaxi_total_input').val());
+                }
+  
+                $('#base_fare').val(itemVal);
+                
+            } else if (item.description == 'Operator Extra Kms Charge' || item.description == 'Taxivaxi Extra Kms Charge') {
+                $('#extra_kms_charge').val(itemVal);
+            } else if (item.description == 'Operator Extra Hours Charge' || item.description ==
+                'Taxivaxi Extra Hours Charge') {
+                $('#extra_hour_charge').val(itemVal);
+            } else if (item.description == 'Operator Fuel Charges' || item.description ==
+                'Taxivaxi Fuel Charges') {
+                $('#fuel_charges').val(itemVal);
+            }else if (item.description == 'Operator Total Ex Tax' || item.description ==
+                'Taxivaxi Total Ex Tax') {
+                $('#total_ex_tax').val(itemVal);
+            }  else if (item.description == 'Operator Advance') {
+                $('#advance_payment').val(itemVal);
+            }else if (item.description == 'Operator Total' || item.description == 'Taxivaxi Total') {
+                $('#total').val(itemVal);
+            }
+
+        }, 0);
+       
+        const totalAmount = selectedData.reduce((total, item) => {
+            let total_amount;
+            let itemTotal = (parseFloat(item.opValue) || 0) + (parseFloat(item.taxivaxiValue) || 0); 
+
+            if (item.description == 'Operator Total' || item.description == 'Taxivaxi Total' ) {
+                // total_amount = itemTotal - $('#advance_payment_val').val();
+                total_amount = itemTotal;
+            } else {
+                total_amount = total + itemTotal
+            }
+
+            return total_amount;
+        }, 0);
+
+        $('#final_amount_payable_id').html(totalAmount);
+        $('#op_final_bill_amount').val(totalAmount);
+
+        const commentText = selectedData.map(item =>
+            `${item.description}: ${item.opValue || item.taxivaxiValue}`).join('\n');
+            $('#comment').val(commentText);
+         });
+
+    $('#approve_btn').on('click', function(e) {
+        $('.loader').fadeIn();
+        e.preventDefault();
+
+        const totalExTaxChecked = $('tr:contains("Total (Excluding Tax)") input[type="checkbox"]:checked').length;
+        const taxGstChecked = $('tr:contains("Tax(GST)") input[type="checkbox"]:checked').length;
+        const otherChecked = $('tr:contains("Others (Parking, Toll Tax etc.)") input[type="checkbox"]:checked').length;
+        const totalChecked = $('tr:contains("Total (Rs)") input[type="checkbox"]:checked').length;
+
+        const packageBaseRateChecked = $('tr:contains("Package Base Rate") input[type="checkbox"]:checked').length > 0;
+        const extraKmsChargeChecked = $('tr:contains("Extra Kms Charge") input[type="checkbox"]:checked').length > 0;
+        const driverChecked = $('tr:contains("Driver Charges") input[type="checkbox"]:checked').length > 0;
+        const fuelChecked = $('tr:contains("Fuel Charges") input[type="checkbox"]:checked').length > 0;
+
+        const anyChecked = packageBaseRateChecked || extraKmsChargeChecked || driverChecked || fuelChecked || otherChecked;
+       
+        const allChecked = packageBaseRateChecked && extraKmsChargeChecked && driverChecked && fuelChecked && otherChecked;
+
+        if (anyChecked && !allChecked) {
+            alert("Please ensure all fields (Package Base Rate, Extra Kms Charge, Driver Charges, Fuel Charges, Extras) are either selected or left unselected.");
+            $('.loader').fadeOut(); 
+            return; 
+        }
+        if (anyChecked && taxGstChecked == 0) {
+            alert("'Tax(GST)' not selected.");
+            $('.loader').fadeOut();
+            return; 
+        }
+
+        if (totalExTaxChecked > 0 && taxGstChecked == 0) {
+            alert("'Tax(GST)' not selected.");
+            $('.loader').fadeOut();
+            return; 
+        }
+
+  
+            if(packageBaseRateChecked){
+                let total_ex_tax =
+                    (parseFloat($('#base_fare').val()) || 0) +
+                    (parseFloat($('#extra_kms_charge').val()) || 0) +
+                    (parseFloat($('#extra_hour_charge').val()) || 0) +
+                    (parseFloat($('#fuel_charges').val()) || 0) +
+                    (parseFloat($('#driver').val()) || 0) +
+                    (parseFloat($('#extras').val()) || 0);
+            
+                $('#total_ex_tax').val(total_ex_tax.toFixed(2));
+            }
+
+
+            $('#approve_btn').prop('disabled',false);
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+            $.ajax({
+                type: "POST",
+                url: '<?php echo API_OP_URL ?>' + "approveOperatorSelfInvoiceDetails",
+                data: {
+                    access_token: at,
+                    invoice_id: <?php echo $invoice_id ?>,
+                    booking_id: <?php echo $invoiceData['response']['Invoice']['booking_id'] ?>,
+                    operator_bill_no: $('#operator_bill_no').val(),
+                    op_final_bill_amount: $('#op_final_bill_amount').val(),
+                    tax: $('#tax').val(),
+                    extras: $('#extras').val(),
+                    driver: $('#driver').val(),
+                    base_fare: $('#base_fare').val(),
+                    extra_kms_charge: $('#extra_kms_charge').val(),
+                    extra_hour_charge: $('#extra_hour_charge').val(),
+                    fuel_charges: $('#fuel_charges').val(),
+                    tds: 0,
+                    advance_payment: $('#advance_payment_val').val(),
+                    total_ex_tax: $('#total_ex_tax').val(),
+                    sub_total:$('#total').val(),
+                    adjustment:$('#adjustment').val(),
+                    comment:$('#comment_2').val(),
+                    adjustment_comment_for_vendor:$('#adjustment_comment_for_vendor').val()
+                },
+                dataType: "JSON",
+                success: function(data) {
+ 
+                    if(data.success == 1){
+                      $('.loader').fadeOut();
+
+                        $('#success_response').html('<i class="fa fa-check"></i> Invoice validation done successfully.')
+                            .fadeIn();
+          
+                        setTimeout(() => {
+                              window.location.href = '<?php echo $base_url ?>/taxivaxi/getVendorBillDetails';
+                        }, 3000);
+                    }else{
+                          $('.loader').fadeOut();
+                      $('#error_response').html('<i class="fa fa-check"></i>' + data.error).fadeIn();
+
+                    setTimeout(() => {
+                        location.reload();
+                    }, 5000);
+                    }
+                },
+                error: function(data) {
+                    $('.loader').fadeOut();
+                     setTimeout(() => {
+                        location.reload();
+                    }, 1000);
+                    
+                }
+            });
+    });
+
+    $('input[type="checkbox"').on('change',function(){
+        var $row = $(this).closest('tr');
+        if ($(this).prop('checked')) {
+            $row.find('input[type="checkbox"]').not(this).prop('disabled', true);
+        } else {
+            $row.find('input[type="checkbox"]').prop('disabled', false);
+        }
+    })
+
+    // Event listener for change on the checkboxes in the "Total (Rs)" row
+    $('tr:contains("Total (Rs)") input[type="checkbox"]').on('change', function() {
+        if ($('tr:contains("Total (Rs)") input[type="checkbox"]:checked').length > 0) {
+            $('input[type="checkbox"]').not(':checked').prop('disabled', true);
+            $('#approve_btn').prop('disabled',false);
+        } else {
+            $('input[type="checkbox"]').prop('disabled', false);
+            $('#approve_btn').prop('disabled',true);
+        }
+    });
+
+    $('tr:contains("Total (Excluding Tax)") input[type="checkbox"]').on('change', function() {
+        if ($('tr:contains("Total (Excluding Tax)") input[type="checkbox"]:checked').length > 0) {
+            $('tr:contains("Package Base Rate") input[type="checkbox"]').prop('disabled', true);
+            $('tr:contains("Extra Hours Charge") input[type="checkbox"]').prop('disabled', true);
+            $('tr:contains("Extra Kms Charge") input[type="checkbox"]').prop('disabled', true);
+            $('tr:contains("Driver Charges") input[type="checkbox"]').prop('disabled', true);
+            $('tr:contains("Fuel Charges") input[type="checkbox"]').prop('disabled', true);
+            $('tr:contains("Total (Rs)") input[type="checkbox"]').prop('disabled', true);
+            $('tr:contains("Others (Parking, Toll Tax etc.)") input[type="checkbox"]').prop('disabled', true);
+            
+            $('#approve_btn').prop('disabled',false);
+
+        } else {
+            $('input[type="checkbox"]').prop('disabled', false);
+            $('#approve_btn').prop('disabled',true);
+
+        }
+    });
+
+});
+</script>
+<script>
+$(document).ready(function() {
+
+$('#operator_base_rate,#taxivaxi_base_rate,#operator_extra_hour_charge,#taxivaxi_extra_hour_charge,#operator_extra_kms_charge,#taxivaxi_extra_kms_charge,#operator_driver,#taxivaxi_driver,#operator_fuel_charges,#taxivaxi_fuel_charges,#operator_tax,#taxivaxi_tax,#operator_extras,#taxivaxi_extras').on('change', function() {
+    if ($(this).prop('checked')) {
+        $('#operator_total_checkbox').prop('disabled',true);
+        $('#taxivaxi_total_checkbox').prop('disabled',true);
+        $('#operator_total_ex_tax').prop('disabled',true);
+        $('#taxivaxi_total_ex_tax').prop('disabled',true);
+        $('#approve_btn').prop('disabled',false);
+    }else{
+        $('#operator_total_checkbox').prop('disabled',false);
+        $('#taxivaxi_total_checkbox').prop('disabled',false); 
+        $('#operator_total_ex_tax').prop('disabled',false); 
+        $('#taxivaxi_total_ex_tax').prop('disabled',false);
+        
+    }
+});
+
+$('#operator_total_checkbox').on('change', function() {
+    if ($(this).prop('checked')) {
+
+        $('#base_fare').val($('#operator_base_rate').data('operatorvalue'));
+        $('#extra_kms_charge').val($('#operator_extra_kms_charge').data('operatorvalue'));
+        $('#extra_hour_charge').val($('#operator_extra_hour_charge').data('operatorvalue'));
+        $('#fuel_charges').val($('#operator_fuel_charges').data('operatorvalue'));
+        $('#driver').val($('#operator_driver').data('operatorvalue'));
+        $('#tax').val($('#operator_tax').data('operatorvalue'));
+        $('#extras').val($('#operator_extras').data('operatorvalue'));
+        $('#total_ex_tax').val($('#operator_total_ex_tax').data('operatorvalue'));
+        $('#total').val($('#operator_total_input').val());
+        $('#approve_btn').prop('disabled',false);
+    }
+});
+
+$('#taxivaxi_total_checkbox').on('change', function() {
+    if ($(this).prop('checked')) {
+        $('#base_fare').val($('#taxivaxi_base_rate').data('taxivaxivalue'));
+        $('#extra_kms_charge').val($('#taxivaxi_extra_kms_charge').data('taxivaxivalue'));
+        $('#extra_hour_charge').val($('#taxivaxi_extra_hour_charge').data('taxivaxivalue'));
+        $('#fuel_charges').val($('#taxivaxi_fuel_charges').data('taxivaxivalue'));
+        $('#driver').val($('#taxivaxi_driver').data('taxivaxivalue'));
+        $('#tax').val($('#taxivaxi_tax').data('taxivaxivalue'));
+        $('#extras').val($('#taxivaxi_extras').data('taxivaxivalue'));
+        $('#total_ex_tax').val($('#taxivaxi_total_ex_tax').data('taxivaxivalue'));
+        $('#total').val($('#taxivaxi_total_input').val());
+        $('#approve_btn').prop('disabled',false);
+    } 
+});
+
+$('#operator_total_ex_tax').on('change', function() {
+    if ($(this).prop('checked')) {
+
+        $('#base_fare').val($('#operator_base_rate').attr('data-operatorValue'));
+        $('#extra_kms_charge').val($('#operator_extra_kms_charge').attr('data-operatorValue'));
+        $('#extra_hour_charge').val($('#operator_extra_hour_charge').attr('data-operatorValue'));
+        $('#fuel_charges').val($('#operator_fuel_charges').attr('data-operatorValue'));
+        $('#driver').val($('#operator_driver').attr('data-operatorValue'));
+        $('#total_ex_tax').val($('#operator_total_ex_tax').attr('data-operatorValue'));
+        $('#total').val($('#operator_total_input').val());
+        $('#extras').val($('#operator_extras').attr('data-operatorValue'));
+        $('#approve_btn').prop('disabled',false);
+    }
+});
+
+$('#taxivaxi_total_ex_tax').on('change', function() {
+    if ($(this).prop('checked')) {
+        $('#base_fare').val($('#taxivaxi_base_rate').data('taxivaxivalue'));
+        $('#extra_kms_charge').val($('#taxivaxi_extra_kms_charge').data('taxivaxivalue'));
+        $('#extra_hour_charge').val($('#taxivaxi_extra_hour_charge').data('taxivaxivalue'));
+        $('#fuel_charges').val($('#taxivaxi_fuel_charges').data('taxivaxivalue'));
+        $('#driver').val($('#taxivaxi_driver').data('taxivaxivalue'));
+        $('#total_ex_tax').val($('#taxivaxi_total_ex_tax').data('taxivaxivalue'));
+        $('#total').val($('#taxivaxi_total_input').val());
+        $('#extras').val($('#taxivaxi_extras').data('taxivaxivalue'));
+        $('#approve_btn').prop('disabled',false);
+    } 
+})
+
+var comment='';
+let base_amount=<?php echo ($op_invoiceData['response']['Invoice']['recorded_base_package']-$invoiceData['response']['Invoice']['base_rate']); ?>;
+let extra_hour_charge=<?php echo ($op_invoiceData['response']['Invoice']['recorded_extra_hours_charge']-$invoiceData['response']['Invoice']['extra_hours_charge']); ?>;
+let extra_km_charge=<?php echo ($op_invoiceData['response']['Invoice']['recorded_extra_kms_charge']-$invoiceData['response']['Invoice']['extra_kms_charge']); ?>;
+let driver_charge=<?php echo ($op_invoiceData['response']['Invoice']['recorded_driver_allowance']-$invoiceData['response']['Invoice']['driver']); ?>;
+let fuel_charge=<?php echo ($op_invoiceData['response']['Invoice']['recorded_fuel_charge']-$invoiceData['response']['Invoice']['fuel_allowance']); ?>;
+
+var comment = '';
+
+if (base_amount > 0)
+    comment += 'Base Fare ' + base_amount + '\n';
+
+if (extra_hour_charge > 0)
+    comment += 'Extra Hours charge ' + extra_hour_charge + '\n';
+
+if (extra_km_charge > 0)
+    comment += 'Extra Kms charge ' + extra_km_charge + '\n';
+
+if (driver_charge > 0)
+    comment += 'Driver charge ' + driver_charge + '\n';
+
+if (fuel_charge > 0)
+    comment += 'Fuel charge ' + fuel_charge + '\n';
+
+$('#comment_2').val(comment.trim());
+
+var adj = parseFloat($('#operator_total_ex_tax_input').val() || 0) - parseFloat($('#taxivaxi_total_ex_tax_input').val() || 0);
+
+if(adj>0){
+   $('#sys_adjustment').val(adj.toFixed(2)); 
+}else{
+   $('#sys_adjustment').val(0);  
+}
+});
+
+</script>
+

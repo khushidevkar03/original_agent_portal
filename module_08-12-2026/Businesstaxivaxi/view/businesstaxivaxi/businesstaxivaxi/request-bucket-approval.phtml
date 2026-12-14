@@ -1,0 +1,77 @@
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+?>
+
+<div id="add_group_form">
+    <!-- form start -->
+    <form action="/taxivaxi/request-bucket-approval/<?php echo $this->booking_id ?>" method="POST" enctype="multipart/form-data">
+      <input type="hidden" id="booking_id" name="booking_id" value="<?php echo $this->booking_id ?>" />   
+      <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"><?php echo $bookingData['response']['BookingDetail']['reference_no']; ?><?php echo " - ".$this->requested_bucket ?></h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+            	<tr>
+            		<th>New Bucket</th>
+            		<td>
+	            		<select id="bucket" name="bucket">
+	                    	<option value="Bucket 0">Bucket 0</option>
+	                    	<option value="Bucket 1" <?php if($this->requested_bucket == 'Bucket 1') echo 'selected'; ?>>Bucket 1</option>
+	                    	<option value="Bucket 2" <?php if($this->requested_bucket == 'Bucket 2') echo 'selected'; ?>>Bucket 2</option>
+	                    	<option value="Bucket 3" <?php if($this->requested_bucket == 'Bucket 3') echo 'selected'; ?>>Bucket 3</option>
+	                    	<option value="Bucket 4" <?php if($this->requested_bucket == 'Bucket 4') echo 'selected'; ?>>Bucket 4</option>
+	                    </select>
+                    </td>
+            	</tr>
+            	<tr>
+            		<th>Reason for Request</th>
+                    <td>             
+                        <!--<textarea rows="4" cols="50" name="reason_bucket_approval" id="reason_bucket_approval" required><?php echo $bookingData['response']['BookingDetail']['reason_bucket_approval']; ?></textarea>-->
+                        <select id="reason_bucket_approval" name="reason_bucket_approval" required>
+                        		<option value="">---Select Reason---</option>
+                            	<option value="Bucket 1 and Bucket 2 rooms are not available">Bucket 1 & Bucket 2 rooms are not available</option>
+                            	<option value="Bucket 1 and Bucket 2 rooms are available but SPOC preferred higher bucket">Bucket 1 & Bucket 2 rooms are available but SPOC preferred higher bucket</option>
+                            	<option value="Booking came last minute (less than 24 Hrs from Check-in)">Booking came last minute (less than 24 Hrs from Check-in)</option>
+                        </select>
+                    </td>
+            	</tr>
+            </table>
+        </div>
+    </div>
+
+         <div class="box-footer">
+            <button type="submit" id="btn_submit" class="btn btn-primary">Submit</button>
+            
+        </div>    
+       
+    </form>
+</div>
+
+<script>
+	$("#cancellation_rate").change(function()
+        {
+        	
+            var ticket_price = parseFloat($('#ticket_price').val()).toFixed(2);
+            var cancellation_rate = parseFloat($('#cancellation_rate').val()).toFixed(2);
+            var tax_rate = parseFloat($('#tax_rate').val()).toFixed(2);
+            //alert(cancellation_rate);
+            var cancellation_charge =  parseFloat((parseFloat(ticket_price)*parseFloat(cancellation_rate))/100).toFixed(2);
+            var service_tax = parseFloat((parseFloat(cancellation_charge)*parseFloat(tax_rate))/100).toFixed(2);
+            var taxivaxi_charge = parseFloat($('#taxivaxi_charge').val()).toFixed(2);
+            var taxivaxi_tax_rate = parseFloat($('#taxivaxi_tax_rate').val()).toFixed(2);
+            var taxivaxi_tax_charge = parseFloat((parseFloat(taxivaxi_charge)*parseFloat(taxivaxi_tax_rate))/100).toFixed(2);
+            
+            $('#taxivaxi_tax_charge').val(taxivaxi_tax_charge);
+            $('#cancellation_charge').val(cancellation_charge);
+            $('#tax').val(service_tax);
+            var sub_total = parseFloat(parseFloat(cancellation_charge)+parseFloat(service_tax)+parseFloat(taxivaxi_charge)+parseFloat(taxivaxi_tax_charge)).toFixed(2);
+            $('#sub_total').val(sub_total);
+		    //$('#btn_submit').prop('disabled',false);
+           
+        });
+</script>

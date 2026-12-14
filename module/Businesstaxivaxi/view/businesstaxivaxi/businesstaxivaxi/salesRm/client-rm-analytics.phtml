@@ -1,0 +1,2285 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable" style="border-radius:10px;margin:15px auto;max-width:1240px;">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable" style="border-radius:10px;margin:15px auto;max-width:1240px;">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+$clientData = json_decode($this->response, true);
+$clientDatas = isset($clientData['data']) ? $clientData['data'] : array();
+
+$dashboard = isset($this->dashboardData) ? $this->dashboardData : array();
+$kpis = isset($dashboard['kpis']) ? $dashboard['kpis'] : array(
+    'total_clients' => 0,
+    'active_clients' => 0,
+    'inactive_clients_3m' => 0,
+    'total_bookings' => 0,
+    'total_revenue' => 0.0,
+    'avg_rev_per_client' => 0.0
+);
+$topClients = isset($dashboard['top_clients']) ? $dashboard['top_clients'] : array();
+$newClientsPerf = isset($dashboard['new_clients_performance']) ? $dashboard['new_clients_performance'] : array();
+if (empty($newClientsPerf['monthly'])) {
+    $newClientsPerf['monthly'] = array('title' => 'Monthly', 'sub_title' => 'Current Month', 'count' => 0, 'revenue' => 0.0, 'gross_profit' => 0.0, 'clients' => array());
+}
+if (empty($newClientsPerf['quarterly'])) {
+    $newClientsPerf['quarterly'] = array('title' => 'Quarterly', 'sub_title' => 'Current Quarter', 'count' => 0, 'revenue' => 0.0, 'gross_profit' => 0.0, 'clients' => array());
+}
+if (empty($newClientsPerf['annually'])) {
+    $newClientsPerf['annually'] = array('title' => 'Annually', 'sub_title' => 'Financial Year', 'count' => 0, 'revenue' => 0.0, 'gross_profit' => 0.0, 'clients' => array());
+}
+$filters = isset($dashboard['filters']) ? $dashboard['filters'] : array();
+
+$currentFilterType = isset($filters['filter_type']) ? $filters['filter_type'] : 'yearly';
+$currentYear = isset($filters['year']) ? (int)$filters['year'] : (int)date('Y');
+$currentMonth = isset($filters['month']) ? (int)$filters['month'] : (int)date('m');
+$currentQuarter = isset($filters['quarter']) ? $filters['quarter'] : 'Q1';
+$currentFromDate = isset($filters['from_date']) ? $filters['from_date'] : '';
+$currentToDate = isset($filters['to_date']) ? $filters['to_date'] : '';
+$currentFilterRm = isset($filters['filter_rm_id']) ? $filters['filter_rm_id'] : 'all';
+$isSuperAdmin = !empty($filters['is_super_admin']);
+$rmsList = isset($filters['rms_list']) ? $filters['rms_list'] : array();
+
+$selectedNcYear = isset($filters['nc_year']) ? (int)$filters['nc_year'] : $currentYear;
+$selectedNcMonth = isset($filters['nc_month']) ? (int)$filters['nc_month'] : $currentMonth;
+if (isset($filters['nc_quarter']) && !empty($filters['nc_quarter'])) {
+    $selectedNcQuarter = $filters['nc_quarter'];
+} else {
+    if ($selectedNcMonth >= 4 && $selectedNcMonth <= 6) {
+        $selectedNcQuarter = 'Q1';
+    } elseif ($selectedNcMonth >= 7 && $selectedNcMonth <= 9) {
+        $selectedNcQuarter = 'Q2';
+    } elseif ($selectedNcMonth >= 10 && $selectedNcMonth <= 12) {
+        $selectedNcQuarter = 'Q3';
+    } else {
+        $selectedNcQuarter = 'Q4';
+    }
+}
+
+$redFlagBills = isset($dashboard['red_flag_bills']) ? $dashboard['red_flag_bills'] : array();
+$selectedRfYear = isset($filters['rf_year']) ? (int)$filters['rf_year'] : $currentYear;
+$selectedRfMonth = isset($filters['rf_month']) && $filters['rf_month'] !== '' ? $filters['rf_month'] : (string)$currentMonth;
+
+$sumRfBilledAmt = 0.0;
+$sumRfPendingAmt = 0.0;
+foreach ($redFlagBills as $rf) {
+    $sumRfBilledAmt += (float)$rf['billed_amount'];
+    $sumRfPendingAmt += (float)$rf['pending_amount'];
+}
+
+$creditLimitClients = isset($dashboard['credit_limit_clients']) ? $dashboard['credit_limit_clients'] : array();
+$sumTotalCreditLimit = 0.0;
+$sumTotalLimitUtilised = 0.0;
+$sumTotalBalance = 0.0;
+foreach ($creditLimitClients as $cl) {
+    $sumTotalCreditLimit += (float)$cl['credit_limit'];
+    $sumTotalLimitUtilised += (float)$cl['limit_utilised'];
+    $sumTotalBalance += (float)$cl['balance'];
+}
+
+$clientExposureData = isset($dashboard['client_exposure_data']) ? $dashboard['client_exposure_data'] : array();
+$sumExposureBilled = 0.0;
+$sumExposureUnbilled = 0.0;
+$sumExposureCredit = 0.0;
+$sumExposurePending = 0.0;
+$sumExposureTotal = 0.0;
+foreach ($clientExposureData as $ce) {
+    $sumExposureBilled += (float)$ce['billed'];
+    $sumExposureUnbilled += (float)$ce['unbilled'];
+    $sumExposureCredit += (float)$ce['credit_allowed'];
+    $sumExposurePending += (float)$ce['pending'];
+    $sumExposureTotal += (float)$ce['total'];
+}
+
+$monthNames = array(
+    1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
+    5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August',
+    9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December'
+);
+$quarterNames = array(
+    'Q1' => 'Q1 (Apr - Jun)',
+    'Q2' => 'Q2 (Jul - Sep)',
+    'Q3' => 'Q3 (Oct - Dec)',
+    'Q4' => 'Q4 (Jan - Mar)'
+);
+
+if ($currentFilterType === 'monthly') {
+    $periodLabel = (isset($monthNames[$currentMonth]) ? $monthNames[$currentMonth] : "Month $currentMonth") . " " . $currentYear;
+} elseif ($currentFilterType === 'quarterly') {
+    $periodLabel = (isset($quarterNames[$currentQuarter]) ? $quarterNames[$currentQuarter] : $currentQuarter) . " " . $currentYear;
+} elseif ($currentFilterType === 'custom') {
+    $periodLabel = ($currentFromDate ? $currentFromDate : 'Start') . ' to ' . ($currentToDate ? $currentToDate : 'End');
+} else {
+    $periodLabel = "Year " . $currentYear;
+}
+?>
+
+<?php echo $this->mess; ?>
+
+<!-- Google Inter Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+@font-face {
+    font-family: "FontAwesome Transport";
+    src: url("/new_design_assets/font-awesome-4.6.3/fonts/fontawesome-webfont.woff2") format("woff2");
+}
+.tv-transport-icon {
+    font-family: "FontAwesome Transport";
+    font-style: normal;
+    font-weight: normal;
+}
+.tv-transport-icon.taxi::before { content: "\f1ba"; }
+.tv-transport-icon.train::before { content: "\f238"; }
+.tv-transport-icon.bus::before { content: "\f207"; }
+/* Modern Design System - TaxiVaxi Client RM Analytics */
+:root {
+  --bg: #f4f5fb;
+  --card: #ffffff;
+  --ink: #14162b;
+  --mut: #6b7094;
+  --line: #e7e9f4;
+  --pri: #428bca;
+  --pri2: #3276b1;
+  --ok: #059669;
+  --okbg: #d1fae5;
+  --bad: #e11d48;
+  --badbg: #ffe4e9;
+  --gold: #b45309;
+  --goldbg: #fef3c7;
+  --blue: #0369a1;
+  --bluebg: #e0f2fe;
+  --head: #f8f9fe;
+  --sh: 0 1px 2px rgba(20,22,43,.05), 0 8px 24px rgba(79,70,229,.07);
+}
+
+.content-wrapper, .right-side {
+    background-color: var(--bg) !important;
+}
+
+#my_table {
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif !important;
+    color: var(--ink);
+    background: var(--bg);
+}
+
+.tv-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 15px 48px !important;
+}
+
+/* Top bar */
+.tv-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+.tv-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.tv-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--pri), var(--pri2));
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: 0 6px 16px rgba(79,70,229,.35);
+}
+.tv-top h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: -.01em;
+}
+.tv-top .sub {
+    color: var(--mut);
+    font-size: 12px;
+}
+.tv-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--okbg);
+    color: var(--ok);
+    padding: 5px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.tv-live i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    display: block;
+}
+
+/* Entity Banner */
+.tv-ent {
+    display: flex;
+    gap: 10px 28px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg,#fef9c3,#fde68a);
+    color: #422006;
+    border-radius: 14px;
+    padding: 12px 18px;
+    margin-bottom: 22px;
+    font-size: 13px;
+    box-shadow: var(--sh);
+}
+.tv-ent a {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Hero Section */
+.tv-hero {
+    text-align: center;
+    margin: 8px 0 22px;
+}
+.tv-hero h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    background: linear-gradient(135deg, var(--pri), var(--pri2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: black;
+}
+.tv-hero p {
+    margin: 4px 0 0;
+    color: var(--mut);
+    font-size: 13px;
+}
+
+/* Modern Card */
+.tv-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--sh);
+    padding: 22px;
+    margin-bottom: 22px;
+}
+
+/* Card Header */
+.tv-ch {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+.tv-ct {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+}
+.tv-ct .tv-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+}
+.tv-ct small {
+    display: block;
+    font-weight: 400;
+    color: var(--mut);
+    font-size: 12px;
+    margin-top: 1px;
+}
+.tv-ctl {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* Filter controls */
+.tv-fb {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+.tv-fb label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--mut);
+    margin-bottom: 5px;
+}
+.tv-card select, .tv-card input[type=search], .tv-card input[type=date], .tv-card input[type=text] {
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.2s;
+    height: 34px;
+    box-sizing: border-box;
+}
+.tv-card select:focus, .tv-card input:focus {
+    border-color: #428bca;
+    box-shadow: 0 0 0 2px rgba(66,139,202,.2);
+}
+
+.tv-btn, .tv-card .btn.btn-primary, .btn.btn-primary {
+    background: #428bca !important;
+    background-color: #428bca !important;
+    border: 1px solid #357ebd !important;
+    color: #fff !important;
+    border-radius: 4px !important;
+    padding: 6px 14px !important;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    box-shadow: none !important;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px !important;
+    line-height: 1.42857;
+    transition: all 0.2s;
+    box-sizing: border-box;
+}
+.tv-btn:hover, .tv-btn:focus, .tv-card .btn.btn-primary:hover, .tv-card .btn.btn-primary:focus, .btn.btn-primary:hover, .btn.btn-primary:focus, .btn.btn-primary:active {
+    background: #3276b1 !important;
+    background-color: #3276b1 !important;
+    border-color: #285e8e !important;
+    color: #fff !important;
+}
+.tv-ghost {
+    background: transparent;
+    color: var(--ink) !important;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    line-height: 1.42857;
+    transition: all 0.2s;
+    box-sizing: border-box;
+}
+.tv-ghost:hover {
+    background: var(--head);
+}
+.tv-badge {
+    background: linear-gradient(135deg,#0ea5e9,#2563eb);
+    color: #fff;
+    border-radius: 99px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+/* KPI Cards Grid */
+.tv-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.tv-kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--a);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--sh);
+}
+.tv-kpi small {
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 10px;
+    color: var(--mut);
+    font-weight: 600;
+}
+.tv-kpi b {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 4px 0;
+    color: var(--ink);
+}
+.tv-kpi span.t {
+    font-size: 11px;
+    color: var(--mut);
+}
+.tv-kpi .ki {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    background: #f1f3f9;
+}
+
+/* Table Wrapper & Global Table Styling */
+.tv-tw {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+}
+.tv-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.tv-card th {
+    background: var(--head);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--mut);
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+.tv-card td {
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+}
+.tv-card tbody tr:hover {
+    background: var(--head);
+}
+.tv-card .tot td, .tv-card tfoot th {
+    background: var(--head);
+    font-weight: 700;
+    border-top: 2px solid var(--line);
+    color: var(--ink);
+    white-space: nowrap;
+}
+.tv-card th.r, .tv-card td.r { text-align: right; }
+.tv-card th.c, .tv-card td.c { text-align: center; }
+.tv-card .n { color: var(--mut); width: 48px; }
+.tv-card .nm { font-weight: 600; color: var(--ink); }
+.tv-card .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.tv-card .g { color: var(--ok); font-weight: 600; }
+.tv-card .b { color: var(--blue); font-weight: 600; }
+.tv-card .bad { color: var(--bad); font-weight: 600; }
+
+/* New Client Performance 3 Cards */
+.tv-perf {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+.tv-pc {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    background: var(--card);
+}
+.tv-pc::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: var(--a);
+}
+.tv-pc h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--a);
+}
+.tv-pc .rg {
+    color: var(--mut);
+    font-size: 11px;
+    margin-bottom: 14px;
+}
+.tv-pc .big {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+    color: var(--ink);
+}
+.tv-pc .big span {
+    font-size: 14px;
+    color: var(--mut);
+    font-weight: 500;
+}
+.tv-pc .row-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px dashed var(--line);
+    margin-top: 10px;
+}
+.tv-pc .row-item:first-of-type {
+    margin-top: 14px;
+}
+.tv-pc .row-item b {
+    font-size: 15px;
+    color: var(--ink);
+}
+.tv-pc .row-item em {
+    font-style: normal;
+    color: var(--mut);
+    font-size: 12px;
+}
+.tv-vbtn {
+    margin-top: 8px;
+    border: 1px solid #357ebd;
+    background: #fff;
+    color: #3276b1;
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.tv-vbtn:hover {
+    background: #428bca;
+    border-color: #357ebd;
+    color: #fff;
+}
+
+/* Custom DataTables Styling */
+.dataTables_wrapper {
+    font-family: inherit;
+    color: var(--mut);
+    font-size: 13px;
+    padding-top: 8px;
+}
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter {
+    margin-bottom: 14px;
+}
+.dataTables_wrapper .dataTables_length select,
+.dataTables_wrapper .dataTables_filter input {
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+    height: 34px;
+    box-sizing: border-box;
+    margin-left: 6px;
+}
+.dataTables_wrapper .dataTables_filter input {
+    width: 200px;
+}
+#table_credit_limit_filter,
+#table_client_exposure_filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    float: right;
+}
+#table_credit_limit_filter label,
+#table_client_exposure_filter label {
+    margin-bottom: 0;
+    display: inline-flex;
+    align-items: center;
+}
+#credit_status_filter,
+#exposure_client_filter {
+    width: 200px;
+    max-width: 200px;
+    height: 34px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: 13px;
+    background: var(--card);
+    color: var(--ink);
+    outline: none;
+    box-sizing: border-box;
+    margin-right: 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#table_client_exposure_filter .select2-container {
+    width: 250px !important;
+    max-width: 260px;
+    margin-right: 8px;
+    text-align: left;
+    font-size: 13px;
+}
+#table_client_exposure_filter .select2-container--default .select2-selection--single {
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background-color: var(--card);
+    display: flex;
+    align-items: center;
+}
+#table_client_exposure_filter .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--ink);
+    line-height: 32px;
+    padding-left: 10px;
+    padding-right: 24px;
+}
+#table_client_exposure_filter .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 32px;
+    right: 6px;
+}
+#table_client_exposure_filter .select2-container--default .select2-selection--single .select2-selection__clear {
+    margin-right: 18px;
+    font-weight: bold;
+    color: var(--mut);
+}
+.select2-dropdown {
+    border-color: var(--line) !important;
+    border-radius: 6px !important;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12) !important;
+    z-index: 99999 !important;
+}
+.select2-search--dropdown .select2-search__field {
+    border: 1px solid var(--line) !important;
+    border-radius: 4px !important;
+    padding: 6px 10px !important;
+    outline: none !important;
+}
+.select2-results__option--highlighted[aria-selected] {
+    background-color: #243b9b !important;
+    color: #fff !important;
+}
+
+/* New Clients Modals Enhanced Styling */
+.modal-nc-dialog {
+    width: 95% !important;
+    max-width: 1100px !important;
+    margin: 30px auto !important;
+}
+.modal-nc-content {
+    border-radius: 16px !important;
+    border: 1px solid var(--line) !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+    background: var(--card) !important;
+    overflow: hidden;
+}
+.modal-nc-header {
+    background: var(--head) !important;
+    padding: 16px 24px !important;
+    border-bottom: 1px solid var(--line) !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.modal-nc-header .modal-title {
+    margin: 0;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.modal-nc-close {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mut);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.2s;
+    outline: none;
+    padding: 0;
+}
+.modal-nc-close:hover {
+    background: var(--badbg);
+    color: var(--bad);
+    border-color: var(--bad);
+}
+.modal-nc-filterbar {
+    padding: 12px 24px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.modal-nc-search-box {
+    position: relative;
+    width: 340px;
+    max-width: 100%;
+}
+.modal-nc-search-box input {
+    width: 100%;
+    height: 38px;
+    padding: 6px 32px 6px 36px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.modal-nc-search-box input:focus {
+    border-color: var(--pri);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+.modal-nc-search-box .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mut);
+    font-size: 13px;
+    pointer-events: none;
+}
+.modal-nc-search-box .clear-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mut);
+    font-size: 16px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    display: none;
+    line-height: 1;
+}
+.modal-nc-body {
+    max-height: 520px;
+    overflow-y: auto;
+    padding: 0 24px 20px 24px;
+}
+.modal-nc-body table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.modal-nc-body thead th {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    z-index: 5;
+    box-shadow: 0 1px 0 var(--line);
+    padding: 12px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--mut);
+}
+.modal-nc-body tbody td {
+    padding: 12px 10px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+.modal-nc-body tbody tr:hover td {
+    background: var(--head);
+}
+.dataTables_wrapper .dataTables_info {
+    padding-top: 14px;
+    color: var(--mut);
+    font-size: 13px;
+}
+.dataTables_wrapper .dataTables_paginate {
+    padding-top: 10px;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 4px !important;
+    border: 1px solid var(--line) !important;
+    background: var(--card) !important;
+    color: var(--ink) !important;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 2px;
+    padding: 0 8px;
+    transition: all 0.2s;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background: var(--head) !important;
+    color: #428bca !important;
+    border-color: #428bca !important;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button.current,
+.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+    background: #428bca !important;
+    background-color: #428bca !important;
+    color: #fff !important;
+    border-color: #357ebd !important;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
+    opacity: 0.4;
+    cursor: default;
+    background: var(--card) !important;
+    color: var(--mut) !important;
+    border-color: var(--line) !important;
+}
+
+/* Loader */
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.75);
+  z-index: 9999;
+}
+.loader img {
+  height: 35%;
+  width: 35%;
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div class="tv-wrap container-fluid">
+        <!-- Hero Section -->
+        <div class="tv-hero" style="margin-top: 5px; margin-bottom: 20px;">
+            <h2>Sales Analytics Dashboard</h2>
+           
+        </div>
+
+        <!-- Master Booking Table (#table_booking) -->
+        <section class="tv-card">
+            <div class="tv-ch">
+                <div class="tv-ct">
+                    <span class="tv-ic" style="background:var(--bluebg);color:var(--blue);"><i class="fa fa-bar-chart-o" aria-hidden="true"></i></span>
+                    <div>
+                        Master Client Analytics
+                        <small>Company-wise service bookings &amp; billing status</small>
+                    </div>
+                </div>
+            </div>
+            <div class="tv-tw">
+                <table class="table table-striped table-bordered datatable" id="table_booking" style="width: 100%; margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">ID</th>
+                            <th>Company Name</th>
+                            <th class="r">Total Taxi Booking</th>
+                            <th class="r">Total Train Booking</th>
+                            <th class="r">Total Bus Booking</th>
+                            <th class="r">Total Hotel Booking</th>
+                            <th class="r">Total Flight Booking</th>
+                            <th class="r">Total Billed Amount</th>
+                            <th class="r">Total Amount Pending Payment</th>
+                            <th class="r">Total GP Target Till That Month</th>
+                            <th class="r">Target Achieved Till That Month</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($clientDatas as $cd) { ?>
+                            <tr>
+                                <td><?php echo $cd['id']; ?></td>
+                                <td><strong class="nm"><?php echo htmlspecialchars($cd['corporate_name']); ?></strong></td>
+                                <td class="r"><?php echo number_format($cd['total_taxi_bookings']); ?></td>
+                                <td class="r"><?php echo number_format($cd['total_train_bookings']); ?></td>
+                                <td class="r"><?php echo number_format($cd['total_bus_bookings']); ?></td>
+                                <td class="r"><?php echo number_format($cd['total_hotel_bookings']); ?></td>
+                                <td class="r"><?php echo number_format($cd['total_flight_bookings']); ?></td>
+                                <td class="r">₹ <?php echo number_format($cd['total_bill_amount'], 2); ?></td>
+                                <td class="r">₹ <?php echo number_format($cd['reimbursement_amount'], 2); ?></td>
+                                <td class="r">₹ <?php echo number_format($cd['total_gst'], 2); ?></td>
+                                <td class="r">₹ <?php echo number_format($cd['total_amount'], 2); ?></td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Period badge -->
+ 
+
+        <!-- Period Filter Box -->
+        <section class="tv-card">
+            <form method="POST" action="/taxivaxi/client-rm-analytics" id="salesRmDashboardFilterForm">
+                <div class="tv-fb">
+                    <div>
+                        <label>Period type</label>
+                        <select name="filter_type" id="filter_type">
+                            <option value="yearly" <?php if($currentFilterType == 'yearly') echo 'selected'; ?>>Yearly</option>
+                            <option value="monthly" <?php if($currentFilterType == 'monthly') echo 'selected'; ?>>Monthly</option>
+                            <option value="quarterly" <?php if($currentFilterType == 'quarterly') echo 'selected'; ?>>Quarterly</option>
+                            <option value="custom" <?php if($currentFilterType == 'custom') echo 'selected'; ?>>Custom Range</option>
+                        </select>
+                    </div>
+
+                    <div id="group_year" style="<?php echo ($currentFilterType == 'custom' ? 'display:none;' : ''); ?>">
+                        <label>Year</label>
+                        <select name="year" id="filter_year">
+                            <?php for($y = (int)date('Y'); $y >= 2020; $y--) { ?>
+                                <option value="<?php echo $y; ?>" <?php if($currentYear == $y) echo 'selected'; ?>><?php echo $y; ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+
+                    <div id="group_month" style="<?php echo ($currentFilterType == 'monthly' ? '' : 'display:none;'); ?>">
+                        <label>Month</label>
+                        <select name="month" id="filter_month">
+                            <?php foreach($monthNames as $mNum => $mLabel) { ?>
+                                <option value="<?php echo $mNum; ?>" <?php if($currentMonth == $mNum) echo 'selected'; ?>><?php echo $mLabel; ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+
+                    <div id="group_quarter" style="<?php echo ($currentFilterType == 'quarterly' ? '' : 'display:none;'); ?>">
+                        <label>Quarter</label>
+                        <select name="quarter" id="filter_quarter">
+                            <?php foreach($quarterNames as $qKey => $qLabel) { ?>
+                                <option value="<?php echo $qKey; ?>" <?php if($currentQuarter == $qKey) echo 'selected'; ?>><?php echo $qLabel; ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+
+                    <div id="group_from_date" style="<?php echo ($currentFilterType == 'custom' ? '' : 'display:none;'); ?>">
+                        <label>From Date</label>
+                        <input type="date" name="from_date" id="filter_from_date" value="<?php echo htmlspecialchars($currentFromDate); ?>">
+                    </div>
+
+                    <div id="group_to_date" style="<?php echo ($currentFilterType == 'custom' ? '' : 'display:none;'); ?>">
+                        <label>To Date</label>
+                        <input type="date" name="to_date" id="filter_to_date" value="<?php echo htmlspecialchars($currentToDate); ?>">
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <button type="submit" class="btn btn-primary" id="btn_apply_main_filter"><i class="fa fa-filter" aria-hidden="true"></i> Apply filter</button>
+                        <a href="/taxivaxi/client-rm-analytics" class="tv-ghost"><i class="fa fa-refresh" aria-hidden="true"></i> Reset</a>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- KPI Metric Cards Grid -->
+        <div class="tv-kpis">
+            <div class="tv-kpi" style="--a:#0891b2">
+                <div>
+                    <small>Total clients</small>
+                    <b id="kpi_val_total_clients"><?php echo number_format($kpis['total_clients']); ?></b>
+                    <span class="t">Assigned corporate clients</span>
+                </div>
+                <div class="ki"><i class="fa fa-building-o" aria-hidden="true"></i></div>
+            </div>
+            <div class="tv-kpi" style="--a:#059669">
+                <div>
+                    <small>Active clients</small>
+                    <b id="kpi_val_active_clients"><?php echo number_format($kpis['active_clients']); ?></b>
+                    <span class="t">Active corporate accounts</span>
+                </div>
+                <div class="ki"><i class="fa fa-check-circle" aria-hidden="true"></i></div>
+            </div>
+            <div class="tv-kpi" style="--a:#f59e0b">
+                <div>
+                    <small>Inactive clients</small>
+                    <b id="kpi_val_inactive_clients"><?php echo number_format($kpis['inactive_clients_3m']); ?></b>
+                    <span class="t">0 bookings in last 3 months</span>
+                </div>
+                <div class="ki"><i class="fa fa-pause" aria-hidden="true"></i></div>
+            </div>
+            <div class="tv-kpi" style="--a:#0ea5e9">
+                <div>
+                    <small>Total bookings</small>
+                    <b id="kpi_val_total_bookings"><?php echo number_format($kpis['total_bookings']); ?></b>
+                    <span class="t">All services in period</span>
+                </div>
+                <div class="ki"><i class="fa fa-ticket" aria-hidden="true"></i></div>
+            </div>
+            <div class="tv-kpi" style="--a:#7c3aed">
+                <div>
+                    <small>Total revenue</small>
+                    <b id="kpi_val_total_revenue">₹ <?php echo number_format($kpis['total_revenue'], 2); ?></b>
+                    <span class="t">Invoice sub-total</span>
+                </div>
+                <div class="ki"><i class="fa fa-rupee" aria-hidden="true"></i></div>
+            </div>
+            <div class="tv-kpi" style="--a:#14b8a6">
+                <div>
+                    <small>Avg rev / client</small>
+                    <b id="kpi_val_avg_rev_per_client">₹ <?php echo number_format($kpis['avg_rev_per_client'], 2); ?></b>
+                    <span class="t">Per active client</span>
+                </div>
+                <div class="ki"><i class="fa fa-signal" aria-hidden="true"></i></div>
+            </div>
+        </div>
+
+        <!-- Top Clients By Booking Volume Table -->
+        <section class="tv-card">
+            <div class="tv-ch">
+                <div class="tv-ct">
+                    <span class="tv-ic" style="background:var(--goldbg);color:var(--gold);"><i class="fa fa-trophy" aria-hidden="true"></i></span>
+                    <div>
+                        Top Clients By Booking Volume
+                        <small>Top 5 clients highlighted first, followed by all clients (RM &amp; Gross Profit)</small>
+                    </div>
+                </div>
+                
+            </div>
+
+            <div class="tv-tw">
+                <table class="table table-bordered table-striped datatable" id="table_top_clients" style="min-width: 1950px; width: 100%;">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="c" style="width: 48px;">Rank</th>
+                            <th rowspan="2" style="text-align: left; min-width: 170px;">Client Name</th>
+                            <th rowspan="2" style="text-align: left; min-width: 135px;">RM Name</th>
+                            <th colspan="3" class="c" style="background: rgba(14,165,233,.12);"><i class="fa fa-plane" aria-hidden="true"></i> Flights</th>
+                            <th colspan="3" class="c" style="background: rgba(245,158,11,.14);"><i class="fa fa-home" aria-hidden="true"></i> Hotels</th>
+                            <th colspan="3" class="c" style="background: rgba(16,185,129,.14);"><i class="tv-transport-icon taxi" aria-hidden="true"></i> Cabs</th>
+                            <th colspan="3" class="c" style="background: rgba(236,72,153,.12);"><i class="tv-transport-icon train" aria-hidden="true"></i> Train</th>
+                            <th colspan="3" class="c" style="background: rgba(34,197,94,.14);"><i class="tv-transport-icon bus" aria-hidden="true"></i> Bus</th>
+                            <th colspan="3" class="c" style="background: rgba(139,92,246,.14);"><i class="fa fa-globe" aria-hidden="true"></i> VISA &amp; FRRO</th>
+                            <th rowspan="2" class="c" style="background: rgba(14,165,233,.12); font-weight: 700;">Total Bookings</th>
+                            <th rowspan="2" class="r" style="background: rgba(14,165,233,.12); font-weight: 700;">Total Revenue</th>
+                        </tr>
+                        <tr style="background: var(--card); font-size: 10px;">
+                            <th class="c">Booking Count</th><th class="r">Total Amount (₹)</th><th class="r">Gross Profit (₹)</th>
+                            <th class="c">Booking Count</th><th class="r">Total Amount (₹)</th><th class="r">Gross Profit (₹)</th>
+                            <th class="c">Booking Count</th><th class="r">Total Amount (₹)</th><th class="r">Gross Profit (₹)</th>
+                            <th class="c">Booking Count</th><th class="r">Total Amount (₹)</th><th class="r">Gross Profit (₹)</th>
+                            <th class="c">Booking Count</th><th class="r">Total Amount (₹)</th><th class="r">Gross Profit (₹)</th>
+                            <th class="c">Booking Count</th><th class="r">Total Amount (₹)</th><th class="r">Gross Profit (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table_top_clients_tbody">
+                        <?php
+                        $sumFlightsCnt = 0; $sumFlightsAmt = 0.0; $sumFlightsProfit = 0.0;
+                        $sumHotelsCnt  = 0; $sumHotelsAmt  = 0.0; $sumHotelsProfit  = 0.0;
+                        $sumCabsCnt    = 0; $sumCabsAmt    = 0.0; $sumCabsProfit    = 0.0;
+                        $sumTrainsCnt  = 0; $sumTrainsAmt  = 0.0; $sumTrainsProfit  = 0.0;
+                        $sumBusesCnt   = 0; $sumBusesAmt   = 0.0; $sumBusesProfit   = 0.0;
+                        $sumVisaCnt    = 0; $sumVisaAmt    = 0.0; $sumVisaProfit    = 0.0;
+                        $sumTotalCnt   = 0; $sumTotalAmt   = 0.0;
+
+                        foreach ($topClients as $tc) {
+                            $fProfit = isset($tc['flights_profit']) ? (float)$tc['flights_profit'] : 0.0;
+                            $hProfit = isset($tc['hotels_profit']) ? (float)$tc['hotels_profit'] : 0.0;
+                            $cProfit = isset($tc['cabs_profit']) ? (float)$tc['cabs_profit'] : 0.0;
+                            $tProfit = isset($tc['trains_profit']) ? (float)$tc['trains_profit'] : 0.0;
+                            $bProfit = isset($tc['buses_profit']) ? (float)$tc['buses_profit'] : 0.0;
+                            $vProfit = isset($tc['visa_frro_profit']) ? (float)$tc['visa_frro_profit'] : 0.0;
+                            $isTopFive = ((int)$tc['rank'] <= 5);
+                            $sumFlightsCnt += $tc['flights_cnt']; $sumFlightsAmt += $tc['flights_amt']; $sumFlightsProfit += $fProfit;
+                            $sumHotelsCnt  += $tc['hotels_cnt'];  $sumHotelsAmt  += $tc['hotels_amt'];  $sumHotelsProfit  += $hProfit;
+                            $sumCabsCnt    += $tc['cabs_cnt'];    $sumCabsAmt    += $tc['cabs_amt'];    $sumCabsProfit    += $cProfit;
+                            $sumTrainsCnt  += $tc['trains_cnt'];  $sumTrainsAmt  += $tc['trains_amt'];  $sumTrainsProfit  += $tProfit;
+                            $sumBusesCnt   += $tc['buses_cnt'];   $sumBusesAmt   += $tc['buses_amt'];   $sumBusesProfit   += $bProfit;
+                            $sumVisaCnt    += $tc['visa_frro_cnt']; $sumVisaAmt  += $tc['visa_frro_amt']; $sumVisaProfit   += $vProfit;
+                            $sumTotalCnt   += $tc['total_cnt'];   $sumTotalAmt   += $tc['total_amt'];
+                        ?>
+                            <tr<?php if ($isTopFive) echo ' style="background: rgba(245,158,11,.06);"'; ?>>
+                                <td class="c n" data-order="<?php echo (int)$tc['rank']; ?>">
+                                    <?php if ($isTopFive) { ?>
+                                        <span class="pill" style="background: var(--goldbg); color: var(--gold); font-weight: 700;">#<?php echo (int)$tc['rank']; ?></span>
+                                    <?php } else { ?>
+                                        <strong><?php echo (int)$tc['rank']; ?></strong>
+                                    <?php } ?>
+                                </td>
+                                <td><strong class="nm"><?php echo htmlspecialchars($tc['client_name']); ?></strong></td>
+                                <td><?php echo htmlspecialchars(!empty($tc['rm_name']) ? $tc['rm_name'] : 'N/A'); ?></td>
+                                <?php
+                                $serviceCells = array(
+                                    array($tc['flights_cnt'], $tc['flights_amt'], $fProfit),
+                                    array($tc['hotels_cnt'], $tc['hotels_amt'], $hProfit),
+                                    array($tc['cabs_cnt'], $tc['cabs_amt'], $cProfit),
+                                    array($tc['trains_cnt'], $tc['trains_amt'], $tProfit),
+                                    array($tc['buses_cnt'], $tc['buses_amt'], $bProfit),
+                                    array($tc['visa_frro_cnt'], $tc['visa_frro_amt'], $vProfit),
+                                );
+                                foreach ($serviceCells as $svc) { ?>
+                                    <td class="c" data-order="<?php echo (int)$svc[0]; ?>"><b><?php echo number_format($svc[0]); ?></b></td>
+                                    <td class="r" data-order="<?php echo (float)$svc[1]; ?>" style="white-space: nowrap;"><?php echo number_format($svc[1], 2); ?></td>
+                                    <td class="r" data-order="<?php echo $svc[2]; ?>" style="color: <?php echo ($svc[2] < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 600; white-space: nowrap;"><?php echo number_format($svc[2], 2); ?></td>
+                                <?php } ?>
+
+                                <td class="c" data-order="<?php echo (int)$tc['total_cnt']; ?>" style="background: rgba(14,165,233,.06); font-weight: 700; color: var(--pri);">
+                                    <?php echo number_format($tc['total_cnt']); ?>
+                                </td>
+                                <td class="r" data-order="<?php echo (float)$tc['total_amt']; ?>" style="background: rgba(14,165,233,.06); font-weight: 700; color: var(--ink); white-space: nowrap;">
+                                    ₹&nbsp;<?php echo number_format($tc['total_amt'], 2); ?>
+                                </td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                    <tfoot id="table_top_clients_tfoot" style="<?php if(count($topClients) === 0) echo 'display:none;'; ?>">
+                        <tr class="tot">
+                            <td colspan="3" class="c" style="font-weight: 700;">TOTAL SUMMARY</td>
+                            <td class="c"><b id="tc_sum_flights_cnt"><?php echo number_format($sumFlightsCnt); ?></b></td>
+                            <td class="r" id="tc_sum_flights_amt" style="white-space: nowrap;">₹&nbsp;<?php echo number_format($sumFlightsAmt, 2); ?></td>
+                            <td class="r" id="tc_sum_flights_profit" style="color: <?php echo ($sumFlightsProfit < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 700; white-space: nowrap;">₹&nbsp;<?php echo number_format($sumFlightsProfit, 2); ?></td>
+
+                            <td class="c"><b id="tc_sum_hotels_cnt"><?php echo number_format($sumHotelsCnt); ?></b></td>
+                            <td class="r" id="tc_sum_hotels_amt" style="white-space: nowrap;">₹&nbsp;<?php echo number_format($sumHotelsAmt, 2); ?></td>
+                            <td class="r" id="tc_sum_hotels_profit" style="color: <?php echo ($sumHotelsProfit < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 700; white-space: nowrap;">₹&nbsp;<?php echo number_format($sumHotelsProfit, 2); ?></td>
+
+                            <td class="c"><b id="tc_sum_cabs_cnt"><?php echo number_format($sumCabsCnt); ?></b></td>
+                            <td class="r" id="tc_sum_cabs_amt" style="white-space: nowrap;">₹&nbsp;<?php echo number_format($sumCabsAmt, 2); ?></td>
+                            <td class="r" id="tc_sum_cabs_profit" style="color: <?php echo ($sumCabsProfit < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 700; white-space: nowrap;">₹&nbsp;<?php echo number_format($sumCabsProfit, 2); ?></td>
+
+                            <td class="c"><b id="tc_sum_trains_cnt"><?php echo number_format($sumTrainsCnt); ?></b></td>
+                            <td class="r" id="tc_sum_trains_amt" style="white-space: nowrap;">₹&nbsp;<?php echo number_format($sumTrainsAmt, 2); ?></td>
+                            <td class="r" id="tc_sum_trains_profit" style="color: <?php echo ($sumTrainsProfit < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 700; white-space: nowrap;">₹&nbsp;<?php echo number_format($sumTrainsProfit, 2); ?></td>
+
+                            <td class="c"><b id="tc_sum_buses_cnt"><?php echo number_format($sumBusesCnt); ?></b></td>
+                            <td class="r" id="tc_sum_buses_amt" style="white-space: nowrap;">₹&nbsp;<?php echo number_format($sumBusesAmt, 2); ?></td>
+                            <td class="r" id="tc_sum_buses_profit" style="color: <?php echo ($sumBusesProfit < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 700; white-space: nowrap;">₹&nbsp;<?php echo number_format($sumBusesProfit, 2); ?></td>
+
+                            <td class="c"><b id="tc_sum_visa_cnt"><?php echo number_format($sumVisaCnt); ?></b></td>
+                            <td class="r" id="tc_sum_visa_amt" style="white-space: nowrap;">₹&nbsp;<?php echo number_format($sumVisaAmt, 2); ?></td>
+                            <td class="r" id="tc_sum_visa_profit" style="color: <?php echo ($sumVisaProfit < 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 700; white-space: nowrap;">₹&nbsp;<?php echo number_format($sumVisaProfit, 2); ?></td>
+
+                            <td class="c" id="tc_sum_total_cnt" style="color: var(--pri);"><b><?php echo number_format($sumTotalCnt); ?></b></td>
+                            <td class="r" id="tc_sum_total_amt" style="color: var(--ink); white-space: nowrap;"><b>₹&nbsp;<?php echo number_format($sumTotalAmt, 2); ?></b></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- New Client Performance Section (3 Modern Cards) -->
+        <section class="tv-card">
+            <div class="tv-ch">
+                <div class="tv-ct">
+                    <span class="tv-ic" style="background:var(--bluebg);color:var(--blue);"><i class="fa fa-users" aria-hidden="true"></i></span>
+                    <div>
+                        New Client Performance
+                        <small>Client acquisition, total revenue &amp; gross profit breakdown</small>
+                    </div>
+                </div>
+                <div class="tv-ctl">
+                    <form id="form_nc_filter" onsubmit="return false;" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <select name="nc_year" id="nc_filter_year">
+                            <?php for($y = (int)date('Y'); $y >= 2023; $y--) { ?>
+                                <option value="<?php echo $y; ?>" <?php if($selectedNcYear == $y) echo 'selected'; ?>><?php echo $y; ?></option>
+                            <?php } ?>
+                        </select>
+
+                        <select name="nc_month" id="nc_filter_month">
+                            <?php foreach($monthNames as $mNum => $mLabel) { ?>
+                                <option value="<?php echo $mNum; ?>" <?php if($selectedNcMonth == $mNum) echo 'selected'; ?>><?php echo $mLabel; ?></option>
+                            <?php } ?>
+                        </select>
+
+                        <select name="nc_quarter" id="nc_filter_quarter">
+                            <option value="Q1" <?php if($selectedNcQuarter == 'Q1') echo 'selected'; ?>>Q1 (Apr – Jun)</option>
+                            <option value="Q2" <?php if($selectedNcQuarter == 'Q2') echo 'selected'; ?>>Q2 (Jul – Sep)</option>
+                            <option value="Q3" <?php if($selectedNcQuarter == 'Q3') echo 'selected'; ?>>Q3 (Oct – Dec)</option>
+                            <option value="Q4" <?php if($selectedNcQuarter == 'Q4' || empty($selectedNcQuarter)) echo 'selected'; ?>>Q4 (Jan – Mar)</option>
+                        </select>
+
+                        <button type="button" id="btn_apply_nc_filter" class="btn btn-primary">
+                            Apply
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="tv-perf">
+                <!-- Monthly Card -->
+                <div class="tv-pc" style="--a:#0369a1" id="nc_card_monthly">
+                    <h3>Monthly</h3>
+                    <div class="rg" id="nc_subtitle_monthly"><?php echo htmlspecialchars($newClientsPerf['monthly']['sub_title']); ?></div>
+                    <div class="big" id="nc_count_big_monthly"><?php echo number_format($newClientsPerf['monthly']['count']); ?> <span>Clients</span></div>
+                    <div id="nc_btn_area_monthly" style="margin: 8px 0 12px 0;">
+                        <?php if ((int)$newClientsPerf['monthly']['count'] > 0) { ?>
+                            <button type="button" class="tv-vbtn" data-toggle="modal" data-target="#modal_nc_monthly">View all (<?php echo $newClientsPerf['monthly']['count']; ?>)</button>
+                        <?php } else { ?>
+                            <div class="sub">0 newly onboarded</div>
+                        <?php } ?>
+                    </div>
+                    <div class="row-item">
+                        <em>New client revenue</em>
+                        <b id="nc_val_rev_monthly">₹ <?php echo number_format($newClientsPerf['monthly']['revenue'], 2); ?></b>
+                    </div>
+                    <div class="row-item">
+                        <em>Gross profit</em>
+                        <b class="g" id="nc_val_profit_monthly">₹ <?php echo number_format($newClientsPerf['monthly']['gross_profit'], 2); ?></b>
+                    </div>
+                </div>
+
+                <!-- Quarterly Card -->
+                <div class="tv-pc" style="--a:#059669" id="nc_card_quarterly">
+                    <h3>Quarterly</h3>
+                    <div class="rg" id="nc_subtitle_quarterly"><?php echo htmlspecialchars($newClientsPerf['quarterly']['sub_title']); ?></div>
+                    <div class="big" id="nc_count_big_quarterly"><?php echo number_format($newClientsPerf['quarterly']['count']); ?> <span>Clients</span></div>
+                    <div id="nc_btn_area_quarterly" style="margin: 8px 0 12px 0;">
+                        <?php if ((int)$newClientsPerf['quarterly']['count'] > 0) { ?>
+                            <button type="button" class="tv-vbtn" data-toggle="modal" data-target="#modal_nc_quarterly">View all (<?php echo $newClientsPerf['quarterly']['count']; ?>)</button>
+                        <?php } else { ?>
+                            <div class="sub">0 newly onboarded</div>
+                        <?php } ?>
+                    </div>
+                    <div class="row-item">
+                        <em>New client revenue</em>
+                        <b id="nc_val_rev_quarterly">₹ <?php echo number_format($newClientsPerf['quarterly']['revenue'], 2); ?></b>
+                    </div>
+                    <div class="row-item">
+                        <em>Gross profit</em>
+                        <b class="g" id="nc_val_profit_quarterly">₹ <?php echo number_format($newClientsPerf['quarterly']['gross_profit'], 2); ?></b>
+                    </div>
+                </div>
+
+                <!-- Annually Card -->
+                <div class="tv-pc" style="--a:#b45309" id="nc_card_annually">
+                    <h3>Annually</h3>
+                    <div class="rg" id="nc_subtitle_annually"><?php echo htmlspecialchars($newClientsPerf['annually']['sub_title']); ?></div>
+                    <div class="big" id="nc_count_big_annually"><?php echo number_format($newClientsPerf['annually']['count']); ?> <span>Clients</span></div>
+                    <div id="nc_btn_area_annually" style="margin: 8px 0 12px 0;">
+                        <?php if ((int)$newClientsPerf['annually']['count'] > 0) { ?>
+                            <button type="button" class="tv-vbtn" data-toggle="modal" data-target="#modal_nc_annually">View all (<?php echo $newClientsPerf['annually']['count']; ?>)</button>
+                        <?php } else { ?>
+                            <div class="sub">0 newly onboarded</div>
+                        <?php } ?>
+                    </div>
+                    <div class="row-item">
+                        <em>New client revenue</em>
+                        <b id="nc_val_rev_annually">₹ <?php echo number_format($newClientsPerf['annually']['revenue'], 2); ?></b>
+                    </div>
+                    <div class="row-item">
+                        <em>Gross profit</em>
+                        <b class="g" id="nc_val_profit_annually">₹ <?php echo number_format($newClientsPerf['annually']['gross_profit'], 2); ?></b>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modals for Viewing New Clients Info -->
+        <?php
+        $ncPeriods = array('monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'annually' => 'Annually');
+        foreach ($ncPeriods as $pKey => $pLabel) {
+            $pData = isset($newClientsPerf[$pKey]) ? $newClientsPerf[$pKey] : array();
+            $pClients = isset($pData['clients']) ? $pData['clients'] : array();
+            $pCount = count($pClients);
+        ?>
+            <div class="modal fade" id="modal_nc_<?php echo $pKey; ?>" tabindex="-1" role="dialog">
+                <div class="modal-dialog modal-nc-dialog" role="document">
+                    <div class="modal-content modal-nc-content">
+                        <div class="modal-header modal-nc-header">
+                            <h4 class="modal-title">
+                                <span class="tv-ic" style="width: 32px; height: 32px; font-size: 15px; margin: 0; background: var(--bluebg); color: var(--blue);"><i class="fa fa-users" aria-hidden="true"></i></span>
+                                <span>New Clients &mdash; <?php echo $pLabel; ?></span>
+                                <span class="pill" style="font-size: 11px; background: var(--head); color: var(--mut); font-weight: normal;" id="modal_nc_<?php echo $pKey; ?>_sub"><?php echo htmlspecialchars($pData['sub_title']); ?></span>
+                            </h4>
+                            <button type="button" class="modal-nc-close" data-dismiss="modal" aria-label="Close">&times;</button>
+                        </div>
+
+                        <div class="modal-nc-filterbar">
+                            <div style="font-size: 13px; color: var(--mut); font-weight: 500;">
+                                Showing <strong id="modal_nc_<?php echo $pKey; ?>_filtered_count" style="color: var(--ink);"><?php echo $pCount; ?></strong> of <span id="modal_nc_<?php echo $pKey; ?>_total_badge"><?php echo $pCount; ?></span> clients
+                            </div>
+                            <div class="modal-nc-search-box">
+                                <span class="search-icon"><i class="fa fa-search" aria-hidden="true"></i></span>
+                                <input type="text" class="modal-nc-search" id="modal_nc_<?php echo $pKey; ?>_search" data-target="#modal_nc_<?php echo $pKey; ?>_tbody" data-count="#modal_nc_<?php echo $pKey; ?>_filtered_count" placeholder="Search client name, SPOC, contact, email...">
+                                <button type="button" class="clear-btn" title="Clear search">&times;</button>
+                            </div>
+                        </div>
+
+                        <div class="modal-body modal-nc-body">
+                            <div class="tv-tw" style="margin: 0;">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th class="c" style="width: 48px;">#</th>
+                                            <th>Client Name</th>
+                                            <th>SPOC Name</th>
+                                            <th>SPOC Contact</th>
+                                            <th>SPOC Email</th>
+                                            <th class="c" style="width: 90px;">Bookings</th>
+                                            <th style="width: 160px;">Onboarded Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="modal_nc_<?php echo $pKey; ?>_tbody">
+                                        <?php if ($pCount > 0) { ?>
+                                            <?php foreach ($pClients as $cIdx => $cRow) { ?>
+                                                <tr>
+                                                    <td class="c n"><?php echo $cIdx + 1; ?></td>
+                                                    <td>
+                                                        <strong class="nm"><?php echo htmlspecialchars($cRow['corporate_name']); ?></strong>
+                                                        <div style="font-size: 11px; color: var(--mut); margin-top: 2px;">
+                                                            <span class="pill" style="font-size: 10px; padding: 1px 6px; background: var(--head); border: 1px solid var(--line);">ID #<?php echo $cRow['id']; ?></span>
+                                                        </div>
+                                                    </td>
+                                                    <td><?php echo htmlspecialchars(!empty($cRow['spoc_name']) ? $cRow['spoc_name'] : 'N/A'); ?></td>
+                                                    <td><?php echo htmlspecialchars(!empty($cRow['spoc_contact']) ? $cRow['spoc_contact'] : 'N/A'); ?></td>
+                                                    <td><?php echo htmlspecialchars(!empty($cRow['spoc_email']) ? $cRow['spoc_email'] : 'N/A'); ?></td>
+                                                    <td class="c">
+                                                        <span class="pill" style="background: var(--bluebg); color: var(--blue); font-weight: 700;">
+                                                            <?php echo isset($cRow['bookings']) ? (int)$cRow['bookings'] : 0; ?>
+                                                        </span>
+                                                    </td>
+                                                    <td style="color: var(--mut); white-space: nowrap;">
+                                                        <i class="fa fa-calendar" aria-hidden="true"></i> <?php echo date('d M Y, h:i A', strtotime($cRow['created'])); ?>
+                                                    </td>
+                                                </tr>
+                                            <?php } ?>
+                                        <?php } else { ?>
+                                            <tr>
+                                                <td colspan="7" class="c" style="padding: 30px; color: var(--mut);">No new clients found in this period.</td>
+                                            </tr>
+                                        <?php } ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer" style="padding: 14px 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; background: var(--head);">
+                            <span class="sub" style="font-size: 13px;">
+                                Total: <strong id="modal_nc_<?php echo $pKey; ?>_total" style="color:var(--ink);"><?php echo $pCount; ?></strong> newly onboarded clients
+                            </span>
+                            <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php } ?>
+
+        <!-- Red Flag Table (Overdue & Pending Offline Bills) -->
+        <section class="tv-card">
+            <div class="tv-ch">
+                <div class="tv-ct">
+                    <span class="tv-ic" style="background:var(--badbg);color:var(--bad);"><i class="fa fa-flag" aria-hidden="true"></i></span>
+                    <div>
+                        Red Flag
+                        <small>Overdue &amp; pending offline bills</small>
+                    </div>
+                </div>
+                <div class="tv-ctl">
+                    <form id="form_rf_filter" onsubmit="return false;" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <select name="rf_year" id="rf_filter_year">
+                            <?php for($y = (int)date('Y'); $y >= 2023; $y--) { ?>
+                                <option value="<?php echo $y; ?>" <?php if($selectedRfYear == $y) echo 'selected'; ?>><?php echo $y; ?></option>
+                            <?php } ?>
+                        </select>
+
+                        <select name="rf_month" id="rf_filter_month">
+                            <option value="all" <?php if($selectedRfMonth === 'all') echo 'selected'; ?>>All Months</option>
+                            <?php foreach($monthNames as $mNum => $mLabel) { ?>
+                                <option value="<?php echo $mNum; ?>" <?php if((string)$selectedRfMonth === (string)$mNum) echo 'selected'; ?>><?php echo $mLabel; ?></option>
+                            <?php } ?>
+                        </select>
+
+                        <button type="button" id="btn_apply_rf_filter" class="btn btn-primary">
+                            Apply
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="tv-tw">
+                <table class="table table-striped table-bordered datatable" id="table_red_flag" style="width: 100%; table-layout: fixed; margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th class="c" style="width: 50px;">#</th>
+                            <th style="width: 25%;">Client Name</th>
+                            <th class="r" style="width: 25%;">Billed Amount</th>
+                            <th class="r" style="width: 25%;">Planned Period</th>
+                            <th class="r" style="width: 25%;">Overdue</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table_red_flag_tbody">
+                        <?php if (count($redFlagBills) > 0) { ?>
+                            <?php foreach ($redFlagBills as $rfIdx => $rf) { ?>
+                                <tr>
+                                    <td class="c n"><?php echo $rfIdx + 1; ?></td>
+                                    <td>
+                                        <strong class="nm"><?php echo htmlspecialchars($rf['client_name']); ?></strong>
+                                        <?php if ($rf['status_label'] === 'Partial') { ?>
+                                            <span class="pill" style="margin-left: 6px; background: var(--goldbg); color: var(--gold);">Partial</span>
+                                        <?php } else { ?>
+                                            <span class="pill" style="margin-left: 6px; background: var(--badbg); color: var(--bad);">Unpaid</span>
+                                        <?php } ?>
+                                    </td>
+                                    <td class="r" style="font-weight: 700; white-space: nowrap;">
+                                        ₹ <?php echo number_format($rf['billed_amount'], 2); ?>
+                                    </td>
+                                    <td class="r" style="color: var(--mut); white-space: nowrap;">
+                                        <i class="fa fa-calendar" aria-hidden="true"></i> <?php echo htmlspecialchars($rf['planned_period']); ?>
+                                    </td>
+                                    <td class="r">
+                                        <?php if ($rf['overdue_days'] > 0) { ?>
+                                            <span class="pill" style="background: var(--bad); color: #fff; font-weight: 600;">
+                                                <i class="fa fa-clock-o" aria-hidden="true"></i> <?php echo $rf['overdue_days']; ?> Days
+                                            </span>
+                                        <?php } else { ?>
+                                            <span class="pill" style="background: var(--head); color: var(--mut);">Current</span>
+                                        <?php } ?>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        <?php } else { ?>
+                            <tr>
+                                <td colspan="5" class="c" style="padding: 24px; color: var(--mut);">
+                                    No overdue red flag bills found for selected period.
+                                </td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                    <tfoot id="table_red_flag_tfoot" style="<?php if(count($redFlagBills) === 0) echo 'display:none;'; ?>">
+                        <tr class="tot">
+                            <td class="c"></td>
+                            <td style="font-weight: 700;">TOTAL SUMMARY</td>
+                            <td class="r" id="rf_sum_billed" style="white-space: nowrap; font-weight: 700;">
+                                ₹ <?php echo number_format($sumRfBilledAmt, 2); ?>
+                            </td>
+                            <td class="r" style="color: var(--mut);">&ndash;</td>
+                            <td class="r" id="rf_sum_overdue">
+                                <span class="pill" style="background: var(--bad); color: #fff;"><?php echo count($redFlagBills); ?> Overdue Bills</span>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- Credit Table (Client Credit Limit, Limit Utilised & Balance) -->
+        <section class="tv-card">
+            <div class="tv-ch">
+                <div class="tv-ct">
+                    <span class="tv-ic" style="background:var(--bluebg);color:var(--blue);"><i class="fa fa-credit-card" aria-hidden="true"></i></span>
+                    <div>
+                        Credit Table
+                        <small>Client credit limit, limit utilised &amp; balance</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tv-tw">
+                <div id="credit_status_filter_container" style="display: none;">
+                    <select id="credit_status_filter">
+                        <option value="">All Accounts (<?php echo count($creditLimitClients); ?>)</option>
+                        <option value="Over Limit">Over Limit Only</option>
+                        <option value="Within Limit">Within Limit Only</option>
+                        <option value="No Limit Set">No Limit Set</option>
+                    </select>
+                </div>
+                <table class="table table-striped table-bordered datatable" id="table_credit_limit" style="width: 100%; margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th class="c" style="width: 48px;">#</th>
+                            <th>Client Name</th>
+                            <th class="r" style="width: 180px;">Credit Limit</th>
+                            <th class="r" style="width: 180px;">Limit Utilised</th>
+                            <th class="r" style="width: 180px;">Balance</th>
+                            <th class="c" style="width: 140px;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table_credit_limit_tbody">
+                        <?php if (count($creditLimitClients) > 0) { ?>
+                            <?php foreach ($creditLimitClients as $clIdx => $cl) { ?>
+                                <tr>
+                                    <td class="c n"><?php echo $clIdx + 1; ?></td>
+                                    <td><strong class="nm"><?php echo htmlspecialchars($cl['client_name']); ?></strong></td>
+                                    <td class="r">₹ <?php echo number_format($cl['credit_limit'], 2); ?></td>
+                                    <td class="r" style="color: <?php echo ($cl['limit_utilised'] > 0 ? 'var(--bad)' : 'inherit'); ?>;">
+                                        ₹ <?php echo number_format($cl['limit_utilised'], 2); ?>
+                                    </td>
+                                    <td class="r">
+                                        <span style="font-weight: 700; color: <?php echo ($cl['credit_limit'] > 0 ? ($cl['balance'] < 0 ? 'var(--bad)' : 'var(--ok)') : 'inherit'); ?>;">
+                                            ₹ <?php echo number_format($cl['balance'], 2); ?>
+                                        </span>
+                                    </td>
+                                    <td class="c">
+                                        <?php if ($cl['credit_limit'] > 0 && $cl['balance'] < 0) { ?>
+                                            <span class="pill" style="background: var(--badbg); color: var(--bad); font-weight: 600;">Over Limit</span>
+                                        <?php } elseif ($cl['credit_limit'] > 0 && $cl['balance'] >= 0) { ?>
+                                            <span class="pill" style="background: var(--okbg); color: var(--ok); font-weight: 600;">Within Limit</span>
+                                        <?php } else { ?>
+                                            <span class="pill" style="background: var(--head); color: var(--mut);">No Limit Set</span>
+                                        <?php } ?>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        <?php } else { ?>
+                            <tr>
+                                <td colspan="6" class="c" style="padding: 24px; color: var(--mut);">No client records found.</td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Client Wise Exposure & Billing Summary Table -->
+        <section class="tv-card">
+            <div class="tv-ch">
+                <div class="tv-ct">
+                    <span class="tv-ic" style="background:var(--goldbg);color:var(--gold);"><i class="fa fa-bar-chart-o" aria-hidden="true"></i></span>
+                    <div>
+                        Client Wise Bill
+                        <small>Billed, unbilled, credit allowed, pending &amp; total</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tv-tw">
+                <div id="exposure_client_filter_container" style="display: none;">
+                    <select id="exposure_client_filter">
+                        <option value="">All Clients (<?php echo count($clientExposureData); ?>)</option>
+                        <?php foreach ($clientExposureData as $ce) { ?>
+                            <option value="<?php echo htmlspecialchars($ce['client_name']); ?>"><?php echo htmlspecialchars($ce['client_name']); ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <table class="table table-striped table-bordered datatable" id="table_client_exposure" style="width: 100%; margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th class="c" style="width: 48px;">#</th>
+                            <th>Client Name</th>
+                            <th class="r" style="width: 170px;">Billed</th>
+                            <th class="r" style="width: 170px;">Unbilled</th>
+                            <th class="r" style="width: 170px;">Credit Allowed</th>
+                            <th class="r" style="width: 170px;">Total Pending For Payment</th>
+                            
+                        </tr>
+                    </thead>
+                    <tbody id="table_client_exposure_tbody">
+                        <?php if (count($clientExposureData) > 0) { ?>
+                            <?php foreach ($clientExposureData as $ceIdx => $ce) { ?>
+                                <tr>
+                                    <td class="c n"><?php echo $ceIdx + 1; ?></td>
+                                    <td><strong class="nm"><?php echo htmlspecialchars($ce['client_name']); ?></strong></td>
+                                    <td class="r">₹ <?php echo number_format($ce['billed'], 2); ?></td>
+                                    <td class="r" style="color: var(--mut);">₹ <?php echo number_format($ce['unbilled'], 2); ?></td>
+                                    <td class="r" style="color: var(--blue); font-weight: 600;">₹ <?php echo number_format($ce['credit_allowed'], 2); ?></td>
+                                    <td class="r" style="color: <?php echo ($ce['pending'] > 0 ? 'var(--bad)' : 'var(--ok)'); ?>; font-weight: 600;">
+                                        ₹ <?php echo number_format($ce['pending'], 2); ?>
+                                    </td>
+                                    
+                                </tr>
+                            <?php } ?>
+                        <?php } else { ?>
+                            <tr>
+                                <td colspan="7" class="c" style="padding: 24px; color: var(--mut);">No client records found.</td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+ 
+
+        <div class="sub" style="text-align: center; margin-top: 25px; color: var(--mut);">
+            &copy; TaxiVaxi
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        // 1. Master Booking DataTable
+        $('#table_booking').DataTable({
+            'paging': true,
+            'sort': false,
+            'stateSave': true
+        });
+
+        // 2. Top Clients DataTable (Top 5 ranked first, followed by all clients)
+        var topClientsTable = null;
+        window.initTopClientsDataTable = function() {
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable('#table_top_clients')) {
+                $('#table_top_clients').DataTable().destroy();
+            }
+            if ($('#table_top_clients_tbody tr').length > 0 && $('#table_top_clients_tbody tr td[colspan]').length === 0) {
+                topClientsTable = $('#table_top_clients').DataTable({
+                    'paging': true,
+                    'pageLength': 10,
+                    'lengthMenu': [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']],
+                    'searching': true,
+                    'info': true,
+                    'ordering': true,
+                    'order': [[0, 'asc']],
+                    'autoWidth': false,
+                    'stateSave': false
+                });
+            }
+        };
+        if ($('#table_top_clients').length && $.fn.DataTable) {
+            window.initTopClientsDataTable();
+        }
+
+        // Clear stale local storage for table_red_flag & table_credit_limit
+        if (window.localStorage) {
+            try {
+                for (var k in localStorage) {
+                    if (k && (k.indexOf('table_red_flag') !== -1 || k.indexOf('table_credit_limit') !== -1)) {
+                        localStorage.removeItem(k);
+                    }
+                }
+            } catch(e) {}
+        }
+
+        // 3. Red Flag DataTable
+        var redFlagTable = null;
+        window.initRedFlagDataTable = function() {
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable('#table_red_flag')) {
+                $('#table_red_flag').DataTable().destroy();
+            }
+            if ($('#table_red_flag_tbody tr').length > 0 && $('#table_red_flag_tbody tr td[colspan]').length === 0) {
+                redFlagTable = $('#table_red_flag').DataTable({
+                    'paging': true,
+                    'pageLength': 10,
+                    'lengthMenu': [10, 25, 50, 100],
+                    'sort': true,
+                    'searching': true,
+                    'info': true,
+                    'autoWidth': false,
+                    'stateSave': false
+                });
+            }
+        };
+        if ($('#table_red_flag').length && $.fn.DataTable) {
+            window.initRedFlagDataTable();
+        }
+
+        // 4. Credit Table DataTable
+
+        var creditTable = null;
+        if ($('#table_credit_limit').length && $.fn.DataTable) {
+            creditTable = $('#table_credit_limit').DataTable({
+                'paging': true,
+                'pageLength': 10,
+                'lengthMenu': [10, 25, 50, 100],
+                'sort': true,
+                'searching': true,
+                'info': true,
+                'autoWidth': false,
+                'stateSave': false
+            });
+
+            // Move credit status dropdown inline right next to search box
+            if ($('#credit_status_filter').length && $('#table_credit_limit_filter').length) {
+                $('#table_credit_limit_filter').prepend($('#credit_status_filter'));
+                $('#credit_status_filter_container').remove();
+            }
+
+            $('#credit_status_filter').on('change', function() {
+                var val = $.trim($(this).val());
+                if (creditTable) {
+                    creditTable.column(5).search(val ? val : '').draw();
+                }
+            });
+        }
+
+        // 5. Client Exposure DataTable
+        var exposureTable = null;
+        if ($('#table_client_exposure').length && $.fn.DataTable) {
+            var escapeRegex = function(s) {
+                return s.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            };
+
+            exposureTable = $('#table_client_exposure').DataTable({
+                'paging': true,
+                'pageLength': 10,
+                'lengthMenu': [10, 25, 50, 100],
+                'sort': true,
+                'searching': true,
+                'info': true,
+                'autoWidth': false,
+                'stateSave': false
+            });
+
+            // Move client dropdown inline right next to search box and enable live search
+            if ($('#exposure_client_filter').length && $('#table_client_exposure_filter').length) {
+                $('#table_client_exposure_filter').prepend($('#exposure_client_filter'));
+                $('#exposure_client_filter_container').remove();
+
+                if ($.fn.select2) {
+                    $('#exposure_client_filter').select2({
+                        placeholder: "All Clients (<?php echo count($clientExposureData); ?>)",
+                        allowClear: true,
+                        width: '250px'
+                    });
+                }
+            }
+
+            $('#exposure_client_filter').on('change', function() {
+                var val = $.trim($(this).val());
+                if (exposureTable) {
+                    if (val) {
+                        exposureTable.column(1).search('^\\s*' + escapeRegex(val) + '\\s*$', true, false).draw();
+                    } else {
+                        exposureTable.column(1).search('').draw();
+                    }
+                }
+            });
+        }
+
+        // Dynamic Filter field toggle
+        $('#filter_type').on('change', function() {
+            var val = $(this).val();
+            if (val === 'monthly') {
+                $('#group_year').show();
+                $('#group_month').show();
+                $('#group_quarter').hide();
+                $('#group_from_date').hide();
+                $('#group_to_date').hide();
+            } else if (val === 'quarterly') {
+                $('#group_year').show();
+                $('#group_month').hide();
+                $('#group_quarter').show();
+                $('#group_from_date').hide();
+                $('#group_to_date').hide();
+            } else if (val === 'custom') {
+                $('#group_year').hide();
+                $('#group_month').hide();
+                $('#group_quarter').hide();
+                $('#group_from_date').show();
+                $('#group_to_date').show();
+            } else { // yearly
+                $('#group_year').show();
+                $('#group_month').hide();
+                $('#group_quarter').hide();
+                $('#group_from_date').hide();
+                $('#group_to_date').hide();
+            }
+        });
+
+        // AJAX Handler for Main Dashboard Filter (Period Type, Year, Month, etc.)
+        $('#salesRmDashboardFilterForm').on('submit', function(e) {
+            e.preventDefault();
+            var $btn = $('#btn_apply_main_filter');
+            var origHtml = $btn.html();
+            $btn.prop('disabled', true).html('Applying...');
+            $('.tv-kpis, #table_top_clients').css('opacity', '0.45');
+
+            var postData = {
+                ajax_main_filter: 1,
+                filter_type: $('#filter_type').val(),
+                year: $('#filter_year').val(),
+                month: $('#filter_month').val(),
+                quarter: $('#filter_quarter').val(),
+                from_date: $('#filter_from_date').val(),
+                to_date: $('#filter_to_date').val()
+            };
+
+            $.ajax({
+                url: window.location.pathname,
+                type: 'POST',
+                dataType: 'json',
+                data: postData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: function(resp) {
+                    if (resp && resp.success) {
+                        renderMainDashboard(resp);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Main Dashboard AJAX error:', error);
+                    alert('Unable to load dashboard data. Please try again.');
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(origHtml);
+                    $('.tv-kpis, #table_top_clients').css('opacity', '1');
+                }
+            });
+        });
+
+        function renderMainDashboard(data) {
+            var kpis = data.kpis || {};
+            var topClients = data.top_clients || [];
+
+            // 1. Update KPI Values
+            $('#kpi_val_total_clients').text(formatNcNumber(kpis.total_clients || 0));
+            $('#kpi_val_active_clients').text(formatNcNumber(kpis.active_clients || 0));
+            $('#kpi_val_inactive_clients').text(formatNcNumber(kpis.inactive_clients_3m || 0));
+            $('#kpi_val_total_bookings').text(formatNcNumber(kpis.total_bookings || 0));
+            $('#kpi_val_total_revenue').text(formatNcCurrency(kpis.total_revenue || 0));
+            $('#kpi_val_avg_rev_per_client').text(formatNcCurrency(kpis.avg_rev_per_client || 0));
+
+            // 2. Update Top Clients Table
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable('#table_top_clients')) {
+                $('#table_top_clients').DataTable().destroy();
+            }
+            var $tbody = $('#table_top_clients_tbody');
+            var $tfoot = $('#table_top_clients_tfoot');
+            $tbody.empty();
+
+            if (!topClients || topClients.length === 0) {
+                $tbody.append('<tr><td colspan="23" class="c" style="padding: 24px; color: var(--mut);">No booking records found for the selected period.</td></tr>');
+                $tfoot.hide();
+                $('#top_clients_badge').text('0 clients');
+                return;
+            }
+
+            var fmtIn = function(v) {
+                return v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            };
+            var buildServiceCells = function(cnt, amt, profit) {
+                var pColor = profit < 0 ? 'var(--bad)' : 'var(--ok)';
+                return '<td class="c" data-order="' + cnt + '"><b>' + formatNcNumber(cnt) + '</b></td>' +
+                    '<td class="r" data-order="' + amt + '" style="white-space: nowrap;">' + fmtIn(amt) + '</td>' +
+                    '<td class="r" data-order="' + profit + '" style="color: ' + pColor + '; font-weight: 600; white-space: nowrap;">' + fmtIn(profit) + '</td>';
+            };
+            var setSumAmt = function(sel, val, isProfit) {
+                var $el = $(sel);
+                if (isProfit) {
+                    $el.css('color', val < 0 ? 'var(--bad)' : 'var(--ok)');
+                }
+                $el.html('₹&nbsp;' + fmtIn(val));
+            };
+
+            var sumFlightsCnt = 0, sumFlightsAmt = 0.0, sumFlightsProfit = 0.0;
+            var sumHotelsCnt = 0, sumHotelsAmt = 0.0, sumHotelsProfit = 0.0;
+            var sumCabsCnt = 0, sumCabsAmt = 0.0, sumCabsProfit = 0.0;
+            var sumTrainsCnt = 0, sumTrainsAmt = 0.0, sumTrainsProfit = 0.0;
+            var sumBusesCnt = 0, sumBusesAmt = 0.0, sumBusesProfit = 0.0;
+            var sumVisaCnt = 0, sumVisaAmt = 0.0, sumVisaProfit = 0.0;
+            var sumTotalCnt = 0, sumTotalAmt = 0.0;
+
+            $.each(topClients, function(idx, tc) {
+                var rankVal = parseInt(tc.rank, 10) || (idx + 1);
+                var isTopFive = rankVal <= 5;
+                var fCnt = parseInt(tc.flights_cnt, 10) || 0, fAmt = parseFloat(tc.flights_amt) || 0.0, fProfit = parseFloat(tc.flights_profit) || 0.0;
+                var hCnt = parseInt(tc.hotels_cnt, 10) || 0, hAmt = parseFloat(tc.hotels_amt) || 0.0, hProfit = parseFloat(tc.hotels_profit) || 0.0;
+                var cCnt = parseInt(tc.cabs_cnt, 10) || 0, cAmt = parseFloat(tc.cabs_amt) || 0.0, cProfit = parseFloat(tc.cabs_profit) || 0.0;
+                var tCnt = parseInt(tc.trains_cnt, 10) || 0, tAmt = parseFloat(tc.trains_amt) || 0.0, tProfit = parseFloat(tc.trains_profit) || 0.0;
+                var bCnt = parseInt(tc.buses_cnt, 10) || 0, bAmt = parseFloat(tc.buses_amt) || 0.0, bProfit = parseFloat(tc.buses_profit) || 0.0;
+                var vCnt = parseInt(tc.visa_frro_cnt, 10) || 0, vAmt = parseFloat(tc.visa_frro_amt) || 0.0, vProfit = parseFloat(tc.visa_frro_profit) || 0.0;
+                var totCnt = parseInt(tc.total_cnt, 10) || 0;
+                var totAmt = parseFloat(tc.total_amt) || 0.0;
+
+                sumFlightsCnt += fCnt; sumFlightsAmt += fAmt; sumFlightsProfit += fProfit;
+                sumHotelsCnt += hCnt; sumHotelsAmt += hAmt; sumHotelsProfit += hProfit;
+                sumCabsCnt += cCnt; sumCabsAmt += cAmt; sumCabsProfit += cProfit;
+                sumTrainsCnt += tCnt; sumTrainsAmt += tAmt; sumTrainsProfit += tProfit;
+                sumBusesCnt += bCnt; sumBusesAmt += bAmt; sumBusesProfit += bProfit;
+                sumVisaCnt += vCnt; sumVisaAmt += vAmt; sumVisaProfit += vProfit;
+                sumTotalCnt += totCnt; sumTotalAmt += totAmt;
+
+                var rankCell = isTopFive
+                    ? '<span class="pill" style="background: var(--goldbg); color: var(--gold); font-weight: 700;">#' + rankVal + '</span>'
+                    : '<strong>' + rankVal + '</strong>';
+                var row = '<tr' + (isTopFive ? ' style="background: rgba(245,158,11,.06);"' : '') + '>' +
+                    '<td class="c n" data-order="' + rankVal + '">' + rankCell + '</td>' +
+                    '<td><strong class="nm">' + escapeNcHtml(tc.client_name || '') + '</strong></td>' +
+                    '<td>' + escapeNcHtml(tc.rm_name || 'N/A') + '</td>' +
+                    buildServiceCells(fCnt, fAmt, fProfit) +
+                    buildServiceCells(hCnt, hAmt, hProfit) +
+                    buildServiceCells(cCnt, cAmt, cProfit) +
+                    buildServiceCells(tCnt, tAmt, tProfit) +
+                    buildServiceCells(bCnt, bAmt, bProfit) +
+                    buildServiceCells(vCnt, vAmt, vProfit) +
+                    '<td class="c" data-order="' + totCnt + '" style="background: rgba(14,165,233,.06); font-weight: 700; color: var(--pri);">' + formatNcNumber(totCnt) + '</td>' +
+                    '<td class="r" data-order="' + totAmt + '" style="background: rgba(14,165,233,.06); font-weight: 700; color: var(--ink); white-space: nowrap;">₹&nbsp;' + fmtIn(totAmt) + '</td>' +
+                    '</tr>';
+                $tbody.append(row);
+            });
+
+            $('#tc_sum_flights_cnt').text(formatNcNumber(sumFlightsCnt));
+            setSumAmt('#tc_sum_flights_amt', sumFlightsAmt, false);
+            setSumAmt('#tc_sum_flights_profit', sumFlightsProfit, true);
+            $('#tc_sum_hotels_cnt').text(formatNcNumber(sumHotelsCnt));
+            setSumAmt('#tc_sum_hotels_amt', sumHotelsAmt, false);
+            setSumAmt('#tc_sum_hotels_profit', sumHotelsProfit, true);
+            $('#tc_sum_cabs_cnt').text(formatNcNumber(sumCabsCnt));
+            setSumAmt('#tc_sum_cabs_amt', sumCabsAmt, false);
+            setSumAmt('#tc_sum_cabs_profit', sumCabsProfit, true);
+            $('#tc_sum_trains_cnt').text(formatNcNumber(sumTrainsCnt));
+            setSumAmt('#tc_sum_trains_amt', sumTrainsAmt, false);
+            setSumAmt('#tc_sum_trains_profit', sumTrainsProfit, true);
+            $('#tc_sum_buses_cnt').text(formatNcNumber(sumBusesCnt));
+            setSumAmt('#tc_sum_buses_amt', sumBusesAmt, false);
+            setSumAmt('#tc_sum_buses_profit', sumBusesProfit, true);
+            $('#tc_sum_visa_cnt').text(formatNcNumber(sumVisaCnt));
+            setSumAmt('#tc_sum_visa_amt', sumVisaAmt, false);
+            setSumAmt('#tc_sum_visa_profit', sumVisaProfit, true);
+            $('#tc_sum_total_cnt').html('<b>' + formatNcNumber(sumTotalCnt) + '</b>');
+            $('#tc_sum_total_amt').html('<b>₹&nbsp;' + fmtIn(sumTotalAmt) + '</b>');
+            $tfoot.show();
+            $('#top_clients_badge').text('Top 5 + All (' + topClients.length + ' clients)');
+            if (typeof window.initTopClientsDataTable === 'function') {
+                window.initTopClientsDataTable();
+            }
+        }
+
+        // Auto sync quarter dropdown when month is changed
+        $('#nc_filter_month').on('change', function() {
+            var m = parseInt($(this).val(), 10);
+            if (m >= 4 && m <= 6) {
+                $('#nc_filter_quarter').val('Q1');
+            } else if (m >= 7 && m <= 9) {
+                $('#nc_filter_quarter').val('Q2');
+            } else if (m >= 10 && m <= 12) {
+                $('#nc_filter_quarter').val('Q3');
+            } else {
+                $('#nc_filter_quarter').val('Q4');
+            }
+        });
+
+        // AJAX Filter for New Client Performance Table (Cards update)
+        $('#btn_apply_nc_filter').on('click', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            var origHtml = $btn.html();
+            $btn.prop('disabled', true).html('Applying...');
+            $('.tv-perf').css('opacity', '0.45');
+
+            var postData = {
+                ajax_new_clients: 1,
+                nc_year: $('#nc_filter_year').val(),
+                nc_month: $('#nc_filter_month').val(),
+                nc_quarter: $('#nc_filter_quarter').val()
+            };
+
+            $.ajax({
+                url: window.location.pathname,
+                type: 'POST',
+                dataType: 'json',
+                data: postData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: function(resp) {
+                    if (resp && resp.data) {
+                        renderNewClientsPerformance(resp.data);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('New Client AJAX error:', error);
+                    alert('Unable to load new client data. Please try again.');
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(origHtml);
+                    $('.tv-perf').css('opacity', '1');
+                }
+            });
+        });
+
+        function escapeNcHtml(text) {
+            if (!text && text !== 0) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatNcCurrency(amount) {
+            var val = parseFloat(amount);
+            if (isNaN(val)) val = 0.0;
+            return '₹ ' + val.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatNcNumber(num) {
+            var val = parseInt(num, 10);
+            if (isNaN(val)) val = 0;
+            return val.toLocaleString('en-IN');
+        }
+
+        function formatNcDate(dateStr) {
+            if (!dateStr) return '';
+            var d = new Date(dateStr.replace(/-/g, '/'));
+            if (isNaN(d.getTime())) return dateStr;
+            var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            var day = ('0' + d.getDate()).slice(-2);
+            var month = months[d.getMonth()];
+            var year = d.getFullYear();
+            var hours = d.getHours();
+            var minutes = ('0' + d.getMinutes()).slice(-2);
+            var ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? ('0' + hours).slice(-2) : '12';
+            return day + ' ' + month + ' ' + year + ', ' + hours + ':' + minutes + ' ' + ampm;
+        }
+
+        function renderNewClientsPerformance(data) {
+            var periods = ['monthly', 'quarterly', 'annually'];
+
+            periods.forEach(function(pKey) {
+                var pData = data[pKey] || { count: 0, revenue: 0, gross_profit: 0, sub_title: '', clients: [] };
+                var pCount = parseInt(pData.count, 10) || 0;
+                var pRev = parseFloat(pData.revenue) || 0.0;
+                var pProfit = parseFloat(pData.gross_profit) || 0.0;
+                var pSubTitle = pData.sub_title || '';
+                var pClients = pData.clients || [];
+
+                // 1. Update Sub-title in Card and Modal Header
+                $('#nc_subtitle_' + pKey).text(pSubTitle);
+                $('#modal_nc_' + pKey + '_sub').text('(' + pSubTitle + ')');
+
+                // 2. Update Card Big Count
+                $('#nc_count_big_' + pKey).html(formatNcNumber(pCount) + ' <span>Clients</span>');
+
+                // 3. Update View All Button Area
+                if (pCount > 0) {
+                    $('#nc_btn_area_' + pKey).html('<button type="button" class="tv-vbtn" data-toggle="modal" data-target="#modal_nc_' + pKey + '">View all (' + formatNcNumber(pCount) + ')</button>');
+                } else {
+                    $('#nc_btn_area_' + pKey).html('<div class="sub">0 newly onboarded</div>');
+                }
+
+                // 4. Update Revenue and Profit
+                $('#nc_val_rev_' + pKey).text(formatNcCurrency(pRev));
+                $('#nc_val_profit_' + pKey).text(formatNcCurrency(pProfit));
+
+                // 5. Update Modal Table Body and Total Count
+                var tbodyHtml = '';
+                if (pClients.length > 0) {
+                    pClients.forEach(function(c, idx) {
+                        var cBookings = parseInt(c.bookings, 10) || 0;
+                        tbodyHtml += '<tr>' +
+                            '<td class="c n">' + (idx + 1) + '</td>' +
+                            '<td><strong class="nm">' + escapeNcHtml(c.corporate_name || '') + '</strong><div style="font-size: 11px; color: var(--mut); margin-top: 2px;"><span class="pill" style="font-size: 10px; padding: 1px 6px; background: var(--head); border: 1px solid var(--line);">ID #' + escapeNcHtml(c.id || '') + '</span></div></td>' +
+                            '<td>' + escapeNcHtml(c.spoc_name || 'N/A') + '</td>' +
+                            '<td>' + escapeNcHtml(c.spoc_contact || 'N/A') + '</td>' +
+                            '<td>' + escapeNcHtml(c.spoc_email || 'N/A') + '</td>' +
+                            '<td class="c"><span class="pill" style="background: var(--bluebg); color: var(--blue); font-weight: 700;">' + cBookings + '</span></td>' +
+                            '<td style="color: var(--mut); white-space: nowrap;"><i class="fa fa-calendar" aria-hidden="true"></i> ' + formatNcDate(c.created) + '</td>' +
+                            '</tr>';
+                    });
+                } else {
+                    tbodyHtml = '<tr><td colspan="7" class="c" style="padding: 30px; color: var(--mut);">No new clients found in this period.</td></tr>';
+                }
+                $('#modal_nc_' + pKey + '_tbody').html(tbodyHtml);
+                $('#modal_nc_' + pKey + '_total').text(pClients.length);
+                $('#modal_nc_' + pKey + '_total_badge').text(pClients.length);
+                $('#modal_nc_' + pKey + '_filtered_count').text(pClients.length);
+                $('#modal_nc_' + pKey + '_search').val('').siblings('.clear-btn').hide();
+            });
+        }
+
+        // Instant Real-time Search for New Clients Modals
+        $(document).on('input keyup', '.modal-nc-search', function() {
+            var $input = $(this);
+            var targetTbody = $input.data('target');
+            var countEl = $input.data('count');
+            var clearBtn = $input.siblings('.clear-btn');
+            var query = $.trim($input.val()).toLowerCase();
+            var $tbody = $(targetTbody);
+            var $rows = $tbody.find('tr:not(.no-search-match)');
+
+            if (query.length > 0) {
+                clearBtn.show();
+            } else {
+                clearBtn.hide();
+            }
+
+            var visibleCount = 0;
+            $rows.each(function() {
+                var $row = $(this);
+                if ($row.find('td[colspan]').length > 0) {
+                    return;
+                }
+                var text = $row.text().toLowerCase();
+                if (!query || text.indexOf(query) !== -1) {
+                    $row.show();
+                    visibleCount++;
+                } else {
+                    $row.hide();
+                }
+            });
+
+            $tbody.find('tr.no-search-match').remove();
+            if (visibleCount === 0 && query && $rows.length > 0) {
+                $tbody.append('<tr class="no-search-match"><td colspan="7" class="c" style="padding: 36px 20px; color: var(--mut); font-size: 13px;"><i class="fa fa-search" aria-hidden="true"></i> No clients found matching "<strong>' + escapeNcHtml(query) + '</strong>".</td></tr>');
+            }
+
+            if (countEl) {
+                $(countEl).text(visibleCount);
+            }
+        });
+
+        // Clear search button in modal filter
+        $(document).on('click', '.modal-nc-search-box .clear-btn', function() {
+            var $box = $(this).closest('.modal-nc-search-box');
+            var $input = $box.find('input');
+            $input.val('').trigger('input').focus();
+        });
+
+        // Reset search when modal opens/closes
+        $('.modal').on('shown.bs.modal', function () {
+            $(this).find('.modal-nc-search').focus();
+        });
+        $('.modal').on('hidden.bs.modal', function () {
+            $(this).find('.modal-nc-search').val('').trigger('input');
+        });
+
+        // AJAX Filter for Red Flag Table
+        $('#btn_apply_rf_filter').on('click', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            var origHtml = $btn.html();
+            $btn.prop('disabled', true).html('Applying...');
+            $('#table_red_flag').css('opacity', '0.45');
+
+            var postData = {
+                ajax_red_flag: 1,
+                rf_year: $('#rf_filter_year').val(),
+                rf_month: $('#rf_filter_month').val()
+            };
+
+            $.ajax({
+                url: window.location.pathname,
+                type: 'POST',
+                dataType: 'json',
+                data: postData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: function(resp) {
+                    if (resp && resp.data) {
+                        renderRedFlagTable(resp.data);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Red Flag AJAX error:', error);
+                    alert('Could not update Red Flag table. Please try again.');
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(origHtml);
+                    $('#table_red_flag').css('opacity', '1');
+                }
+            });
+        });
+
+        function renderRedFlagTable(bills) {
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable('#table_red_flag')) {
+                $('#table_red_flag').DataTable().destroy();
+            }
+
+            var $tbody = $('#table_red_flag_tbody');
+            var $tfoot = $('#table_red_flag_tfoot');
+            $tbody.empty();
+
+            if (!bills || bills.length === 0) {
+                $tbody.append('<tr><td colspan="5" class="c" style="padding: 24px; color: var(--mut);">No overdue red flag bills found for selected period.</td></tr>');
+                $tfoot.hide();
+                return;
+            }
+
+            var sumBilled = 0;
+
+            $.each(bills, function(idx, item) {
+                var billed = parseFloat(item.billed_amount || 0);
+                var overdueDays = parseInt(item.overdue_days, 10) || 0;
+                sumBilled += billed;
+
+                var badgeHtml = '';
+                if (overdueDays > 0) {
+                    badgeHtml = '<span class="pill" style="background: var(--bad); color: #fff; font-weight: 600;"><i class="fa fa-clock-o" aria-hidden="true"></i> ' + overdueDays + ' Days</span>';
+                } else {
+                    badgeHtml = '<span class="pill" style="background: var(--head); color: var(--mut);">Current</span>';
+                }
+
+                var statusBadge = '';
+                if (item.status_label === 'Partial') {
+                    statusBadge = '<span class="pill" style="margin-left: 6px; background: var(--goldbg); color: var(--gold);">Partial</span>';
+                } else {
+                    statusBadge = '<span class="pill" style="margin-left: 6px; background: var(--badbg); color: var(--bad);">Unpaid</span>';
+                }
+
+                var row = '<tr>' +
+                    '<td class="c n">' + (idx + 1) + '</td>' +
+                    '<td><strong class="nm">' + escapeNcHtml(item.client_name || 'Unknown Client') + '</strong>' + statusBadge + '</td>' +
+                    '<td class="r" style="font-weight: 700; white-space: nowrap;">₹ ' + billed.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>' +
+                    '<td class="r" style="color: var(--mut); white-space: nowrap;"><i class="fa fa-calendar" aria-hidden="true"></i> ' + escapeNcHtml(item.planned_period || '') + '</td>' +
+                    '<td class="r">' + badgeHtml + '</td>' +
+                    '</tr>';
+                $tbody.append(row);
+            });
+
+            $('#rf_sum_billed').text('₹ ' + sumBilled.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+            $('#rf_sum_overdue').html('<span class="pill" style="background: var(--bad); color: #fff;">' + bills.length + ' Overdue Bills</span>');
+            $tfoot.show();
+
+            if (typeof window.initRedFlagDataTable === 'function') {
+                window.initRedFlagDataTable();
+            }
+        }
+
+        $(window).on('load', function() {
+            setTimeout(function() {
+                $('.loader').fadeOut();
+            }, 800);
+        });
+    });
+</script>

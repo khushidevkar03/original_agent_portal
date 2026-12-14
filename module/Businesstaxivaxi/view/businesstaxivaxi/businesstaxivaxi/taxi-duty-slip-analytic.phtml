@@ -1,0 +1,401 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+$billingData = json_decode($this->bookings, true);
+$billingData = isset($billingData['data']) ? $billingData['data'] : array();
+$minimumDutySlipDate = '2025-02-01';
+$fromDate = isset($this->from_date) && $this->from_date != '' ? $this->from_date : (isset($billingData['from_date']) ? $billingData['from_date'] : '');
+$toDate = isset($this->to_date) && $this->to_date != '' ? $this->to_date : (isset($billingData['to_date']) ? $billingData['to_date'] : '');
+$dateRangeLabel = '';
+$dateRangeHeadingLabel = '';
+if ($fromDate != '' && $toDate != '') {
+    $dateRangeLabel = date('d M Y', strtotime($fromDate)) . ' - ' . date('d M Y', strtotime($toDate));
+    $isCustomDateRange = isset($_GET['from_date']) || isset($_GET['to_date']);
+    $dateRangeHeadingLabel = $isCustomDateRange ? ('Selected Range: ' . $dateRangeLabel) : ('From ' . date('d M Y', strtotime($fromDate)) . ' onwards');
+} elseif ($fromDate != '') {
+    $dateRangeHeadingLabel = 'From ' . date('d M Y', strtotime($fromDate)) . ' onwards';
+}
+
+$dutySlipAnalytics = array(
+    'TCS' => array(
+        'total_count' => isset($billingData['slip_tcs_total_count']) ? (int)$billingData['slip_tcs_total_count'] : 0,
+        'vendor_count' => isset($billingData['slip_tcs_vendor_count']) ? (int)$billingData['slip_tcs_vendor_count'] : 0,
+        'uploaded_count' => isset($billingData['slip_tcs_uploaded_count']) ? (int)$billingData['slip_tcs_uploaded_count'] : 0,
+        'pending_count' => isset($billingData['slip_tcs_pending_count']) ? (int)$billingData['slip_tcs_pending_count'] : 0,
+    ),
+    'Non TCS' => array(
+        'total_count' => isset($billingData['slip_non_tcs_total_count']) ? (int)$billingData['slip_non_tcs_total_count'] : 0,
+        'vendor_count' => isset($billingData['slip_non_tcs_vendor_count']) ? (int)$billingData['slip_non_tcs_vendor_count'] : 0,
+        'uploaded_count' => isset($billingData['slip_non_tcs_uploaded_count']) ? (int)$billingData['slip_non_tcs_uploaded_count'] : 0,
+        'pending_count' => isset($billingData['slip_non_tcs_pending_count']) ? (int)$billingData['slip_non_tcs_pending_count'] : 0,
+    ),
+);
+
+$tcsVendorWiseDutyVouchers = array();
+if (isset($billingData['tcs_vendor_wise_duty_vouchers']) && is_array($billingData['tcs_vendor_wise_duty_vouchers'])) {
+    $tcsVendorWiseDutyVouchers = $billingData['tcs_vendor_wise_duty_vouchers'];
+}
+
+$nonTcsClientWiseDutyVouchers = array();
+if (isset($billingData['non_tcs_client_wise_duty_vouchers']) && is_array($billingData['non_tcs_client_wise_duty_vouchers'])) {
+    $nonTcsClientWiseDutyVouchers = $billingData['non_tcs_client_wise_duty_vouchers'];
+}
+?>
+
+<?php echo isset($this->mess) ? $this->mess : ''; ?>
+
+<style>
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.7);
+  z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+
+#my_table {
+    padding: 16px 14px 24px;
+}
+
+#page_label {
+    margin-bottom: 16px;
+    color: #1f2937;
+    font-size: 18px !important;
+    letter-spacing: 0;
+}
+
+.analytics-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.analytics-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #d9e2ef;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(31, 41, 55, 0.08);
+}
+
+.analytics-filter .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.analytics-filter label {
+    margin-bottom: 0;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.analytics-filter input[type="date"] {
+    height: 32px;
+    min-width: 160px;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    color: #111827;
+}
+
+.analytics-filter .btn {
+    height: 32px;
+    padding: 5px 12px;
+}
+
+.filter-note {
+    align-self: center;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.summary-block {
+    flex: 1 1 360px;
+    border: 1px solid #d9e2ef;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(31, 41, 55, 0.08);
+}
+
+.summary-title {
+    padding: 9px 12px;
+    border-bottom: 1px solid #d9e2ef;
+    background: #235d9c;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.summary-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.summary-metric {
+    min-height: 72px;
+    padding: 12px;
+    border-right: 1px solid #edf1f7;
+}
+
+.summary-metric:last-child {
+    border-right: 0;
+}
+
+.summary-label {
+    margin-bottom: 8px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.summary-value {
+    color: #111827;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.analytics-panel {
+    margin-bottom: 18px;
+    border: 1px solid #d9e2ef;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(31, 41, 55, 0.08);
+}
+
+.analytics-panel-title {
+    padding: 10px 12px;
+    border-bottom: 1px solid #d9e2ef;
+    background: #f8fafc;
+    color: #1f2937;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.analytics-panel-body {
+    padding: 12px;
+}
+
+.duty-slip-analytics {
+    width: 100%;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+.duty-slip-analytics th,
+.duty-slip-analytics td {
+    font-size: 12px;
+    padding: 8px 9px !important;
+    vertical-align: middle !important;
+}
+
+.duty-slip-analytics thead th {
+    border-bottom: 1px solid #cbd5e1 !important;
+    background: #eef4fb;
+    color: #111827;
+    font-weight: 700;
+}
+
+.duty-slip-analytics tbody tr:nth-child(even) {
+    background: #fbfdff;
+}
+
+.dataTables_wrapper .row:first-child {
+    margin-bottom: 8px;
+}
+
+.dataTables_wrapper .dataTables_length label,
+.dataTables_wrapper .dataTables_filter label,
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_paginate {
+    color: #334155;
+    font-size: 12px;
+}
+
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+    height: 28px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+}
+
+@media (max-width: 767px) {
+    .summary-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .summary-metric:nth-child(2) {
+        border-right: 0;
+    }
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;" id="page_label">
+        Taxi Duty Slip Analytics<?php echo $dateRangeHeadingLabel != '' ? ' (' . htmlspecialchars($dateRangeHeadingLabel, ENT_QUOTES, 'UTF-8') . ')' : ''; ?>
+    </div>
+
+    <form method="get" action="/taxivaxi/taxi-duty-slip-analytic" class="analytics-filter">
+        <div class="filter-field">
+            <label for="from_date">From Date</label>
+            <input type="date" id="from_date" name="from_date" min="<?php echo $minimumDutySlipDate; ?>" value="<?php echo htmlspecialchars($fromDate, ENT_QUOTES, 'UTF-8'); ?>">
+        </div>
+        <div class="filter-field">
+            <label for="to_date">To Date</label>
+            <input type="date" id="to_date" name="to_date" min="<?php echo $minimumDutySlipDate; ?>" value="<?php echo htmlspecialchars($toDate, ENT_QUOTES, 'UTF-8'); ?>">
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="/taxivaxi/taxi-duty-slip-analytic" class="btn btn-default">Reset</a>
+        <span class="filter-note">Data available from <?php echo date('d M Y', strtotime($minimumDutySlipDate)); ?> onwards.</span>
+    </form>
+
+    <div class="analytics-summary">
+        <?php foreach ($dutySlipAnalytics as $billingEntity => $analytics) { ?>
+            <div class="summary-block">
+                <div class="summary-title"><?php echo htmlspecialchars($billingEntity, ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="summary-metrics">
+                    <div class="summary-metric">
+                        <div class="summary-label">Total Count</div>
+                        <div class="summary-value"><?php echo number_format($analytics['total_count']); ?></div>
+                    </div>
+                    <div class="summary-metric">
+                        <div class="summary-label">Vendors</div>
+                        <div class="summary-value"><?php echo number_format($analytics['vendor_count']); ?></div>
+                    </div>
+                    <div class="summary-metric">
+                        <div class="summary-label">Uploaded</div>
+                        <div class="summary-value"><?php echo number_format($analytics['uploaded_count']); ?></div>
+                    </div>
+                    <div class="summary-metric">
+                        <div class="summary-label">Pending</div>
+                        <div class="summary-value"><?php echo number_format($analytics['pending_count']); ?></div>
+                    </div>
+                </div>
+            </div>
+        <?php } ?>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 col-xs-12">
+            <div class="analytics-panel">
+                <div class="analytics-panel-title">TCS- Duty Vouchers</div>
+                <div class="analytics-panel-body table-responsive">
+                    <table class="table table-bordered duty-slip-analytics datatable" id="table_tcs_vendor_wise_duty_vouchers">
+                        <thead>
+                            <tr>
+                                <th>Vendor Name</th>
+                                <th>Total Slip</th>
+                                <th>Uploaded Slip</th>
+                                <th>Pending Received</th>
+                                <th>Pending Not Received</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (count($tcsVendorWiseDutyVouchers) > 0) { ?>
+                                <?php foreach ($tcsVendorWiseDutyVouchers as $vendorWiseDutyVoucher) { ?>
+                                    <tr>
+                                        <td><?php echo htmlspecialchars($vendorWiseDutyVoucher['vendor_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                        <td><?php echo isset($vendorWiseDutyVoucher['total_slip_count']) ? (int)$vendorWiseDutyVoucher['total_slip_count'] : 0; ?></td>
+                                        <td><?php echo isset($vendorWiseDutyVoucher['uploaded_slip_count']) ? (int)$vendorWiseDutyVoucher['uploaded_slip_count'] : 0; ?></td>
+                                        <td><?php echo isset($vendorWiseDutyVoucher['pending_received_count']) ? (int)$vendorWiseDutyVoucher['pending_received_count'] : 0; ?></td>
+                                        <td><?php echo isset($vendorWiseDutyVoucher['pending_not_received_count']) ? (int)$vendorWiseDutyVoucher['pending_not_received_count'] : 0; ?></td>
+                                    </tr>
+                                <?php } ?>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xs-12">
+            <div class="analytics-panel">
+                <div class="analytics-panel-title">Non TCS Duty Vouchers - Client Wise</div>
+                <div class="analytics-panel-body table-responsive">
+                    <table class="table table-bordered duty-slip-analytics datatable" id="table_non_tcs_client_wise_duty_vouchers">
+                        <thead>
+                            <tr>
+                                <th>Client Name</th>
+                                <th>Total Count</th>
+                                <th>Uploaded Duty Slip</th>
+                                <th>Pending to Upload</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (count($nonTcsClientWiseDutyVouchers) > 0) { ?>
+                                <?php foreach ($nonTcsClientWiseDutyVouchers as $clientWiseDutyVoucher) { ?>
+                                    <tr>
+                                        <td><?php echo htmlspecialchars($clientWiseDutyVoucher['client_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                        <td><?php echo isset($clientWiseDutyVoucher['total_count']) ? (int)$clientWiseDutyVoucher['total_count'] : 0; ?></td>
+                                        <td><?php echo isset($clientWiseDutyVoucher['uploaded_duty_slip_count']) ? (int)$clientWiseDutyVoucher['uploaded_duty_slip_count'] : 0; ?></td>
+                                        <td><?php echo isset($clientWiseDutyVoucher['pending_to_upload_count']) ? (int)$clientWiseDutyVoucher['pending_to_upload_count'] : 0; ?></td>
+                                    </tr>
+                                <?php } ?>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $('#table_tcs_vendor_wise_duty_vouchers').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table_non_tcs_client_wise_duty_vouchers').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $(window).on('load', function() {
+            setTimeout(function() {
+                $('.loader').fadeOut();
+            }, 2000);
+        });
+    });
+</script>

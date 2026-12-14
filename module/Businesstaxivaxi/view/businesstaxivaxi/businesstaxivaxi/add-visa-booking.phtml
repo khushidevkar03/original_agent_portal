@@ -1,0 +1,3166 @@
+
+<?php
+$countriesData = json_decode($this->countries, true);
+$countries = $countriesData['Countries'];
+// var_dump($countries);die;
+$companiesData = json_decode($this->companies, true);
+if (isset($companiesData['response'])) {
+    $companiesCount = count($companiesData['response']['Companies']);
+} else {
+    $companiesCount = 0;
+}
+$visaTypeData = json_decode($this->visa_types, true);
+$visaTypes = $visaTypeData['response']['visa_types'];
+
+$vendorsData = json_decode($this->vendor, true);
+$vendors = array();
+
+if(isset($vendorsData['response']))
+{
+    $vendors = $vendorsData['response']['Bookings'];
+}
+?>
+
+
+<?php
+echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+//echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js')
+?>
+<style>
+    .employee_documents {
+        border: 1px solid #d2d6de;
+        margin-bottom: 10px;
+        background: #fff;
+    }
+    .employee-doc-toggle {
+        padding: 10px 12px;
+        background: #f5f5f5;
+        cursor: pointer;
+        font-weight: bold;
+        border-bottom: 1px solid #d2d6de;
+        user-select: none;
+    }
+    .employee-doc-toggle:hover {
+        background: #eeeeee;
+    }
+    .toggle-icon {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        text-align: center;
+        margin-right: 6px;
+        background: #3c8dbc;
+        color: #fff;
+        border-radius: 50%;
+    }
+    .employee-doc-body {
+        display: none;
+        padding: 10px;
+    }
+</style>
+
+
+<?php if ($this->err) { ?>
+    <div class="box-content alerts" style="width:400px; margin:0 auto;">
+        <div class="alert alert-danger">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <strong><?php echo $this->err ?></strong>
+        </div>
+    </div>
+<?php } ?>
+
+<?php if ($this->mess) { ?>
+    <div class="box-content alerts" style="width:400px; margin:0 auto;">
+        <div class="alert alert-success">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <strong><?php echo $this->mess ?></strong>
+        </div>
+    </div>
+<?php } ?>
+
+<div class="successMessage"></div>
+<div class="modal fade" role="dialog" id="modalDocumentReceived" aria-labelledby="myLargeModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" style="width: 1000px;">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Add Employee Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="add_new_people_form" method="post" enctype="multipart/form-data" autocomplete="off">
+
+        <!-- Modal body -->
+        <div class="modal-body">
+			<div class="row">
+				<div class="col-md-6">
+				<table class="table table-striped table-bordered">
+					<tr>
+						<th>Employee ID</th>
+						<td>
+							<input type="text" class="form-control" name="people_cid" id="people_cid" placeholder="Employee ID" >
+							<span style="font-size: 11px;color:blue;">Leave Blank (In case of ID not avaiable) </span>
+						</td>
+
+					</tr>
+
+					<tr>
+						<th>Employee Name *</th>
+						<td><input type="text" class="form-control" name="people_name" id="people_name" placeholder="Employee Name" required></td>
+					</tr>
+					<tr>
+						<th>Email</th>
+						<td><input type="email" class="form-control" name="people_email" id="people_email" placeholder="Email" >
+						<span style="font-size: 11px;color:blue;">Leave Blank (In case of Email not avaiable) </span></td>
+                    </tr>
+                    <tr>
+						<th>Contact *</th>
+						<td><input type="number" class="form-control" name="people_contact" id="people_contact" placeholder="Contact" required></td>
+                    </tr>
+					<tr>
+						<th>Gender</th>
+						<td>
+						<select name="gender" id="gender" data-rel="chosen" class="form-control js-basic-single" style="width:100%" >
+						<option value="Male"> Male </option>
+						<option value="Female"> Female </option>
+					</select>
+					</td>
+                    </tr>
+					<tr>
+						<th>Date Of Birth</th>
+						<td><input type="text" class="form-control" name="date_of_birth" id="date_of_birth" placeholder="Date Of Birth" ></td>
+                    </tr>
+                </table>    
+				</div>
+				<div class="col-md-6">
+					<table class="table table-striped table-bordered">
+						
+						<tr>
+							<th>ID Proof Type</th>
+							<td><input type="text" class="form-control" name="id_proof_type" id="id_proof_type" placeholder="ID Proof Type" ></td>
+						</tr>
+
+						<tr>
+							<th>ID Proof No.</th>
+							<td><input type="text" class="form-control" name="id_proof_no" id="id_proof_no" placeholder="ID Proof No." ></td>
+						</tr>
+						<tr>
+							<th>Designation</th>
+							<td><input type="text" class="form-control" name="designation" id="designation" placeholder="Designation" ></td>
+						</tr>
+										<tr>
+							<th>Department</th>
+							<td><input type="text" class="form-control" name="department" id="department" placeholder="Department" ></td>
+						</tr>
+						<tr>
+							<th>Is Cxo</th>
+							<td>
+							<select name="is_cxo" id="is_cxo" data-rel="chosen" class="form-control js-basic-single" style="width:100%" >
+								<option value="0"> No </option>
+								<option value="1"> Yes </option>
+								
+							</select>
+							
+							</td>
+						</tr>
+						<tr id="tr_assistant" style="display:none">
+							<th>Assistant</th>
+							<td>
+							<select name="assistant_id" id="assistant_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" >
+											<option value="">
+												Select Assistant
+											</option>
+												
+							</select>
+							
+							</td>
+						</tr>
+						
+					</table> 
+				</div>
+			</div>
+			<div class="row"><div class="col-md-12"><h4 class="modal-title-status">Passport Detail</h4></div></div>
+			<div class="row">
+				<div class="col-md-6">
+				<table class="table table-striped table-bordered">
+					 <tr>
+							<th>Name as per Passport</th>
+							<td><input type="text" class="form-control" name="passport_name" id="passport_name" placeholder="Passport Name"></td>
+						</tr>
+						<tr>
+							<th>Passport No.</th>
+							<td><input type="text" class="form-control" name="passport_no" id="passport_no" placeholder="Passport No."></td>
+						</tr>
+						<tr>
+							<th>Passport Copy</th>
+							<td><input type="file" class="form-control" name="passport_file" id="passport_file"></td>
+						</tr>
+				</table>    
+				</div>
+				<div class="col-md-6">
+					<table class="table table-striped table-bordered">
+					   
+						<tr>
+							<th>Place of Issue</th>
+							<td><input type="text" class="form-control" name="passport_issue" id="passport_issue"></td>
+						</tr>
+						<tr>
+							<th>Expiry Date</th>
+							<td><input type="date" class="form-control" name="passport_expiry_date" id="passport_expiry_date"></td>
+						</tr>
+					</table> 
+				</div>
+			</div>
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Submit</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="employeeEdit" aria-labelledby="myLargeModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" style="width: 1000px;">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Edit Passport Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="edit_passport_details_form" enctype="multipart/form-data" method="post" autocomplete="off">
+
+        <input class="form-control" type="hidden" name="employee_row_index" id="edit_employee_row_index">
+        <input class="form-control" type="hidden" name="people_id" id="edit_people_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+			<div class="row">
+				<div class="col-md-12">
+				<table class="table table-striped table-bordered">
+					<tr>
+						<th>Employee</th>
+						<td><input type="text" class="form-control" id="edit_employee_label" readonly></td>
+					</tr>
+					<tr>
+						<th>Passport Name</th>
+						<td><input type="text" class="form-control" name="passport_name" id="edit_passport_name" placeholder="Passport Name" required></td>
+					</tr>
+					<tr>
+						<th>Passport No.</th>
+						<td><input type="text" class="form-control" name="passport_no" id="edit_passport_no" placeholder="Passport No." required></td>
+					</tr>
+					<tr>
+						<th>Place of Issue</th>
+						<td><input type="text" class="form-control" name="passport_issue" id="edit_passport_issue" required></td>
+					</tr>
+					<tr>
+						<th>Expiry Date</th>
+						<td><input type="date" class="form-control" name="passport_expiry_date" id="edit_passport_expiry_date" required></td>
+					</tr>
+					<tr>
+						<th>Passport Copy</th>
+						<td>
+						    <input type="text" class="form-control" id="edit_passport_copy" readonly>
+
+                            <a href="#" id="edit_passport_copy_link" target="_blank" style="display:none;">
+                                View Passport
+                            </a>
+                            
+                            <br><br>
+                            
+                            <input type="file" class="form-control" name="passport_file" id="edit_passport_file">
+						</td>
+					</tr>
+				</table>
+				<p style="margin: 0;color: #666;font-size: 12px;">Only passport details can be edited here. Other employee details remain unchanged.</p>
+				</div>
+			</div>
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Update Passport</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="addCustomDocumentModal" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title-status">Add Document</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="add_custom_document_form" autocomplete="off">
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="custom_document_name">Document Type</label>
+                <input type="text" class="form-control" id="custom_document_name" placeholder="Enter document type" required>
+            </div>
+            <div class="form-group">
+                <label>Select Employee</label>
+                <select class="form-control" id="custom_document_employee" required>
+                    <option value="">Select Employee</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-primary">Add Document</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<section class="content" style="font-size: 12px">
+    <!-- <a style="float:right" class="btn btn-primary" href="/taxivaxi/visa-sample-download-report">Sample Visa Report</a> -->
+    <form id="add_booking_form" action="/taxivaxi/add-visa-booking" method="post" enctype="multipart/form-data">
+        <div class="row">
+            <div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add New Booking</button></div>
+            <input type="hidden" id="subgroup_id" name="subgroup_id" />
+            <input type="hidden" id="group_id" name="group_id" />
+        </div>
+
+        <div class="row">&nbsp;</div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Booking Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Company Name*</th>
+                                <td>
+                                    <div class="form-group" style="clear:left;">
+                                        <select name="admin_id" id="admin_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                            <option value="">--Select Company--</option>
+                                            <?php for ($i = 0; $i < $companiesCount; $i++) { ?>
+                                                <option value="<?php echo $companiesData['response']['Companies'][$i]['id']; ?>">
+                                                    <?php echo $companiesData['response']['Companies'][$i]['corporate_name']; ?>
+                                                </option>
+                                            <?php } ?>
+                                        </select>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Booking Email Copy
+                                </th>
+                                <td>
+                                    <input style="width: 100%" class="btn btn-default btn-sm" type="file" name="booking_email" id="booking_email" accept=".pdf,.jpg,.jpeg,.png">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Resident Country*
+                                </th>
+                                <td>
+                                    <select name="resident_country" id="resident_country" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                        <option value="">
+                                            --Select Country--
+                                        </option>
+                                        <option value="103" selected>
+                                            India
+                                        </option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Travel Request No./BTA Code*</th>
+                                <td>
+                                    <input type="text" class="form-control" id="tr_no" name="tr_no" placeholder="Travel Request No." required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Usage Type*</th>
+                                <td>
+                                    <select style="width: 100%" id="usage_type" name="usage_type" class="form-control js-basic-single" required>
+                                        <option value="">--Select Usage Type--</option>
+                                        <option value="Visa Services">Visa Services</option>
+                                        <option value="Travel Insurance">Travel Insurance</option>
+                                        <option value="Appointment">Appointment</option>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_usage_type_others" style="display: none">
+                                <th>Others (Usage Type)*</th>
+                                <td>
+                                    <input type="text" class="form-control" id="usage_type_others" name="usage_type_others" placeholder="Please Specify Usage Type" />
+                                </td>
+                            </tr>
+                            <!-- <tr>
+                                <th>Registered Email</th>
+                                <td>
+                                    <input type="email" class="form-control" id="registered_email" name="registered_email" placeholder="" />
+                                </td>
+                            </tr> -->
+                            <tr>
+                                <th>
+                                    Visa Country*
+                                </th>
+                                <td>
+                                    <select name="visa_country" id="visa_country" data-rel="chosen" class="form-control js-basic-single1" style="width: 100%" required>
+                                        <option value="">
+                                            --Select Country--
+                                        </option>
+                                        <?php foreach ($countries as $country) { ?>
+                                            <option value="<?php echo $country['to_country_id'] ?>" >
+                                                <?php echo $country['country_name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Purpose of Travel*</th>
+                                <td>
+                                    <select style="width: 100%" id="purpose_of_travel" name="purpose_of_travel" class="form-control js-basic-single1" required>
+                                        <option value="">--Select Purpose of Travel--</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Type of Entry*</th>
+                                <td>
+                                    <select style="width: 100%" id="type_of_entry" name="type_of_entry" class="form-control js-basic-single1" required>
+                                        <option value="">--Select Type of Entry--</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Duration of Stay*</th>
+                                <td>
+                                    <select style="width: 100%" id="duration_of_stay" name="duration_of_stay" class="form-control js-basic-single1" required>
+                                        <option value="">--Select Duration of Stay--</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Booking Date*</th>
+                                <td>
+                                    <input class="form-control" type="date" id="booking_date" name="booking_date" value="<?php echo date('Y-m-d'); ?>" required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Booking Time*</th>
+                                <td>
+                                    <input class="form-control" type="time" id="booking_time" name="booking_time" value="<?php echo date('H:i'); ?>" required />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Billing Entity*
+                                </th>
+                                <td>
+                                    <select name="billing_entity" id="billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">
+                                            --Select Entity--
+                                        </option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Assessment Code</th>
+                                <td><input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Assessment Code" /></td>
+                            </tr>
+                            <tr>
+                                <th>Remarks</th>
+                                <td><input class="form-control" type="text" id="remarks" name="remarks" placeholder="Remarks (If Any)" /></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                
+                <div class="box">
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Expense Type*</th>
+                                <td>
+                                    <select name="charges_comment" id="charges_comment" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">--Select Type--</option>
+                                        <option value="1">Vendor Paid</option>
+                                        <option value="2">Company Paid</option>
+                                        <option value="3">Employee Paid</option>
+                                        <option value="4">Vendor & Company Paid</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            
+                           
+                        </table>
+                    </div>
+                </div>
+                
+                
+                
+            
+                
+                <div class="box">
+                    <div class="box-header">
+                                <h2 class="box-title">Vendor Billing Details</h2>
+                            </div>
+                    <div class="box-body">
+                            <div class="family_details" >
+                            
+                            <table class="table table-striped table-bordered" style="width: 100%">
+                            <tr>
+                                <th>Vendor Bill No.</th>
+                                <td><input class="form-control" type="text" name="vendor_bill_no"></td>
+                        
+                                <th>Vendor Bill Date</th>
+                                <td><input class="form-control" type="date"  name="vendor_bill_date"></td>
+                            </tr>
+                            <tr>
+                                <th>Visa/Embassy Charges</th>
+                                <td><input class="form-control vendor-charge same-amount-embassy" type="number" step="0.01" id="vendor_embassy_charges" name="vendor_embassy_charges"></td>
+                        
+                                <th>Appointment Charges</th>
+                                <td><input class="form-control vendor-charge same-amount-appointment" type="number" step="0.01" id="vendor_appointment_charges" name="vendor_appointment_charges"></td>
+                            </tr>
+                            
+                            <tr>
+                                <th>Travel Insurance</th>
+                                <td><input class="form-control vendor-charge same-amount-insurance" type="number" step="0.01" id="vendoe_travel_insuarance" name="vendoe_travel_insuarance" ></td>
+                                
+                                <th>Photo Development Charges</th>
+                                <td><input class="form-control vendor-charge same-amount-photo-charges" type="number" step="0.01" id="vendor_photo_development_charges" name="vendor_photo_development_charges"></td>
+                            </tr>
+                            <tr>
+                                <th>Documents Courier Charges</th>
+                                <td><input class="form-control vendor-charge same-amount-document-charges" type="number" step="0.01" id="vendor_courier_charges" name="vendor_courier_charges"></td>
+                        
+                                <th>VFS/BLS Charges</th>
+                                <td><input class="form-control vendor-charge same-amount-vfs-dls-charges"  type="number" step="0.01" id="vendor_vfs_bls_charges" name="vendor_vfs_bls_charges"></td>
+                            </tr>
+                        
+                            <tr>
+                                <th>Priority/Express Visa Processing Fees</th>
+                                <td><input class="form-control vendor-charge same-amount-priority-charges" type="number" step="0.01" id="vendor_visa_charges" name="vendor_visa_charges"></td>
+                        
+                                <th>Miscellaneous Charges</th>
+                                <td><input class="form-control vendor-charge same-amount-miscellaneous-charges" type="number" step="0.01" id="vendor_miscellaneous_charges" name="vendor_miscellaneous_charges"></td>
+                            </tr>
+                        
+                            <tr>
+                                <th>Service Charges</th>
+                                <td><input class="form-control vendor-charge" type="number" step="0.01" id="vendor_service_charges" name="vendor_service_charges" ></td>
+                        
+                                <th>Tax on Service Fees</th>
+                                <td><input class="form-control vendor-charge" type="number" step="0.01" id="vendor_service_tax_charges" name="vendor_service_tax_charges" readonly></td>
+                            </tr>
+                        
+                            <tr>
+                                
+                        
+                                <th>Total Vendor Charges</th>
+                                <td><input class="form-control vendor-charge all-payment same-amount-vendor-charges" type="number" step="0.01" id="vendor_total_vendor_charges" name="vendor_total_vendor_charges" readonly></td>
+                            </tr>
+                        
+                            
+                        </table>
+                        </div>
+                        
+                    </div>
+                    
+                
+
+                        
+                </div>
+                
+                <div class="box">
+                    <div class="box-header">
+                                <h2 class="box-title">Client Billing Details</h2>
+                            </div>
+                    <div class="box-body">
+                            <div class="family_details" >
+                            
+                            <table class="table table-striped table-bordered" style="width: 100%">
+                            <tr>
+                                <th>Visa/Embassy Charges</th>
+                                <td><input class="form-control payment-calc vendor-base same-amount-embassy" type="number" step="0.01" id="embassy_charges" name="embassy_charges"></td>
+                        
+                                <th>Appointment Charges</th>
+                                <td><input class="form-control payment-calc vendor-base same-amount-appointment" type="number" step="0.01" id="appointment_charges" name="appointment_charges"></td>
+                            </tr>
+                        
+                            <tr>
+                                <th>Document Courier Charges</th>
+                                <td><input class="form-control payment-calc vendor-base same-amount-document-charges" type="number" step="0.01" id="courier_charges" name="courier_charges"></td>
+                        
+                                <th>Photo Development Charges</th>
+                                <td><input class="form-control payment-calc vendor-base same-amount-photo-charges" type="number" step="0.01" id="photo_development_charges" name="photo_development_charges"></td>
+                            </tr>
+                        
+                            <tr>
+                                <th>Priority/Express Visa Processing Fees</th>
+                                <td><input class="form-control payment-calc vendor-base same-amount-priority-charges" type="number" step="0.01" id="visa_expedite_charges" name="visa_expedite_charges"></td>
+                        
+                                <th>Miscellaneous Charges</th>
+                                <td><input class="form-control payment-calc vendor-base same-amount-miscellaneous-charges" type="number" step="0.01" id="miscellaneous_charges" name="miscellaneous_charges"></td>
+                            </tr>
+                        
+                            <tr>
+                                
+                        
+                                <th>Management Charges</th>
+                                <td><input class="form-control payment-calc" type="number" step="0.01" id="management_charges" name="management_charges"></td>
+                                
+                                <th>GST @ 18% Management</th>
+                                <td><input class="form-control" type="number" step="0.01" id="management_gst" name="management_gst" readonly></td>
+                            </tr>
+                        
+                            <tr>
+                                
+                                <th>Travel Insurance</th>
+                                <td><input class="form-control payment-calc same-amount-insurance" type="number" step="0.01" id="client_courier_charges" name="client_courier_charges"></td>
+                                <th>Travel Vouchers</th>
+                                <td><input class="form-control payment-calc" type="number" step="0.01" id="travel_vouchers" name="travel_vouchers"></td>
+                            </tr>
+                        
+                            <tr>
+                                <th>VFS/BLS Charges</th>
+                                <td><input class="form-control payment-calc same-amount-vfs-dls-charges" type="number" step="0.01" id="vfs_bls_charges" name="vfs_bls_charges"></td>
+                        
+                                <th>Total Client Amount</th>
+                                <td><input class="form-control all-payment" type="number" step="0.01" id="client_charges" name="client_charges" readonly></td>
+                            </tr>
+                        
+                            <tr>
+                                <th>Paid By Company</th>
+                                <td><input class="form-control all-payment" type="number" step="0.01" id="net_margin" name="net_margin" ></td>
+                        
+                                <th>Total Vendor Cost</th>
+                                <td><input class="form-control same-amount-vendor-charges" type="number" step="0.01" id="total_vendor_charges" name="total_vendor_charges" ></td>
+                            </tr>
+                        </table>
+                        </div>
+                        
+                    </div>
+                    
+                
+
+                        
+                </div>
+                
+                <div class="box">
+                    
+                    <div class="box-body">
+                            <div class="family_details" >
+                            
+                            <table class="table table-striped table-bordered" style="width: 100%">
+                            <tr>
+                                <th>Net Profit without GST</th>
+                                <td><input class="form-control " type="number" step="0.01" id="net_profit_wtt_gst" name="net_profit_wtt_gst" readonly></td>
+                        
+                            </tr>
+                             <tr>
+                                <th>BillIng Status</th>
+                                <td>
+                                    
+                                    <select name="billing_status" id="billing_status" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">--Select Status--</option>
+                                        <option value="1">Invoice Created</option>
+                                        <option value="2">Invoice Under Process</option>
+                                        <option value="3">Invoice Pending</option>
+                                        <option value="4">Payment Received</option>
+                                    </select>
+                                
+                                </td>
+                            </tr>
+                        
+                            
+                        </table>
+                        </div>
+                        
+                    </div>
+                    
+                
+
+                        
+                </div>
+
+                        
+                
+            </div>
+            
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Agent Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Case Handled By*</th>
+                                <td>
+                                    <select name="agent_name" id="agent_name" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">--Select Agent--</option>
+                                        <option value="Ramesh Patel">Ramesh Patel</option>
+                                        <option value="Aman Raj">Aman Raj</option>
+                                        <option value="others">Others</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="additionalOptionContainer" style="display: none;">
+                                <th>Agent Name</th>
+                                <td><input type="text" class="form-control" name="true_agent_name" id="true_agent_name"></td>
+                                
+                            </tr>
+                            <tr>
+                                <th>Processing mode*</th>
+                                <td>
+                                    <select name="agent_team" id="agent_team" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">--Select Team--</option>
+                                        <option value="Internal team">Internal team</option>
+                                        <option value="External Agent">External Agent</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr class="internalcontainer" style="display: none;">
+                                <th>Payee Name</th>
+                                <td>
+                                    <input type="text" name="internal_payee_name" id="internal_payee_name" class="form-control">
+                                </td>
+                            </tr>
+                            <tr class="internalcontainer" style="display: none;">
+                                <th>Vendor Invoice</th>
+                                <td>
+                                    <input type="file" name="vendor_invoice[]" style="width: 100%" class="btn btn-default btn-sm" accept=".pdf,.jpg,.jpeg,.png" multiple>
+                                </td>
+                            </tr>
+                            <tr class="externalcontainer" style="display: none;">
+                                <th>Vendor Name</th>
+                                <td>
+                                    <select name="vendor_name"
+                                        id="payee_name_select"
+                                        data-rel="chosen"
+                                        class="form-control js-basic-single"
+                                        style="width:100%; display:none;">
+                        
+                                    <option value="">--Select Vendor--</option>
+                        
+                                    <?php foreach ($vendors as $vendor) { ?>
+                                        <option value="<?php echo $vendor['vendor_name']; ?>">
+                                            <?php echo $vendor['vendor_name']; ?>
+                                        </option>
+                                    <?php } ?>
+                        
+                                </select>
+                                    <!--<input type="text" name="vendor_name" id="vendor_name" class="form-control">-->
+                                </td>
+                            </tr>
+
+                            <tr class="externalcontainer" style="display: none;">
+                                <th>Vendor Invoice</th>
+                                <td>
+                                    <input type="file" name="vendor_invoice[]" style="width: 100%" class="btn btn-default btn-sm" accept=".pdf,.jpg,.jpeg,.png" multiple>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>Comments</th>
+                                <td>
+                                    <input type="text" name="comments" id="comments" class="form-control">
+                                </td>
+                            </tr>
+                           
+                        </table>
+                    </div>
+                </div>
+                
+                
+                
+            </div>
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">SPOC and Passenger Details</h2>
+                        <button type="button" class="btn btn-primary" style="float:right;margin-right: 10px;margin-top: 10px;"><span id="1" class="add_new_employee" data-toggle="modal" data-target="#modalDocumentReceived" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style=" cursor: pointer">Add New Employee</a></button>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Select SPOC*</th>
+                                <td>
+                                    <select name="spoc_id" id="spoc_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                        <option value="">--Select SPOC--</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>No. Of Employees*</th>
+                                <td>
+                                    <select name="no_of_employees" id="no_of_employees" class="form-control js-basic-single" required>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="5">5</option>
+                                        <option value="6">6</option>
+                                        <option value="7">7</option>
+                                        <option value="8">8</option>
+                                        <option value="9">9</option>
+                                        <option value="10">10</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_1">
+                                <th>Employee 1</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_1">
+                                            <td>
+                                                <select name="employee_1_id" id="employee_1_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_id_old" id="employee_1_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_name_old" id="employee_1_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_contact_old" id="employee_1_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_email_old" id="employee_1_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="1" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_1 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        <tr id="tr_new_emp_1" style="display: none">
+                                            <td>
+                                                <input name="employee_1_id_new" id="employee_1_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_name" id="employee_1_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_contact" id="employee_1_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_email" id="employee_1_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_1" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_2" style="display: none">
+                                <th>Employee 2</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_2">
+                                            <td>
+                                                <select name="employee_2_id" id="employee_2_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_id_old" id="employee_2_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_name_old" id="employee_2_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_contact_old" id="employee_2_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_email_old" id="employee_2_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="2" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_2 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_2" style="display: none">
+                                            <td>
+                                                <input name="employee_2_id_new" id="employee_2_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_name" id="employee_2_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_contact" id="employee_2_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_email" id="employee_2_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_2" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_3" style="display: none">
+                                <th>Employee 3</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_3">
+                                            <td>
+                                                <select name="employee_3_id" id="employee_3_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_id_old" id="employee_3_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_name_old" id="employee_3_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_contact_old" id="employee_3_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_email_old" id="employee_3_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="3" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_3 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_3" style="display: none">
+                                            <td>
+                                                <input name="employee_3_id_new" id="employee_3_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_name" id="employee_3_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_contact" id="employee_3_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_email" id="employee_3_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_3" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_4" style="display: none">
+                                <th>Employee 4</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_4">
+                                            <td>
+                                                <select name="employee_4_id" id="employee_4_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_id_old" id="employee_4_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_name_old" id="employee_4_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_contact_old" id="employee_4_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_email_old" id="employee_4_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="4" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_4 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_4" style="display: none">
+                                            <td>
+                                                <input name="employee_4_id_new" id="employee_4_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_name" id="employee_4_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_contact" id="employee_4_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_email" id="employee_4_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_4" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_5" style="display: none">
+                                <th>Employee 5</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_5">
+                                            <td>
+                                                <select name="employee_5_id" id="employee_5_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_id_old" id="employee_5_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_name_old" id="employee_5_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_contact_old" id="employee_5_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_email_old" id="employee_5_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="5" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_5 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_5" style="display: none">
+                                            <td>
+                                                <input name="employee_5_id_new" id="employee_5_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_name" id="employee_5_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_contact" id="employee_5_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_email" id="employee_5_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_5" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_6" style="display: none">
+                                <th>Employee 6</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_6">
+                                            <td>
+                                                <select name="employee_6_id" id="employee_6_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_id_old" id="employee_6_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_name_old" id="employee_6_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_contact_old" id="employee_6_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_email_old" id="employee_6_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="6" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_6 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_6" style="display: none">
+                                            <td>
+                                                <input name="employee_6_id_new" id="employee_6_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_name" id="employee_6_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_contact" id="employee_6_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_email" id="employee_6_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_6" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_7" style="display: none">
+                                <th>Employee 7</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_7">
+                                            <td>
+                                                <select name="employee_7_id" id="employee_7_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_id_old" id="employee_7_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_name_old" id="employee_7_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_contact_old" id="employee_7_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_email_old" id="employee_7_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="7" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_7 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_7" style="display: none">
+                                            <td>
+                                                <input name="employee_7_id_new" id="employee_7_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_name" id="employee_7_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_contact" id="employee_7_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_email" id="employee_7_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_7" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_8" style="display: none">
+                                <th>Employee 8</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_8">
+                                            <td>
+                                                <select name="employee_8_id" id="employee_8_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_id_old" id="employee_8_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_name_old" id="employee_8_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_contact_old" id="employee_8_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_email_old" id="employee_8_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="8" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_8 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_8" style="display: none">
+                                            <td>
+                                                <input name="employee_8_id_new" id="employee_8_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_name" id="employee_8_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_contact" id="employee_8_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_email" id="employee_8_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_8" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_9" style="display: none">
+                                <th>Employee 9</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_9">
+                                            <td>
+                                                <select name="employee_9_id" id="employee_9_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_id_old" id="employee_9_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_name_old" id="employee_9_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_contact_old" id="employee_9_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_email_old" id="employee_9_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="9" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_9 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_9" style="display: none">
+                                            <td>
+                                                <input name="employee_9_id_new" id="employee_9_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_name" id="employee_9_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_contact" id="employee_9_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_email" id="employee_9_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_9" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_10" style="display: none">
+                                <th>Employee 10</th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_10">
+                                            <td>
+                                                <select name="employee_10_id" id="employee_10_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option value="">--Select Employee--</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_id_old" id="employee_10_id_old" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_name_old" id="employee_10_name_old" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_contact_old" id="employee_10_contact_old" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_email_old" id="employee_10_email_old" class="form-control" placeholder="Employee Email" />
+                                            </td>
+                                            <td>
+                                                <span id="10" class="edit_new" data-toggle="modal" data-target="#employeeEdit" data-employee_id_10 ="" data-status_booking_id="<?php echo $l1 ; ?>" data-request_type="<?php echo $l2 ; ?>" style="color: blue; cursor: pointer">Edit</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_10" style="display: none">
+                                            <td>
+                                                <input name="employee_10_id_new" id="employee_10_id_new" class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_name" id="employee_10_name" class="form-control" placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_contact" id="employee_10_contact" class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_10_email" id="employee_10_email" class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_10" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Upload Required Document Details</h2>
+                        <button type="button" class="btn btn-primary" id="open_custom_document_modal" data-toggle="modal" data-target="#addCustomDocumentModal" style="float:right;margin-right: 10px;margin-top: 10px;">Add Document</button>
+                    </div>
+                    <div class="box-body">
+                        <div class="people_count"></div>
+                        <div class="family_count"></div>
+                        <div class="documnets_ids">
+                            <input type="hidden" name="doc_ids" id="doc_ids">
+                            <input type="hidden" name="option_ids" id="option_ids">
+                            <input type="hidden" name="subdoc_ids" id="subdoc_ids">
+                        </div>
+                    </div>
+                </div>
+
+                
+            </div>
+        </div>
+
+        <div class="row">&nbsp;</div>
+
+        <!--<div class="row">
+                <div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add New Booking</button></div>
+        </div>-->
+
+    </form>
+        
+</section>
+
+<script>
+function getEmployeeDisplayLabel(employeeIndex) {
+    var selectedText = $('#employee_' + employeeIndex + '_id option:selected').text() || '';
+    selectedText = $.trim(selectedText);
+
+    var name = $('#employee_' + employeeIndex + '_name_old').val()
+            || $('#employee_' + employeeIndex + '_name').val()
+            || (selectedText && selectedText !== '--Select Employee--' ? selectedText : '')
+            || '';
+
+    name = $.trim(name);
+    return name ? (employeeIndex + '. ' + name) : (employeeIndex + '. Employee');
+}
+
+function updateEmployeeRowHeading(employeeIndex) {
+    var label = getEmployeeDisplayLabel(employeeIndex);
+    $('#tr_employee_' + employeeIndex + ' th').first().text(label);
+    $('#employee_' + employeeIndex + '_documents .employee-doc-heading').text(label);
+}
+    $(function () {
+        $(".js-basic-single").select2();
+
+        $(".js-basic-single1").select2({
+            tags: true,
+            allowClear: true
+        });
+
+        $('#employee_1_id').attr('required', true);
+
+
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+        var customEmployeeDocuments = {}; // employee wise: {1: ['PAN'], 2: ['Aadhar']}
+
+        $("#admin_id").change(function () {
+            var admin_id = $('#admin_id').val();
+            // alert('tt');
+            if (admin_id) {
+                getSpocs(at, admin_id, 'Taxivaxi');
+                getBillingEntities(at, admin_id);
+            }
+        });
+        
+        
+        $("#visa_country").change(function () {
+            var visa_country = $('#visa_country').val();
+            resetSelect('#purpose_of_travel');
+            resetSelect('#type_of_entry');
+            resetSelect('#duration_of_stay');
+            if (visa_country) {
+                getVisaTypes(at, visa_country);
+            }
+        });
+
+        function resetSelect(selector) {
+            var $select = $(selector);
+            $select.val(''); 
+            $select.trigger('change'); 
+        }
+
+        function showVisaBookingMessage(type, message) {
+            var alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            $('.successMessage').html('<div class="alert ' + alertClass + ' alert-dismissable">' +
+                '<i class="fa fa-check"></i>' +
+                '<button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>' +
+                message +
+                '</div>').fadeIn();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(function() {
+                $('.successMessage').fadeOut();
+            }, 2500);
+        }
+
+        function ensureEmployeePassportFields(employeeIndex) {
+            var $row = $('#tr_old_emp_' + employeeIndex);
+            if (!$row.length) {
+                return;
+            }
+
+            if (!$row.find('.passport-summary-cell').length) {
+                $row.find('td').eq(1).hide();
+                $row.find('td').eq(2).hide();
+                $row.find('td').eq(3).hide();
+                $row.find('td').eq(4).hide();
+                $('<td class="passport-summary-cell" colspan="4">' +
+                    '<div class="row" style="margin:0;">' +
+                        '<div class="col-sm-3" style="padding-left:0;">' +
+                            '<input type="text" name="no" class="form-control employee-passport-no-display" placeholder="Passport No" readonly />' +
+                        '</div>' +
+                        '<div class="col-sm-3" style="padding-left:0;">' +
+                            '<input type="text" name="no"  class="form-control employee-passport-name-display" placeholder="Passport Name" readonly />' +
+                        '</div>' +
+                        '<div class="col-sm-2" style="padding-left:0;">' +
+                            '<input type="text" name="no"  class="form-control employee-passport-issue-display" placeholder="Place of Issue" readonly />' +
+                        '</div>' +
+                        '<div class="col-sm-2" style="padding-left:0;">' +
+                            '<input type="text" name="no"  class="form-control employee-passport-expiry-display" placeholder="Expiry Date" readonly />' +
+                        '</div>' +
+                        '<div class="col-sm-2" style="padding-left:0;padding-right:0;">' +
+                            '<input type="text" name="no"  class="form-control employee-email-display" placeholder="Email ID" readonly />' +
+                        '</div>' +
+                    '</div>' +
+                '</td>').insertBefore($row.find('td').last());
+            }
+
+            var hiddenFields = [
+                { name: 'employee_' + employeeIndex + '_passport_name_old', id: 'employee_' + employeeIndex + '_passport_name_old' },
+                { name: 'employee_' + employeeIndex + '_passport_no_old', id: 'employee_' + employeeIndex + '_passport_no_old' },
+                { name: 'employee_' + employeeIndex + '_passport_issue_old', id: 'employee_' + employeeIndex + '_passport_issue_old' },
+                { name: 'employee_' + employeeIndex + '_passport_expiry_date_old', id: 'employee_' + employeeIndex + '_passport_expiry_date_old' },
+                { name: 'employee_' + employeeIndex + '_passport_doc_old', id: 'employee_' + employeeIndex + '_passport_doc_old' }
+            ];
+
+            hiddenFields.forEach(function(field) {
+                if (!$('#' + field.id).length) {
+                    $row.find('.passport-summary-cell').append('<input type="hidden" name="' + field.name + '" id="' + field.id + '" />');
+                }
+            });
+        }
+
+        function setEmployeeRowData(employeeIndex, profile) {
+            ensureEmployeePassportFields(employeeIndex);
+
+            var currentPassportName = $('#employee_' + employeeIndex + '_passport_name_old').val();
+            var currentPassportNo = $('#employee_' + employeeIndex + '_passport_no_old').val();
+            var currentPassportIssue = $('#employee_' + employeeIndex + '_passport_issue_old').val();
+            var currentPassportExpiryDate = $('#employee_' + employeeIndex + '_passport_expiry_date_old').val();
+
+            $('#employee_' + employeeIndex + '_contact_old').val(profile.people_contact || '');
+            $('#employee_' + employeeIndex + '_id_old').val(profile.people_cid || '');
+            $('#employee_' + employeeIndex + '_email_old').val(profile.people_email || '');
+            $('#employee_' + employeeIndex + '_name_old').val(profile.people_name || '');
+            $('#employee_' + employeeIndex + '_passport_doc_old').val(
+                profile.passport_doc || profile.passport_file || ''
+            );
+
+            $('#employee_' + employeeIndex + '_passport_name_old').val(profile.passport_name || profile.people_name || currentPassportName || '');
+            $('#employee_' + employeeIndex + '_passport_no_old').val(profile.passport_no || currentPassportNo || '');
+            $('#employee_' + employeeIndex + '_passport_issue_old').val(profile.passport_issue || profile.passport_place || profile.passport_issue_date || currentPassportIssue || '');
+            $('#employee_' + employeeIndex + '_passport_expiry_date_old').val(profile.passport_expiry_date || currentPassportExpiryDate || '');
+
+            var $row = $('#tr_old_emp_' + employeeIndex);
+            $row.find('.employee-passport-no-display').val($('#employee_' + employeeIndex + '_passport_no_old').val());
+            $row.find('.employee-passport-name-display').val($('#employee_' + employeeIndex + '_passport_name_old').val());
+            $row.find('.employee-passport-issue-display').val($('#employee_' + employeeIndex + '_passport_issue_old').val());
+            $row.find('.employee-passport-expiry-display').val($('#employee_' + employeeIndex + '_passport_expiry_date_old').val());
+            $row.find('.employee-email-display').val(profile.people_email || $('#employee_' + employeeIndex + '_email_old').val());
+            
+        }
+
+        window.showVisaBookingMessage = showVisaBookingMessage;
+        window.setEmployeeRowData = setEmployeeRowData;
+
+        function initializeEmployeePassportRows() {
+            for (var employeeIndex = 1; employeeIndex <= 10; employeeIndex++) {
+                ensureEmployeePassportFields(employeeIndex);
+            }
+        }
+
+        function createEmployeeDocumentContainers(employeeIndex) {
+            var employeeLabel = getEmployeeDisplayLabel(employeeIndex);
+
+            if (!$(`#employee_${employeeIndex}_documents`).length) {
+                var employeeDocuments = $(`
+                    <div id="employee_${employeeIndex}_documents" class="employee_documents">
+                        <div class="employee-doc-toggle" data-employee-index="${employeeIndex}">
+                            <span class="toggle-icon">+</span>
+                            <span class="employee-doc-heading">${employeeLabel}</span>
+                        </div>
+
+                        <div class="employee-doc-body">
+                            <div class="required_document_fields"></div>
+                            <div class="sub_required_document_fields"></div>
+                            <div class="sub_required_document_details_fields"></div>
+                            <div class="custom_document_fields"></div>
+                        </div>
+                    </div>
+                `);
+
+                $(".people_count").append(employeeDocuments);
+            } else {
+                $(`#employee_${employeeIndex}_documents .employee-doc-heading`).text(employeeLabel);
+            }
+        }
+
+        $(document).on('click', '.employee-doc-toggle', function () {
+            var $mainBox = $(this).closest('.employee_documents');
+            var $body = $mainBox.find('.employee-doc-body');
+            var $icon = $mainBox.find('.toggle-icon');
+
+            $('.employee-doc-body').not($body).slideUp();
+            $('.toggle-icon').not($icon).text('+');
+
+            $body.slideToggle(function () {
+                $icon.text($body.is(':visible') ? '-' : '+');
+            });
+        });
+                function createFamilyDocumentContainers(familyIndex) {
+            if (!$(`#family_${familyIndex}_documents`).length) {
+                var familyDocuments = $(`
+                    <div id="family_${familyIndex}_documents" class="family_documents">
+                        <h5>Family Member ${familyIndex}</h5>
+                        <div class="required_document_fields" ></div>
+                        <div class="sub_required_document_fields" ></div>
+                        <div class="sub_required_document_details_fields" ></div>
+                    </div>
+                `);
+                $(".family_count").append(familyDocuments);
+            }
+        }
+
+        function getSelectedEmployeeCount() {
+            return parseInt($("#no_of_employees").val(), 10) || 0;
+        }
+
+        function populateCustomDocumentEmployeeDropdown() {
+            var selectedEmployees = getSelectedEmployeeCount();
+            var $select = $('#custom_document_employee');
+
+            $select.empty();
+            $select.append('<option value="">Select Employee</option>');
+
+            for (var employeeIndex = 1; employeeIndex <= selectedEmployees; employeeIndex++) {
+                createEmployeeDocumentContainers(employeeIndex);
+                updateEmployeeRowHeading(employeeIndex);
+                $select.append($('<option>', {
+                    value: employeeIndex,
+                    text: getEmployeeDisplayLabel(employeeIndex)
+                }));
+            }
+        }
+
+        function getCustomDocumentTable(employeeIndex) {
+            createEmployeeDocumentContainers(employeeIndex);
+
+            var $container = $(`#employee_${employeeIndex}_documents .custom_document_fields`);
+            if (!$container.length) {
+                return $();
+            }
+
+            var $table = $container.find('table.custom-document-table');
+            if (!$table.length) {
+                $container.append('<h6>Additional Documents</h6>');
+                $table = $('<table class="table table-striped table-bordered custom-document-table"><tbody></tbody></table>');
+                $container.append($table);
+            }
+
+            return $table.find('tbody');
+        }
+
+        function renderCustomDocumentsForEmployee(employeeIndex) {
+            var $tbody = getCustomDocumentTable(employeeIndex);
+            if (!$tbody.length) {
+                return;
+            }
+
+            $tbody.empty();
+
+            var docs = customEmployeeDocuments[employeeIndex] || [];
+            docs.forEach(function(documentName, docIndex) {
+                var rowKey = 'employee_' + employeeIndex + '_custom_' + docIndex;
+
+                var $row = $('<tr></tr>');
+                var $nameCell = $('<th></th>').text(documentName);
+                var $uploadCell = $('<td></td>');
+
+                var $hiddenEmployee = $('<input>', {
+                    type: 'hidden',
+                    name: 'additional_document_employee[]',
+                    value: employeeIndex
+                });
+
+                var $hiddenName = $('<input>', {
+                    type: 'hidden',
+                    name: 'additional_documents[' + employeeIndex + '][' + docIndex + '][document_name]',
+                    value: documentName
+                });
+
+                var $fileInput = $('<input>', {
+                    type: 'file',
+                    name: 'additional_documents[' + employeeIndex + '][' + docIndex + '][document_url]',
+                    id: rowKey,
+                    style: 'width: 100%',
+                    class: 'btn btn-default btn-sm',
+                    accept: '.pdf,.jpg,.jpeg,.png'
+                });
+
+                $uploadCell.append($hiddenEmployee).append($hiddenName).append($fileInput);
+                $row.append($nameCell).append($uploadCell);
+                $tbody.append($row);
+            });
+        }
+
+                function renderCustomDocumentsForSelectedEmployees() {
+            var selectedEmployees = getSelectedEmployeeCount();
+            for (var employeeIndex = 1; employeeIndex <= selectedEmployees; employeeIndex++) {
+                createEmployeeDocumentContainers(employeeIndex);
+                updateEmployeeRowHeading(employeeIndex);
+                renderCustomDocumentsForEmployee(employeeIndex);
+            }
+        }
+
+        function appendCustomDocumentToEmployee(employeeIndex, documentName) {
+            employeeIndex = parseInt(employeeIndex, 10);
+
+            if (!employeeIndex) {
+                showVisaBookingMessage('error', 'Please select employee.');
+                return false;
+            }
+
+            var selectedEmployees = getSelectedEmployeeCount();
+            if (employeeIndex > selectedEmployees) {
+                showVisaBookingMessage('error', 'Selected employee is not active.');
+                return false;
+            }
+
+            if (!customEmployeeDocuments[employeeIndex]) {
+                customEmployeeDocuments[employeeIndex] = [];
+            }
+
+            customEmployeeDocuments[employeeIndex].push(documentName);
+            createEmployeeDocumentContainers(employeeIndex);
+            updateEmployeeRowHeading(employeeIndex);
+            renderCustomDocumentsForEmployee(employeeIndex);
+            populateCustomDocumentEmployeeDropdown();
+
+            $('.employee-doc-body').not(`#employee_${employeeIndex}_documents .employee-doc-body`).slideUp();
+            $('.toggle-icon').not(`#employee_${employeeIndex}_documents .toggle-icon`).text('+');
+            $(`#employee_${employeeIndex}_documents .employee-doc-body`).slideDown();
+            $(`#employee_${employeeIndex}_documents .toggle-icon`).text('-');
+
+            return true;
+        }
+
+                $("#purpose_of_travel").change(function () {
+            var visa_type = $('#purpose_of_travel').val();
+            var visa_country = $('#visa_country').val();
+            var counts = parseInt($("#no_of_employees").val(), 10) || 0;
+            var fcounts = parseInt($("#no_of_family").val(), 10) || 0;
+
+            resetSelect('#type_of_entry');
+            resetSelect('#duration_of_stay');
+
+            $(".people_count").empty();
+            $(".family_count").empty();
+
+            if (visa_type && visa_country) {
+                for (var i = 1; i <= counts; i++) {
+                    createEmployeeDocumentContainers(i);
+                    renderCustomDocumentsForEmployee(i);
+                    getAllRequiredDocuments(at, visa_type, visa_country, i);
+                }
+
+                for (var j = 1; j <= fcounts; j++) {
+                    createFamilyDocumentContainers(j);
+                    getAllFamilyRequiredDocuments(at, visa_type, visa_country, j);
+                }
+            }
+        });
+
+                $("#type_of_entry").change(function () {
+            resetSelect('#duration_of_stay');
+        });
+
+        // $("#add_family_members").change(function() {
+        //     if ($(this).is(":checked")) {
+        //         $(".no_of_family_data").show();
+        //     } else {
+        //         $(".no_of_family_data").hide();
+        //         $(".family_details").hide();
+        //     }
+        // });
+        // var originalFamilyDetails = $(".family_details").clone();
+        // $(".family_details").hide();
+
+        // $("#no_of_family").change(function() {
+        //     var count = parseInt($(this).val());
+        //     $(".family_container").empty();
+        //     if (count > 0) {
+        //         for (var i = 0; i < count; i++) {
+        //             var c=i+1;
+        //             var clone = originalFamilyDetails.clone();
+        //             clone.show();
+        //             $(".family_container").append("<h5>Member - " + c + "</h5>").append(clone);
+        //         }
+        //     } else {
+        //         $(".family_details").hide();
+        //     }
+
+        //     var counts = $("#no_of_family").val();
+        //     var visa_type = $('#purpose_of_travel').val();
+        //     var visa_country = $('#visa_country').val();
+        //     $(".family_count").empty();
+        //     for (var i = 1; i <= counts; i++) {
+        //         createFamilyDocumentContainers(i);
+
+        //         if (visa_type && visa_country) {
+        //             getAllFamilyRequiredDocuments(at, visa_type, visa_country, i);
+        //         }
+        //     }
+        // });
+
+
+
+        $("#spoc_id").change(function () {
+            var spoc_id = $('#spoc_id').val();
+            if (spoc_id) {
+                getEmployees(at, spoc_id, 'Taxivaxi');
+            }
+        });
+
+        $(".emp").change(function () {
+            var $select = $(this);
+            var tid = $(this).attr('id');
+            var res = tid.split('_');
+            var i = res[1];
+            var people_id = parseInt($(this).val());
+            if (people_id) {
+                jQuery.ajax({
+                    url: '/api/viewPeopleProfile',
+                    type: 'post',
+                    data: {
+                        people_id: people_id
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        var profile = data.response || {};
+                        setEmployeeRowData(i, profile);
+                        createEmployeeDocumentContainers(i);
+
+                        updateEmployeeRowHeading(i); // 👈 ADD THIS
+    
+                        $select.attr('data-people-id', people_id);
+                        var editBtn = $('#tr_old_emp_' + i + ' .edit_new');
+
+                        var attrName = 'data-employee_id_' + i;
+                        editBtn.attr(attrName, people_id);
+
+                        populateCustomDocumentEmployeeDropdown();
+                        renderCustomDocumentsForEmployee(i);
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            } else {
+                setEmployeeRowData(i, {
+                    people_contact: '',
+                    people_cid: '',
+                    people_email: '',
+                    people_name: '',
+                    passport_name: '',
+                    passport_no: '',
+                    passport_issue: '',
+                    passport_expiry_date: ''
+                });
+                updateEmployeeRowHeading(i);
+                populateCustomDocumentEmployeeDropdown();
+                renderCustomDocumentsForEmployee(i);
+            }
+        });
+
+        $('.add_new').click(function()
+		{
+			var id = this.id;
+			$('#add_emp_id').val(id);
+            $('#is_cxo').trigger('change');
+		});
+
+        $('.edit_new').click(function (event) {
+            var rowIndex = this.id;
+            // var peopleId = $('#employee_' + rowIndex + '_id').val();
+            
+            var peopleId = $(this).attr('data-employee_id_' + rowIndex);
+            
+            var passportDoc = $('#employee_' + rowIndex + '_passport_doc_old').val();
+
+            $('#edit_passport_copy').val(passportDoc);
+            
+            if (passportDoc) {
+                var url = passportDoc.startsWith('http') ? passportDoc : '/' + passportDoc;
+                $('#edit_passport_copy_link').attr('href', url).show();
+            } else {
+                $('#edit_passport_copy_link').hide();
+            }
+
+            if (!peopleId) {
+                event.preventDefault();
+                $('#employeeEdit').modal('hide');
+                showVisaBookingMessage('error', 'Please select passenger first, then edit passport details.');
+                return false;
+            }
+
+            ensureEmployeePassportFields(rowIndex);
+
+            $('#edit_employee_row_index').val(rowIndex);
+            $('#edit_people_id').val(peopleId);
+            $('#edit_employee_label').val($('#employee_' + rowIndex + '_name_old').val() || $('#employee_' + rowIndex + '_passport_name_old').val());
+            $('#edit_employee_email').val($('#employee_' + rowIndex + '_email_old').val());
+            $('#edit_passport_name').val($('#employee_' + rowIndex + '_passport_name_old').val() || $('#employee_' + rowIndex + '_name_old').val());
+            $('#edit_passport_no').val($('#employee_' + rowIndex + '_passport_no_old').val());
+            $('#edit_passport_issue').val($('#employee_' + rowIndex + '_passport_issue_old').val());
+            $('#edit_passport_expiry_date').val($('#employee_' + rowIndex + '_passport_expiry_date_old').val());
+        });
+
+        $('.add_existing').click(function () {	//On click of "Add Existing", show dropdown
+            var id = this.id;
+            var id_arr = id.split('_');
+            var i = id_arr[2];
+
+            $('#tr_new_emp_' + i.toString()).css('display', 'none');
+            $('#tr_old_emp_' + i.toString()).css('display', 'table-row');
+
+            $('#employee_' + i.toString() + '_id').attr('required', true);
+            $('#employee_' + i.toString() + '_name').attr('required', false);
+            $('#employee_' + i.toString() + '_contact').attr('required', false);
+        });
+
+        $("#no_of_employees").change(function () {
+            var counts = parseInt($("#no_of_employees").val(), 10) || 0;
+            var visa_type = $('#purpose_of_travel').val();
+            var visa_country = $('#visa_country').val();
+
+            $(".people_count").empty();
+
+            for (var i = 1; i <= counts; i++) {
+                $('#tr_employee_' + i).css("display", "table-row");
+                $('#employee_' + i + '_id').attr('required', true);
+
+                createEmployeeDocumentContainers(i);
+                renderCustomDocumentsForEmployee(i);
+
+                if (visa_type && visa_country) {
+                    getAllRequiredDocuments(at, visa_type, visa_country, i);
+                }
+            }
+
+            for (var j = counts + 1; j <= 10; j++) {
+                $('#tr_employee_' + j).css("display", "none");
+                $('#employee_' + j + '_id').attr('required', false);
+            }
+
+            populateCustomDocumentEmployeeDropdown();
+        });
+                $("#usage_type").change(function ()
+        {
+            var usage_type = $("#usage_type").val();
+            if (usage_type != 'Others')
+            {
+                $('#tr_usage_type_others').css("display", "none");
+                $('#usage_type_others').attr("required", false);
+            }
+            if (usage_type == 'Others')
+            {
+                $('#tr_usage_type_others').css("display", "table-row");
+                $('#usage_type_others').attr("required", true);
+            }
+
+        });
+
+        $("#agent_name").change(function ()
+        {
+            var agent_name = $(`#agent_name`).val();
+        
+            if(agent_name.trim() === "others"){
+                $("#additionalOptionContainer").show();
+                $("#true_agent_name").val(""); 
+            }else{
+                $("#additionalOptionContainer").hide(); 
+                $("#true_agent_name").val(agent_name.trim());
+            }
+               
+           
+        });
+    
+        $("#agent_team").change(function ()
+        {
+            var team = $(`#agent_team`).val();
+            if((team).trim() === "External Agent"){
+                $(".externalcontainer").show();
+                $(".internalcontainer").hide();
+                $("#internal_payee_name").prop("required", false).val("");
+            }else{
+                $(".externalcontainer").hide();
+                if((team).trim() === "Internal team"){
+                    $(".internalcontainer").show();
+                    $("#internal_payee_name").prop("required", true);
+                }else{
+                    $(".internalcontainer").hide();
+                    $("#internal_payee_name").prop("required", false).val("");
+                }
+            }
+            
+        });
+
+        $('#open_custom_document_modal').click(function() {
+            populateCustomDocumentEmployeeDropdown();
+        });
+
+        $('#add_custom_document_form').submit(function(event) {
+            event.preventDefault();
+
+            var documentName = $('#custom_document_name').val().trim();
+            var employeeIndex = $('#custom_document_employee').val();
+
+            if (!documentName) {
+                showVisaBookingMessage('error', 'Please enter document type.');
+                return;
+            }
+
+            if (!employeeIndex) {
+                showVisaBookingMessage('error', 'Please select employee.');
+                return;
+            }
+
+            if (appendCustomDocumentToEmployee(employeeIndex, documentName)) {
+                $('#addCustomDocumentModal').modal('hide');
+                $('#custom_document_name').val('');
+                $('#custom_document_employee').val('');
+                showVisaBookingMessage('success', 'Document added for ' + getEmployeeDisplayLabel(employeeIndex) + '.');
+            }
+        });
+
+        initializeEmployeePassportRows();
+        createEmployeeDocumentContainers(1);
+        populateCustomDocumentEmployeeDropdown();
+    
+       
+    
+
+        var getVisaTypes = function(at, visa_country) {
+            // alert(visa_country);
+            jQuery.ajax({
+                url: '<?php echo API_VISA_MISC_URL; ?>' + 'visaType',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    visa_country: visa_country
+                },
+                dataType: 'json',
+                success: function(data) {
+                    if (data.success == '0') {
+                        $('#purpose_of_travel')
+                            .find('option')
+                            .remove();
+
+                        alert('No Data found. Please add one.');
+                    } else {
+                        $('#purpose_of_travel')
+                            .find('option')
+                            .remove();
+
+                        var visaTypes = data.response.visa_types;
+                        var len = visaTypes.length;
+                        // console.log(visaTypes);
+                        $('#purpose_of_travel')
+                            .append($("<option></option>")
+                                .attr("value", "")
+                                .text("--Select Visa Type--"));
+
+                        var seen = new Set(); 
+
+                        if (len > 0) {
+                            for (var i = 0; i < len; i++) {
+                                var visaTypeName = visaTypes[i]['visa_type'];
+                                if (!seen.has(visaTypeName)) {
+                                    seen.add(visaTypeName); 
+
+                                    $('#purpose_of_travel')
+                                        .append($("<option></option>")
+                                            .attr("value", visaTypes[i]['id'])
+                                            .text(visaTypeName));
+                                }
+                            }
+                        }
+                    }
+                },
+                error: function(data) {
+                    console.error("Error fetching visa types:", data);
+                }
+            });
+        };
+
+        var getBillingEntities = (function (at, admin_id)
+        {
+            // alert("ajax call");
+            jQuery.ajax(
+                    {
+                        url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                        type: 'post',
+                        data:
+                                {
+                                    access_token: at,
+                                    admin_id: admin_id
+                                },
+                        dataType: 'json',
+                        success: function (data)
+                        {
+                            if (data.success == '0')
+                            {
+                                $('#billing_entity')
+                                        .find('option')
+                                        .remove();
+
+                                alert('No Billing Entity found. Please add one.');
+                            } else
+                            {
+                                //alert("success");
+                                $('#billing_entity')
+                                        .find('option')
+                                        .remove();
+
+                                var entities = data.response.BillingEntities;
+                                var len = entities.length;
+                                //alert(len);
+
+                                $('#billing_entity')
+                                        .append($("<option></option>")
+                                                .attr("value", "")
+                                                .text("--Select Entity--"));
+
+
+                                if (len > 0)
+                                {
+                                    for (var i = 0; i < len; i++)
+                                    {
+                                        $('#billing_entity')
+                                                .append($("<option></option>")
+                                                        .attr("value", entities[i]['entity_name'])
+                                                        .text(entities[i]['entity_name']));
+                                    }
+                                }
+
+                            }
+                        },
+                        error: function (data)
+                        {
+                        }
+                    });
+        });
+
+        var getSpocs = (function (at, admin_id, user_type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllSpocs',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    admin_id: admin_id,
+                    user: user_type,
+                    only_active: 'yes'
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#spoc_id')
+                                .find('option')
+                                .remove();
+                        alert('No SPOC found');
+                    } else {
+                        //alert("success");
+                        $('#spoc_id')
+                                .find('option')
+                                .remove();
+
+                        var spocs = data.response.Employees;
+                        var len = spocs.length;
+                        //alert(len);
+
+                        $('#spoc_id')
+                                .append($("<option></option>")
+                                        .attr("value", "")
+                                        .text("--Select SPOC--"));
+
+                        if (len > 0) {
+                            for (var i = 0; i < len; i++) {
+                                $('#spoc_id')
+                                        .append($("<option></option>")
+                                                .attr("value", spocs[i]['id'])
+                                                .text(spocs[i]['user_name']));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data)
+                {
+                }
+            });
+        });
+
+        var getEmployees = (function (at, spoc_id, user_type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    spoc_id: spoc_id,
+                    user: user_type
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+                        $('#employee_10_id').find('option').remove();
+                        alert('No Employee found');
+                    } else {
+                        //alert("success");
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+                        $('#employee_10_id').find('option').remove();
+
+                        var employees = data.response.People;
+                        var spoc = data.response.Spoc;
+                        $('#subgroup_id').val(spoc['subgroup_id']);
+                        $('#group_id').val(spoc['group_id']);
+                        var admin_id = spoc['admin_id'];
+
+                        var len = employees.length;
+                        //alert(len);
+                        $('#employee_1_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_2_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_3_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_4_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_5_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_6_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_7_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_8_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_9_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_10_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+
+                        if (len > 0)
+                        {
+                            for (var i = 0; i < len; i++)
+                            {
+                                var supporting_info = employees[i]['people_contact'];
+
+                                if (admin_id == '1' || admin_id == '43' || admin_id == '46')
+                                {
+                                    supporting_info = employees[i]['people_cid'];
+                                }
+
+                                $('#employee_1_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_2_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_3_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_4_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_5_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_6_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_7_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_8_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_9_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_10_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data) {
+
+                }
+            });
+        });
+    
+        function getAllRequiredDocuments(at, visa_type, visa_country, employeeIndex) {
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL; ?>' + 'getAllRequiredDocument',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    visa_type: visa_type,
+                    visa_country: visa_country
+                },
+                dataType: 'json',
+                success: function (data) {
+                    // console.log(data);
+                    var uniqueDocuments = removeDuplicateDocuments(data.response.required_documents);
+                    $('input[name="doc_ids"]').val(JSON.stringify(uniqueDocuments));
+                    addDocumentFields(uniqueDocuments,employeeIndex);
+                    var visa_processing_steps = removeDuplicateVisaSteps(data.response.visa_processing_steps);
+                    addVisaSteps(visa_processing_steps);
+                    var subuniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents);
+                    
+                    if (Array.isArray(subuniqueDocuments) && subuniqueDocuments.length > 0) {
+                        var subduniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents_details);
+                        addSubDocumentFields(subuniqueDocuments, subduniqueDocuments, employeeIndex);
+                        $('input[name="option_ids"]').val(JSON.stringify(subuniqueDocuments));
+                        $('input[name="subdoc_ids"]').val(JSON.stringify(subduniqueDocuments));
+                    }
+                    addentries(removeDuplicateEntries(data.response.type_of_entry));
+                    addstays(removeDuplicateStayValidity(data.response.stay_validity));
+                    downloadRequiredDocument(uniqueDocuments,subuniqueDocuments,subduniqueDocuments);
+                },
+                error: function (data) {
+                    // Handle error
+                }
+            });
+        }
+
+        function getAllFamilyRequiredDocuments(at, visa_type, visa_country, familyIndex) {
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL; ?>' + 'getAllRequiredDocument',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    visa_type: visa_type,
+                    visa_country: visa_country
+                },
+                dataType: 'json',
+                success: function (data) {
+                    console.log(data);
+                    var uniqueDocuments = removeDuplicateDocuments(data.response.required_documents);
+                    $('input[name="doc_ids"]').val(JSON.stringify(uniqueDocuments));
+                    
+                    addFamilyDocumentFields(uniqueDocuments,familyIndex);
+
+                    var subuniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents);
+                    
+                    if (Array.isArray(subuniqueDocuments) && subuniqueDocuments.length > 0) {
+                        var subduniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents_details);
+                        addFamilySubDocumentFields(subuniqueDocuments, subduniqueDocuments, familyIndex);
+                        $('input[name="option_ids"]').val(JSON.stringify(subuniqueDocuments));
+                        $('input[name="subdoc_ids"]').val(JSON.stringify(subduniqueDocuments));
+                    }
+
+                    addentries(removeDuplicateEntries(data.response.type_of_entry));
+                    addstays(removeDuplicateStayValidity(data.response.stay_validity));
+                },
+                error: function (data) {
+                    // Handle error
+                }
+            });
+        }
+
+        
+
+    function removeDuplicateDocuments(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.document_name]) {
+                uniqueDocuments[item.document_name] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+    function removeDuplicateEntries(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.entry]) {
+                uniqueDocuments[item.entry] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+    function removeDuplicateStayValidity(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.stay_validity]) {
+                uniqueDocuments[item.stay_validity] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+
+    function removeDuplicateVisaSteps(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.visa_processing_steps]) {
+                uniqueDocuments[item.visa_processing_steps] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+        function addDocumentFields(documents, employeeIndex) {
+            var table = $('<table class="table table-striped table-bordered"></table>');
+            var tbody = $('<tbody></tbody>');
+
+        documents.forEach(function (doc) {
+           
+            var docName = doc.document_name.trim(); // Remove leading/trailing whitespace and newlines
+            var docId = doc.id;
+
+            var tr = $('<tr></tr>');
+            var tdName = $('<th></th>').text(docName);
+            var tdInput = $('<td></td>');
+            var input = $('<input>', {
+                type: 'file',
+                name: 'emp_' + employeeIndex + '_doc_' + docId,
+                id: 'emp_' + employeeIndex + '_doc_' + docId,
+                style: 'width: 100%',
+                class: 'btn btn-default btn-sm',
+                accept: '.pdf,.jpg,.jpeg,.png'
+            });
+
+            tdInput.append(input);
+            tr.append(tdName).append(tdInput);
+            tbody.append(tr);
+        });
+        table.append(tbody);
+        $(`#employee_${employeeIndex}_documents .required_document_fields`).empty().append(table);
+        renderCustomDocumentsForEmployee(employeeIndex);
+    }
+
+    function addSubDocumentFields(documents, document_details, employeeIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        var tr = $('<tr></tr>');
+        var tdName = $('<th></th>').text("Choose option");
+        var tdInput = $('<td></td>');
+        var select = $('<select>', {
+            name: 'sub_doc_emp_' + employeeIndex,
+            id: 'sub_doc_emp_' + employeeIndex,
+            class: 'form-control'
+        });
+
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Document--'
+        }));
+
+        documents.forEach(function (doc) {
+            var docName = doc.document_name.trim();
+            var docId = doc.id;
+
+            select.append($('<option>', {
+                value: docId,
+                text: docName
+            }));
+        });
+
+        tdInput.append(select);
+        tr.append(tdName).append(tdInput);
+        tbody.append(tr);
+        table.append(tbody);
+        $(`#employee_${employeeIndex}_documents .sub_required_document_fields`).empty().append(table);
+
+        select.on('change', function () {
+            var table = $('<table class="table table-striped table-bordered"></table>');
+            var tbody = $('<tbody></tbody>');
+            var selectedValue = $(this).val();
+            if (selectedValue) {
+                var matchingDocuments = document_details.filter(function (doc) {
+                    return doc.visa_document_id === selectedValue;
+                });
+                matchingDocuments.forEach(function (doc) {
+                    var docName = doc.document_name.trim();
+                    var docId = doc.id;
+                    var tr = $('<tr></tr>');
+                    var tdName = $('<th></th>').text(docName);
+                    var tdInput = $('<td></td>');
+                    var input = $('<input>', {
+                        type: 'file',
+                        name: 'emp_' + employeeIndex + '_subdoc_' + docId,
+                        id: 'emp_' + employeeIndex + '_subdoc_' + docId,
+                        style: 'width: 100%',
+                        class: 'btn btn-default btn-sm',
+                        accept: '.pdf,.jpg,.jpeg,.png'
+                    });
+
+                    tdInput.append(input);
+                    tr.append(tdName).append(tdInput);
+                    tbody.append(tr);
+                });
+                table.append(tbody);
+                $(`#employee_${employeeIndex}_documents .sub_required_document_details_fields`).empty().append(table);
+            }
+        });
+    }
+
+    function addFamilyDocumentFields(documents, familyIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+
+        documents.forEach(function (doc) {
+           
+            var docName = doc.document_name.trim();
+            var docId = doc.id;
+
+            var tr = $('<tr></tr>');
+            var tdName = $('<th></th>').text(docName);
+            var tdInput = $('<td></td>');
+            var input = $('<input>', {
+                type: 'file',
+                name: 'fam_' + familyIndex + '_doc_' + docId,
+                id: 'fam_' + familyIndex + '_doc_' + docId,
+                style: 'width: 100%',
+                class: 'btn btn-default btn-sm',
+                accept: '.pdf,.jpg,.jpeg,.png'
+            });
+
+            tdInput.append(input);
+            tr.append(tdName).append(tdInput);
+            tbody.append(tr);
+        });
+        table.append(tbody);
+        $(`#family_${familyIndex}_documents .required_document_fields`).empty().append(table);
+    }
+
+    function addFamilySubDocumentFields(documents, document_details, familyIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        var tr = $('<tr></tr>');
+        var tdName = $('<th></th>').text("Choose option");
+        var tdInput = $('<td></td>');
+        var select = $('<select>', {
+            name: 'sub_doc_fam_' + familyIndex,
+            id: 'sub_doc_fam_' + familyIndex,
+            class: 'form-control'
+        });
+
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Document--'
+        }));
+
+        documents.forEach(function (doc) {
+            var docName = doc.document_name.trim();
+            var docId = doc.id;
+
+            select.append($('<option>', {
+                value: docId,
+                text: docName
+            }));
+        });
+
+        tdInput.append(select);
+        tr.append(tdName).append(tdInput);
+        tbody.append(tr);
+        table.append(tbody);
+        $(`#family_${familyIndex}_documents .sub_required_document_fields`).empty().append(table);
+
+        select.on('change', function () {
+            var table = $('<table class="table table-striped table-bordered"></table>');
+            var tbody = $('<tbody></tbody>');
+            var selectedValue = $(this).val();
+            if (selectedValue) {
+                var matchingDocuments = document_details.filter(function (doc) {
+                    return doc.visa_document_id === selectedValue;
+                });
+                matchingDocuments.forEach(function (doc) {
+                    var docName = doc.document_name.trim();
+                    var docId = doc.id;
+                    var tr = $('<tr></tr>');
+                    var tdName = $('<th></th>').text(docName);
+                    var tdInput = $('<td></td>');
+                    var input = $('<input>', {
+                        type: 'file',
+                        name: 'fam_' + familyIndex + '_subdoc_' + docId,
+                        id: 'fam_' + familyIndex + '_subdoc_' + docId,
+                        style: 'width: 100%',
+                        class: 'btn btn-default btn-sm',
+                        accept: '.pdf,.jpg,.jpeg,.png'
+                    });
+
+                    tdInput.append(input);
+                    tr.append(tdName).append(tdInput);
+                    tbody.append(tr);
+                });
+                table.append(tbody);
+                $(`#family_${familyIndex}_documents .sub_required_document_details_fields`).empty().append(table);
+            }
+        });
+    }
+
+    function addentries(entries) {
+        var select = $(`#type_of_entry`);
+        select.empty();
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Type of Entry--'
+        }));
+        entries.forEach(function (entry) {
+            select.append($('<option>', {
+                value: entry.entry,
+                text: entry.entry
+            }));
+        });
+    }
+
+    function addstays(stays) {
+        var select = $(`#duration_of_stay`);
+        select.empty();
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Duration of Stay--'
+        }));
+
+        stays.forEach(function (stay) {
+            select.append($('<option>', {
+                value: stay.stay_validity,
+                text: stay.stay_validity
+            }));
+        });
+    }
+    
+    function downloadRequiredDocument(documents, suboptions, subdocuments) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        
+        documents.forEach(function(document) {
+            
+            var tr = $('<tr></tr>');
+            var tdInput = $('<td></td>');
+            var input = $('<input>', {
+                type: 'checkbox',
+                name: 'doc_' + document.id,
+                style: 'width: 100%'
+            });
+
+            tdInput.append(input);
+            var tdText = $('<td></td>').text(document.document_name);
+            tr.append(tdInput).append(tdText);
+            tbody.append(tr);
+        });
+
+        suboptions.forEach(function(suboption) {
+            var option_id = suboption.id;
+            var tr1 = $('<tr></tr>');
+            var tdInputoption = $('<td colspan="2"></td>').text(suboption.document_name);
+            tr1.append(tdInputoption);
+            tbody.append(tr1);
+            subdocuments.forEach(function(subdocument) {
+                if(option_id === subdocument.visa_document_id){
+                    var tr = $('<tr></tr>');
+                    var tdInput1 = $('<td></td>');
+                    var input1 = $('<input>', {
+                        type: 'checkbox',
+                        name: 'sub_doc_' + subdocument.id,
+                        style: 'width: 100%'
+                    });
+
+                    tdInput1.append(input1);
+                    var tdText1 = $('<td></td>').text(subdocument.document_name);
+                    tr.append(tdInput1).append(tdText1);
+                    tbody.append(tr);
+                }
+                
+            });
+            
+        });
+        
+        table.append(tbody);
+        $('.download_required_documents').empty().append(table);
+
+        // console.log(suboptions);
+        // console.log(subdocuments);
+    }
+
+    function addVisaSteps(visaSteps) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        visaSteps.forEach(function(visaStep) {
+            if (visaStep['visa_processing_steps']) {
+                var stepsArray = visaStep['visa_processing_steps'].split(',');
+                stepsArray.forEach(function(step,index) {
+                    var tr = $('<tr></tr>');
+                    var tdInput = $('<td></td>').text(index + 1); 
+                    var tdText = $('<td></td>').text(step.trim()); 
+                    tr.append(tdInput).append(tdText);
+                    tbody.append(tr);
+                });
+            }
+        });
+        table.append(tbody); 
+        $('.visa_steps').empty().append(table); 
+    }
+
+
+    });
+
+
+    $(document).ready(function() {
+
+        $('#is_cxo').change(function() {
+			var cxo = $(this).val(); 
+			
+			if (cxo === "1") {
+				$('#tr_assistant').css('display', 'table-row'); 
+			} else {
+				$('#tr_assistant').css('display', 'none');
+				$('#assistant_id').val('');
+			}
+		});
+
+        $('#date_of_birth').daterangepicker({
+			"singleDatePicker": true,
+			"timePicker": false,
+			"defaultDate": new Date(),
+			locale: {
+			format: 'YYYY-MM-DD'
+			}
+    	});
+
+        $('#add_new_people').submit(function(event) {
+            event.preventDefault();
+            
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+            var spoc_id = $('#spoc_id').val();
+            var group_id = $('#group_id').val();
+            var subgroup_id = $('#subgroup_id').val();
+            var company_id = $('#admin_id').val();
+			var emp_id = $('#emp_id').val();
+			
+            var formData = $(this).serialize();
+
+			// console.log(at);
+            
+            formData += '&access_token=' + encodeURIComponent(at);
+            formData += '&spoc_id=' + encodeURIComponent(spoc_id);
+            formData += '&group_id=' + encodeURIComponent(group_id);
+            formData += '&subgroup_id=' + encodeURIComponent(subgroup_id);
+            formData += '&company_id=' + encodeURIComponent(company_id);
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL ?>' + 'addNewEmployee',
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+					// console.log(response);
+					$('#modalDocumentReceived').modal('hide');
+					
+					
+					if(response['result']){
+						var optionValueToSelect = response['result']['employee_id'];
+						var selectId = 'employee_' + emp_id + '_id';
+						var newOption = $('<option>', {
+							value: optionValueToSelect,
+							text: response['result']['name'] + ' / ' + response['result']['number']
+						});
+
+						$('#' + selectId).append(newOption);
+							
+						
+						$('.successMessage').html('<div class="alert alert-success alert-dismissable">' +
+							'<i class="fa fa-check"></i>' +
+							'<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>' +
+							"Employee Added Successfully." +
+							'</div>').fadeIn();
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+							setTimeout(function() {
+								$('.successMessage').fadeOut();
+						}, 2000);
+					}else if(response['alreadyexist']){
+						$('.successMessage').html('<div class="alert alert-danger alert-dismissable">' +
+							'<i class="fa fa-check"></i>' +
+							'<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>' +
+							response['alreadyexist'] +
+							'</div>').fadeIn();
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+							setTimeout(function() {
+								$('.successMessage').fadeOut();
+						}, 2000);
+					}
+					else{
+						$('.successMessage').html('<div class="alert alert-danger alert-dismissable">' +
+							'<i class="fa fa-check"></i>' +
+							'<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>' +
+							response.error  +
+							'</div>').fadeIn();
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+							setTimeout(function() {
+								$('.successMessage').fadeOut();
+						}, 2000);
+					}
+					
+
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                }
+            });
+        });
+
+        $('#add_new_people_form').submit(function(event) {
+            event.preventDefault();
+        
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+        
+            var formData = new FormData(this);
+        
+            formData.append('access_token', at);
+            formData.append('spoc_id', $('#spoc_id').val());
+            formData.append('group_id', $('#group_id').val());
+            formData.append('subgroup_id', $('#subgroup_id').val());
+            formData.append('company_id', $('#admin_id').val());
+            
+            // console.log(formData);
+            var spoc_id = $('#spoc_id').val();
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL ?>' + 'addNewEmployee',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(response) {
+                    $('#modalDocumentReceived').modal('hide');
+                    
+                    if (response['result']) {
+                        
+                        
+                        if (spoc_id) {
+                            getEmployees(at, spoc_id, 'Taxivaxi');
+                        }
+                    
+                    
+                        // var optionValueToSelect = response['result']['employee_id'];
+                        // var selectId = 'employee_' + emp_id + '_id';
+                        // var newOption = $('<option>', {
+                        //     value: optionValueToSelect,
+                        //     text: response['result']['name'] + ' / ' + response['result']['number']
+                        // });
+
+                        // if ($('#' + selectId + ' option[value="' + optionValueToSelect + '"]').length === 0) {
+                        //     $('#' + selectId).append(newOption);
+                        // }
+
+                        // $('#' + selectId).val(optionValueToSelect).trigger('change');
+                        // setEmployeeRowData(emp_id, passportProfile);
+                        showVisaBookingMessage('success', 'Employee added successfully.');
+                    } else if (response['alreadyexist']) {
+                        showVisaBookingMessage('error', response['alreadyexist']);
+                    } else {
+                        showVisaBookingMessage('error', response.error || 'Unable to add employee.');
+                    }
+                },
+                error: function(xhr) {
+                    console.log(xhr.responseText);
+                }
+            });
+        });
+
+        $('#edit_passport_details_form').submit(function(e){
+            e.preventDefault();
+        
+            var formData = new FormData(this);
+            
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+        
+            formData.append('access_token', at);
+        
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL ?>' + 'editNewEmployee',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(res){
+                    if (res.success == '1') {
+                        var rowIndex = $('#edit_employee_row_index').val();
+
+                        $('#employee_' + rowIndex + '_passport_name_old').val(res.passport_name);
+                        $('#employee_' + rowIndex + '_passport_no_old').val(res.passport_no);
+                        $('#employee_' + rowIndex + '_passport_issue_old').val(res.passport_issue);
+                        $('#employee_' + rowIndex + '_passport_expiry_date_old').val(res.passport_expiry_date);
+                        $('#employee_' + rowIndex + '_passport_doc_old').val(res.passport_doc);
+                    
+                        var $row = $('#tr_old_emp_' + rowIndex);
+                        $row.find('.employee-passport-name-display').val(res.passport_name);
+                        $row.find('.employee-passport-no-display').val(res.passport_no);
+                        $row.find('.employee-passport-issue-display').val(res.passport_issue);
+                        $row.find('.employee-passport-expiry-display').val(res.passport_expiry_date);
+                    
+                        $('#edit_passport_name').val(res.passport_name);
+                        $('#edit_passport_no').val(res.passport_no);
+                        $('#edit_passport_issue').val(res.passport_issue);
+                        $('#edit_passport_expiry_date').val(res.passport_expiry_date);
+                        $('#edit_passport_copy').val(res.passport_doc);
+                    
+                        if (res.passport_doc) {
+                            $('#edit_passport_copy_link').attr('href', res.passport_doc).show();
+                        } else {
+                            $('#edit_passport_copy_link').hide();
+                        }
+                        
+                        $('#edit_passport_copy_link').hide();
+                    
+                        $('#edit_passport_file').val('');
+                        showVisaBookingMessage('success', 'Passport details updated successfully.');
+                    }else{
+                        showVisaBookingMessage('error', res.error);
+                    }
+                }
+            });
+        });
+    });
+    
+    $('.add_new_employee').click(function (event) {
+        event.preventDefault();
+    
+        var adminId = $('#admin_id').val();
+        var spocId = $('#spoc_id').val();
+    
+        if (!adminId) {
+            showVisaBookingMessage('error', 'Please select company.');
+            return false;
+        }
+    
+        if (!spocId) {
+            showVisaBookingMessage('error', 'Please select SPOC.');
+            return false;
+        }
+    
+        $('#modalDocumentReceived').modal('show');
+    });
+    
+    function getEmployees(at, spoc_id, type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    spoc_id: spoc_id,
+                    user: type
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+                        $('#employee_10_id').find('option').remove();
+                        alert('No Employee found');
+                    } else {
+                        //alert("success");
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+                        $('#employee_10_id').find('option').remove();
+
+                        var employees = data.response.People;
+                        var spoc = data.response.Spoc;
+                        $('#subgroup_id').val(spoc['subgroup_id']);
+                        $('#group_id').val(spoc['group_id']);
+                        var admin_id = spoc['admin_id'];
+
+                        var len = employees.length;
+                        //alert(len);
+                        $('#employee_1_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_2_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_3_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_4_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_5_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_6_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_7_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_8_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_9_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_10_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+
+                        if (len > 0)
+                        {
+                            for (var i = 0; i < len; i++)
+                            {
+                                var supporting_info = employees[i]['people_contact'];
+
+                                if (admin_id == '1' || admin_id == '43' || admin_id == '46')
+                                {
+                                    supporting_info = employees[i]['people_cid'];
+                                }
+
+                                $('#employee_1_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_2_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_3_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_4_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_5_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_6_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_7_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_8_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_9_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_10_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data) {
+
+                }
+            });
+        }
+        
+        
+        function getEmployeeDisplayLabel(employeeIndex) {
+            var employeeName = $('#employee_' + employeeIndex + '_name_old').val()
+                            || $('#employee_' + employeeIndex + '_name').val()
+                            || '';
+        
+            if (employeeName) {
+                return employeeIndex + '. ' + employeeName;
+            }
+        
+            return employeeIndex + '. Employee';
+        }
+        
+        $(document).on('keyup', '[id^=employee_][id$=_name]', function() {
+            var id = $(this).attr('id'); // employee_1_name
+            var index = id.split('_')[1];
+        
+            updateEmployeeRowHeading(index);
+            createEmployeeDocumentContainers(index);
+        });
+
+
+$(document).on('input keyup change', '.payment-calc', function () {
+    calculateVisaPayment();
+    calculateProfit();
+});
+
+$(document).on('input keyup change', '.vendor-charge', function () {
+    
+    var current = $(this);
+    var value = current.val();
+
+    var classList = current.attr('class').split(/\s+/);
+
+    $.each(classList, function(index, cls) {
+
+        if (cls.indexOf('same-amount-') === 0) {
+
+            $('.payment-calc.' + cls).val(value);
+
+        }
+
+    });
+    
+    calculateVendorTotal();
+    calculateVisaPayment();
+    calculateProfit();
+});
+
+$(document).on('input keyup change', '#net_margin,#total_vendor_charges', function () {
+    calculateProfit();
+});
+
+function getAmount(id) {
+    return parseFloat($('#' + id).val()) || 0;
+}
+
+function setAmount(id, value) {
+    $('#' + id).val(parseFloat(value).toFixed(2));
+}
+
+function calculateVisaPayment() {
+    var embassyCharges = getAmount('embassy_charges');
+    var appointmentCharges = getAmount('appointment_charges');
+    var courierCharges = getAmount('courier_charges');
+    var photoDevelopmentCharges = getAmount('photo_development_charges');
+    var visaExpediteCharges = getAmount('visa_expedite_charges');
+    var miscellaneousCharges = getAmount('miscellaneous_charges');
+    var vfs_bls_charges = getAmount('vfs_bls_charges');
+
+    var clientBaseCharges =
+        embassyCharges +
+        appointmentCharges +
+        courierCharges +
+        photoDevelopmentCharges +
+        visaExpediteCharges +
+        miscellaneousCharges + 
+        vfs_bls_charges;
+
+    var managementCharges = getAmount('management_charges');
+    var managementGst = managementCharges * 18 / 100;
+
+    var travelVouchers = getAmount('travel_vouchers');
+    var clientCourierCharges = getAmount('client_courier_charges');
+
+    var totalClientCharges =
+        clientBaseCharges +
+        managementCharges +
+        managementGst +
+        travelVouchers +
+        clientCourierCharges;
+
+    setAmount('management_gst', managementGst);
+    setAmount('client_charges', totalClientCharges);
+}
+
+function calculateVendorTotal() {
+    var embassy = getAmount('vendor_embassy_charges');
+    var vfs = getAmount('vendor_vfs_bls_charges');
+    var appointment = getAmount('vendor_appointment_charges');
+    var courier = getAmount('vendor_courier_charges');
+    var insurance = getAmount('vendoe_travel_insuarance');
+    var misc = getAmount('vendor_miscellaneous_charges');
+    var service = getAmount('vendor_service_charges');
+    var visa = getAmount('vendor_visa_charges');
+    var vendor_photo_development_charges = getAmount('vendor_photo_development_charges');
+
+    var vendorGst = service * 18 / 100;
+
+    var vendorTotal =
+        embassy +
+        visa +
+        vfs +
+        appointment +
+        courier +
+        insurance +
+        misc +
+        service +
+        vendorGst + 
+        vendor_photo_development_charges;
+
+    setAmount('vendor_service_tax_charges', vendorGst);
+    setAmount('vendor_total_vendor_charges', vendorTotal);
+
+    /*
+      If you want same value auto in Total Vendor Cost field also:
+      uncomment below line.
+    */
+    setAmount('total_vendor_charges', vendorTotal);
+}
+
+function calculateProfit() {
+    var totalClientCharges = getAmount('client_charges');
+    var managementGst = getAmount('management_gst');
+
+    var totalVendorCharges = getAmount('vendor_total_vendor_charges');
+    var vendorGst = getAmount('vendor_service_tax_charges');
+
+    var paidByCompany = getAmount('net_margin');
+
+    var clientWithoutGst = totalClientCharges - managementGst;
+    var vendorWithoutGst = totalVendorCharges - vendorGst;
+
+    var profit = clientWithoutGst - vendorWithoutGst - paidByCompany;
+
+    setAmount('net_profit_wtt_gst', profit);
+}
+
+$(document).ready(function () {
+    calculateVisaPayment();
+    calculateVendorTotal();
+    calculateProfit();
+});
+</script>

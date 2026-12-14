@@ -1,0 +1,862 @@
+
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+
+<?php if($this->err) { ?>
+<div class="box-content alerts" style="width:450px; margin:0 auto;">
+    <div class="alert alert-danger">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->err ?></strong>
+    </div>
+</div>
+<?php } ?>
+
+<?php if($this->mess) { ?>
+    <div class="box-content alerts" style="width:450px; margin:0 auto;">
+    <div class="alert alert-success">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo htmlspecialchars($this->mess); ?></strong>
+    </div>
+</div>
+
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    $bookings = array();
+    if(isset($bookingsData['response'])){
+        $bookings = $bookingsData['response']['Bookings'];
+    }
+    
+
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+
+    if(isset($companiesData['response']))
+    {
+        $companies = $companiesData['response']['Companies'];
+    }
+
+    $trackingData = json_decode($this->tracking_status, true);
+    $trackings = array();
+    if(isset($trackingData['response']))
+    {
+        $trackings = $trackingData['response']['Trackings'];
+    }
+
+    $agentsData = json_decode($this->agents, true);
+    if(isset($agentsData['response'])){
+      $agentsCount = count($agentsData['response']['Agents']);
+    }
+    else{
+        $agentsCount = 0;
+    }
+?>
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="alert alert-danger alert-dismissable" id="error_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="modal fade" role="dialog" id="modalSplitFlightBooking">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Select Employee to Split</h4>
+
+            </div>
+            <form id="employee_split_form" action="/taxivaxi/split-bus-booking-employee" method="post"
+                enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="booking_id" id="split_booking_id">
+                <input class="form-control" type="hidden" name="no_of_employee" id="no_of_employee">
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="SplitEmplyeeTable">
+                        <tr>
+                            <th>Select</th>
+                            <th>Employee ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Contact</th>
+                        </tr>
+
+
+                    </table>
+                    <?php if($type == '2' || $type == '4') { ?>
+                    <tr>
+                        <th>PNR</th>
+                        <td><input type="text" class="form-control" name="pnr_no" id="pnr_no"
+                                placeholder="Please Enter PNR" required></td>
+                    </tr>
+                    <?php } ?>
+
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary save_split_employee" id="save_split_employee">Split
+                        Employee</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalAddBusStatus">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Enter Booking Current Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/add-bus-booking-status" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="status_booking_id" id="status_booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="booking_reason_lbl"> Enter Status </th>
+            <td>
+            <textarea class="form-control" name="booking_status" id="booking_status" placeholder="Enter Status" required> </textarea>
+            </td>
+          </tr>
+        
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Add</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+<!-- End Modal Add Taxi Status -->
+
+
+<div class="modal fade" role="dialog" id="modalAddBusAssignTo">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Enter Booking Current Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/add-bus-booking-assign-to" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="booking_id" id="booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="booking_reason_lbl"> Enter Status </th>
+            <td>
+            <textarea class="form-control" name="booking_status" id="booking_status" placeholder="Enter Status" required> </textarea>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_reason_lbl"> Select Agent</th>
+            <td>
+             <select name="agent_id" id="agent_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%">
+                    <option value="">  Select Agent </option>
+                    <?php
+                    $jj=0;
+                    for($j=0; $j<$agentsCount; $j++){
+                        $agent = $agentsData['response']['Agents'][$j];
+                        ?>
+                                            <option value="<?php echo $agent['id']; ?>">
+                                                <?php echo $agent['username']; ?>
+                                            </option>
+                
+                <?php }?>
+                
+                </select>
+            </td>
+          </tr>
+
+        
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Add</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<!-- Modal Download Bus Report -->
+
+<div class="modal fade" role="dialog" id="modalDownloadBusReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/bus-booking-download-report/1" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+                <option value="0">Booking Date</option>
+                <option value="1">Service Date</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_status"> Booking Status </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_status" id="booking_status" style="width:100%">
+                <option value="all" >All</option>
+                <option value="1" selected>Active Bus Bookings(Unassigned)</option>
+                <option value="2">Active Bus Bookings(Assigned)</option>
+                <option value="3">Archived Bus Bookings(Assigned)</option>
+                <option value="5">Archived Bus Bookings(Unassigned)</option>
+                <option value="4" >Cancelled Bus Bookings</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id=""> Select Company </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_company_id" id="booking_company_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+         
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+       Active Bus Bookings(Unassigned)
+    </div>
+
+
+
+    <div style="text-align:right; float: right;">
+    <a href="#" data-toggle="modal" data-target="#modalDownloadBusReport">
+      <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button>
+    </a>
+  </div>
+
+	
+    <div class="row" style="padding-top:18px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Pickup City</th>
+                                <th>Drop City</th>
+                                <th>Booking DateTime</th>
+                                <th>Boarding Point</th>
+                                <th>Date of Journey</th>
+                                <th>Bus Type Requested (Assigned)</th>
+                                <th>Spoc Details</th>
+                                <th>Employee Details</th>
+                                <th>Taxivaxi Status</th>
+                                <th>Split Passenger</th>
+                                <th>Accept</th>
+                                <th>Reject</th>
+                                
+                                    <th>Mark as Booked</th> 
+                 
+                                <th>Assign</th>
+                                <th >Tracking Status</th>
+                                <th >Assign To</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($bookings as $booking) {
+                                    ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <td><?php echo $booking['reference_no'] .'<br>('.$booking['corporate_name'].')' ?></td>
+
+                                <td><?php echo $booking['pickup_city']; ?></td>
+
+                                <td><?php echo $booking['drop_city']; ?></td>
+
+                                <td><?php if($booking['auth_accept_time'] != '0000-00-00 00:00:00') echo date("d M Y - H:i ", strtotime($booking['auth_accept_time'])); else echo "NA"; ?></td>
+
+                                <td><?php echo $booking['boarding_point']; ?></td>
+
+                                <td><?php if($booking['status_auth_taxivaxi'] == 3) {echo date("d M Y - H:i", strtotime($booking['pickup_datetime_taxivaxi']));} else { echo date("d M Y - H:i", strtotime(explode("::",$booking['time_range'])[1])); ?> To
+                                    <?php echo date("d M Y - H:i", strtotime(explode("::",$booking['time_range'])[0])); }?></td>
+
+
+                                <td><?php echo $booking['bus_type_priority_1']." (".$booking['bus_type_allocated'].")"; ?></td>
+                                <td><?php echo $booking['user_name']." (".$booking['user_contact'].")"; ?></td>
+                                
+                                <td>
+                                        <?php $passengers = $booking['Passengers'];
+                                                  foreach($passengers as $passenger)
+                                                  {
+                                                         echo $passenger['people_name']." (".$passenger['people_contact'].")<br>";
+                                                  }
+                                         ?>
+                                </td>
+
+                                <td>
+                                    <?php if($booking['status_auth_taxivaxi'] == '0'){ ?>
+                                        <p style="color:orange"><i class="fa fa-circle green" ></i>Pending</p>
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '1') { ?>
+                                        <p style="color:blue"><i class="fa fa-circle green" ></i>Accepted <?php echo '('.$booking['accepted_by_name'].')'; ?></p>
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '2') { ?>
+                                        <p style="color:red"><i class="fa fa-circle green" ></i>Rejected</p>
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '5') { ?>
+                                        <p style="color:blue"><i class="fa fa-circle blue" ></i>Booked <?php echo '('.$booking['mark_booked_by_name'].')'; ?></p>
+                                    <?php }else{?>
+                                        <p style="color:green"><i class="fa fa-circle green" ></i>Assigned</p>
+                                    <?php }?>
+                                </td>
+                                
+                                <td>
+                                    <?php if($booking['no_of_seats'] >1){?>
+                                    <a href="" class="" data-toggle="modal" data-target="#modalSplitFlightBooking"
+                                        data-booking_id="<?php echo $booking['id']; ?>"
+                                        data-employees="<?php echo htmlspecialchars(json_encode($booking['Passengers'])); ?>">
+                                        <i class="glyphicon glyphicon-remove-circle icon-white"></i> Split
+                                    </a>
+                                    <?php }?>
+                                </td>
+
+
+                                <td>
+                                    <?php if($booking['status_auth_taxivaxi'] != '1' && $booking['status_auth_taxivaxi'] != '3') { ?>
+                                    <?php $l = $booking['id']; ?>
+                                    <a id="accept_group_button"  onclick="Confirm.render('Accept this Booking?', ' \/taxivaxibusbooking\/accept\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-ok icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+                                
+                                
+                                <td>
+                                    <?php if($booking['status_auth_taxivaxi'] != '2' && $booking['status_auth_taxivaxi'] != '3') { ?>
+                                    <?php $l = $booking['id']; ?>
+                                    <a style="cursor: pointer" id="reject_group_button"
+                                                                data-toggle="modal" data-target="#cancelReasonModal"
+                                                                data-booking_id="<?php echo $l ?>">
+                                                                <i class="glyphicon glyphicon-remove icon-green"></i>
+                                                            </a>
+                                    <?php } ?>
+                                </td>
+
+
+                            
+                                <?php if($booking['status_auth_taxivaxi'] != '5' && $booking['status_auth_taxivaxi'] == '1') { ?>
+                                    <td>
+                                    <a href="#" 
+                                        class="btn btn-primary mark-booking" 
+                                        data-booking_id="<?php echo $booking['id']; ?>">
+                                        Mark as Booked
+                                    </a>
+                                    </td>
+                                <?php } else { ?>
+                                <td></td>
+                                <?php }  ?>
+                                
+                                <td>
+                                    <a id="assign_group_button"  href="/taxivaxibusbooking/assign/<?php echo $booking['id']; ?>">
+                                        <i class="glyphicon glyphicon-pencil icon-green"></i>
+                                    </a>
+                                </td>
+
+                                <td>
+                                
+                                <?php
+                                if(!empty($booking['taxi_booking_status'])){
+                                    echo $booking['taxi_booking_status'];
+                                }else{
+                                    echo '';
+                                }
+                                 ?>
+
+                                    <?php $l1 = $booking['id']; ?>
+                                    <a href="" class="fa-trash" data-toggle="modal" data-target="#modalAddBusStatus" data-status_booking_id="<?php echo $l1 ; ?>">
+                                    ADD STATUS
+                                    </a>
+                                </td>
+
+                                <td>  
+                                <?php 
+                                if($booking['assign_to_name']){
+                                    if(empty($booking['assign_by_name'])){
+                                        echo 'Assigned by :<b>Self</b><br/>Assigned to :<b>'.$booking['assign_to_name'].'</b>';
+                                    }else{
+                                        echo 'Assigned by :<b>'.$booking['assign_by_name'].'</b><br/>Assigned to :<b>'.$booking['assign_to_name'].'</b>';
+                                    }
+                                    
+                                }
+                                
+                                if ($_SESSION['is_super_admin'] == '1' || $_SESSION['taxivaxi_user_id'] == $booking['assigned_to']){ ?>
+                                
+                                    <a href="" data-toggle="modal" data-target="#modalAddBusAssignTo" data-status_booking_id="<?php echo $l1 ; ?>"> <button class="btn-flat btn-primary">ASSIGN</button> </a>
+                                
+                                   
+                                <?php } ?>
+                                </td>
+
+                                
+
+                                <td>
+                                    <?php $l = $booking['id']; ?>
+                                    <a id="viewbooking_group_button"  href="/businesstaxivaxi/viewBusBooking/<?php echo $l ; ?>" >
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $booking['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $booking['is_assign']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $booking['is_invoice']; ?>">
+
+                                
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+
+<div id="cancelReasonModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="reasonModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document" style="width:800px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reasonModalLabel" style="font-size:15px;font-weight:bold"></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="cancelReasonForm" action="/taxivaxibusbooking/reject/" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="booking_id" id="booking_id">    
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="reason_cancel">Reason for Cancellation</label>
+                                <textarea required class="form-control" id="reason_cancel" name="reason_cancel" rows="3" style="width:500px;height:100px"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                        </div>
+                </form>
+            </div>
+           
+        </div>
+    </div>
+</div>
+
+<script>
+
+$(document).ready(function() {
+
+$('#modalAddBusStatus').on('show.bs.modal', function (event) {
+
+var button = $(event.relatedTarget); // Button that triggered the modal
+var status_booking_id = button.data('status_booking_id'); // Extract info from data-* attributes
+
+var modal = $(this);
+modal.find('#status_booking_id').val(status_booking_id);
+
+});
+
+
+$('#modalAddBusAssignTo').on('show.bs.modal', function (event) {
+
+var button = $(event.relatedTarget); // Button that triggered the modal
+var status_booking_id = button.data('status_booking_id'); // Extract info from data-* attributes
+
+var modal = $(this);
+modal.find('#booking_id').val(status_booking_id);
+
+});
+
+    $(".js-basic-single").select2();
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    $('#add_group_form').hide();
+    $('#edit_group_form').hide();
+
+
+    $('a').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#add_group_button').click(function(){
+        $('#my_table').hide();
+        $('#edit_group_form').hide();
+
+        $('#group_name').val('');
+        $('#budget').val();
+        $('#auth_name').val();
+        $('#auth_email').val();
+        $('#auth_password').val();
+        $('#is_radio').attr('checked', false);
+        $('#is_outstation').attr('checked', false);
+        $('#add_group_form').show();
+    });
+
+    $('#cancel_group_button, #cancel_group_button2').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#r').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_radio_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_radio_extra').val('Yes');
+        }
+    });
+
+    $('#l').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_local_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_local_extra').val('Yes');
+        }
+    });
+
+    $('#o').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_outstation_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_outstation_extra').val('Yes');
+        }
+    });
+
+    $('.my_row').click(function(){
+    });
+
+
+    //For Accept Button
+    /*$('.my_row').mouseover(function(){
+        //If accepted, no need to show again
+        if($(this).find('#status_auth_taxivaxi').val() != '1' && $(this).find('#status_auth_taxivaxi').val() != '3')
+        {
+            $(this).find('#accept_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#accept_group_button').hide();
+    });*/
+
+    //For BOOK Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#tt').val() == '0' && $(this).find('#status_auth_taxivaxi').val() == '1' && 
+            $(this).find('#is_invoice').val() == '0')
+        {
+            $(this).find('#book_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#book_group_button').hide();
+    });*/
+
+    //For CANCEL BOOK Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#tt').val() == '0' && $(this).find('#is_assign').val() == '1' && $(this).find('#status_auth_taxivaxi').val() == '3' && $(this).find('#is_invoice').val() == '0')
+        {
+            $(this).find('#cancelbook_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#cancelbook_group_button').hide();
+    });*/
+
+    //For Reject Button
+    /*$('.my_row').mouseover(function(){
+        //If rejected, no need to show again
+        if($(this).find('#status_auth_taxivaxi').val() != '2' && $(this).find('#status_auth_taxivaxi').val() != '3')
+        {
+            $(this).find('#reject_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#reject_group_button').hide();
+    });*/
+
+    //For Assign Button
+    $('.my_row').mouseover(function(){
+        //Show only if accepted by taxivaxi
+        if($(this).find('#status_auth_taxivaxi').val() == '1')
+        {
+            $(this).find('#assign_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#assign_group_button').hide();
+    });
+
+    //Add Invoice Button
+    $('.my_row').mouseover(function(){
+        //Show only if accepted by taxivaxi
+        if(($(this).find('#is_assign').val() == '1' && $(this).find('#is_invoice').val() == '0') /*|| $(this).find('#tt').val() == '0'*/)
+        {
+            $(this).find('#addinvoice_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#addinvoice_group_button').hide();
+    });
+
+    //View Invoice Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#is_invoice').val() == '1')
+        {
+            $(this).find('#viewinvoice_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#viewinvoice_group_button').hide();
+    });*/
+     $('#download_to_date, #download_from_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": true,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD HH:mm'
+					},
+				});  
+});
+</script>
+
+<script>
+     $('#cancelReasonModal').on('show.bs.modal', function(event) {
+
+        var button = $(event.relatedTarget);
+        var booking_id = button.data('booking_id');
+        $('#bookingId').val(booking_id);
+        $('#reasonModalLabel').text('Cancel Bus Booking -' + booking_id);
+
+        var actionUrl='/taxivaxibusbooking/reject/'+booking_id;
+        $('#cancelReasonForm').attr('action',actionUrl);
+});
+</script>
+
+<script>
+    $(document).on('click', '.mark-booking', function(e) {
+         
+    e.preventDefault();
+    var bookingId = $(this).data('booking_id');
+    var access_token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+    if (confirm("Are you sure you want to marked this booking as booked?")) {
+        $('.loader').fadeIn();
+        $.ajax({
+            url: '<?php echo API_BUS_URL ?>' + 'bookingMarkAsBook',
+            method: 'post',
+            data: {
+                booking_id: bookingId,
+                access_token:access_token
+            }, 
+            dataType: "JSON",
+            success: function (data) {
+                  $('.loader').fadeOut();
+                if (data.success == '1') {
+                    $('#success_response').html(
+                            '<i class="fa fa-check"></i>' + data.response)
+                        .fadeIn();
+
+                    setTimeout(() => {
+                        location.reload();
+                    }, 3000);
+                } else {
+                    $('#error_response').html('<i class="fa fa-check"></i> ' + data.error)
+                        .fadeIn();
+                    setTimeout(() => {
+                        location.reload();
+                    }, 3000);
+                }
+            },
+            error: function (data) { 
+                $('.loader').fadeOut();
+                $('#error_response').html(
+                    '<i class="fa fa-check"></i> Something went wrong while canceling this booking. Please try again.'
+                    ).fadeIn();
+
+                setTimeout(() => {
+                    location.reload();
+                }, 3000);
+             }
+        });
+    }
+});
+
+</script>
+
+<script>
+    $('#modalSplitFlightBooking').on('show.bs.modal', function(event) {
+        var button = $(event.relatedTarget); // Button that triggered the modal
+        var booking_id = button.data('booking_id'); // Extract info from data-* attributes
+        var employees = button.data('employees');
+    
+        //console.log(employees);
+        $("#SplitEmplyeeTable").find("tr:gt(0)").remove();
+        var no_of_emp = 0;
+        for (var i = 0, len = employees.length; i < len; i++) {
+            console.log(employees);
+            no_of_emp = no_of_emp + 1;
+            $("#SplitEmplyeeTable").append(
+                '<tr><td><input type="checkbox" class="form-control" name="employee_booking_ids[]" value="' +
+                employees[i]['id'] + '"></td><td>' + employees[i]['people_cid'] + '</td><td>' + employees[i][
+                    'people_name'
+                ] + '</td><td>' + employees[i]['people_email'] + '</td><td>' + employees[i][
+                    'people_contact'
+                ] + '</td></tr>');
+        }
+    
+        var modal = $(this);
+        modal.find('#split_booking_id').val(booking_id);
+        modal.find('#no_of_employee').val(no_of_emp);
+    
+    });
+</script>
+

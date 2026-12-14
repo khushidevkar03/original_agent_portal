@@ -1,0 +1,679 @@
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<?php
+    $type = $this->status_id;
+    $current_url = $_SERVER['REQUEST_URI'];
+    $bookingsData = json_decode($this->bookings, true);
+
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+    if (isset($companiesData['response'])) {
+        $companies = $companiesData['response']['Companies'];
+    }
+
+?>
+
+
+<style>
+.dataTables_wrapper .dataTables_filter input {
+    margin-right: 8px !important;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">
+        <?php if($type=='1'){echo 'Duty Slips Pending';} elseif($type=='2') echo 'Duty Slips received'; elseif($type=='3') echo 'Duty Slips Sent for Upload'; elseif($type=='4') echo 'Uploaded: Pending Client Approval';elseif($type=='5') echo 'Uploaded: Approved By Client';elseif($type=='6') echo 'Uploaded: Vendor Vocuher Created';elseif($type=='7') echo 'Uploaded: Vendor Payment Done'; ?>
+    </div>
+    <div style="margin-left:470px; font-weight:bold; font-size:16px;"><br /></div>
+
+    <div class="col-xs-12 text-center">
+        <?php if($_SESSION['is_super_admin'] == '1') { ?>
+        <a href="/taxivaxi/duty_slip/8"
+        class="btn <?php if($type == '8') echo "btn-info"; else echo "btn-default"; ?>">All Duty Slips Not Uploaded</a>
+        <?php } ?>
+        <a href="/taxivaxi/duty_slip/1"
+            class="btn <?php if($type == '1') echo "btn-info"; else echo "btn-default"; ?>">Duty Slips Pending</a>
+        <a href="/taxivaxi/duty_slip/2"
+            class="btn <?php if($type == '2') echo "btn-info"; else echo "btn-default"; ?>">Duty Slips Received</a>
+
+        <a href="/taxivaxi/duty_slip/3"
+            class="btn <?php if($type == '3' ) echo "btn-info"; else echo "btn-default"; ?>">Duty Slips Sent for
+            Upload</a>
+
+        <a href="/taxivaxi/duty_slip/4"
+            class="btn <?php if($type == '4') echo "btn-info"; else echo "btn-default"; ?>">Uploaded: Pending Client
+            Approval</a>
+
+        <a href="/taxivaxi/duty_slip/5"
+            class="btn <?php if($type == '5') echo "btn-info"; else echo "btn-default"; ?>">Uploaded: Approved by
+            Client</a>
+
+        <a href="/taxivaxi/duty_slip/6"
+            class="btn <?php if($type == '6') echo "btn-info"; else echo "btn-default"; ?>">Uploaded: Vendor Voucher Created</a>
+        <a href="/taxivaxi/duty_slip/7"
+            class="btn <?php if($type == '7') echo "btn-info"; else echo "btn-default"; ?>">Uploaded: Vendor Payment Done</a>
+        <br />
+        <hr />
+    </div>
+
+
+    <div style="text-align:left; float: left;">
+        <?php if($type == '1') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_duty_slip_uploaded" data-status="2">Move to "Duty Slip Received"</button>
+        </a>
+        <?php } elseif($type == '2') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_duty_slip_uploaded" data-status="3">Move to "Sent for Upload"</button>
+        </a>
+        <?php } elseif($type == '3') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_duty_slip_uploaded" data-status="4">Move to "Uploaded: Pending Client
+                Approval"</button>
+        </a>
+        <?php } elseif($type == '4') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_duty_slip_uploaded" data-status="5">Move to "Uploaded: Approved by
+                Client"</button>
+        </a>
+        <?php } elseif($type == '5') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_duty_slip_uploaded" data-status="6">Move to "Uploaded: Vendor Vocuher Created"</button>
+        </a>
+        <?php } elseif($type == '6') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_duty_slip_uploaded" data-status="7">Move to "Uploaded: Vendor Payment Done"</button>
+        </a>
+        <?php } ?>
+
+    </div>
+
+    <div style="text-align:right; float: right;display:flex">
+
+    <a href="#" data-toggle="modal" data-target="#modalFliterDutySlipStatusData" style="margin-right:5px;">
+        <button class="btn btn-success pull-right"> Filter Duty Slip Status Data
+        </button>
+    </a>
+
+
+    <a href="#" data-toggle="modal" data-target="#modalDownloadDutySlipStatusReport">
+        <button class="btn btn-success pull-right mr-3"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download
+        </button>
+    </a>
+</div>
+
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12" style="margin-top:10px">
+
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div>
+                <div class="box-body table-responsive no-padding" style="overflow-x: scroll">
+                    <table class="table table-bordered datatable" id="table_invoices">
+                        <thead>
+                            <tr style="font-size: 11px">
+                                <?php if($type < 3) { ?>
+                                <th></th>
+                                <?php  } ?>
+                                 <th>Sr.No</th>
+                                <th>Booking ID</th>
+                                <th>Company Name</th>
+                                <th>Billing Entity</th>
+                                <?php if($type == '8') { ?>
+                                <th>Duty Slip Status</th>
+                                <?php  } ?>    
+                                <th>Pick-up Date | Time</th>
+                                <th>Pick-up City</th>
+                                <th>Pick-up Location</th>
+                                <th>SPOC Details</th>
+                                <th>Vendor Name and Number</th>
+                                <th>Vehicle Type and No.</th>
+                                <th>Vendor Package</th>
+                                <th>No of Days passed from the Pick-up date</th>
+                                <?php if($type !=1) { ?>
+                                <th> Received By</th>
+                                <?php } ?>
+
+                                <?php if($type ==4 || $type ==5 || $type ==6 || $type == 7) { ?>
+                                <th> Vendor Bill ID/ Date</th>
+                                <th> Vendor Amount</th>
+                                <th> Client Approval Status</th>
+                                <?php } ?>
+
+                                <?php if($type ==5 || $type ==6 || $type == 7) { ?>
+                                <th> Vendor Payment Status</th>
+                                <?php } ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            <?php for($i=0; $i<$bookingsCount; $i++){ $bookingData=$bookingsData['response']['Bookings'][$i];?>
+
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $bookingData['id'] ?>">
+                                <?php if($type < 3) { ?>
+                                <td> <input type="checkbox" name="multiple_select" class="multiple_select"
+                                        id="<?php echo $bookingData['id'].'_'.$bookingData['operator_id'] ?>"
+                                        class="<?php echo $bookingData['id'] ?> form-control">
+                                </td>
+                                <?php } ?>
+                                <td><?php echo $i+1 ?></td>
+                                <td><?php echo $bookingData['reference_no']  ?></td>
+                                <td><?php echo $bookingData['corporate_name'] ?></td>
+                                <td><?php echo $bookingData['billing_entity'] ?></td>
+                                <?php if($type == '8') { ?>
+                                <td><?php if($bookingData['duty_slip_status'] == '1') echo "Duty Slips Pending";
+                                          if($bookingData['duty_slip_status'] == '2') echo "Duty Slips Received";
+                                          if($bookingData['duty_slip_status'] == '3') echo "Duty Slips Sent for Upload";   
+                                    ?></td>
+                                <?php } ?>
+                                <td><?php echo date("d M Y - h:i a", strtotime($bookingData['pickup_datetime'])); ?>
+                                </td>
+                                <td><?php echo $bookingData['city_name'] ?></td>
+                                <td><?php echo $bookingData['pickup_location']; ?></td>
+                                <td><?php echo $bookingData['spoc_name']. " (".$bookingData['spoc_contact'].")"; ?></td>
+                                <td><?php echo $bookingData['operator_name']." (".$bookingData['operator_contact'].")"  ?>
+                                </td>
+                                <td> <?php echo $bookingData['taxi_reg_no'] ; ?>/<?php echo $bookingData['driver_name'] ."<br>(".$bookingData['driver_contact'].")"; ?>
+                                </td>
+                                <td><?php echo $bookingData['operator_package'] ?></td>
+                                <td><?php echo $bookingData['days_passed_from_pickup'] ?></td>
+
+                                <?php if($type != 1) { ?>
+                                <td>
+                                    <?php if($type == 2)
+                                       echo "Accepted by RM: " . $bookingData['duty_slip_accepted_by'] . " (" . $bookingData['duty_slip_accepted_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['accepted_date']));
+                                        ?>
+                                    <?php 
+                                        if ($type == 3) { 
+                                            echo "Accepted by RM: " . $bookingData['duty_slip_accepted_by'] . " (" . $bookingData['duty_slip_accepted_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['accepted_date'])). "<br>";
+                                            echo "Sent for Upload by RM: " . $bookingData['sent_for_upload_by'] . " (" . $bookingData['sent_for_upload_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['sent_for_upload_date'])) ;
+                                        }
+                                        ?>
+
+                                    <?php 
+                                        if ($type == 4) { 
+                                            echo "Accepted by RM: " . $bookingData['duty_slip_accepted_by'] . " (" . $bookingData['duty_slip_accepted_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['accepted_date'])). "<br>";
+                                            echo "Sent for Upload by RM: " . $bookingData['sent_for_upload_by'] . " (" . $bookingData['sent_for_upload_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['sent_for_upload_date'])). "<br>" ;
+                                            echo "Duty Slip Uploaded By RM: " . $bookingData['uploaded_by'] . " (" . $bookingData['uploaded_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['uploaded_date']));
+                                        }
+                                        ?>
+
+                                    <?php 
+                                        if ($type == 5) { 
+                                            echo "Accepted by RM: " . $bookingData['duty_slip_accepted_by'] . " (" . $bookingData['duty_slip_accepted_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['accepted_date'])). "<br>";
+                                            echo "Sent for Upload by RM: " . $bookingData['sent_for_upload_by'] . " (" . $bookingData['sent_for_upload_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['sent_for_upload_date'])). "<br>" ;
+                                            echo "Duty Slip Uploaded By RM: " . $bookingData['uploaded_by'] . " (" . $bookingData['uploaded_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['uploaded_date']))."<br>";
+                                            echo "Client Approval Done By RM: " . $bookingData['client_approval_done_by'] . " (" . $bookingData['client_approval_done_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['client_approval_done_date']));
+                                        }
+                                        ?>
+
+                                    <?php 
+                                        if ($type == 6) { 
+                                            echo "Accepted by RM: " . $bookingData['duty_slip_accepted_by'] . " (" . $bookingData['duty_slip_accepted_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['accepted_date'])). "<br>";
+                                            echo "Sent for Upload by RM: " . $bookingData['sent_for_upload_by'] . " (" . $bookingData['sent_for_upload_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['sent_for_upload_date'])). "<br>" ;
+                                            echo "Duty Slip Uploaded By RM: " . $bookingData['uploaded_by'] . " (" . $bookingData['uploaded_pending_approval_by_client_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['uploaded_date']))."<br>";
+                                            echo "Client Approval Done By RM: " . $bookingData['client_approval_done_by'] . " (" . $bookingData['client_approval_done_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['client_approval_done_date']))."<br>";
+                                            echo "Voucher Created By RM: " . $bookingData['vendor_voucher_created_by'] . " (" . $bookingData['vendor_voucher_created_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['vendor_voucher_created_date']))."";
+                                        }
+                                        ?>
+                                     <?php 
+                                        if ($type == 7) { 
+                                            echo "Accepted by RM: " . $bookingData['duty_slip_accepted_by'] . " (" . $bookingData['duty_slip_accepted_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['accepted_date'])). "<br>";
+                                            echo "Sent for Upload by RM: " . $bookingData['sent_for_upload_by'] . " (" . $bookingData['sent_for_upload_by_contact'] . ") | ". date("d M Y - h:i a", strtotime($bookingData['sent_for_upload_date'])). "<br>" ;
+                                            echo "Duty Slip Uploaded By RM: " . $bookingData['uploaded_by'] . " (" . $bookingData['uploaded_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['uploaded_date']))."<br>";
+                                            echo "Client Approval Done By RM: " . $bookingData['client_approval_done_by'] . " (" . $bookingData['client_approval_done_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['client_approval_done_date']))."<br>";
+                                            echo "Voucher Created By RM: " . $bookingData['vendor_voucher_created_by'] . " (" . $bookingData['vendor_voucher_created_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['vendor_voucher_created_date']))."<br>";
+                                            echo "Vendor Payment Done By RM: " . $bookingData['vendor_payment_done_by'] . " (" . $bookingData['vendor_payment_done_by_contact'] . ") | " .date("d M Y - h:i a", strtotime($bookingData['vendor_payment_done_date']))."";
+                                        }
+                                        ?>
+
+                                </td>
+                                <?php } ?>
+
+                                <?php if($type ==4 || $type ==5 || $type ==6 || $type == 7) { ?>
+                                <td><?php echo $bookingData['bill_number']," | " .date("d M Y", strtotime($bookingData['operator_bill_date'])) ?>
+                                </td>
+                                <td><?php echo $bookingData['vendor_amount'] ?></td>
+                                <?php  if($type == 4) {?>
+                                <td>Pending</td>
+                                <?php } else { ?>
+                                    <td>Approved</td>
+                                <?php } ?>
+                                
+                                <?php } ?>
+
+                                <?php if($type ==5 || $type ==6 || $type == 7) { ?>
+                                <?php  if($type == 5 || $type == 6) {?>
+                                <td>Pending</td>
+                                <?php } else { ?>
+                                    <td>Paid</td>
+                                <?php } ?>
+                                <?php } ?>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" role="dialog" id="modalDownloadDutySlipStatusReport">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Select Download Details</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/duty-slip-status-download-report/<?php echo $type; ?>"
+                method="post" enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th id=""> Select Company </th>
+                            <td>
+                                <select class="form-control js-basic-single" name="company_id[]" id="company_id" style="width:100%" multiple="multiple">
+                                    <option value="">All</option>
+                                    <option value="0">Non TCS</option>
+                                    <?php foreach ($companies as $company) {
+                                    echo '<option value=' . $company['id'] . '>' . $company['corporate_name'] . '</option>';
+                                        }?>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th id="duty_slip_status"> Duty Slip Status </th>
+                            <td>
+                                <select class="form-control js-basic-single" name="duty_slip_status" id="duty_slip_status"
+                                    style="width:100%">
+                                    <option value="all">All</option>
+                                    <option value="1" <?php if ($type == '1') {echo 'selected';}?>>Duty Slips Pending</option>
+
+                                    <option value="2" <?php if ($type == '2') {echo 'selected';}?>>Duty Slips Received</option>
+                                    <option value="3" <?php if ($type == '3') {echo 'selected';}?>>Duty Slips Sent for
+                                    Upload</option>
+                                    <option value="4" <?php if ($type == '4') {echo 'selected';}?>>Uploaded: Pending Client
+                                    Approval</option>
+                                    <option value="5" <?php if ($type == '5') {echo 'selected';}?>>Uploaded: Approved by
+                                    Client</option>
+                                    <option value="6" <?php if ($type == '6') {echo 'selected';}?>>Uploaded: Vendor Voucher Created</option>
+                                    <option value="7" <?php if ($type == '7') {echo 'selected';}?>>Uploaded: Vendor Payment Done</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+							<th>From Pickup Date</th>
+							<td><input class="form-control" type="text" id="download_from_date" name="download_from_date" value="<?php if(isset($_POST['download_from_date'])) echo $_POST['download_from_date']; ?>" required /></td>
+						</tr>
+						<tr>
+							<th>To Pickup Date</th>
+							<td><input class="form-control" type="text" id="download_to_date" name="download_to_date" value="<?php if(isset($_POST['download_to_date'])) echo $_POST['download_to_date']; ?>" required /></td>
+						</tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Download</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalFliterDutySlipStatusData">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Select Details</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/duty-slip-status-filter-data/<?php echo $type; ?>"
+                method="post" enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th id=""> Select Company </th>
+                            <td>
+                                <select class="form-control js-basic-single" name="company_id[]" id="company_ids" style="width:100%" multiple="multiple">
+                                    <option value="">All</option>
+                                    <option value="0">Non TCS</option>
+                                    <?php foreach ($companies as $company) {
+                                    echo '<option value=' . $company['id'] . '>' . $company['corporate_name'] . '</option>';
+                                        }?>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th id="duty_slip_status"> Duty Slip Status </th>
+                            <td>
+                                <select class="form-control js-basic-single" name="duty_slip_status" id="duty_slip_status"
+                                    style="width:100%">
+                                    <?php if($_SESSION['is_super_admin'] == '1') { ?>
+                                    <option value="8" <?php if ($type == '8') {echo 'selected';}?>>All Duty Slips Not Uploaded</option>
+                                    <?php } ?>
+                                    <option value="1" <?php if ($type == '1') {echo 'selected';}?>>Duty Slips Pending</option>
+                                    <option value="2" <?php if ($type == '2') {echo 'selected';}?>>Duty Slips Received</option>
+                                    <option value="3" <?php if ($type == '3') {echo 'selected';}?>>Duty Slips Sent for
+                                    Upload</option>
+                                    <option value="4" <?php if ($type == '4') {echo 'selected';}?>>Uploaded: Pending Client
+                                    Approval</option>
+                                    <option value="5" <?php if ($type == '5') {echo 'selected';}?>>Uploaded: Approved by
+                                    Client</option>
+                                    <option value="6" <?php if ($type == '6') {echo 'selected';}?>>Uploaded: Vendor Voucher Created</option>
+                                    <option value="7" <?php if ($type == '7') {echo 'selected';}?>>Uploaded: Vendor Payment Done</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+							<th>From Pickup Date</th>
+							<td><input class="form-control" type="text" id="filter_from_date" name="filter_from_date" value="<?php if(isset($_POST['filter_from_date'])) echo $_POST['filter_from_date']; ?>" required /></td>
+						</tr>
+						<tr>
+							<th>To Pickup Date</th>
+							<td><input class="form-control" type="text" id="filter_to_date" name="filter_to_date" value="<?php if(isset($_POST['filter_to_date'])) echo $_POST['filter_to_date']; ?>" required /></td>
+						</tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 100);
+    });
+
+    $('#download_from_date').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": false,
+        "minDate": "2025-02-01", 
+        "startDate": "2025-02-01",
+        locale: {
+            format: 'YYYY-MM-DD'
+        }
+    });
+
+    $('#download_to_date').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        locale: {
+            format: 'YYYY-MM-DD'
+        },
+        "minDate": $('#download_from_date').val(), 
+        // "maxDate": moment().format('YYYY-MM-DD')
+    });
+
+    $('#download_from_date').on('apply.daterangepicker', function (ev, picker) {
+        let selectedFromDate = picker.startDate.format('YYYY-MM-DD'); 
+    
+        $('#download_to_date').daterangepicker({
+            "singleDatePicker": true,
+            "timePicker": false,
+            "timePicker24Hour": true,
+            locale: {
+                format: 'YYYY-MM-DD'
+            },
+            "minDate": selectedFromDate, 
+            "maxDate": moment().format('YYYY-MM-DD')
+        });
+    });
+
+    $('#filter_from_date').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": false,
+        "minDate": "2025-02-01", 
+        "startDate": "2025-02-01",
+        locale: {
+            format: 'YYYY-MM-DD'
+        }
+    });
+
+    $('#filter_to_date').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        locale: {
+            format: 'YYYY-MM-DD'
+        },
+        "minDate": $('#filter_from_date').val(), 
+        // "maxDate": moment().format('YYYY-MM-DD')
+    });
+
+    $('#filter_from_date').on('apply.daterangepicker', function (ev, picker) {
+        let selectedFromDate = picker.startDate.format('YYYY-MM-DD'); 
+    
+        $('#filter_to_date').daterangepicker({
+            "singleDatePicker": true,
+            "timePicker": false,
+            "timePicker24Hour": true,
+            locale: {
+                format: 'YYYY-MM-DD'
+            },
+            "minDate": selectedFromDate, 
+            "maxDate": moment().format('YYYY-MM-DD')
+        });
+    });
+
+    $('#modalUploadBillCalculation').on('show.bs.modal', function(event) {
+        var button = $(event.relatedTarget);
+    });
+
+    $('#table_invoices').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    var table = $('#table_invoices').DataTable();
+    window.onload = function() {
+        document.getElementById('search-input').value = '';
+        var searchValue = document.getElementById('search-input').value;
+
+        if (searchValue !== '') {
+            table.column(4).search('^' + searchValue + '$', true, false).draw();
+        } else {
+            table.column(4).search('').draw();
+        }
+    }
+
+    $("input#search-input").bind('keyup', function(e) {
+
+        if (this.value !== '') {
+            table.column(3).search('^' + this.value + '$', true, false).draw();
+        } else {
+            table.column(3).search('').draw();
+        }
+    });
+
+});
+</script>
+
+<script>
+$('#btn_duty_slip_uploaded').on('click', function() {
+    var booking_ids = [];
+    var status = $(this).data('status');
+
+    $("input:checkbox").each(function() {
+        var $this = $(this);
+
+        if ($this.is(":checked")) {
+            var idParts = $this.attr("id").split("_");
+            booking_ids.push(idParts[0]);
+        }
+    });
+
+    $.ajax({
+        type: "POST",
+        url: '<?php echo API_TAXI_URL ?>' + "dutySlipUploadedChangeStatus",
+        data: {
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+            booking_ids: booking_ids,
+            status: status
+        },
+        dataType: "JSON",
+        success: function(data) {
+            //alert(JSON.stringify(data));
+            //console.log(data);
+            $('.loader').fadeOut();
+            $('#success_response')
+                .html('<i class="fa fa-check"></i>' + data.response)
+                .fadeIn();
+
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        },
+        error: function(data) {
+            $('.loader').fadeOut();
+
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        }
+    });
+
+  
+});
+</script>
+
+<script>
+    $('#modalDownloadDutySlipStatusReport').on('shown.bs.modal', function() {
+        $("#company_id").select2();
+    });
+
+    $('#modalFliterDutySlipStatusData').on('shown.bs.modal', function() {
+        $("#company_ids").select2();
+    });
+    
+    $("#company_id").on("change", function() {
+    let selectedValues = $(this).val() || [];
+
+    if (selectedValues.includes("0")) {
+        $(this).find("option").each(function() {
+            if ($(this).val() !== "0" && $(this).val() !== "1") {
+                $(this).prop("disabled", true);
+            }
+        });
+
+    } else if (selectedValues.includes("")) {
+        $(this).find("option").each(function() {
+            if ($(this).val() !== "") {
+                $(this).prop("disabled", true);
+            }
+        });
+
+        setTimeout(() => {
+            $(this).val([""]).trigger("change.select2");
+        }, 0);
+
+    } else {
+        let hasOtherCompany = selectedValues.some(value => value !== "0" && value !== "1"); // Check if other companies (except Non-TCS & TCS) are selected
+
+        if (hasOtherCompany) {
+            $(this).find("option[value='0']").prop("disabled", true);
+            selectedValues = selectedValues.filter(value => value !== "0");
+            $(this).val(selectedValues).trigger("change.select2");
+
+        } else {
+            $(this).find("option").prop("disabled", false);
+        }
+    }
+
+    $(this).select2();
+});
+
+
+$("#company_ids").on("change", function() {
+    let selectedValues = $(this).val() || [];
+
+    if (selectedValues.includes("0")) {
+        $(this).find("option").each(function() {
+            if ($(this).val() !== "0" && $(this).val() !== "1") {
+                $(this).prop("disabled", true);
+            }
+        });
+
+    } else if (selectedValues.includes("")) {
+        $(this).find("option").each(function() {
+            if ($(this).val() !== "") {
+                $(this).prop("disabled", true);
+            }
+        });
+
+        setTimeout(() => {
+            $(this).val([""]).trigger("change.select2");
+        }, 0);
+
+    } else {
+        let hasOtherCompany = selectedValues.some(value => value !== "0" && value !== "1"); // Check if other companies (except Non-TCS & TCS) are selected
+
+        if (hasOtherCompany) {
+            $(this).find("option[value='0']").prop("disabled", true);
+            selectedValues = selectedValues.filter(value => value !== "0");
+            $(this).val(selectedValues).trigger("change.select2");
+
+        } else {
+            $(this).find("option").prop("disabled", false);
+        }
+    }
+
+    $(this).select2();
+});
+        
+</script>

@@ -1,0 +1,2124 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+$bookings = array();
+// var_dump($bookingsData);
+if (isset($bookingsData['response'])) {
+    $bookings = $bookingsData['response']['Bookings'];
+}
+
+$amount_remaining = floatval(0);
+
+$agentsData = json_decode($this->agents, true);
+if (isset($agentsData['response'])) {
+    $agentsCount = count($agentsData['response']['Agents']);
+} else {
+    $agentsCount = 0;
+}
+
+$stateData = json_decode($this->states, true);
+if (isset($stateData['response'])) {
+    $stateCount = count($stateData['response']['States']);
+} else {
+    $stateCount = 0;
+}
+//  var_dump($stateData);
+// var_dump($_SESSION['is_resp_for_gst']);
+?>
+<?php echo $this->mess; ?>
+
+<style>
+    .modify_btn{
+        background-color:#e2e2e2;
+    }
+</style>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="add_request_payment">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+<div class="modal-header d-flex justify-content-between align-items-center">
+   
+    <h4 class="modal-title-status mb-0">Add Hotel Payment Request</h4>
+
+   
+<h5 class="mb-0">
+    Hotel Name:
+    <a id="modal_hotel_name" 
+       href="https://corporate.taxivaxi.com/taxivaxi/edit-hotel/<?= htmlspecialchars($booking['hotel_id']) ?>" 
+       target="_blank">
+       <?= htmlspecialchars($booking['hotel_name']) ?>
+    </a>
+</h5>
+
+<h5 class="mb-0">
+    Booking Id:<span id="bookingId"></span>
+    </a>
+</h5>
+
+    <!-- Close button -->
+    <button type="button" class="close" data-dismiss="modal">&times;</button>
+</div>
+
+
+
+
+            <form id="payment_request_form_for_required" action="/businesstaxivaxi/hotel/payment/request" method="post" enctype="multipart/form-data">
+
+                <input type="hidden" name="booking_id" id="booking_id">
+                <input type="hidden" name="booking_refno" id="booking_refno">
+                <input type="hidden" name="hotel_id" id="hotel_id">
+                <input type="hidden" name="taxivaxi_user_id" value="<?= $_SESSION['taxivaxi_user_id']; ?>">
+                <input type="hidden" name="taxivaxi_username" value="<?= $_SESSION['taxivaxi_username']; ?>">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-bordered">
+
+                        <tr>
+                            <th>Request Type</th>
+                            <td>
+                                <select class="form-control js-basic-single" name="payment_request_type" id="payment_request_type" style="width: 100%">
+                                	<option value="Not Urgent">Not Urgent</option>
+                                    <option value="Urgent">Urgent</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                        	<th>Total Amount</th>
+                        	<td><input type="text" class="form-control" name="total_amount" id="total_amount" readonly></td>
+                        </tr>
+                        <tr>
+                        	<th>Amount Paid</th>
+                        	<td><input type="text" class="form-control" name="amount_paid" id="amount_paid" readonly></td>
+                        </tr>
+						<tr>
+                        	<th>Balance Amount</th>
+                        	<td><input type="text" class="form-control" name="balance_amount" id="balance_amount" readonly></td>
+                        </tr>
+                        <tr>
+                            <th>Amount to be Paid</th>
+                            <td>
+                                <input type="text" class="form-control" name="requested_amount" placeholder="Amount to be Paid"  required>
+                            </td>
+                        </tr>
+
+                     <tr>
+    <th>Account Number</th>
+    <td>
+        <select class="form-control" name="requested_account_no" id="requested_account_no" >
+            <option value="">-- Select Account Number --</option>
+        </select>
+    </td>
+</tr>
+
+                        
+                        <tr>
+                            <th>Beneficiary Name</th>
+                            <td>
+                                <input type="text" class="form-control" name="beneficiary_name" id="beneficiary_name" readonly placeholder="Beneficiary Name" required>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Beneficiary Bank Name</th>
+                            <td>
+                                <input type="text" class="form-control" name="bank_name" id="bank_name" readonly placeholder="Beneficiary Bank Name" required>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>IFSC Code</th>
+                            <td>
+                                <input type="text" class="form-control" name="ifsc_code" id="ifsc_code" readonly placeholder="IFSC Code" required>
+                            </td>
+                        </tr>
+                        
+                       <tr>
+                        <th>Hotel UPI Code</th>
+                        <td>
+                            <img id="upi_qr_code_old" style="width: 100px; display: none;" alt="UPI QR Code">
+                            <input type="hidden" name="upi_qr_code" id="upi_qr_code">
+                        </td>
+                    </tr>
+
+
+                        <!-- <tr>
+                            <th>UPI Code</th>
+                            <td>
+                                <input class="btn btn-default btn-sm form-control" disabled type="file"  id="upi_qr_code" accept="image/*">
+                                
+                            </td>
+                        </tr> -->
+
+
+                       <tr>
+    <th>Payment Link</th>
+    <td>
+        <input type="url" class="form-control" name="payment_link" id="payment_link"
+               placeholder="Enter payment link">
+        <small id="payment_link_error" style="color:red; display:none;">
+            Payment link must start with https://
+        </small>
+    </td>
+</tr>
+
+<tr>
+    <th>Upload Proof</th>
+    <td>
+          <input type="file"
+           class="btn btn-default btn-sm form-control"
+           name="payment_request_proof"
+           id="payment_request_proof"
+           accept="image/*"
+           onchange="previewImage(event)">
+
+    <img id="proof_preview"
+             src=""
+             alt="Image Preview"
+             style="
+                display:none;
+                margin-top:10px;
+                width:300px;
+                height:300px;
+                object-fit:contain;
+                border:1px solid #ccc;
+             ">
+</tr>
+
+
+
+                        <tr>
+                            <th>Comments(if any)</th>
+                            <td>
+                                <textarea class="form-control" name="request_comment" placeholder="Comments"></textarea>
+                            </td>
+                        </tr>
+
+                    </table>
+
+
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Save</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="multiple_accept_model">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Invoice Approve Action</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/businesstaxivaxi/verify-multiple-invoice" method="post" enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="type" value="<?php echo $this->type; ?>">
+                <input type="hidden" name="bookings" id="bookings">
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>All Booking ids</th>
+                            <td>
+                                <input type="text" step="0.01" class="form-control" name="booking_ids" id="booking_ids" readonly="true">
+                            </td>
+                        </tr>
+                    </table>
+
+
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Verify</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="multiple_pending_accept_model">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Accept Request Action</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/businesstaxivaxi/accept-pending-multiple-invoice" method="post" enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="type" value="<?php echo $this->type; ?>">
+                <input type="hidden" name="bookings_pending" id="bookings_pending">
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>All Booking ids</th>
+                            <td>
+                                <input type="text" step="0.01" class="form-control" name="booking_ids_pending" id="booking_ids_pending" readonly="true">
+                            </td>
+                        </tr>
+                    </table>
+
+
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Accept</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" role="dialog" id="multiple_reject_accept_model">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Reject Request Action</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/businesstaxivaxi/reject-pending-multiple-invoice" method="post" enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="type" value="<?php echo $this->type; ?>">
+                <input type="hidden" name="bookings_reject" id="bookings_reject">
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>All Booking ids</th>
+                            <td>
+                                <input type="text" step="0.01" class="form-control" name="booking_ids_reject" id="booking_ids_reject" readonly="true">
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Remark</th>
+                            <td>
+                                <input type="text" class="form-control" name="reject_remark" id="reject_remark" >
+                            </td>
+                        </tr>
+                    </table>
+
+
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Reject</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="editPaymentRequestDetails">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/taxivaxi/edit-hotel-payment-request"  method="post" enctype="multipart/form-data" >
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="paymnet_request_id" id="paymnet_request_id" />
+
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 class="modal-title-status">Request Payment Details Update</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+
+                    <table class="table table-striped table-bordered">
+
+
+
+                        <tr>
+                            <th>Request Amount*</th>
+                            <td>
+                                <input type="text" name="requested_amount" id="req_amount" class="form-control" placeholder="Request Amount" required> 
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Request Account Number*</th>
+                            <td>
+          <!--                      <input type="text" name="requested_account_no" id="req_acno" class="form-control" placeholder="Request Account Number">-->
+                                <textarea name="requested_account_no" id="req_acno" class="form-control" rows="5" cols="50" required> </textarea>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Request Date*</th>
+                            <td>
+                                <input type="date" name="requested_date_of_payment" class="form-control" id="date_of_payment" placeholder="Request Date" required> 
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Request By Agent*</th>
+                            <td>
+                                <select name="agent_id" id="agent_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                    <option value="">  Select Agent </option>
+<?php
+$jj = 0;
+for ($j = 0; $j < $agentsCount; $j++) {
+    $agent = $agentsData['response']['Agents'][$j];
+    ?>
+                                        <option value="<?php echo $agent['id']; ?>">
+                                        <?php echo $agent['username']; ?>
+                                        </option>
+
+<?php } ?>
+
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Request Comment*</th>
+                            <td>
+          <!--                      <input type="text" name="request_comment" class="form-control" id="request_comment" placeholder="Request Comment"> -->
+                                <textarea name="request_comment" id="request_comment" class="form-control" rows="3" cols="50" required> </textarea>
+                            </td>
+                        </tr>
+
+                        <!--<tr>
+                            <th>Payment Amount</th>
+                            <td>
+                                <input type="text" name="amount_paid" id="amt_paid" class="form-control" placeholder="Payment Amount"> 
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Date</th>
+                            <td>
+                                <input type="date" name="payment_date" id="pay_date" class="form-control" placeholder="Payment Date"> 
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Comment</th>
+                            <td>
+          
+                                <textarea name="response_comment" id="res_comment" class="form-control" rows="3" cols="50"> </textarea>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Balance Amount</th>
+                            <td>
+                                <input type="text" name="balance" id="balance" class="form-control" placeholder="Balance Amount"> 
+                            </td>
+                        </tr>-->
+
+
+
+                    </table>
+
+
+                </div>
+
+
+
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Save</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="addPaymentRequest">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/businesstaxivaxi/hotel/payment/process" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="payment_req_id" id="payment_req_id" />
+                <input type="hidden" name="booking_id" id="booking_id_pay">
+                <input type="hidden" name="paid_by_taxivaxi" id="paid_by_taxivaxi">
+                <input type="hidden" name="comment_count" value="1">    
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 class="modal-title-status">Request Payment Details Update</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>Payment Amount</th>
+                            <td>
+                                <input class="form-control" type="text" name="amount_paid" id="requested_amount" placeholder="Amount Paid" required/>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Date</th>
+                            <td>
+                                <input class="form-control" type="date" name="payment_date" placeholder="Payment Date" required/>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Voucher</th>
+                            <td>
+                                <input class="form-control btn btn-default btn-sm" type="file" name="voucher" id="imgInp" accept="image/*,.pdf,.doc,.docx">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Comment</th>
+                            <td>
+                                <textarea class="form-control" name="response_comment" placeholder="Response Comment"></textarea>
+                            </td>
+                        </tr>
+
+                    </table>
+
+
+                </div>
+
+
+
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Save</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="addTDSAgainstPaymentRquest">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/businesstaxivaxi/addTDSAgainstPaymentRquest" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="payment_request_id" id="payment_request_id" />
+                <input type="hidden" name="booking_Id" id="booking_Id">
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 class="modal-title-status">Add TDS</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>TDS Amount</th>
+                            <td>
+                                <input class="form-control" type="text" name="tds_amount" id="tds_amount" placeholder="TDS Amount" required/>
+                            </td>
+                        </tr>
+
+                    </table>
+
+
+                </div>
+
+
+
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Save</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="addGstDetails">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/taxivaxi/add-gst-details-in-invoice"  method="post" enctype="multipart/form-data" >
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input type="hidden" name="invoice_id" id="invoice_id" />
+
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 class="modal-title-status">GST Details Update</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+
+                    <table class="table table-striped table-bordered">
+                        
+                        <tr>
+                            <th>Booking ID</th>
+                            <td>
+                                <input type="text" name="booking_id" id="booking_id_invoice" class="form-control" readonly required> 
+                            </td>
+                        </tr>
+                        
+                       
+                        
+                        <tr>
+                            <th>Upload Invoice</th>
+                            <td>
+                                <input type="file" name="document[]" class="form-control" placeholder="Balance Amount" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" multiple required> 
+                            </td>
+                        </tr>
+                        
+                        
+
+                        <tr>
+                            <th>Comment</th>
+                            <td>
+                                <input type="text" name="vendor_gst_paid" id="vendor_gst_paid" class="form-control" placeholder="Comment" required> 
+                            </td>
+                        </tr>
+
+                    </table>
+
+
+                </div>
+
+
+
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" >Save</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_voucher">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Payment Voucher Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/update-hotel-payment-voucher-slip" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="payment_voucher_id" id="payment_voucher_id">
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th> Upload Document </th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="update_gst_voucher">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Update GST Voucher</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/update-gst-payment-voucher-slip" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="voucher_invoice_id" id="voucher_invoice_id">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th>Upload GST Voucher</th>
+            <td> 
+                <input type="file" name="document" class="form-control">
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="update_bounce_entry">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Payment Bounce</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/update-bounce-entry" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="bounce_request_id" id="bounce_request_id">
+        <input type="hidden" name="bounce_booking_id" id="bounce_booking_id">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th>Payment Amount</th>
+            <td> 
+                <input type="text" name="bounce_amount" id="bounce_amount" class="form-control" value="0" required>
+            </td>
+          </tr>
+          <tr>
+            <th>Remark</th>
+            <td> 
+                <input type="text" name="bounce_remark" id="bounce_remark" class="form-control" required>
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="update_reject_bank">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Update Bank Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/edit-reject-entry" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="reject_booking_id" id="reject_booking_id">
+        <input type="hidden" name="reject_payment_request_id" id="reject_payment_request_id">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Account Number</th>
+                            <td>
+                                <input type="text" class="form-control" name="reject_account_no" id="reject_account_no" placeholder="Account Number" required>
+                                <!--<textarea rows="6" class="form-control" name="requested_account_no" id="requested_account_no" placeholder="Account Details"></textarea>-->
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Beneficiary Name</th>
+                            <td>
+                                <input type="text" class="form-control" name="reject_beneficiary_name" id="reject_beneficiary_name" placeholder="Beneficiary Name" required>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Beneficiary Bank Name</th>
+                            <td>
+                                <input type="text" class="form-control" name="reject_bank_name" id="reject_bank_name" placeholder="Beneficiary Bank Name" required>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>IFSC Code</th>
+                            <td>
+                                <input type="text" class="form-control" name="reject_ifsc" id="reject_ifsc" placeholder="IFSC Code" required>
+                            </td>
+                        </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="update_bounce_bank">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Update Bank Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/edit-bounce-entry" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="bounceedit_booking_id" id="bounceedit_booking_id">
+        <input type="hidden" name="bounceedit_payment_request_id" id="bounceedit_payment_request_id">
+        <input type="hidden" name="bounce_request_id" id="bbounce_request_id">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Account Number</th>
+                            <td>
+                                <input type="text" class="form-control" name="bounceedit_account_no" id="bounceedit_account_no" placeholder="Account Number" required>
+                                <!--<textarea rows="6" class="form-control" name="requested_account_no" id="requested_account_no" placeholder="Account Details"></textarea>-->
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Beneficiary Name</th>
+                            <td>
+                                <input type="text" class="form-control" name="bounceedit_beneficiary_name" id="bounceedit_beneficiary_name" placeholder="Beneficiary Name" required>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>Beneficiary Bank Name</th>
+                            <td>
+                                <input type="text" class="form-control" name="bounceedit_bank_name" id="bounceedit_bank_name" placeholder="Beneficiary Bank Name" required>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>IFSC Code</th>
+                            <td>
+                                <input type="text" class="form-control" name="bounceedit_ifsc" id="bounceedit_ifsc" placeholder="IFSC Code" required>
+                            </td>
+                        </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="update_entered_busy">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Entered in Busy</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/update-gst-entered_in_busy" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="busy_invoice_id" id="busy_invoice_id">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          <tr>
+            <th>Entered in Busy</th>
+            <td> 
+                <input type="radio" name="entered_in_busy" value="0" required>&nbsp;&nbsp;<label>Yes</label>
+            </td>
+          </tr>
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+        
+<div class="modal fade" role="dialog" id="download_hotel_gst">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Verify GST Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form action="/taxivaxi/download-hotel-gst-details" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="gst_type" value="<?php echo $this->type; ?>">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+          
+          <tr>
+            <th>Date Range</th>
+            <td> 
+                <input type="text" name="download_gst_date"  id="download_gst_date" required style="width:100%">
+            </td>
+          </tr>
+          
+          
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+        
+<div class="modal fade" role="dialog" id="verify_gst_voucher">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Verify GST Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/taxivaxi/verify-hotel-gst-details" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="verify_invoice_id" id="verify_invoice_id">
+        
+        
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+            
+            <tr>
+                            <th>Select Taxivaxi State</th>
+                            <td>
+                                
+                                <select name="vendor_state" id="vendor_state" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                    <option value="">Select Taxivaxi State </option>
+                                    <?php
+										for($i = 0; $i < $stateCount; $i++)
+										{ ?>
+											<option value="<?php echo $stateData['response']['States'][$i]['id']; ?>">
+												<?php echo $stateData['response']['States'][$i]['name']; ?>
+											</option>
+									<?php } ?>
+                                </select>
+                            </td>
+                        </tr>
+          
+          <tr>
+            <th>Verification Status</th>
+            <td> 
+                <input type="radio" name="verification_status" value="1" required>&nbsp;&nbsp;<label>Verified</label><br/>
+                <input type="radio" name="verification_status" value="2" required>&nbsp;&nbsp;<label>Error, Fix and Retry</label>
+            </td>
+          </tr>
+          
+          <tr>
+            <th>Remark</th>
+            <td> 
+                <input type="text" name="vender_gst_remark" class="form-control" required>
+            </td>
+          </tr>
+          
+                    
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Save</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+<?php
+switch ($this->type) {
+    case '1': echo "Pending Payment Requests | 3 Days or Less than 3 days Checkout";
+        break;
+    case '2': echo "Pending Payment Requests | More than 3 Days Checkout";
+        break;
+    case '4': echo "Payments Raised | Pending Budget Approval";
+        break;
+    case '6': echo "Pending Payments";
+        break;
+    case '20': echo "Accepted | Payment Under Process";
+        break;
+    case '7': echo "Payments Done Partially";
+        break;
+    // case '8': echo "Hotel GST || Upload Invoice";
+    //     break;
+    // case '11': echo "Hotel GST || Verification Pending";
+    //     break;
+    // case '13': echo "Hotel GST || Rejected";
+    //     break;
+    // case '9': echo "Hotel GST || Validated By Accounts";
+    //     break;
+    // case '12': echo "Hotel GST || Accounts Entry Completed";
+    //     break;
+    case '10': echo "Payments Done Completely";
+        break;
+    case '21': echo "Bounce Payments ";
+        break;
+    case '22': echo "Rejected Payment Requests ";
+        break;
+}
+?>
+
+    <?php if ($this->type == '6'){ ?>
+    
+    
+        <form action="/taxivaxi/download-pending-payments" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+            <input type="hidden" name="gst_type" value="<?php echo $this->type; ?>">
+            
+            
+           
+            <button type="submit" style="float:right;padding:5px" class="btn btn-primary" >Export</button>
+          
+        </form>
+     
+        
+    <?php }?>
+    <?php if ($this->type == '8' || $this->type == '9' || $this->type == '11' || $this->type == '12' || $this->type == '13'){ ?>
+    
+        <a href="#" style="float:right" id="gst_download" class="btn btn-xs btn-primary btn-success" data-toggle="modal" data-target="#download_hotel_gst" data-verify_voucher_id="<?php echo $this->type; ?>"> Download</a>
+        
+    <?php }?>
+
+    <div class="col-xs-12 text-center">
+        <?php if ($_SESSION['is_super_admin'] == '1' || ($_SESSION['has_hotel_booking_access'] == '1' AND $_SESSION['is_responsible_for_payment'] != '1')) { ?>
+            <a href="/businesstaxivaxi/pending-payments/1" class="btn <?php if ($this->type == '1') echo "btn-info";
+            else echo "btn-default"; ?>">3 Days or Less than 3 days Checkout</a>
+            <a href="/businesstaxivaxi/pending-payments/2" class="btn <?php if ($this->type == '2') echo "btn-info";
+            else echo "btn-default"; ?>">More than 3 Days Checkout</a>
+        <?php } ?>
+
+        <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1' || $_SESSION['has_hotel_booking_access'] == '1') { ?>
+        
+            <a href="/businesstaxivaxi/pending-payments/4" class="btn <?php if ($this->type == '4') echo "btn-info";
+        else echo "btn-default"; ?>">Payments Raised | Pending Budget Approval</a>
+                    <a href="/businesstaxivaxi/pending-payments/6" class="btn <?php if ($this->type == '6') echo "btn-info";
+            else echo "btn-default"; ?>">Pending Payments</a>
+        <a href="/businesstaxivaxi/pending-payments/20" class="btn <?php if ($this->type == '20') echo "btn-info";
+        else echo "btn-default"; ?>">Accepted | Payment Under Process</a>
+                    <a href="/businesstaxivaxi/pending-payments/7" class="btn <?php if ($this->type == '7') echo "btn-info";
+                            else echo "btn-default"; ?>">Payments Done Partially</a>
+        <?php } ?>
+        <a href="/businesstaxivaxi/pending-payments/10" class="btn <?php if ($this->type == '10') echo "btn-info";
+                            else echo "btn-default"; ?>">Payments Done Completely</a>
+        <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1' || $_SESSION['has_hotel_booking_access'] == '1') { ?>
+            <a href="/businesstaxivaxi/pending-payments/21" class="btn <?php if ($this->type == '21') echo "btn-info";
+                            else echo "btn-default"; ?>">Bounce Payments</a>
+            <a href="/businesstaxivaxi/pending-payments/22" class="btn <?php if ($this->type == '22') echo "btn-info";
+                            else echo "btn-default"; ?>">Rejected Payment Requests</a>
+        <?php }?>
+    </div>
+
+    <br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                                <?php if ($this->type == '4' || $this->type == '5') { ?>
+                                    <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_account_admin'] == '1') { ?>
+                                        <div class="input-group">
+                                            <button class="btn btn-sm btn-success" style="margin-left:5px; margin-top:7px"
+                                                    id="multiple_button" > <i class="glyphicon glyphicon-ok icon-green"></i>&nbsp; 
+                                                    <?php if ($this->type == '4') { ?>
+                                                    Approve Payment Request(s)
+                                                    <?php } ?>
+                                                    <?php if ($this->type == '5') { ?>
+                                                    Verify Bank Account(s)
+                                                    <?php } ?>
+                                            </button>
+                                        </div>
+                                        <?php } ?>
+                                    <?php } ?>
+                                    
+                                    <?php if ($this->type == '6') { ?>
+                                        <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_account_admin'] == '1') { ?>
+                                            <div class="input-group">
+                                                <button class="btn btn-sm btn-success" style="margin-left:5px; margin-top:7px"
+                                                        id="multiple_pending_button" > <i class="glyphicon glyphicon-ok icon-green"></i>&nbsp; 
+                                                        Accept Payment Request
+                                                </button>
+                                            
+                                                <button class="btn btn-sm btn-success" style="margin-left:5px; margin-top:7px"
+                                                        id="multiple_select" > <i class="glyphicon glyphicon-ok icon-green"></i>&nbsp; 
+                                                        Select All
+                                                </button>
+                                                
+                                                <button class="btn btn-sm btn-danger" style="margin-left:5px; margin-top:7px"
+                                                        id="multiple_reject_button" > <i class="glyphicon glyphicon-remove icon-green"></i>&nbsp; 
+                                                        Reject Payment Request
+                                                </button>
+                                            </div>
+                                        <?php } ?>
+                                    <?php } ?>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+
+                                <?php if ($this->type == '4' || $this->type == '5' || $this->type == '6') { ?>
+                                <th>Select</th>
+                                <?php } ?>
+
+                                <th>Booking ID</th>
+                                <?php if ($this->type == '8' || $this->type == '9' || $this->type == '12' || $this->type == '11') { ?>
+                                <th>Client Details</th>
+                                <?php }?>
+                                <th>SPOC Details</th>
+                                <th>City/Area</th>
+                                <?php if ($this->type == '9' || $this->type == '12' || $this->type == '13') { ?>
+                                <th>Taxivaxi state</th>
+                                <?php } ?>
+                                <th>Hotel</th>
+                                <th>Portal Used</th>
+                                <th>Check-In Date</th>
+                                <th>Check-Out Date</th>
+                                <?php if ($this->type != '8' && $this->type != '9' && $this->type != '12' && $this->type != '11' ) { ?>
+                                <th>Assigned Room Type</th>
+                                <?php }?>
+                                <th>Client Nights / Vendor Nights</th>
+                                <?php if ($this->type != '8' && $this->type != '9' && $this->type != '12' && $this->type != '11') { ?>
+                                <th>Client Per Night Price</th>
+                                <?php }?>
+                                <th>Vendor Per Night Price</th>
+                                <?php if ($this->type != '8' && $this->type != '9' && $this->type != '12' && $this->type != '11') { ?>
+                                <th>Is Vendor GST Applicable</th>
+                                <?php }?>
+                                <th>Total Amount</th>
+                                <th>Total Amount Raised</th>
+                                <th>Total Amount Paid</th>
+                                <?php if ($this->type == '10' || $this->type == '4' || $this->type == '5' || $this->type == '6' || $this->type == '7' || $this->type == '20') { ?>
+    <th>Tds Amount</th>
+<?php } ?>
+                                <th>Amount Pending</th>
+                                <th>Last Payment Status</th>
+                                <?php if ($this->type == '1' || $this->type == '2' || $this->type == '3') { ?>
+                                <th>Payment Request</th>
+                                <?php } ?>
+
+                               
+                                
+
+                                <?php if ($this->type == '4' || $this->type == '5' || $this->type == '6' || $this->type == '7' || $this->type == '20') { ?>
+                                <th>Request Type</th>
+                                <th>Payment Request Date</th>
+                                <th>Current Requested Amount</th>
+                                <th>Total Amount to be paid</th>
+                               
+                                <th>Amount Paid</th>
+                                <th>Payment Mode</th>
+                                <?php if ($this->type == '6' || $this->type == '20') { ?>
+                                <th>Budget Approved Date</th>
+                                <th>Accepted Date</th>
+                                <?php } ?>
+                                <?php if ($this->type == '6') { ?>
+                                <th>PAN Details</th>
+                                <th>Add TDS</th>
+                                <?php } ?>   
+                                <th>Action</th>
+                                <?php } ?>   
+
+                                <?php if ($this->type == '8' || $this->type == '9' || $this->type == '12' || $this->type == '11' || $this->type == '13') { ?>
+                                <th>Last Payment Date</th>
+                                <th>GST Details</th>
+                                <?php } ?>
+                                <?php if ($this->type == '9' || $this->type == '12') { ?>
+                                <th>Entered In Busy</th>
+                                <?php } ?>
+                                <?php if ($this->type == '7' || $this->type == '10' || $this->type == '21' ) { ?>
+                                <th>Payment Done</th>
+                                <th>Bounce Entries</th>
+                                <?php } ?>
+                                <?php if ($this->type == '22') { ?>
+                                <th>Bank Details</th>
+                                <?php } ?>
+                                <th>Details</th>
+                                
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php
+                        foreach ($bookings as $booking) {
+                            $booking_id = $booking['id'];
+                            ?>
+                                <tr style="font-size:11px; <?php if ($booking['request_type'] == 'Urgent' || ($booking['is_vender_gst_verified'] && $this->type == '8') == 2) echo 'background-color: red; color: #fff;' ?>" class="my_row" id="<?php echo $booking['id'] ?>">
+
+                                    <?php if ($this->type == '4' || $this->type == '5') { ?>
+                                        <td><input class="form-control" type="checkbox" name="multiple_select" id="<?php echo $booking['payment_requests_id']; ?>" value="<?php echo $booking['reference_no']; ?>"></td>
+                                    <?php } else if($this->type == '6') {?>
+                                        <td>
+                                            <?php if($booking['accept_request'] == 0) { ?>
+                                                <input style="width:30%" class="form-control" type="checkbox" name="multiple_select" id="<?php echo $booking['payment_requests_id']; ?>" value="<?php echo $booking['reference_no']; ?>">
+                                            <?php }?>
+                                        </td>
+                                    <?php }?>
+
+                                    <td><?php $l = $booking['id']; ?>
+                                        <a style="font-size:11px; <?php if ($booking['request_type'] == 'Urgent' || ($booking['is_vender_gst_verified'] && $this->type == '8') == 2) echo 'background-color: red; color: #fff;' ?>" href="/businesstaxivaxi/viewHotelBooking/<?php echo $l; ?>">
+                                        <?php echo $booking['reference_no']; ?>
+                                        </a>
+                                    </td>
+                                    
+                                    <?php if ($this->type == '8' || $this->type == '9' || $this->type == '12' || $this->type == '11') { ?>
+                                        <td><?php echo $booking['corporate_name'] ?></td>
+                                    <?php }?>
+									<td><?php echo $booking['user_name']. " (". $booking['user_contact']. ")" ?></td>
+                                    <td><?php echo $booking['city'] ?></td>
+                                    <?php if ($this->type == '9' || $this->type == '12' || $this->type == '13') { ?>
+                                    	<td><?php echo $booking['state_name'] ?></td>
+                                    <?php } ?>
+									<td><?php echo $booking['assigned_hotel'] ?></td>
+                                    <td><?php echo $booking['portal_used'] ?></td>
+
+
+                                    <td><?php echo date("d M Y - H:i", strtotime($booking['arrival_datetime'])); ?></td>
+                                    
+                                    <td><?php echo date("d M Y - H:i", strtotime($booking['dep_datetime'])); ?></td>
+                                    <?php if ($this->type != '8' && $this->type != '9' && $this->type != '12' && $this->type != '11') { ?>
+                                    <td><?php echo $booking['assigned_room_type'] ?></td>
+                                    <?php }?>
+                                    <td><?php echo $booking['days'] ?> / <?php echo $booking['vendor_room_nights'] ?></td>
+                                    <?php if ($this->type != '8' && $this->type != '9' && $this->type != '12' && $this->type != '11') { ?>
+                                        <td><?php echo floatval($booking['total_ex_tax']/$booking['days']); ?></td>
+                                    <?php }?>
+                                    <td><?php echo floatval($booking['paid_by_taxivaxi']/$booking['vendor_room_nights']); ?></td>
+                                    <?php if ($this->type != '8' && $this->type != '9' && $this->type != '12' && $this->type != '11') { ?>
+                                    <td><?php if($booking['is_vendor_gst_applicable'] == '1') echo "Yes"; else echo "No"; ?></td>
+                                    <?php }?>
+                                    <td><?php echo $booking['paid_by_taxivaxi'] ?></td>
+                                    <td><?php echo $booking['total_amount_raised'] ?></td>
+                                    <td><?php echo $booking['amount_paid'] ?></td>
+           <?php if ($this->type == '10' || $this->type == '4' || $this->type == '5' || $this->type == '6' || $this->type == '7' || $this->type == '20') { ?>
+    <td><?php echo floatval($booking['tds_amount']); ?></td>
+<?php } ?>
+									     <?php
+                    $amount_remaining = $amount_remaining + ( (floatval($booking['paid_by_taxivaxi']) - floatval($booking['amount_paid'])) );
+                    ?>
+
+                   <?php if ($this->type == '6' ){?>
+                        <td><?php echo ((floatval($booking['paid_by_taxivaxi']) - floatval($booking['amount_paid'])) - floatval($booking['tds_amount'])); ?></td>
+
+                    <?php } else { ?>
+                        <td><?php echo ((floatval($booking['paid_by_taxivaxi']) - floatval($booking['amount_paid'])) - floatval($booking['tds_amount'])); ?></td>
+                    <?php } ?>
+
+									<td><?php if ($this->type == '21' ){?>
+									    Bounce Payment Request
+									    <?php }else if($this->type == '22'){?>
+									        Reject Payment Request
+									    <?php }else{?>
+									        <?php echo $booking['last_payment_status'] ?>
+									    <?php }?>
+									</td>
+
+                                    
+									
+                                        <?php if ($this->type == '4' || $this->type == '5' || $this->type == '6' || $this->type == '7' || $this->type == '20') { ?>
+                                        <td><?php echo $booking['request_type'] ?></td>
+                                        <td><?php if (isset($booking['requested_date_of_payment'])) echo date("d M Y", strtotime($booking['requested_date_of_payment'])) . " (" . $booking['requested_by'] . ")"; ?></td>
+                                        <td><?php echo $booking['requested_amount'] ?></td>
+                                        <td><?php echo floatval($booking['paid_by_taxivaxi']) - floatval($booking['tds_amount']) ?></td>
+                                       
+                                        <td>
+                                            <?php if ($this->type == '4' || $this->type == '5' || $this->type == '6' || $this->type == '7' || $this->type == '20') { ?>
+                                                <?php if ($booking['is_prepaid_booking'] == '0') { ?>
+                                                <?php echo $booking['amount_paid']; ?>
+                                            <?php } else { ?>
+                                                    <button class="partial_complete_btn" id="partial_complete_btn_<?= $booking_id; ?>"><i class="glyphicon glyphicon-ok"></i></button>
+                                            <?php } ?>
+                                        <?php } else { ?>
+                                            <?php echo $booking['paid_by_taxivaxi']; ?>
+                                        <?php } ?>
+                                    </td>
+
+                                    <td>
+                                        <?php if (!empty($booking['requested_account_no'])) {
+                                            echo $booking['requested_account_no'] . '<br>';
+                                        } ?>
+                                        <?php if (!empty($booking['requested_bank_name'])) {
+                                            echo $booking['requested_bank_name'] . '<br>';
+                                        } ?>
+                                        <?php if (!empty($booking['requested_beneficiary_name'])) {
+                                            echo $booking['requested_beneficiary_name'] . '<br>';
+                                        } ?>
+                                        <?php if (!empty($booking['requested_ifsc_code'])) {
+                                            echo $booking['requested_ifsc_code'] . '<br>';
+                                        } ?>
+                                        Voucher: <?php if (!empty($booking['voucher'])) {
+                                            // Split the comma-separated string into an array
+                                            $vouchers = explode(',', $booking['voucher']);
+                                        
+                                            // Loop through each voucher and create a download link
+                                            foreach ($vouchers as $index => $voucherUrl) {
+                                                $voucherUrl = trim($voucherUrl); // clean up whitespace if any
+                                                if (!empty($voucherUrl)) {
+                                                    echo '<a class="btn btn-xs btn-success" style="margin-right: 5px;" href="' . htmlspecialchars($voucherUrl) . '" target="_blank">Download ' . ($index + 1) . '</a>';
+                                                }
+                                            }
+                                        } else {
+                                            echo 'Not Uploaded';
+                                        }
+                                        ?>
+                                        <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                                            <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_voucher" data-payment_voucher_id="<?php echo $booking['payment_requests_id']; ?>"> Update</a>
+                                            <?php }?>
+                                    </td>
+                                    
+                                        <?php if ($this->type == '6' || $this->type == '20') {?>
+                                        
+                                            <td>
+                                                <?php if($booking['approved_action_by']){ ?>
+                                                    <?php echo date("d M Y", strtotime($booking['approved_action_date'])) . ' <br> (' . $booking['approved_action_by'] . ')';?>
+                                                <?php }else{?>
+                                                    <?php echo date("d M Y", strtotime($booking['requested_date_of_payment'])) . " Auto Approved";?>
+                                                <?php } ?>
+                                            </td>
+                                            <td>
+                                                <?php if($booking['accept_request'] == 1){ ?>
+                                                    <?php echo date("d M Y", strtotime($booking['accepted_date'])) . ' <br> (' . $booking['username'] . ')';?>
+                                                <?php }?>
+                                            </td>
+                                        <?php } ?>
+                                    <?php if ($this->type == '6') { ?>
+                                        <td><?php if(empty($booking['pan_no'])) echo 'NA'; else echo $booking['pan_no']; ?><br><?php if(!empty($booking['pan_copy'])) { ?><a href="<?php echo $booking['pan_copy']; ?>">Download</a> <?php } ?></td>
+                                         <td> <?php if(!empty($booking['tds_amount']) && $booking['tds_amount']!='0.00') echo $booking['tds_amount'] ?><br> <a href="#" class="btn btn-primary btn-xs" data-toggle="modal" data-target="#addTDSAgainstPaymentRquest" 
+                                                   data-id="<?php echo $booking['payment_requests_id']; ?>" data-booking_id="<?php echo $booking['id']; ?>" >
+                                                    Add TDS</a></td>
+                                    <?php } ?>   
+                                    <?php if ($this->type == '4' || $this->type == '5') { ?>
+                                        <td><?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                                        <a href="#" class="btn btn-primary btn-xs" data-toggle="modal" data-target="#editPaymentRequestDetails" 
+                                                   data-id="<?php echo $booking['payment_requests_id']; ?>" >
+                                                    Edit</a><?php }?>
+                                                
+                                                
+                                                <div style="display:none" id="reminder_reqid_<?= $booking['payment_requests_id']; ?>"><?= $booking['payment_requests_id']; ?></div>
+                                                <div style="display:none" id="reminder_reqid_<?= $booking['payment_requests_id']; ?>_bkid"><?= $booking['id']; ?></div>
+                                                <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                                                <button id="reminder_btn_<?= $booking['payment_requests_id']; ?>" class="btn btn-warning btn-xs reminder_btn">
+                                                    Send Reminder
+                                                  </button>
+                                                
+                                                <div style="display:none" id="del_reqid_<?= $booking['payment_requests_id']; ?>"><?= $booking['payment_requests_id']; ?></div>
+                                                <button id="del_btn_<?= $booking['payment_requests_id']; ?>" class="btn btn-danger btn-xs del_btn">
+                                                    Delete
+                                                  </button>
+                                                  <?php }?>
+                                                
+                                        </td>
+                                        <?php
+                                        } else if ($this->type == '7') {
+                                            echo '<td></td>';
+                                        } else {
+                                            ?>
+                                            <td>
+                                                <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                                                <?php if($booking['accept_request'] == 1){ ?>
+                                                <a href="#" class="btn btn-primary btn-xs" data-toggle="modal" data-target="#addPaymentRequest" 
+   data-id="<?php echo $booking['payment_requests_id']; ?>" 
+   data-booking_id="<?php echo $booking['id']; ?>" 
+   data-requested_amount="<?php echo $booking['requested_amount']; ?>" 
+   data-paid="<?php echo $booking['paid_by_taxivaxi']; ?>"
+   data-tds_amount="<?php echo $booking['tds_amount']; ?>"> 
+   Pay
+</a>
+                                                    <?php } }?>
+                                            </td>
+                                        <?php } ?>
+
+                                        <?php } ?>
+                                        
+                                        
+
+                                      <?php if ($this->type == '1' || $this->type == '2' || $this->type == '3') { ?>
+    <td>
+        <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['has_hotel_booking_access'] == '1'){ ?>
+            <a href="#"
+               data-toggle="modal"
+               data-target="#add_request_payment"
+               data-id="<?php echo $booking['id']; ?>"
+               data-hotel_id="<?php echo $booking['hotel_id']; ?>"
+               data-hotel_name="<?php echo $booking['hotel_name']; ?>"  
+               data-upi_qr_code="<?php echo $booking['upi_qr_code']; ?>"
+               data-assigned_hotel="<?php echo $booking['assigned_hotel']; ?>"
+               data-account="<?php echo $booking['beneficiary_account_no']; ?>"
+               data-beneficiary_name="<?php echo $booking['beneficiary_name']; ?>"
+               data-bank_name="<?php echo $booking['bank_name']; ?>"
+               data-ifsc_code="<?php echo $booking['ifsc_code']; ?>" 
+               data-refno="<?php echo $booking['reference_no']; ?>"
+               data-total_amount = "<?php echo $booking['paid_by_taxivaxi']; ?>" 
+               data-amount_paid = "<?php echo $booking['amount_paid']; ?>">
+               <i class="glyphicon glyphicon-plus icon-green"></i> Add
+            </a>
+        <?php } ?>
+    </td>
+<?php } ?>
+
+
+                                        <?php if ($this->type == '8' || $this->type == '9' || $this->type == '12' || $this->type == '11' || $this->type == '13') { ?>
+                                            <th><?php echo date("d M Y - H:i", strtotime($booking['last_payment_date'])); ?></th>
+                                        <?php }?>
+                                        <?php if ($this->type == '8' || $this->type == '13') { ?>
+                                            <td><?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?><a href="#" class="btn btn-primary btn-xs" data-toggle="modal" data-target="#addGstDetails" 
+                                                   data-id="<?php echo $booking['invoice_id']; ?>" data-booking_id="<?php echo $booking['id']; ?>" data-refno="<?php echo $booking['reference_no']; ?>" >Add</a><?php }?>
+                                                <?php 
+                                                    if ($booking['is_vender_gst_verified'] == 2) {
+                                                        echo $booking['vendor_gst_verified_remark'];
+                                                    }?>
+                                            </td>
+                                        <?php } ?>
+                                        
+                                        
+                                        <?php if ($this->type == '11') { ?>
+                                            <?php $document_urls = explode(',', $booking['vendor_gst_bill_voucher']); ?>
+                                            <td>
+                                                <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                                            <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#verify_gst_voucher" data-verify_voucher_id="<?php echo $booking['invoice_id']; ?>"> Verify</a><?php }?>
+                                            <?php if (!empty($document_urls)) { ?>
+                                                    <?php $i=0;?>
+                                                    <?php foreach ($document_urls as $file_url) { ?>
+                                                            <?php $i++; ?>
+                                                            <a class="btn btn-xs btn-success" href="<?php echo $file_url; ?>" target="_blank" download>Download Invoice <?php echo $i; ?></a>
+                                                        
+                                                    <?php } ?>
+                                                <?php }else{ echo 'Not Uploaded';}?><br>
+                                            
+                                            </td>
+                                        <?php } ?>
+                                                                            
+                                        <?php if ($this->type == '9' || $this->type == '12') { ?>
+                                            <?php $document_urls = explode(',', $booking['vendor_gst_bill_voucher']); ?>
+                                            <td>
+                                                <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                                            <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_gst_voucher" data-payment_voucher_id="<?php echo $booking['invoice_id']; ?>"> Update</a><?php } ?>
+                                            <?php if (!empty($document_urls)) { ?>
+                                                    <?php $i=0;?>
+                                                    <?php foreach ($document_urls as $file_url) { ?>
+                                                            <?php $i++; ?>
+                                                            <a class="btn btn-xs btn-success" href="<?php echo $file_url; ?>" target="_blank" download>Download Invoice <?php echo $i; ?></a>
+                                                        
+                                                    <?php } ?>
+                                                <?php }else{ echo 'Not Uploaded';}?><br>
+                                            
+                                            </td>
+                                        <?php } ?>
+
+                                    <?php if ($this->type == '9' || $this->type == '12') { ?>
+                                        <td>
+                                         <?php 
+                                         if($this->type == '9') { echo "Pending";
+                                         } else { echo "Completed";
+                                         }?><br>
+                                         <?php 
+                                         if($this->type == '9') {?>
+                                            <?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?><a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_entered_busy" data-payment_voucher_id="<?php echo $booking['invoice_id']; ?>"> Update</a><?php }?>
+                                            <?php }?>
+                                        </td>
+
+                                    <?php } ?>
+                                    
+                                    <?php if ($this->type == '7' || $this->type == '10' || $this->type == '21') { ?>
+                                    <?php if($booking['responded_at'] != null){ ?>
+                                        <td><?php echo date("d M Y", strtotime($booking['responded_at'])) . ' <br> (' . $booking['payment_done_by'] . ')'; ?></td>
+                                        <?php }else{?>
+                                            <td></td>
+                                        <?php }?>
+                                    <?php } ?>
+                                    
+                                    
+                                        <?php if($this->type == '7' || $this->type == '10' ) {?>
+                                            <td><?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?><a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_bounce_entry" data-payment_voucher_id="<?php echo $booking['payment_requests_id']; ?>" data-booking_id="<?php echo $booking['id']; ?>" data-amount="<?php echo $booking['amount_paid']; ?>"> Update</a><?php }?></td>
+                                        <?php }else if($this->type == '21'){?>
+                                            <td><?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?><a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_bounce_bank" data-payment_voucher_id="<?php echo $booking['payment_requests_id']; ?>" data-booking_id="<?php echo $booking['id']; ?>" data-bounce_request="<?php echo $booking['bounce_id']; ?>"> Update Bank Details</a><?php }?></td>
+                                        <?php }?>
+                                        
+                                        <?php if($this->type == '22'){?>
+                                            <td><?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?><a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#update_reject_bank" data-payment_voucher_id="<?php echo $booking['payment_requests_id']; ?>" data-booking_id="<?php echo $booking['id']; ?>" > Update Bank Details</a><?php }?></td>
+                                        <?php }?>
+
+                                    <td>
+                                    <?php $l = $booking['id']; ?>
+                                    
+                                        <a style="font-size:11px; <?php if ($booking['request_type'] == 'Urgent' || ($booking['is_vender_gst_verified'] && $this->type == '8') == 2) echo 'background-color: red; color: #fff;' ?>" id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewHotelBooking/<?php echo $l; ?>" style="margin-left:20px;">
+                                            <i class="glyphicon glyphicon-search icon-white"></i>
+                                        </a>
+                                        
+                                    </td>
+                                    
+                                   
+
+                                    <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $booking['status_auth_taxivaxi']; ?>">
+                                    <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $booking['is_assign']; ?>">
+                                    <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $booking['is_invoice']; ?>">
+                                </tr>
+                        <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $(".js-basic-single").select2();
+        var type = "<?php echo $this->type; ?>";
+        var amount_remaining = String("<?php echo $amount_remaining ?>");
+        //alert(amount_remaining);
+        $('#table_booking').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#add_request_payment').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var id = button.data('id'); // Extract info from data-* attributes
+            var hotel_id = button.data('hotel_id');
+            var upi_qr_code = button.data('upi_qr_code');
+            var assigned_hotel = button.data('assigned_hotel');
+            var account = button.data('account');
+            var beneficiary_name = button.data('beneficiary_name');
+            var bank_name = button.data('bank_name');
+            var ifsc_code = button.data('ifsc_code');
+            var refno = button.data('refno');
+            var total_amount = button.data('total_amount');
+            var amount_paid = button.data('amount_paid');
+            var balance_amount = parseFloat(total_amount - amount_paid);
+
+              var hotel_name = button.data('hotel_name'); 
+
+            
+
+    // bind hotel name
+    $("#modal_hotel_name").text(hotel_name);
+            
+            //$("#hotel_list_ids").empty();
+            //$("#hotel_list_ids").append(new Option(assigned_hotel, hotel_id));
+            $("#total_amount").val(total_amount);
+            $("#amount_paid").val(amount_paid);
+            $("#balance_amount").val(balance_amount);
+            $("#booking_id").val(id);
+            $("#booking_refno").val(refno);
+            $("#requested_account_no").val(account);
+            // $("#beneficiary_name").val(beneficiary_name);
+            // $("#bank_name").val(bank_name);
+            // $("#ifsc_code").val(ifsc_code);
+            $("#booking_id").val(id);
+            $("#hotel_id").val(hotel_id);
+            $("#bookingId").text(refno);
+              $("#beneficiary_name").val(beneficiary_name);
+              $("#bank_name").val(bank_name);
+              $("#ifsc_code").val(ifsc_code);
+            //$("#upi_qr_code_code").val(upi_qr_code);
+
+$("#requested_account_no").empty().append('<option value="">-- Select Account Number --</option>');
+
+$.ajax({
+    url: '<?php echo API_HOTEL_URL ?>getaccountallacountdetails',
+    type: 'POST',
+    data: { 
+        access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+        hotel_id: hotel_id
+    },
+    success: function(response) {
+        console.log("API response received:", response);
+
+        if (typeof response === "string") {
+            try {
+                response = JSON.parse(response);
+                console.log("Parsed response:", response);
+            } catch (e) {
+                console.error("Failed to parse response:", e);
+            }
+        }
+
+        if (response && response.data && response.data.length > 0) {
+            response.data.forEach(function(acc) {
+                var selected = (acc.account_no == account) ? 'selected' : '';
+                if(!selected){
+                   $("#beneficiary_name").val("");
+              $("#bank_name").val("");
+              $("#ifsc_code").val(""); 
+                }
+                $("#requested_account_no").append(
+                    '<option value="'+ acc.account_no +'" '+selected+' '+
+                    'data-beneficiary_name="'+ acc.beneficiary_name +'" '+
+                    'data-bank_name="'+ acc.bank_name +'" '+
+                    'data-ifsc_code="'+ acc.ifsc_code +'" '+
+                    'data-id="'+ acc.account_details_id +'">'+
+                    acc.account_no +   // 👈 only show account number in dropdown
+                    '</option>'
+                );
+            });
+        } else {
+            console.warn("⚠️ No accounts found in response");
+            //$("#requested_account_no").append('<option value="">No accounts found</option>');
+        }
+    },
+    error: function(xhr, status, error) {
+        console.error("API request failed:", status, error);
+        console.error("Full response:", xhr.responseText);
+        $("#requested_account_no").append('<option value="">Error loading accounts</option>');
+    }
+});
+
+
+if (upi_qr_code && upi_qr_code.trim() !== '') {
+                $("#upi_qr_code_old")
+                .attr("src", upi_qr_code)
+                .attr("alt", "UPI QR Code")
+                .show();
+
+
+                $("#upi_qr_code").val(upi_qr_code);
+            } else {
+                $("#upi_qr_code_old")
+                    .attr("src", "")
+                    .attr("alt", "Not Available")
+                    .show();
+
+                $("#upi_qr_code").val(''); 
+            }
+
+        });
+
+        $('#multiple_button').click(function () {
+            var arr_accept_ids = []; //Invoice Id
+            var arr_accept_ref = [];
+            $("input:checkbox:checked").each(function () {
+                var $this = $(this);
+                arr_accept_ids.push($this.attr("id"));
+                arr_accept_ref.push($this.attr("value"));
+            });
+
+            var len = arr_accept_ids.length;
+            //alert(arr_accept_ids);
+            if (len > 0)
+            {
+                $('#bookings').val(arr_accept_ids);
+                $('#booking_ids').val(arr_accept_ref);
+                $('#multiple_accept_model').modal('show');
+            } else {
+                alert("Please select any row");
+            }
+        });
+        
+        $('#multiple_select').click(function () {
+            jQuery.ajax({
+                url: '/api/hotels/pendingpaymentacceptrequestids',
+                type: 'post',
+                data: {
+                    access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+                },
+                dataType: 'json',
+                success: function (data) {
+                    const responseIds = data.response; // assuming this is an array of payment_request_ids
+                    if (Array.isArray(responseIds)) {
+                        // Uncheck all first (optional)
+                        $("input[name='multiple_select']").prop('checked', false);
+                        
+                        console.log(responseIds[0]['request_id']);
+        
+                        // Loop and check matching checkboxes
+                        responseIds.forEach(function(item) {
+                            let requestId = item.request_id;
+                            $("input[name='multiple_select'][id='" + requestId + "']").prop('checked', true);
+                        });
+        
+                        if (responseIds.length > 0) {
+                            let arr_accept_ids = [];
+                            let arr_accept_ref = [];
+        
+                            $("input[name='multiple_select']:checked").each(function () {
+                                arr_accept_ids.push($(this).attr("id"));
+                                arr_accept_ref.push($(this).val());
+                            });
+        
+                            $('#bookings_pending').val(arr_accept_ids);
+                            $('#booking_ids_pending').val(arr_accept_ref);
+                            // $('#multiple_pending_accept_model').modal('show');
+                        } else {
+                            alert("No records found.");
+                        }
+                    } else {
+                        alert("Invalid response format.");
+                    }
+                },
+                error: function () {
+                    alert("Something went wrong while fetching data.");
+                }
+            });
+        });
+
+        
+        
+        $('#multiple_pending_button').click(function () {
+            var arr_accept_ids = []; //Invoice Id
+            var arr_accept_ref = [];
+            $("input:checkbox:checked").each(function () {
+                var $this = $(this);
+                arr_accept_ids.push($this.attr("id"));
+                arr_accept_ref.push($this.attr("value"));
+            });
+
+            var len = arr_accept_ids.length;
+            //alert(arr_accept_ids);
+            if (len > 0)
+            {
+                $('#bookings_pending').val(arr_accept_ids);
+                $('#booking_ids_pending').val(arr_accept_ref);
+                $('#multiple_pending_accept_model').modal('show');
+            } else {
+                alert("Please select any row");
+            }
+        });
+        
+        
+        $('#multiple_reject_button').click(function () {
+            var arr_accept_ids = []; //Invoice Id
+            var arr_accept_ref = [];
+            $("input:checkbox:checked").each(function () {
+                var $this = $(this);
+                arr_accept_ids.push($this.attr("id"));
+                arr_accept_ref.push($this.attr("value"));
+            });
+
+            var len = arr_accept_ids.length;
+            //alert(arr_accept_ids);
+            if (len > 0)
+            {
+                $('#bookings_reject').val(arr_accept_ids);
+                $('#booking_ids_reject').val(arr_accept_ref);
+                $('#multiple_reject_accept_model').modal('show');
+            } else {
+                alert("Please select any row");
+            }
+        });
+
+
+        $('#editPaymentRequestDetails').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var id = button.data('id');
+
+            if (id) {
+                jQuery.ajax({
+                    url: '/api/hotels/bookingPaymentRequestsById',
+                    type: 'post',
+                    data: {
+                        booking_id: id
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        $('#paymnet_request_id').val(id);
+                        //alert(data.response.Payments[0].booking_id);
+                        $('#agent_id').val(data.response.Payments[0].request_taxivaxi_user_id).trigger('change');
+                        $('#date_of_payment').val(data.response.Payments[0].requested_date_of_payment);
+                        $('#req_amount').val(data.response.Payments[0].requested_amount);
+                        $('#req_acno').val(data.response.Payments[0].requested_account_no);
+                        $('#req_comment').val(data.response.Payments[0].request_comment);
+                        $('#res_agent').val(data.response.Payments[0].username);
+                        $('#res_comment').val(data.response.Payments[0].response_comment);
+                        $('#amt_paid').val(data.response.Payments[0].amount_paid);
+                        $('#pay_date').val(data.response.Payments[0].payment_date);
+                        $('#balance').val(data.response.Payments[0].requested_amount - data.response.Payments[0].amount_paid);
+                        $('#request_comment').val(data.response.Payments[0].request_comment);
+
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            }
+
+        });
+
+    $('#addPaymentRequest').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget);
+
+    var id = button.data('id');
+    var booking_id = button.data('booking_id');
+    var requested_amount = parseFloat(button.data('requested_amount')) || 0;
+    var paid_by_taxivaxi = button.data('paid');
+    var tds = parseFloat(button.data('tds_amount')) || 0;
+
+    $('#payment_req_id').val(id);
+    $('#booking_id_pay').val(booking_id);
+
+    
+    $('#requested_amount').val(requested_amount-tds);
+
+    $('#paid_by_taxivaxi').val(paid_by_taxivaxi);
+});
+
+        $('#addGstDetails').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var id = button.data('id');
+            var refno = button.data('refno');
+            $('#invoice_id').val(id);
+            $('#booking_id_invoice').val(refno);
+        });
+
+
+$('#table_booking').on('click', '.reminder_btn', function() {
+      var id = $(this).attr('id').split("_").pop();
+      var req_id = "#reminder_reqid_"+id;
+      var payment_req_id =  $(req_id).text();
+      var bkid_id = "#reminder_reqid_"+id+"_bkid";
+      var booking_id =  $(bkid_id).text();
+      //alert(booking_id);
+
+      jQuery.ajax({
+          url: '<?php echo API_HOTEL_URL ?>' + 'reminderPaymentRequest',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            payment_req_id: $(req_id).text(),
+            booking_id: $(bkid_id).text()
+          },
+          dataType: 'json',
+          success: function (data) {
+              console.log(data);
+              if(data.success == '0')
+              {
+                alert('Error Sending Reminder');
+              }
+              else
+              {
+                alert('Reminder Sent successfully!!');
+              }
+          },
+          error: function(data)
+          {
+          }
+      });
+
+    });
+
+    $('#table_booking').on('click', '.del_btn', function() {
+      var id = $(this).attr('id').split("_").pop();
+      var req_id = "#del_reqid_"+id;
+      
+      var conf = confirm("Are you sure you want to delete this request ?");
+
+      if(conf) {
+        jQuery.ajax({
+          url: '<?php echo API_HOTEL_URL ?>' + 'deletePaymentRequest',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            payment_req_id: $(req_id).text()
+          },
+          dataType: 'json',
+          success: function (data) {
+              console.log(data);
+              if(data.success == '0')
+              {
+                alert('Error Deleting Request');
+              }
+              else
+              {
+                alert('Request Deleted Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {
+          }
+        });
+      }
+
+    });
+    
+        $('#update_voucher').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var payment_voucher_id = button.data('payment_voucher_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            modal.find('#payment_voucher_id').val(payment_voucher_id);
+        });
+        
+        $('#update_gst_voucher').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var invoice_id = button.data('payment_voucher_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            modal.find('#voucher_invoice_id').val(invoice_id);
+        });
+        
+        $('#verify_gst_voucher').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var invoice_id = button.data('verify_voucher_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            modal.find('#verify_invoice_id').val(invoice_id);
+        });
+        
+        
+        $('#gst_download').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var invoice_id = button.data('verify_voucher_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            modal.find('#gst_type').val(invoice_id);
+        });
+        
+         $('#update_entered_busy').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var invoice_id = button.data('payment_voucher_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            modal.find('#busy_invoice_id').val(invoice_id);
+        });   
+        
+        $('#download_gst_date').daterangepicker({
+            // Optional: You can set date format and other options here
+            locale: {
+                format: 'YYYY-MM-DD', // Date format
+            },
+            opens: 'center' // Align the calendar to the center of the input field
+        });
+    });
+    
+    
+    
+    $('#update_bounce_entry').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var id = button.data('booking_id'); // Extract info from data-* attributes
+            var invoice_id = button.data('payment_voucher_id');
+            var amount_paid = button.data('amount');
+            
+           
+            
+            $("#bounce_amount").val(amount_paid);
+            $("#bounce_request_id").val(invoice_id);
+            $("#bounce_booking_id").val(id);
+            
+        });
+        
+        
+        $('#update_bounce_bank').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var id = button.data('booking_id'); // Extract info from data-* attributes
+            var invoice_id = button.data('payment_voucher_id');
+            var bounce_id = button.data('bounce_request');
+            
+           
+            
+            $("#bounceedit_booking_id").val(id);
+            $("#bounceedit_payment_request_id").val(invoice_id);
+            $("#bbounce_request_id").val(bounce_id);
+            
+        });
+        
+        $('#update_reject_bank').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var id = button.data('booking_id'); // Extract info from data-* attributes
+            var invoice_id = button.data('payment_voucher_id');
+            
+            
+           
+            
+            $("#reject_booking_id").val(id);
+            $("#reject_payment_request_id").val(invoice_id);
+            
+            
+        });
+</script>
+
+<script>
+    $(document).on('change', '#requested_account_no', function() {
+    var selected = $(this).find("option:selected");
+
+    $("#beneficiary_name").val(selected.data("beneficiary_name") || "");
+    $("#bank_name").val(selected.data("bank_name") || "");
+    $("#ifsc_code").val(selected.data("ifsc_code") || "");
+});
+
+    </script>
+
+
+<script>
+document.getElementById('payment_link').addEventListener('change', function () {
+    const value = this.value.trim();
+    const errorEl = document.getElementById('payment_link_error');
+
+    if (value !== "" && !value.startsWith("https://")) {
+        errorEl.style.display = "block";
+        this.value = ""; // clear invalid value (optional)
+    } else {
+        errorEl.style.display = "none";
+    }
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    $("#payment_request_form_for_required").on("submit", function(e) {
+        let paymentLink = $.trim($("#payment_link").val());
+        let accountNo   = $.trim($("#requested_account_no").val());
+        let upiQr       = $("#upi_qr_code_old").attr("src");
+
+        // Debugging logs
+        console.log("Payment Link:", paymentLink);
+        console.log("Account No:", accountNo);
+        console.log("UPI QR src (raw):", upiQr);
+
+        // Normalize empty src cases
+        if (typeof upiQr === "undefined" || upiQr === null || upiQr.trim() === "" || upiQr === "#") {
+            upiQr = "";
+        }
+
+        console.log("UPI QR src (normalized):", upiQr);
+
+        if (paymentLink === "" && accountNo === "" && upiQr === "") {
+            e.preventDefault(); // stop form submit
+            console.log("❌ Blocked submission: all three values empty.");
+            alert("Please provide at least one value: Payment Link, UPI QR Code, or Account Number.");
+            return false;
+        } else {
+            console.log("✅ Form allowed to submit.");
+        }
+    });
+});
+
+
+        $('#addTDSAgainstPaymentRquest').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); 
+            var id = button.data('id');
+            var booking_id = button.data('booking_id');
+            $('#payment_request_id').val(id);
+            $('#booking_Id').val(booking_id);
+        });
+</script>
+
+
+
+
+<script>
+function previewImage(event) {
+    const input = event.target;
+    const preview = document.getElementById('proof_preview');
+
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+        };
+
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+
+

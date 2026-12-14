@@ -1,0 +1,2384 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+//echo $this->headStyle()->appendStyle(' / css / RegistrationForm.css');
+//echo $this->inlineScript()->appendFile(' / js / jquery.validate.min.js')->appendFile(' / js / additional - methods.min.js');
+
+
+$bookingData = json_decode($this->booking, true);
+
+$booking = $bookingData['response']['BookingDetail'];
+$reassignFieldRestriction = !empty($booking['reassign_field_restriction']) && $booking['reassign_field_restriction'] == '1';
+$reassignUpdateFields = isset($booking['reassign_update_fields']) && is_array($booking['reassign_update_fields'])
+    ? $booking['reassign_update_fields']
+    : array();
+
+$status_taxivaxi = $bookingData['response']['BookingDetail']['status_auth_taxivaxi'];
+
+$paymentData = json_decode($this->payments, true);
+$payments = $paymentData['response']['Payments'];
+$paymentsCount = count($payments);
+
+$hotelData = json_decode($this->hotels, true);
+$hotels = array();
+
+if (isset($hotelData['response'])) {
+    $hotels = $hotelData['response']['Hotels'];
+}
+
+$portalData = json_decode($this->portals, true);
+$portals = array();
+if (isset($portalData['response'])) {
+    $portals = $portalData['response']['Portals'];
+}
+$day = $booking['days'];
+
+
+
+$vendor_per_night_price = 0;
+if ($booking['is_assign'] == '1') { //If previously assigned, show vendor room nights
+    $vendor_room_nights = $booking['vendor_room_nights'];
+    $vendor_per_night_price = $booking['paid_by_taxivaxi'] / $vendor_room_nights;
+    $vendor_per_night_price = number_format($vendor_per_night_price, 2, '.', '');
+
+    $client_per_night_price = $booking['total_ex_tax'] / $day;
+    
+    $client_per_night_price = number_format($client_per_night_price, 2, '.', '');
+}
+$vendor_per_night_base_price=0;
+if ($booking['is_assign'] == '1') { //If previously assigned, show vendor room nights
+
+     $vendor_per_night_price = $booking['paid_by_taxivaxi'] / $booking['vendor_room_nights'];
+    if($booking['is_vendor_gst_applicable']){
+                if($booking['dep_datetime'] >= '2025-09-22'){
+         
+                    if($vendor_per_night_price > 7875){
+                        $vendor_per_night_base_price = round($vendor_per_night_price/1.18,2);
+                    }else{
+                        $vendor_per_night_base_price = round($vendor_per_night_price/1.05,2);
+                    }
+                 }else{
+                       
+                    if($vendor_per_night_price > 8400){
+                        $vendor_per_night_base_price = round($vendor_per_night_price/1.18,2);
+                    }else{
+                        $vendor_per_night_base_price = round($vendor_per_night_price/1.12,2);
+                    }
+                 }
+    }else{
+        $vendor_per_night_base_price=$vendor_per_night_price;
+    }
+                 
+    
+}
+
+// var_dump($booking);die;
+?>
+<style>
+    input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+
+input[type=number] {
+    -moz-appearance: textfield;
+}
+    </style>
+<div class="modal fade" role="dialog" id="check_eligibility">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Hotel Travel Policies</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="payment_voucher_id" id="payment_voucher_id">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="eligibility_table">
+                        <thead>
+                            <tr>
+                                <th>Tier </th>
+                                <th>Cities</th>
+                                <th>Categories</th>
+                                <th>Included Meal</th>
+                                <th>Maximum Budget</th>
+                            </tr>
+                        </thead>
+                        
+                        <tbody>
+                            <!-- Content will be dynamically added here -->
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<section class="content" style="font-size: 12px">
+    <?php if ($reassignFieldRestriction) { ?>
+        <div class="alert alert-info">
+            Only the fields selected in the approved hotel reassign request are editable.
+        </div>
+    <?php } ?>
+    <form id="assign-hotel-form" action="/taxivaxi/postAssignHotelBooking" method="POST" enctype="multipart/form-data">
+        <input type="hidden" id="days" value="<?php echo $booking['days']; ?>" />
+        <input type="hidden" name="status_auth_taxivaxi" value="<?php echo $booking['status_auth_taxivaxi']; ?>" />
+          <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Booking Details: <?php echo $booking['reference_no']; ?>
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>
+                                    Booking Reference No
+                                </th>
+                                <td>
+                                    <?php echo $booking['reference_no']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Travel Request No. / BTA Code</th>
+                                <td><?php echo $booking['tr_no']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Arrival City
+                                </th>
+                                <td>
+                                    <?php echo $booking['city']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Booking Date
+                                </th>
+                                <td>
+                                    <?php echo date("d M Y - H:i", strtotime($booking['auth_accept_time'])); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Check-In Date
+                                </th>
+                                <td>
+                                    <?php echo date("d M Y - H:i", strtotime($booking['arrival_datetime'])); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Check-Out Date
+                                </th>
+                                <td>
+                                    <?php echo date("d M Y - H:i", strtotime($booking['dep_datetime'])); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>No. of Nights</th>
+                                <td><?php echo $booking['days']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Status
+                                </th>
+                                <td>
+                                    <?php echo $booking['status']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    Assessment Code / Project Code
+                                </th>
+                                <td>
+                                    <?php echo $booking['ass_code']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Reason for Booking
+                                </th>
+                                <td>
+                                    <?php echo $booking['reason_booking']; ?>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Company Details</h2> 
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+                                <th>Company Name</th>
+                                <td><?php echo $booking['corporate_name']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Billing Entity</th>
+                                <td><?php echo $booking['billing_entity']; ?></td>
+                            </tr>
+
+                            <!--<tr>-->
+                            <!--    <th>SPOC Name</th>-->
+                            <!--    <td><?php echo $booking['user_name']; ?></td>-->
+                            <!--</tr>-->
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Request Details
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered bootstrap-datatable datatable responsive">
+                            <tr>
+                                <th>
+                                    Room Type Requested
+                                </th>
+                                <td>
+                                    <?php echo $booking['room_type_name']; ?>(Priority 1)<br>
+                                    <?php echo $booking['room_type_2_name']; ?>(Priority 2)
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Room Occupancy
+                                </th>
+                                <td>
+                                    <?php echo $booking['room_occupancy']; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Preferred Hotel
+                                </th>
+                                <td>
+                                    <?php echo $booking['preferred_hotel']; ?>
+                                </td>
+                            </tr>
+
+                        </table>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Hotel Details
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered responsive">
+
+                            <tr>
+                                <th>
+                                    Hotel Name
+                                </th>
+                           <td>
+                    <input type="hidden" id="hotel_gst_id" />
+                    <input type="hidden" name="assigned_hotel" id="assigned_hotel" value="<?php echo $booking['assigned_hotel']; ?>" />
+
+                    <select id="hotel_id" name="hotel_id" class="form-control js-basic-single check_required" style="width: 100%" required>
+                    <option value="">--Select Hotel--</option>
+
+                    <?php foreach ($hotels as $hotel) { ?>
+                    <option 
+                        value="<?php echo $hotel['id']; ?>" 
+                        data-hotel-name="<?php echo $hotel['hotel_name']; ?>"
+                        <?php if ($hotel['id'] == $booking['hotel_id']) echo 'selected'; ?>>
+
+                    <?php 
+                    echo $hotel['hotel_name']; 
+
+                    if($hotel['is_verified'] == 1){
+                        echo ' | <span style="background:#d4edda;color:#155724;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;display:inline-block;">✅ Verified</span>';
+                    } else {
+                        echo ' | <span style="background:#f8d7da;color:#721c24;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;display:inline-block;">✖ Not Verified</span>';
+                    }
+                    ?>
+
+                    </option>
+                    <?php } ?>
+
+                    </select>
+                    </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    Room Type
+                                </th>
+                                <td>
+                                    <?php
+                                    if ($booking['admin_id'] == '1') {
+                                        ?>
+                                        <select class="form-control check_required" id="assigned_room_type" name="assigned_room_type" required>
+                                            <option value="">--Select Room Type--</option>
+                                            <option value="Bucket 0" <?php if (($booking['is_assign'] == 1 && $booking['assigned_room_type'] == 'Bucket 0')) echo 'selected'; ?>>
+                                                Bucket 0
+                                            </option>
+                                            <option value="Bucket 1" <?php if (($booking['is_assign'] == 1 && $booking['assigned_room_type'] == 'Bucket 1')) echo 'selected'; ?>>
+                                                Bucket 1
+                                            </option>
+                                            <option value="Bucket 2" <?php if (($booking['is_assign'] == 1 && $booking['assigned_room_type'] == 'Bucket 2')) echo 'selected'; ?>>
+                                                Bucket 2
+                                            </option>
+                                            <option value="Bucket 3" <?php if (($booking['is_assign'] == 1 && $booking['assigned_room_type'] == 'Bucket 3')) echo 'selected'; ?>>
+                                                Bucket 3
+                                            </option>
+                                            <option value="Bucket 4" <?php if (($booking['is_assign'] == 1 && $booking['assigned_room_type'] == 'Bucket 4')) echo 'selected'; ?>>
+                                                Bucket 4
+                                            </option>
+                                            <option value="Bucket 5" <?php if (($booking['is_assign'] == 1 && $booking['assigned_room_type'] == 'Bucket 5')) echo 'selected'; ?>>
+                                                Bucket 5
+                                            </option>
+                                        </select>
+                                        <?php
+                                    } else {
+                                        ?>
+                                        <input type="text" class="form-control check_required" id="assigned_room_type" name="assigned_room_type" value="<?php echo $booking['assigned_room_type'] ?>" required>
+                                    <?php }
+                                    ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Per Night Price
+                                </th>
+                                <td>
+                                    <input type="number" step="0.01" class="form-control" id="per_day_room_price" name="per_day_room_price" value="<?php if ($booking['is_assign'] == '1') echo $client_per_night_price; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Total Room Price
+                                </th>
+                                <td>
+                                    <input type="number" step="0.01" class="form-control" id="room_price" name="room_price" value="<?php echo $booking['total_ex_tax'] ?>" readonly>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Extras
+                                </th>
+                                <td>
+                                    <input type="number" step="0.01" class="form-control" id="client_extras" name="client_extras" value="<?php echo ($booking['is_assign'] == '1' && $booking['client_extras'] !== '') ? $booking['client_extras'] : 0; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Is AC Room
+                                </th>
+                                <td>
+
+                                    <div class="btn-group btn-toggle" id="is_ac_room_btn">
+                                        <button class="btn btn-sm" value="1" <?php if ($booking['is_ac_room'] == '1') echo 'class="active"'; ?>>YES</button>
+                                        <button class="btn btn-sm btn-primary" value="0" <?php if ($booking['is_ac_room'] == '0') echo 'class="active"'; ?>>NO</button>
+                                    </div>
+                                    <input type="hidden" name="is_ac_room" id="is_ac_room" value="<?php echo $booking['is_ac_room']; ?>" required>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Daily Breakfast
+                                </th>
+                                <td>
+                                    <div class="btn-group btn-toggle" id="daily_breakfast_btn">
+                                        <button class="btn btn-sm" value="Yes" <?php if ($booking['daily_breakfast'] == 'Yes') echo 'class="active"'; ?>>YES</button>
+                                        <button class="btn btn-sm" value="No" <?php if ($booking['daily_breakfast'] == 'No') echo 'class="active"'; ?>>NO</button>
+                                    </div>
+                                    <input type="hidden" name="daily_breakfast" id="daily_breakfast" value="<?php echo $booking['daily_breakfast']; ?>" required>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Meal Plan</th>
+                                <td>
+                                    <?php
+                                    if ($booking['admin_id'] != '1') {
+                                        ?>
+                                        <select class="form-control check_required" id="meal_plan" name="meal_plan" required>
+                                            <option value="">--Select Meal Plan--</option>
+                                            <option value="Room Only" <?php if (($booking['is_assign'] == 1 && $booking['meal_plan'] == 'Room Only')) echo 'selected'; ?>>
+                                            Room Only
+                                            </option>
+                                            <option value="CP (Breakfast)" <?php if (($booking['is_assign'] == 1 && $booking['meal_plan'] == 'CP (Breakfast)')) echo 'selected'; ?>>
+                                            CP (Breakfast)
+                                            </option>
+                                            <option value="MAP (Breakfast & Lunch or Dinner)" <?php if (($booking['is_assign'] == 1 && $booking['meal_plan'] == 'MAP (Breakfast & Lunch or Dinner)')) echo 'selected'; ?>>
+                                            MAP (Breakfast & Lunch or Dinner)
+                                            </option>
+                                            <option value="AP (Breakfast, Lunch & Dinner)" <?php if (($booking['is_assign'] == 1 && $booking['meal_plan'] == 'AP (Breakfast, Lunch & Dinner)')) echo 'selected'; ?>>
+                                            AP (Breakfast, Lunch & Dinner)
+                                            </option>
+                                        </select>
+                                        <?php
+                                    } else {
+                                        ?>
+                                        <input type="text" class="form-control check_required" id="meal_plan" name="meal_plan" value="NA" readonly required>
+                                    <?php }
+                                    ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Hotel Address
+                                </th>
+                                <td>
+                                    <input class="form-control" id="assigned_hotel_address" name="assigned_hotel_address" value="<?php if($booking['assigned_hotel_address'] =='') echo $booking['hotel_address']; else echo $booking['assigned_hotel_address']; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Hotel Contact
+                                </th>
+                                <td>
+                                    <input class="form-control" id="hotel_contact" name="hotel_contact" value="<?php if($booking['hotel_contact'] =='') echo $booking['assign_hotel_contact']; else echo $booking['hotel_contact']; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th> Hotel Email </th>
+                                <td>
+                                    <input class="form-control" id="hotel_email" name="hotel_email" value="<?php if($booking['hotel_email'] == '') echo $booking['assign_hotel_email']; else echo $booking['hotel_email']; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th> Hotel Google Address </th>
+                                <td>
+                                    <input class="form-control" id="hotel_google_address" name="hotel_google_address" value="<?php echo $booking['hotel_google_address'] ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th> Hotel Reception Number </th>
+                                <td>
+                                    <input class="form-control" id="hotel_reception_number" name="hotel_reception_number" value="<?php if($booking['reception_number'] =='') echo $booking['assign_reception_number']; else echo $booking['reception_number']; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Voucher Number
+                                </th>
+                                <td>
+                                    <input class="form-control" id="voucher_number" name="voucher_number" value="<?php echo $booking['voucher_number'] ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Portal Used
+                                </th>
+                                <td>
+                                        <!--<input class="form-control" id="portal_used" name="portal_used" value="<?php echo $booking['portal_used'] ?>">-->
+                                    <select id="portal_used" name="portal_used" class="form-control js-basic-single">
+                                        <option value="">--Select Portal--</option>
+                                        <?php foreach ($portals as $portal) { ?>
+                                            <option value="<?php echo $portal['name']; ?>" <?php if ($portal['name'] == $booking['portal_used'] || ($booking['hotel_assign_log_status'] == 2 && $portal['name'] == 'Direct Hotel')) {  echo 'selected'; } ?>>
+
+                                                <?php echo $portal['name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Is Prepaid
+                                </th>
+                                <td>
+                                    <div class="btn-group btn-toggle" id="is_prepaid_booking_btn">
+                                        <button class="btn btn-sm" value="1" <?php if ($booking['is_prepaid_booking'] == '1') echo 'class="active"'; ?>>YES</button>
+                                        <button class="btn btn-sm" value="0" <?php if ($booking['is_prepaid_booking'] == '0') echo 'class="active"'; ?>>NO</button>
+                                    </div>
+                                    <input type="hidden" name="is_prepaid_booking" id="is_prepaid_booking" value="<?php echo $booking['is_prepaid_booking']; ?>" required>
+                                </td>
+                            </tr>
+                            <tr id="payment_proof_row" style="display: none;">
+                            <th>
+                                 Payment Proof
+                            </th>
+                            <td>
+                                <input type="file" name="payment_proof" id="payment_proof" class="form-control">
+                            </td>
+                        </tr>
+                            <!--<tr>
+                                    <th>
+                                            Agent Booking ID
+                                    </th>
+                                    <td><input class="form-control" id="agent_id" name="agent_id" value="<?php echo $booking['agent_id'] ?>">
+                            </tr>-->
+                            <tr>
+                                <th>
+                                    Commission Earned
+                                </th>
+                                <td>
+                                    <input class="form-control check_required" id="commission_earned" name="commission_earned" value="<?php echo $booking['commission_earned']; ?>" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Comment (If Any)</th>
+                                <td>
+                                    <textarea name="taxivaxi_comment" class="form-control"></textarea>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Comment for Hotel (If Any)</th>
+                                <td>
+                                    <textarea name="hotel_comment" class="form-control"><?php echo $booking['hotel_comment'] ?></textarea>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Send SMS</th>
+                                <td>
+                                    <div class="btn-group btn-toggle" id="send_sms_btn">
+                                        <button class="btn btn-sm btn-primary active" value="1">YES</button>
+                                        <button class="btn btn-sm " value="0">NO</button>
+                                    </div>
+                                    <input type="hidden" name="send_sms" id="send_sms" value="1">
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Send Email</th>
+                                <td>
+                                    <div class="btn-group btn-toggle" id="send_email_btn">
+                                        <button class="btn btn-sm btn-primary active" value="1">YES</button>
+                                        <button class="btn btn-sm " value="0">NO</button>
+                                    </div>
+                                    <input type="hidden" name="send_email" id="send_email" value="1">
+
+                                </td>
+                            </tr>
+                            <!--<tr>
+                                    <td colspan="2" style="text-align: center">
+                                            <button type="submit" class="btn btn-md btn-primary">
+                            <?php
+                            if ($booking['status_auth_taxivaxi'] == '3')
+                                echo 'Re-Assign';
+                            else
+                                echo 'Assign';
+                            ?>
+                                            </button>
+                                    </td>
+                            </tr>-->
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Spoc Details
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+                                <th>
+                                    Spoc Name
+                                </th>
+                                <td>
+                                    <?php echo $booking['user_name'] ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Spoc Contact Email
+                                </th>
+                                <td>
+                                    <?php echo $booking['user_email'] ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    Spoc Contact No
+                                </th>
+                                <td>
+                                    <?php echo $booking['user_contact'] ?>
+                                </td>
+                            </tr>
+
+                        </table>
+                    </div>
+                </div>
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Billing Details
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <?php
+                        if ($booking['is_invoice'] == '1') {
+                            ?>
+                            <table class="table table-striped">
+
+                                <tr>
+                                    <th>
+                                        No Of Days
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['days'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Per Night Price
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['assigned_bucket_price_1'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Room Price
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['total_ex_tax'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Service Tax (@<?php echo ($booking['room_igst_rate'] + $booking['room_cgst_rate'] + $booking['room_sgst_rate']); ?>%)
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['tax_on_room'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Paid By TaxiVaxi
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['paid_by_taxivaxi'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Management Fee
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['taxivaxi_charge'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Service Tax (On Mgmt. Fee)
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['taxivaxi_tax_charge'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Client Extras (Non-Taxable)
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['client_extras'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Sub Total
+                                    </th>
+                                    <td>
+                                        <?php echo $booking['sub_total'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Voucher
+                                    </th>
+                                    <td>
+                                        <?php
+                                        if ($booking['voucher']) {
+                                            ?>
+                                            <a href="<?php echo $booking['voucher'] ?>" target="_blank">
+                                                Click to Open
+                                            </a><?php
+                                        } else
+                                            echo "<strong style='color: red'>Voucher Not Available</strong>";
+                                        ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        OTA Voucher
+                                    </th>
+                                    <td>
+                                        <?php
+                                        if ($booking['seller_voucher']) {
+                                            ?>
+                                            <a href="<?php echo $booking['seller_voucher'] ?>" target="_blank">
+                                                Click to Open
+                                            </a><?php
+                                        } else
+                                            echo "<strong style='color: red'>OTA Voucher Not Available</strong>";
+                                        ?>
+                                    </td>
+                                </tr>
+                                <!--<tr>
+                                        <th>
+                                                Hotel Voucher
+                                        </th>
+                                        <td>
+                                <?php
+                                if ($booking['hotel_voucher']) {
+                                    ?>
+                                                                <a href="<?php echo $booking['hotel_voucher'] ?>" target="_blank">
+                                                                        Click to Open
+                                                                </a><?php
+                                } else
+                                    echo "<strong style='color: red'>Hotel Voucher Not Available</strong>";
+                                ?>
+                                        </td>
+                                </tr>-->
+                            </table>
+<?php }
+?>
+                    </div>
+                </div>
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Vendor Billing Details
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <input type="hidden" class="form-control" name="sac_code" id="sac_code" value="441070">
+                            <input type="hidden" class="form-control" name="is_vendor_registered" id="is_vendor_registered" value="1">
+                            <!--<input type="hidden" class="form-control" name="vendor_gst_id" id="vendor_gst_id" value="NA">-->
+                            <input type="hidden" name="is_vendor_gst_applicable" id="is_vendor_gst_applicable" value="<?php echo $booking['is_vendor_gst_applicable']; ?>">
+                            <!--<tr>
+                                    <th>
+                                            HSN/SAC Code
+                                    </th>
+                                    <td>
+                                            <input type="text" class="form-control" name="sac_code" id="sac_code" placeholder="SAC Code" value="441070" required>
+
+                                    </td>
+                            </tr>-->
+                           
+                            <tr>
+                                <th>Is Vendor GST Applicable</th>
+                                <td>
+                                    <div class="btn-group btn-toggle" id="is_vendor_gst_applicable_btn">
+                                        <button value="1" <?php if ($booking['is_vendor_gst_applicable'] == '1') echo 'class="btn btn-sm btn-primary active"'; else echo 'class="btn btn-sm"'; ?>>YES</button>
+                                        <button value="0" <?php if ($booking['is_vendor_gst_applicable'] == '0') echo 'class="btn btn-sm btn-primary active"'; else echo 'class="btn btn-sm"'; ?>>NO</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        
+                            <!-- <tr>
+                                    <th>Vendor GST No.</th>
+                                    <td> -->
+                            <input type="hidden" class="form-control" name="vendor_gst_id" id="vendor_gst_id" placeholder="GST ID" value="NA">
+                            <!-- </td>
+                            </tr> -->
+                            <tr>
+                                <td colspan="2" id="td_vendor_gst_details"></td>
+                            </tr>
+                            <!-- <tr>
+                                    <th>
+                                            Vendor Bill No.
+                                    </th>
+                                    <td>
+                                            <input type="text" class="form-control" name="vendor_bill_no" id="vendor_bill_no" placeholder="Vendor Bill No." value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_bill_no']; ?>">
+                                    </td>
+                            </tr> -->
+                            <input type="hidden" class="form-control" name="vendor_bill_no" id="vendor_bill_no" placeholder="Vendor Bill No." value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_bill_no']; ?>">
+
+                                                        <!-- <tr>
+                                                                <th>
+                                                                        Vendor Bill Date
+                                                                </th>
+                                                                <td>
+                                                                        <div class="form-group">
+                                                                                <input type="text" class="form-control" name="vendor_bill_date" id="vendor_bill_date" placeholder="Vendor Bill Date" value="<?php
+                            if ($booking['is_assign'] == '1')
+                                echo $booking['vendor_bill_date'];
+                            else
+                                echo date('Y-m-d', time());
+                            ?>">
+                                                                        </div>
+                                                                </td>
+                                                        </tr> -->
+                            <input type="hidden" class="form-control" name="vendor_bill_date" id="vendor_bill_date" placeholder="Vendor Bill Date" value="<?php
+                            if ($booking['is_assign'] == '1')
+                                echo $booking['vendor_bill_date'];
+                            else
+                                echo date('Y-m-d', time());
+                            ?>">
+                            <tr>
+                                <th>
+                                    Vendor's Room Nights
+                                </th>
+                                <td>
+                                    <input type="number" step="1" class="form-control check_required" name="vendor_room_nights" id="vendor_room_nights" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_room_nights']; ?>" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Per Night Price
+                                </th>
+                                <td>
+                                    <input type="number" step="1" class="form-control check_required" name="vendor_per_night_price" id="vendor_per_night_price" value="<?php if ($booking['is_assign'] == '1') echo $vendor_per_night_price; ?>" required>
+                                </td>
+                            </tr>
+                            
+                             <tr style="border:solid green">
+                                <th>
+                                    Per Night Base Price
+                                </th>
+                                <td>
+                                    <input readonly type="number" step="1" class="form-control check_required" name="vendor_per_night_base_price" id="vendor_per_night_base_price" value="<?php if ($booking['is_assign'] == '1') echo $vendor_per_night_base_price; ?>" required>
+                                </td>
+                            </tr>
+                            
+                            <tr style="">
+                                <th>
+                                    Extras
+                                </th>
+                                <td>
+                                    <input type="number" step="1" class="form-control check_required" name="extras" id="extras" value="<?php echo ($booking['is_assign'] == '1' && $booking['extras'] !== '') ? $booking['extras'] : 0; ?>">
+                                </td>
+                            </tr>
+
+
+                            <tr>
+                                <th>
+                                    Total Amount
+                                </th>
+                                <td>
+                                    <input readonly type="hidden" step="0.01" class="form-control check_required" name="vendor_non_taxable_amount" id="vendor_non_taxable_amount" placeholder="Total Amount" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_non_taxable_amount']; ?>" required>
+                                    <input readonly type="number" step="0.01" class="form-control" name="paid_by_taxivaxi" id="paid_by_taxivaxi" value="<?php if ($booking['is_assign'] == '1') echo $booking['paid_by_taxivaxi']; ?>" required>
+                                </td>
+                            </tr>
+
+
+                                                        <!--<tr>
+                                                                <th>
+                                                                        Non Taxable Amount
+                                                                </th>
+                                                                <td>
+                                                                        <input type="number" step="0.01" class="form-control" name="vendor_non_taxable_amount" id="vendor_non_taxable_amount" placeholder="Non Taxable Amount" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_non_taxable_amount']; ?>" required>
+                                                                </td>
+                                                        </tr>-->
+
+                                                         <!--<tr style="display: none">
+                                                                <th>
+                                                                        Taxable Amount
+                                                                </th>
+                                                                <td>
+                                                                        <input type="number" step="0.01" class="form-control" name="vendor_taxable_amount" id="vendor_taxable_amount" placeholder="Taxable Amount" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_taxable_amount']; ?>" required>
+                                                                </td>
+                                                        </tr>-->
+
+                            <input type="hidden" step="0.01" class="form-control " name="vendor_taxable_amount" id="vendor_taxable_amount" placeholder="Taxable Amount" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_taxable_amount']; ?>" required>
+
+
+                            <input class="form-control" type="hidden" name="vendor_tax_category" value="NA" <?php if ($booking['vendor_tax_category'] == 'NA' || $booking['is_assign'] == '0') echo 'checked'; ?>>
+
+
+                            <input type="hidden" step="0.01" class="form-control " name="vendor_tax_amount" id="vendor_tax_amount" placeholder="GST paid" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_tax_amount']; ?>" required>
+
+
+
+
+<!-- <tr>
+        <th>
+                GST Paid
+        </th>
+        <td>
+                <input type="number" step="0.01" class="form-control" name="vendor_tax_amount" id="vendor_tax_amount" placeholder="GST paid" value="<?php if ($booking['is_assign'] == '1') echo $booking['vendor_tax_amount']; ?>" required>
+        </td>
+</tr> -->
+
+                                                                <!-- <tr>
+                                                                <th>GST Category</th>
+                                                                <td>
+                                                                        <input class="form-control" type="radio" name="vendor_tax_category" value="IGST" <?php if ($booking['vendor_tax_category'] == 'IGST') echo 'checked'; ?>> IGST &nbsp;&nbsp;
+                                                                        <input class="form-control" type="radio" name="vendor_tax_category" value="CGST/SGST" <?php if ($booking['vendor_tax_category'] == 'CGST/SGST') echo 'checked'; ?>> CGST/SGST &nbsp;&nbsp;
+                                                                        <input class="form-control" type="radio" name="vendor_tax_category" value="NA" <?php if ($booking['vendor_tax_category'] == 'NA' || $booking['is_assign'] == '0') echo 'checked'; ?>> NA
+                                                                </td>
+                                                        </tr> -->
+
+                                                        <!--<tr>
+                                                                <th>
+                                                                        Room Price Paid To
+                                                                </th>
+                                                                <td>
+                                                                        <select class="form-control" id="vendor_amount_paid_to" name="vendor_amount_paid_to">
+                                                                                <option value="OTA" <?php if ($booking['vendor_amount_paid_to'] == 'OTA') echo 'selected'; ?>>OTA</option>
+                                                                                <option value="Hotel" <?php if ($booking['vendor_amount_paid_to'] == 'Hotel') echo 'selected'; ?>>Hotel</option>
+                                                                        </select>
+                                                                </td>
+                                                        </tr>-->
+                                                        <!--<tr>
+                                                                <th>
+                                                                        GST Paid To
+                                                                </th>
+                                                                <td>
+                                                                        <select class="form-control" id="vendor_tax_paid_to" name="vendor_tax_paid_to">
+                                                                                <option value="OTA" <?php if ($booking['vendor_tax_paid_to'] == 'OTA') echo 'selected'; ?>>OTA</option>
+                                                                                <option value="Hotel" <?php if ($booking['vendor_tax_paid_to'] == 'Hotel') echo 'selected'; ?>>Hotel</option>
+                                                                        </select>
+                                                                </td>
+                                                        </tr>-->
+                            <tr>
+                                <th>
+                                    Upload OTA Voucher
+                                </th>
+                                <td>
+                                    <input class="btn btn-default btn-sm" type="file" name="ota_voucher" id="ota_voucher" accept="image/*,.pdf,.doc,.docx">
+                                </td>
+                            </tr>
+                            <tr style="display: none">
+                                <th>
+                                    Upload Hotel Voucher
+                                </th>
+                                <td>
+                                    <input class="btn btn-default btn-sm" type="file" name="hotel_voucher" id="hotel_voucher" accept="image/*,.pdf,.doc,.docx">
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">
+                            Passenger Details
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+<?php
+for ($i = 1; $i <= (int) $booking['no_of_seats']; $i++) {
+    ?>
+                                <tr>
+                                    <th>Employee Id</th>
+                                    <td><?php echo $booking['People'][$i - 1]['people_cid'] ?></td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Name
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['people_name'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Contact Email
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['people_email'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Contact No
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['people_contact'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Age
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['age'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        Gender
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['gender'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        ID Proof Type
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['id_proof_type'] ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>
+                                        ID Proof No.
+                                    </th>
+                                    <td>
+    <?php echo $booking['People'][$i - 1]['id_proof_no'] ?>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th> Designation</th>
+                                    <td>
+                                        <?php echo !empty($booking['People'][$i - 1]['desigantion']) ? $booking['People'][$i - 1]['desigantion'] : 'NA'; ?>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <th> Travel Policies</th>
+                                    <td>
+                                        <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#check_eligibility" data-people_id="<?php echo $booking['People'][$i - 1]['id']; ?>">Travel Policies </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2">
+                                        &nbsp;
+                                    </td>
+                                </tr>
+<?php }
+?>
+
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!--/span-->
+        </div><!--/row-->
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="box">
+                    <div class="box-body" style="text-align: center">
+                        <input type="hidden" name="booking_id" value="<?php echo $booking['id']; ?>">
+                        <?php //if(strtotime(date('Y-m-d H:i',$booking['dep_datetime'])) > time()) { ?> <!-- If Check-Out Date is passed -->
+                        <button type="submit" class="btn-block btn-lg btn-primary" id="submitBtn"><?php
+                            if ($booking['status_auth_taxivaxi'] == '3')
+                                echo 'Re-Assign';
+                            else
+                                echo 'Assign';
+                            ?>
+                        </button>
+                        <?php //} ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- <div class="col-xs-12 box" style="padding:1% 0;">
+            <div class="box-header">
+                    <h2 class="box-title">
+                            Payment Request
+                    </h2>
+            </div>
+
+            <form id="payment_request_form" action="/businesstaxivaxi/hotel/payment/request" method="post">
+                    <input type="hidden" name="booking_id" value="<?= $booking['id']; ?>">
+                    <input type="hidden" name="booking_refno" value="<?= $booking['reference_no']; ?>">
+                    <input type="hidden" name="taxivaxi_user_id" value="<?= $_SESSION['taxivaxi_user_id']; ?>">
+                    <input type="hidden" name="taxivaxi_username" value="<?= $_SESSION['taxivaxi_username']; ?>">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <div class="col-xs-2">
+                            <input type="date" class="form-control" name="requested_date_of_payment" placeholder="Date of Payment" required>
+                    </div>
+                    <div class="col-xs-2">
+                            <input type="text" class="form-control" name="requested_amount" placeholder="Amount(Rs)" required>
+                    </div>
+                    <div class="col-xs-3">
+                            <textarea class="form-control" name="requested_account_no" placeholder="Account Details">
+                            </textarea>
+                    </div>
+                    <div class="col-xs-3">
+                            <textarea class="form-control" name="request_comment" placeholder="Comments">
+                            </textarea>
+                    </div>
+                    <div class="col-xs-2">
+                            <input type="submit" class="form-control btn btn-primary" value="Submit">
+                    </div>
+            </form>
+
+            <div class="col-xs-12 table-responsive no-padding" style="margin:2% 0;">
+                    <table class="table table-striped table-bordered datatable" id="requests_table">
+                            <thead>
+                                    <tr style="width:100%; font-size:11px">
+                                            <th style="border-color: red;">
+                                                    Req Amt
+                                            </th>
+                                            <th style="border-color: red; width: 200px">
+                                                    Req Acc No
+                                            </th>
+                                            <th style="border-color: red;">
+                                                    Req DOP
+                                            </th>
+                                            <th style="border-color: red;">
+                                                    Req Person
+                                            </th>
+                                            <th style="border-color: red; width: 100px">
+                                                    Req Comment
+                                            </th>
+                                            <th style="border-color: red;">
+                                                    Requested At
+                                            </th>
+
+                                            <th>
+                                                    Payment Amt
+                                            </th>
+                                            <th>
+                                                    Payment Date
+                                            </th>
+                                            <th>
+                                                    Payment Voucher
+                                            </th>
+                                            <th style="width: 250px">
+                                                    Response Comment
+                                            </th>
+                                            <th>
+                                                    Responded At
+                                            </th>
+
+                                            <th>
+                                                    Balance
+                                            </th>
+                                            <th>
+                                                    Update
+                                            </th>
+                                            <th>
+                                                    Reminder/Del
+                                            </th>
+                                    </tr>
+                            </thead>
+                            <tbody>
+    <?php
+    $total_paid = floatval(0);
+    for ($i = 0; $i < $paymentsCount; $i++) {
+       $total_paid = $total_paid 
+        + floatval($payments[$i]['amount_paid']) 
+        + floatval($payments[$i]['tds_amount']); 
+        ?>
+                                                    <tr>
+                                                            <td style="border-color: red;">
+    <?= $payments[$i]['requested_amount'] ?>
+                                                            </td>
+                                                            <td style="border-color: red;">
+    <?= $payments[$i]['requested_account_no'] ?>
+                                                            </td>
+                                                            <td style="border-color: red;">
+    <?= date('d M Y', strtotime($payments[$i]['requested_date_of_payment'])) ?>
+                                                            </td>
+                                                            <td style="border-color: red;">
+    <?= $payments[$i]['username'] ?>
+                                                            </td>
+                                                            <td style="border-color: red;">
+    <?= $payments[$i]['request_comment'] ?>
+                                                            </td>
+                                                            <td style="border-color: red;">
+        <?= date('d M Y h:i A', strtotime($payments[$i]['requested_at'])) ?>
+                                                            </td>
+
+        <?php
+        if ($payments[$i]['responded_at']) {
+            ?>
+                                                                            <td>
+        <?= $payments[$i]['amount_paid'] ?>
+                                                                            </td>
+                                                                            <td>
+        <?= date('d M Y', strtotime($payments[$i]['payment_date'])) ?>
+                                                                            </td>
+                                                                            <td>
+                                                                                    <a href="<?= $payments[$i]['voucher']; ?>">
+                                                                                            Voucher
+                                                                                    </a>
+                                                                            </td>
+                                                                            <td>
+                                                                                    <ul>
+            <?php $comment_count = 0; ?>
+            <?php
+            if ($payments[$i]['response_comment']) {
+                ?>
+                                                                                                            <li>
+                <?php
+                echo $payments[$i]['response_comment'];
+                $comment_count = 1;
+                ?>
+                                                                                                            </li><?php
+            } else
+            if ($comment_count == 0) {
+                ?>
+                                                                                                            <textarea class="form-control" id="response_comment_1_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                            </textarea>
+                                                                                                            <button class="comment_btn" id="comment_btn_1_<?= $payments[$i]['id'] ?>">
+                                                                                                                    ADD
+                                                                                                            </button><?php }
+            ?>
+            <?php
+            if ($payments[$i]['response_comment_2']) {
+                ?>
+                                                                                                            <li>
+                <?php
+                echo $payments[$i]['response_comment_2'];
+                $comment_count = 2;
+                ?>
+                                                                                                            </li><?php
+            } else
+            if ($comment_count == 1) {
+                ?>
+                                                                                                            <textarea class="form-control" id="response_comment_2_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                            </textarea>
+                                                                                                            <button class="comment_btn" id="comment_btn_2_<?= $payments[$i]['id'] ?>">
+                                                                                                                    ADD
+                                                                                                            </button><?php }
+            ?>
+            <?php
+            if ($payments[$i]['response_comment_3']) {
+                ?>
+                                                                                                            <li>
+                <?php
+                echo $payments[$i]['response_comment_3'];
+                $comment_count = 3;
+                ?>
+                                                                                                            </li><?php
+            } else
+            if ($comment_count == 2) {
+                ?>
+                                                                                                            <textarea class="form-control" id="response_comment_3_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                            </textarea>
+                                                                                                            <button class="comment_btn" id="comment_btn_3_<?= $payments[$i]['id'] ?>">
+                                                                                                                    ADD
+                                                                                                            </button><?php }
+            ?>
+            <?php
+            if ($payments[$i]['response_comment_4']) {
+                ?>
+                                                                                                            <li>
+            <?php
+            echo $payments[$i]['response_comment_4'];
+            $comment_count = 4;
+            ?>
+                                                                                                            </li><?php
+            } else
+            if ($comment_count == 3) {
+                ?>
+                                                                                                            <textarea class="form-control" id="response_comment_4_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                            </textarea>
+                                                                                                            <button class="comment_btn" id="comment_btn_4_<?= $payments[$i]['id'] ?>">
+                                                                                                                    ADD
+                                                                                                            </button><?php }
+        ?>
+            <?php
+            if ($payments[$i]['response_comment_5']) {
+                ?>
+                                                                                                            <li>
+            <?php
+            echo $payments[$i]['response_comment_5'];
+            $comment_count = 5;
+            ?>
+                                                                                                            </li><?php
+        } else
+        if ($comment_count == 4) {
+            ?>
+                                                                                                            <textarea class="form-control" id="response_comment_5_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                            </textarea>
+                                                                                                            <button class="comment_btn" id="comment_btn_5_<?= $payments[$i]['id'] ?>">
+                                                                                                                    ADD
+                                                                                                            </button><?php }
+        ?>
+                                                                                    </ul>
+                                                                            </td>
+                                                                            <td>
+            <?= date('d M Y h:i A', strtotime($payments[$i]['responded_at'])) ?>
+                                                                            </td>
+                                                                            <td>
+        <?php echo floatval($payments[$i]['requested_amount']) - floatval($payments[$i]['amount_paid']); ?>
+                                                                            </td>
+                                                                            <td>
+                                                                            </td>
+                                                                            <td>
+                                                                            </td>
+        <?php
+    } else {
+        ?>
+                                                                            <form method="post" action="/businesstaxivaxi/hotel/payment/process" enctype="multipart/form-data">
+                                                                                    <input type="hidden" name="payment_req_id" value="<?= $payments[$i]['id']; ?>">
+                                                                                    <input type="hidden" name="booking_id" value="<?= $payments[$i]['booking_id']; ?>">
+                                                                                    <input type="hidden" name="paid_by_taxivaxi" value="<?= $booking['paid_by_taxivaxi']; ?>">
+                                                                                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                                                                                    <td>
+                                                                                            <input style="width: 80px" type="text" name="amount_paid" placeholder="Amount Paid" required/>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                            <input style="width: 120px" type="date" name="payment_date" required/>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                            <input style="width: 100px" class="btn btn-default btn-sm" type="file" name="voucher" id="imgInp" accept="image/*,.pdf,.doc,.docx">
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                            <ul>
+            <?php $comment_count = 0; ?>
+            <?php
+            if ($payments[$i]['response_comment']) {
+                ?>
+                                                                                                                    <li>
+            <?php
+            echo $payments[$i]['response_comment'];
+            $comment_count = 1;
+            ?>
+                                                                                                                    </li><?php
+            } else
+            if ($comment_count == 0) {
+                ?> <input type="hidden" name="comment_count" value="1" />
+                                                                                                                    <textarea class="form-control" name="response_comment" id="response_comment_1_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                                    </textarea>
+                                                                                                                    <button class="comment_btn" id="comment_btn_1_<?= $payments[$i]['id'] ?>">
+                                                                                                                            ADD
+                                                                                                                    </button><?php }
+            ?>
+            <?php
+            if ($payments[$i]['response_comment_2']) {
+                ?>
+                                                                                                                    <li>
+            <?php
+            echo $payments[$i]['response_comment_2'];
+            $comment_count = 2;
+            ?>
+                                                                                                                    </li><?php
+            } else
+            if ($comment_count == 1) {
+                ?> <input type="hidden" name="comment_count" value="2" />
+                                                                                                                    <textarea class="form-control" name="response_comment" id="response_comment_2_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                                    </textarea>
+                                                                                                                    <button class="comment_btn" id="comment_btn_2_<?= $payments[$i]['id'] ?>">
+                                                                                                                            ADD
+                                                                                                                    </button><?php }
+            ?>
+        <?php
+        if ($payments[$i]['response_comment_3']) {
+            ?>
+                                                                                                                    <li>
+                <?php
+                echo $payments[$i]['response_comment_3'];
+                $comment_count = 3;
+                ?>
+                                                                                                                    </li><?php
+        } else
+        if ($comment_count == 2) {
+                ?> <input type="hidden" name="comment_count" value="3" />
+                                                                                                                    <textarea class="form-control" name="response_comment" id="response_comment_3_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                                    </textarea>
+                                                                                                                    <button class="comment_btn" id="comment_btn_3_<?= $payments[$i]['id'] ?>">
+                                                                                                                            ADD
+                                                                                                                    </button><?php }
+        ?>
+        <?php
+        if ($payments[$i]['response_comment_4']) {
+            ?>
+                                                                                                                    <li>
+                <?php
+                echo $payments[$i]['response_comment_4'];
+                $comment_count = 4;
+                ?>
+                                                                                                                    </li><?php
+            } else
+            if ($comment_count == 3) {
+                ?> <input type="hidden" name="comment_count" value="4" />
+                                                                                                                    <textarea class="form-control" name="response_comment" id="response_comment_4_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                                    </textarea>
+                                                                                                                    <button class="comment_btn" id="comment_btn_4_<?= $payments[$i]['id'] ?>">
+                                                                                                                            ADD
+                                                                                                                    </button><?php }
+        ?>
+        <?php
+        if ($payments[$i]['response_comment_5']) {
+            ?>
+                                                                                                                    <li>
+            <?php
+            echo $payments[$i]['response_comment_5'];
+            $comment_count = 5;
+            ?>
+                                                                                                                    </li><?php
+        } else
+        if ($comment_count == 4) {
+            ?> <input type="hidden" name="comment_count" value="5" />
+                                                                                                                    <textarea class="form-control" name="response_comment" id="response_comment_5_<?= $payments[$i]['id'] ?>" placeholder="Response Comment">
+                                                                                                                    </textarea>
+                                                                                                                    <button class="comment_btn" id="comment_btn_5_<?= $payments[$i]['id'] ?>">
+                                                                                                                            ADD
+                                                                                                                    </button><?php }
+        ?>
+                                                                                            </ul>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                            
+                                                                                            <button type="submit" class="">
+                                                                                                    <i class="glyphicon glyphicon-ok">
+                                                                                                    </i>
+                                                                                            </button>
+                                                                                    </td>
+                                                                            </form>
+                                                                            <td>
+                                                                                    <div style="float: left">
+                                                                                            <div style="display:none" id="reminder_reqid_<?= $payments[$i]['id']; ?>">
+        <?= $payments[$i]['id']; ?>
+                                                                                            </div>
+                                                                                            <div style="display:none" id="reminder_reqid_<?= $payments[$i]['id']; ?>_bkid">
+        <?= $payments[$i]['booking_id']; ?>
+                                                                                            </div>
+                                                                                            <button id="reminder_btn_<?= $payments[$i]['id']; ?>" class="reminder_btn">
+                                                                                                    <i class="glyphicon glyphicon-bell">
+                                                                                                    </i>
+                                                                                            </button>
+                                                                                    </div>
+
+                                                                                    <div style="float:right">
+                                                                                            <div style="display:none" id="del_reqid_<?= $payments[$i]['id']; ?>">
+        <?= $payments[$i]['id']; ?>
+                                                                                            </div>
+                                                                                            <button id="del_btn_<?= $payments[$i]['id']; ?>" class="del_btn">
+                                                                                                    <i class="glyphicon glyphicon-trash">
+                                                                                                    </i>
+                                                                                            </button>
+                                                                                    </div>
+                                                                            </td>
+    <?php }
+    ?>
+                                                    </tr>
+<?php }
+?>
+                                    <p style="margin-left:40%; font-size:18px">
+                                            Balance Remaining: <?php echo "Rs. " . (floatval($booking['paid_by_taxivaxi']) - floatval($total_paid)); ?>
+                                    </p><br>
+                            </tbody>
+                    </table>
+            </div>
+    </div> -->
+
+</section>
+  <div class="box-body">
+                    <div class="col-xs-12 table-responsive no-padding" style="margin:2% 0;">
+                        <table class="table table-striped table-bordered datatable" id="requests_table">
+                            <thead>
+                                <tr style="width:100%; font-size:11px">
+                                    <th style="border-color: red;">Hotel Name</th>
+                                    <th style="border-color: red;">Req Amt</th>
+                                    <th style="border-color: red; width: 100px">Req Acc No</th>
+                                    <th style="border-color: red; width: 200px">QR Code</th>
+                                       <th style="border-color: red; width: 200px">Payment Link</th>
+                                    <th style="border-color: red;">Req DOP</th>
+                                    <th style="border-color: red;">Req Person</th>
+                                    <th style="border-color: red; width: 100px">Req Comment</th>
+                                    <th style="border-color: red;">Requested At</th>
+
+                                    <th>Payment Amt</th>
+                                    <th>Payment Date</th>
+                                    <th>Payment Voucher</th>
+                                    <th style="width: 250px">Response Comment</th>
+                                    <th>Responded At</th>
+
+                                    <th>Balance</th>
+                                   
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+<?php $total_paid = floatval(0);
+for ($i = 0; $i < $paymentsCount; $i++) {
+    $total_paid = $total_paid 
+        + floatval($payments[$i]['amount_paid']) 
+        + floatval($payments[$i]['tds_amount']); ?>
+                                    <tr>
+
+                                        <td style="border-color: red;"><?= $payments[$i]['hotel_name'] ?></td>
+                                        <td style="border-color: red;"><?= $payments[$i]['requested_amount'] ?></td>
+                                        <td style="border-color: red;">
+                                            <?= $payments[$i]['requested_account_no'] ?><br>
+                                            <?= $payments[$i]['requested_beneficiary_name'] ?><br>
+                                            <?= $payments[$i]['requested_bank_name'] ?><br>
+                                            <?= $payments[$i]['requested_ifsc_code'] ?>
+                                        </td>
+                                          </td>
+                                                                             <td style="border-color: red;">
+    <?php if (!empty($payments[$i]['upi_qr_code'])) { ?>
+        <img width="200px" style="cursor:pointer;" 
+             src="<?php echo $payments[$i]['upi_qr_code']; ?>" 
+             onclick="showQrPopup(this.src)" />
+    <?php } else { echo 'NA'; } ?>
+</td>
+                                     <td style="border:1px solid red; max-width:50px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+    <a href="<?= $payments[$i]['payment_link'] ?>" target="_blank" title="<?= $payments[$i]['payment_link'] ?>">
+        <?= $payments[$i]['payment_link'] ?>
+    </a>
+</td>
+
+                                        <td style="border-color: red;"><?= date('d M Y', strtotime($payments[$i]['requested_date_of_payment'])) ?></td>
+                                        <td style="border-color: red;"><?= $payments[$i]['username'] ?></td>
+                                        <td style="border-color: red;"><?= $payments[$i]['request_comment'] ?></td>
+                                        <td style="border-color: red;"><?= date('d M Y h:i A', strtotime($payments[$i]['requested_at'])) ?></td>
+
+    <?php if ($payments[$i]['responded_at']) { ?>
+                                            <td><?= $payments[$i]['amount_paid'] ?></td>
+                                            <td><?= date('d M Y', strtotime($payments[$i]['payment_date'])) ?></td>
+                                            <td>
+                                                <a href="<?= $payments[$i]['voucher']; ?>">Voucher</a>
+                                           
+                                            </td>
+                                            <td>
+                                                <ul>
+                                                    <?php $comment_count = 0; ?>
+                                                    <?php if ($payments[$i]['response_comment']) { ?> <li><?php echo $payments[$i]['response_comment'];
+                                            $comment_count = 1; ?></li> <?php }   ?>
+                                            <?php if ($payments[$i]['response_comment_2']) { ?> <li><?php echo $payments[$i]['response_comment_2'];
+                                                $comment_count = 2; ?></li> <?php }  ?>
+                                            <?php if ($payments[$i]['response_comment_3']) { ?> <li><?php echo $payments[$i]['response_comment_3'];
+                                                $comment_count = 3; ?></li> <?php }  ?>
+                                            <?php if ($payments[$i]['response_comment_4']) { ?> <li><?php echo $payments[$i]['response_comment_4'];
+                                                $comment_count = 4; ?></li> <?php }  ?>
+                                            <?php if ($payments[$i]['response_comment_5']) { ?> <li><?php echo $payments[$i]['response_comment_5'];
+                                    $comment_count = 5; ?></li> <?php }   ?>
+                                                </ul>
+                                            </td>
+                                            <td><?= date('d M Y h:i A', strtotime($payments[$i]['responded_at'])) ?></td>
+                                            <td><?php echo number_format(floatval($payments[$i]['requested_amount']) - floatval($payments[$i]['amount_paid']), 2); ?></td>
+                                 
+    <?php } else { ?>
+                                        <td><?php echo $payments[$i]['amount_paid'] ?></td>
+                                        <td><?php echo date('d M Y h:i A', strtotime($payments[$i]['payment_date'])) ?></td>
+                                        <td><?php if(!empty($payments[$i]['voucher'])){ ?> <a href="<?php echo $payments[$i]['voucher'] ?>">Voucher</a><?php } ?></td>
+
+                                        <td>
+                                            <ul>
+                                                <?php $comment_count = 0; ?>
+                                                <?php if ($payments[$i]['response_comment']) { ?> <li><?php echo $payments[$i]['response_comment'];
+                                                    $comment_count = 1; ?></li> <?php }  ?>
+                                                <?php if ($payments[$i]['response_comment_2']) { ?> <li><?php echo $payments[$i]['response_comment_2'];
+                                                    $comment_count = 2; ?></li> <?php }  ?>
+                                                <?php if ($payments[$i]['response_comment_3']) { ?> <li><?php echo $payments[$i]['response_comment_3'];
+                                                    $comment_count = 3; ?></li> <?php } ?>
+                                                <?php if ($payments[$i]['response_comment_4']) { ?> <li><?php echo $payments[$i]['response_comment_4'];
+                                                    $comment_count = 4; ?></li> <?php } ?>
+                                                <?php if ($payments[$i]['response_comment_5']) { ?> <li><?php echo $payments[$i]['response_comment_5'];
+                                                    $comment_count = 5; ?></li> <?php }  ?>
+                                            </ul>
+                                        </td>
+                                        <td></td>
+                                        <td></td>
+                                     
+                                   
+                                    
+                    <?php } ?>
+                                <td ><?php if ($_SESSION['is_super_admin'] == '1' || $_SESSION['is_responsible_for_payment'] == '1'){?>
+                            
+
+                                    <a href="#" class="btn btn-xs btn-success" data-toggle="modal" data-target="#showPaymentRequestLogs" data-payment_voucher_id="<?php echo $payments[$i]['id']; ?>"> Show Logs</a>
+                                    <?php }?>
+                                </td>
+                                </tr>
+                <?php } ?>  
+                <?php if($booking['is_prepaid_booking'] == 0) { ?>
+                            <p style="margin-left:40%; font-size:18px">Balance Remaining: <?php echo "Rs. " . number_format((floatval($booking['paid_by_taxivaxi']) - floatval($total_paid)), 2); ?></p><br>
+                            <?php } else { ?>
+                                <p style="margin-left:40%; font-size:18px">Balance Remaining: <?php echo "Rs. " . number_format(0, 2); ?></p><br>   
+                            <?php } ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+    <div class="modal fade" role="dialog" id="showPaymentRequestLogs">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Vendor Payment Request Logs</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Modal body -->
+            <div class="modal-body">
+                <table class="table table-striped table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Sr.No</th>
+                            <th>Action</th>
+                            <th>Date | Time</th>
+                            <th>Comment</th>
+                            <th>Action By User</th>
+                        </tr>
+                    </thead>
+                    <tbody id="service_date_row">
+
+                    </tbody>
+
+                </table>
+            </div>
+            <!-- Modal footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+            </div>
+
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+    $(document).ready(function () {
+        // is AC Room toggle button script
+        if ($('#is_ac_room').val() == '1') {
+            $('#is_ac_room_btn button[value="1"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        } else if ($('#is_ac_room').val() == '0') {
+            $('#is_ac_room_btn button[value="0"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        }
+
+        $('#is_ac_room_btn button').click(function () {
+            $('input[name="is_ac_room"]').val($(this).val());
+            $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        });
+
+        // Daily Breakfast booking toggle button script
+
+        if ($('#daily_breakfast').val() == 'Yes') {
+            $('#daily_breakfast_btn button[value="Yes"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        } else if ($('#daily_breakfast').val() == 'No') {
+            $('#daily_breakfast_btn button[value="No"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        }
+
+        $('#daily_breakfast_btn button').click(function () {
+            $('input[name="daily_breakfast"]').val($(this).val());
+            // Set the active button
+            $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        });
+
+        // is prepaid booking toggle button script
+        if ($('#is_prepaid_booking').val() == '1') {
+            $('#is_prepaid_booking_btn button[value="1"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        } else if ($('#is_prepaid_booking').val() == '0') {
+            $('#is_prepaid_booking_btn button[value="0"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        }
+
+        $('#is_prepaid_booking_btn button').click(function () {
+            $('input[name="is_prepaid_booking"]').val($(this).val());
+            $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        });
+
+
+        // Initial load pe check
+                if ($('#is_prepaid_booking').val() == '1') {
+                    $('#payment_proof_row').show();
+                    $('#payment_proof').prop('required', true);   // ✅ required
+                } else {
+                    $('#payment_proof_row').hide();
+                    $('#payment_proof').prop('required', false);  // ❌ not required
+                }
+
+                // click event
+                $('#is_prepaid_booking_btn button').click(function () {
+                    let value = $(this).val();
+
+                    // hidden input set
+                    $('#is_prepaid_booking').val(value);
+
+                    // active button toggle
+                    $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+
+                    // show/hide + required logic
+                    if (value == '1') {
+                        $('#payment_proof_row').show();
+                        $('#payment_proof').prop('required', true);   // ✅ required
+                    } else {
+                        $('#payment_proof_row').hide();
+                        $('#payment_proof').prop('required', false);  // ❌ remove required
+                        $('#payment_proof').val(''); // optional reset
+                    }
+                });
+
+        $('#send_sms_btn button').click(function () {
+            $('input[name="send_sms"]').val($(this).val());
+            $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        });
+
+        $('#send_email_btn button').click(function () {
+            $('input[name="send_email"]').val($(this).val());
+            $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        });
+
+        $('#is_vendor_gst_applicable_btn button').click(function () {
+            $('input[name="is_vendor_gst_applicable"]').val($(this).val());
+            $(this).addClass('btn-primary active').siblings().removeClass('btn-primary active');
+              $('#vendor_per_night_price').trigger('change');
+        });
+
+    });
+</script>
+
+
+<script>
+    $(document).ready(function () {
+
+        // calculate total room price using per day
+        $('#per_day_room_price').on('change', function () {
+            //$('#submitBtn').attr('disabled', 'disabled');
+            var per_day_room_price = $('#per_day_room_price').val();
+            var day = '<?php echo $day; ?>';
+            var room_price = per_day_room_price * day;
+            $('#room_price').val(room_price);
+            //$('#submitBtn').removeAttr('disabled');
+        });
+
+        // calculate total room price using per day
+        $('#vendor_per_night_price,#vendor_room_nights,#is_vendor_gst_applicable,#extras').on('change', function () {
+            //$('#submitBtn').attr('disabled', 'disabled');
+            var per_day_room_price = $('#vendor_per_night_price').val();
+            var vendor_room_nights = $('#vendor_room_nights').val();
+            var extras = $('#extras').val();
+            var total_room_price = per_day_room_price * vendor_room_nights;
+            var vendor_non_taxable_amount=parseFloat(total_room_price)+parseFloat(extras);
+            $('#vendor_non_taxable_amount').val(vendor_non_taxable_amount);
+            $('#paid_by_taxivaxi').val(vendor_non_taxable_amount);
+            
+            var dep_datetime = "<?php echo $booking['dep_datetime']; ?>"; // e.g. 2025-09-21
+            var depDate = new Date(dep_datetime); 
+            var compareDate = new Date("2025-09-22"); 
+            var vendor_per_night_base_price = 0;
+            var is_vendor_gst_applicable = $('#is_vendor_gst_applicable').val();
+        
+            if(is_vendor_gst_applicable==1){
+                if(depDate >= compareDate){
+                    if(per_day_room_price > 7875) {
+                        vendor_per_night_base_price = (per_day_room_price / 1.18).toFixed(2);
+                    }else{
+                        vendor_per_night_base_price = (per_day_room_price / 1.05).toFixed(2);
+                    }
+                }else{
+                    if(per_day_room_price > 8400) {
+                        vendor_per_night_base_price = (per_day_room_price / 1.18).toFixed(2);
+                    }else{
+                        vendor_per_night_base_price = (per_day_room_price / 1.12).toFixed(2);
+                    }
+                }
+            }else{
+                vendor_per_night_base_price=per_day_room_price;
+            }
+
+            $('#vendor_per_night_base_price').val(vendor_per_night_base_price);
+            
+            //$('#submitBtn').removeAttr('disabled');
+        });
+
+        var access_token = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+        /*CKEDITOR.replace( 'footer_text' );*/
+        $(".js-basic-single").select2();
+
+        $('#vendor_bill_date').daterangepicker({
+            "singleDatePicker": true,
+            "timePicker": false,
+            "defaultDate": new Date(),
+            locale: {
+                format: 'YYYY-MM-DD'
+            }
+        });
+
+        $('#vendor_igst').change(function () {
+            $('#vendor_cgst').val(0);
+            $('#vendor_sgst').val(0);
+        });
+        $('#vendor_cgst').change(function () {
+            var cgst = $(this).val();
+            $('#vendor_igst').val(0);
+            $('#vendor_sgst').val(cgst);
+        });
+
+        var getRoomPrice = (function (room_type, days) {
+            $('#submitBtn').attr('disabled', 'disabled');
+            jQuery.ajax({
+                url: '<?php echo API_HOTEL_URL; ?>' + 'getRoomPrice',
+                type: 'post',
+                data: {
+                    room_type: room_type,
+                    days: days
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#room_price').val('');
+                    } else {
+                        //console.log(data.response.result.RoomPrice);
+                        var per_day_room_price = data.response.result.RoomPrice['per_day_room_price'];
+                        var room_price = data.response.result.RoomPrice['room_price'];
+                        //alert(per_day_room_price);
+                        if (room_type === 'Bucket 5') {
+                            $('#per_day_room_price').removeAttr('disabled');
+                            
+                        } else {
+                            $('#per_day_room_price').attr('disabled', 'disabled');
+                        }
+                        // $('#per_day_room_price').attr('disabled', 'disabled');
+                        $('#room_price').val(room_price);
+                        $('#per_day_room_price').val(per_day_room_price);
+                        $('#submitBtn').removeAttr('disabled');
+                    }
+                },
+                error: function (data) {
+                    $('#room_price').val('');
+                }
+            });
+        });
+        
+        var getVendorGstDetails = (function (access_token, hotel_id) {
+            jQuery.ajax({
+                url: '<?php echo API_HOTEL_URL; ?>' + 'getvendorgsthotel',
+                type: 'post',
+                data: {
+                    access_token: access_token,
+                    hotel_id: hotel_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    console.log(data.response);
+                    if (data.success == '1') {
+                        if (data.success == '1' && Array.isArray(data.response) && data.response.length > 0) {
+
+                            var vendorGstValue = parseInt(data.response[0].is_vendor_gst_applicable);
+                        
+                            // Apply your logic
+                            var gstApplicable = (vendorGstValue === 1 || vendorGstValue === 2 || vendorGstValue === 3) ? 1 : 0;
+                        
+                            // Set the hidden input value
+                            $('#is_vendor_gst_applicable').val(gstApplicable);
+                        
+                            // Update toggle button state visually
+                            let yesButton = $('#is_vendor_gst_applicable_btn button[value="1"]');
+                            let noButton = $('#is_vendor_gst_applicable_btn button[value="0"]');
+                        
+                            if (gstApplicable === 1) {
+                                yesButton.addClass('btn-primary active');
+                                noButton.removeClass('btn-primary active');
+                            } else {
+                                noButton.addClass('btn-primary active');
+                                yesButton.removeClass('btn-primary active');
+                            }
+                        }else{
+                            $('#is_vendor_gst_applicable').val(0);
+
+                            let yesButton = $('#is_vendor_gst_applicable_btn button[value="1"]');
+                            let noButton = $('#is_vendor_gst_applicable_btn button[value="0"]');
+                            
+                            yesButton.removeClass('btn-primary active');
+                            noButton.removeClass('btn-primary active');
+            
+                        }
+                    
+                    } else {
+                        $('#is_vendor_gst_applicable').val(0);
+
+                        let yesButton = $('#is_vendor_gst_applicable_btn button[value="1"]');
+                        let noButton = $('#is_vendor_gst_applicable_btn button[value="0"]');
+                            
+                        yesButton.removeClass('btn-primary active');
+                        noButton.removeClass('btn-primary active');
+                    }
+
+                },
+                error: function (data) {
+
+                }
+            });
+        });
+
+        var getHotelDetails = (function (access_token, hotel_id) {
+            jQuery.ajax({
+                url: '<?php echo API_HOTEL_URL; ?>' + 'viewHotel',
+                type: 'post',
+                data: {
+                    access_token: access_token,
+                    hotel_id: hotel_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#hotel_email').val('');
+                        $('#hotel_contact').val('');
+                        $('#assigned_hotel_address').val('');
+                        $('#hotel_gst_id').val('');
+                        $('#hotel_google_address').val('');
+                        $('#hotel_reception_number').val('');
+                        
+                    } else {
+                        var hotel = data.response.Hotel;
+                        $('#hotel_email').val(hotel.hotel_email);
+                        $('#hotel_contact').val(hotel.hotel_contact);
+                        $('#assigned_hotel_address').val(hotel.hotel_address);
+                        $('#hotel_gst_id').val(hotel.gst_id);
+                        $('#hotel_google_address').val(hotel.hotel_google_address);
+                        $('#hotel_reception_number').val(hotel.reception_number);
+                        
+                    }
+                },
+                error: function (data) {
+
+                }
+            });
+        });
+
+        var getGSTDetails = (function (access_token, gst_id) {
+            jQuery.ajax({
+                url: 'https://corporate.taxivaxi.com/api/utilities/getGSTDetails',
+                type: 'post',
+                data: {
+                    access_token: access_token,
+                    gst_id: gst_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    var gst_detail = data.result.source_output;
+                    var status = gst_detail.status;
+                    if (status == 'id_found') {
+                        var legal_name = gst_detail.legal_name;
+                        var address = gst_detail.principal_place_of_business_fields.principal_place_of_business_address;
+                        var door_number = address.door_number;
+                        var street = address.street;
+                        var dst = address.dst;
+                        var location = address.location;
+                        var state_name = address.state_name;
+                        var pincode = address.pincode;
+                        gst_detail_html = '<strong style="color:green">' + legal_name + '<br>' + door_number + '<br>' + street + '<br>' + location + '<br>' + dst + '<br>' + state_name + ' - ' + pincode + '</strong>';
+                        $("#td_vendor_gst_details").html(gst_detail_html);
+                    } else {
+                        $("#td_vendor_gst_details").html('<strong style="color: red">Invalid GST Number!</strong>');
+                    }
+                },
+                error: function (data) {
+                    $("#td_vendor_gst_details").html('<strong style="color: red">Invalid GST Number!</strong>');
+                }
+            });
+        });
+
+        $('#assigned_room_type').change(function () {
+            var input_type = $("#assigned_room_type").attr('type');
+            if(input_type == 'text')
+            {
+                //Do nothing
+            }
+            else
+            {
+                var room_type = $('#assigned_room_type').val();
+                //console.log(room_type);
+                var days = $('#days').val();
+                //alert(days);
+                getRoomPrice(room_type, days);
+            }
+        });
+
+        $('#hotel_id').change(function () {
+            var hotel_id = $("#hotel_id").val();
+            var assigned_hotel = $("#hotel_id option:selected").data("hotel-name");
+            $("#assigned_hotel").val(assigned_hotel);
+            getHotelDetails(access_token, hotel_id);
+            getVendorGstDetails(access_token, hotel_id);
+        });
+
+        $('#vendor_gst_id').change(function () {
+            var gst_id = $('#vendor_gst_id').val();
+            getGSTDetails(access_token, gst_id);
+        });
+
+        /*$('#is_vendor_registered').change(function()
+         {
+         var is_vendor_registered = $("#is_vendor_registered").val();
+         if(is_vendor_registered == '1')
+         $("#vendor_gst_id").attr('required',true);
+         else
+         $("#vendor_gst_id").attr('required',false);
+         });*/
+
+        $('#requests_table').on('click', '.comment_btn', function () {
+            var comment_count = $(this).attr('id').split("_")[2];
+            var payment_req_id = $(this).attr('id').split("_")[3];
+
+            var response_comment_id = "#response_comment_" + comment_count + "_" + payment_req_id;
+
+            if ($(response_comment_id).val()) {
+                jQuery.ajax({
+                    url: '<?php echo API_HOTEL_URL ?>' + 'addResponseCommentPaymentRequest',
+                    type: 'post',
+                    data: {
+                        access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+                        payment_req_id: payment_req_id,
+                        response_comment: $(response_comment_id).val(),
+                        comment_count: comment_count
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.success == '0') {
+                            alert('Error Adding Comment');
+                        } else {
+                            alert('Comment Added Successfully!!');
+                            location.reload(true);
+                        }
+                    },
+                    error: function (data) {}
+                });
+            } else {
+                alert('Comment cannot be empty!!');
+            }
+
+        });
+
+        $('#requests_table').on('click', '.reminder_btn', function () {
+            var id = $(this).attr('id').split("_").pop();
+            var req_id = "#reminder_reqid_" + id;
+
+            var bkid_id = "#reminder_reqid_" + id + "_bkid";
+
+            jQuery.ajax({
+                url: '<?php echo API_HOTEL_URL ?>' + 'reminderPaymentRequest',
+                type: 'post',
+                data: {
+                    access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+                    payment_req_id: $(req_id).text(),
+                    booking_id: $(bkid_id).text()
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        alert('Error Sending Reminder');
+                    } else {
+                        alert('Reminder Sent successfully!!');
+                    }
+                },
+                error: function (data) {}
+            });
+        });
+
+        $('#requests_table').on('click', '.del_btn', function () {
+            var id = $(this).attr('id').split("_").pop();
+            var req_id = "#del_reqid_" + id;
+
+            var conf = confirm("Are you sure you want to delete this request ?");
+
+            if (conf) {
+                jQuery.ajax({
+                    url: '<?php echo API_HOTEL_URL ?>' + 'deletePaymentRequest',
+                    type: 'post',
+                    data: {
+                        access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+                        payment_req_id: $(req_id).text()
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.success == '0') {
+                            alert('Error Deleting Request');
+                        } else {
+                            alert('Request Deleted Successfully!!');
+                            location.reload(true);
+                        }
+                    },
+                    error: function (data) {}
+                });
+            }
+
+        });
+        
+        $('#submitBtn').click(function(event) {
+            let isValid = true;
+            var room_price = $("#per_day_room_price").val();
+            var room_type = $("#assigned_room_type").val();
+            
+            if(room_type == "Bucket 5"){
+                if(room_price <= 2400){
+                    $("#per_day_room_price").css('border', '1px solid red');  
+                    isValid = false;
+                    // alert("For Bucket 5, the room price must be greater than 2400.");
+                }
+            }
+
+              if ($('#is_prepaid_booking').val() == '1' && !$('#payment_proof').is('[data-reassign-locked]')) {
+        if ($('#payment_proof').val() === '') {
+            isValid = false;
+            $('#payment_proof').css('border', '1px solid red');
+        } else {
+            $('#payment_proof').css('border', '');
+        }
+    }
+            
+            $('.check_required:not([data-reassign-locked])').each(function() {
+                if ($(this).val() === '') {
+                    isValid = false;
+                    $(this).css('border', '1px solid red');  
+                } else {
+                    $(this).css('border', '');  
+                }
+            });
+            
+            if (isValid) {
+                $('#assign-hotel-form').submit(); 
+            }else{
+                event.preventDefault();
+            }
+        });
+
+    });
+</script>
+
+<script>
+    const isAcRoomBtn = document.getElementById('is_ac_room_btn');
+    const isDaily_breakfast_btn = document.getElementById('daily_breakfast_btn');
+    const isPrepaidBookingBtn = document.getElementById('is_prepaid_booking_btn');
+    const isSendSmsBtn = document.getElementById('send_sms_btn');
+    const isSendEmailBtn = document.getElementById('send_email_btn');
+    const isVendorGstApplicableBtn = document.getElementById('is_vendor_gst_applicable_btn');
+
+    // Listen for the click event of the toggle button
+    if(isAcRoomBtn){
+        isAcRoomBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+        });
+    }
+    
+    isDaily_breakfast_btn.addEventListener('click', (event) => {
+        event.preventDefault();
+    });
+    isSendSmsBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+    });
+    isSendEmailBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+    });
+    isPrepaidBookingBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+    });
+    
+    if(isVendorGstApplicableBtn){
+        isVendorGstApplicableBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+        });
+    }
+    
+    
+        $('#check_eligibility').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var people_id = button.data('people_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            
+            
+
+            jQuery.ajax({
+                url: '/api/hotels/getTravelPolicyByPeople',
+                type: 'post',
+                data: {
+                    people_id: people_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    $('#eligibility_table tbody').empty();
+                    // console.log(data);
+                    if (data.success == '0') {
+                        $('#eligibility_table').append("<tr><td colspan='5'>No eligibility details available.</td></tr>");
+                    } else {
+                        // Populate the table with fetched eligibility data
+                        var eligibilities = data.result;
+                        var tableContent = '';  // Initialize an empty string to hold all rows
+                
+                        eligibilities.forEach(function(eligibility) {
+                            let hotel_eligibility_tier = (eligibility.hotel_eligibility_tier === null || eligibility.hotel_eligibility_tier === '') ? 'NA' : eligibility.hotel_eligibility_tier;
+                            let hotel_city_names = (eligibility.hotel_city_names === null || eligibility.hotel_city_names === '') ? 'NA' : eligibility.hotel_city_names;
+                            let hotel_categories = (eligibility.hotel_categories === null || eligibility.hotel_categories === '') ? 'NA' : eligibility.hotel_categories;
+                            let hotel_eligibility_meal = (eligibility.hotel_eligibility_meal === null || eligibility.hotel_eligibility_meal === 'No Limit') ? 'NA' : eligibility.hotel_eligibility_meal;
+                            let hotel_budget = (eligibility.hotel_budget === null || eligibility.hotel_budget === '') ? 'No Limit' : eligibility.hotel_budget;
+                            
+                            tableContent += `
+                                <tr>
+                                    <td>${hotel_eligibility_tier}</td>
+                                    <td>${hotel_city_names}</td>
+                                    <td>${hotel_categories}</td>
+                                    <td>${hotel_eligibility_meal}</td>
+                                    <td>${hotel_budget}</td>
+                                </tr>
+                            `;
+                        });
+                
+                        // Append all the rows to the table at once
+                        $('#eligibility_table tbody').append(tableContent);
+                    }
+                },
+                error: function (data)
+                {
+                    alert("No Logs found!!!");
+                }
+            });
+
+        });
+</script>
+
+
+<script>
+       $('#showPaymentRequestLogs').on('show.bs.modal', function (event) {
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var payment_voucher_id = button.data('payment_voucher_id'); // Extract info from data-* attributes
+            var modal = $(this);
+
+            jQuery.ajax({
+                url: '/api/hotels/getVendorPaymentRequestActionLogs',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    payment_voucher_id: payment_voucher_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    //console.log(data);
+                    if (data.success == '0')
+                    {
+                        //alert('No such Tagging Date found. Please add');
+                        $("#service_date_row").empty();
+                    } else
+                    {
+                        //console.log(data.response);
+                        var Dates = data.response.Logs;
+                        var i;
+                        $("#service_date_row").empty();
+                        //console.log(Dates);
+                        for (i = 0; i < Dates.length; i++) {
+                            $("#service_date_row").append("<tr><td>" + (i + 1) + "</td><td>" + Dates[i].action + "</td><td>" + Dates[i].action_date + "</td><td>" + Dates[i].action_comment + "</td><td>" + Dates[i].employee_name + "</td></tr>");
+                        }
+                    }
+                },
+                error: function (data)
+                {
+                    alert("No Logs found!!!");
+                }
+            });
+
+
+
+        });
+</script>
+<script>
+    $(document).on('keydown', 'input[type="number"]', function (e) {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+        }
+    });
+</script>
+
+<?php if ($reassignFieldRestriction) { ?>
+<style>
+    #assign-hotel-form .reassign-field-locked {
+        background-color: #eee;
+        cursor: not-allowed;
+    }
+
+    #assign-hotel-form .reassign-toggle-locked {
+        opacity: .6;
+        pointer-events: none;
+    }
+</style>
+<script>
+$(document).ready(function() {
+    var editableFields = <?php echo json_encode(array_values($reassignUpdateFields)); ?>;
+    var editableLookup = {};
+
+    $.each(editableFields, function(_, fieldName) {
+        editableLookup[fieldName] = true;
+    });
+
+    $('#assign-hotel-form').find('input, select, textarea').each(function() {
+        var $field = $(this);
+        var fieldName = $field.attr('name');
+
+        if (!fieldName || fieldName === 'booking_id' || fieldName === 'status_auth_taxivaxi' || fieldName === 'redirect_u') {
+            return;
+        }
+        if (editableLookup[fieldName]) {
+            return;
+        }
+
+        $field.attr('data-reassign-locked', '1');
+        if ($field.attr('type') === 'hidden') {
+            return;
+        }
+        if ($field.is('select')) {
+            $field.addClass('reassign-field-locked').on('mousedown keydown', function(event) {
+                event.preventDefault();
+            });
+            if ($field.hasClass('js-basic-single')) {
+                $field.next('.select2-container').addClass('reassign-toggle-locked');
+            }
+        } else if ($field.is(':checkbox, :radio, :file')) {
+            $field.prop('disabled', true).addClass('reassign-field-locked');
+        } else {
+            $field.prop('readonly', true).addClass('reassign-field-locked');
+        }
+    });
+
+    var toggleFieldIds = {
+        is_ac_room: '#is_ac_room_btn',
+        daily_breakfast: '#daily_breakfast_btn',
+        is_prepaid_booking: '#is_prepaid_booking_btn',
+        send_sms: '#send_sms_btn',
+        send_email: '#send_email_btn',
+        is_vendor_gst_applicable: '#is_vendor_gst_applicable_btn'
+    };
+
+    $.each(toggleFieldIds, function(fieldName, selector) {
+        if (!editableLookup[fieldName]) {
+            $(selector).addClass('reassign-toggle-locked');
+        }
+    });
+});
+</script>
+<?php } ?>

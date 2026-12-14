@@ -1,0 +1,189 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $ratesData = json_decode($this->rates, true);
+    $rates = array();
+    if(isset($ratesData['response'])){
+        $rates = $ratesData['response']['Rates'];
+    }
+?>
+
+
+<style>
+
+    table.dataTable tbody th, table.dataTable tbody td {
+    padding: 15px 10px;
+
+    }
+
+     .odd {
+        font-size: 11px !important;
+    }
+    .even{
+       font-size: 11px !important; 
+    }
+
+
+    </style>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">Company Rates</div>
+    <div style="text-align:right; float: right;">
+    	
+        <a href="/download/company/rates"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Company Rates</button></a>&nbsp;&nbsp;&nbsp;
+        
+    </div> 
+    <div style="float: left;">
+        <a href="/taxivaxi/add-company-rate"><button class="btn btn-primary pull-right">Add New Rate</button></a>
+    </div>
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    
+                </div>
+                <div class="box-body no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+    <thead>
+        <tr style="font-size:11px">
+            <th>ID</th>
+            <th>Company</th>
+            <th>Package</th>
+            <th>State</th>
+            <th>City</th>
+            <th>Taxi Type</th>
+            <th>Tour Type</th>
+            <th>Kms</th>
+            <th>Hours</th>
+            <th>Km Rate</th>
+            <th>Hour Rate</th>
+            <th>Base Rate</th>
+            <th>Night Rate</th>
+            <th>Modified</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+      <tbody></tbody>
+</table>
+
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function () {
+
+    var token = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?? ""; ?>';
+    var user  = 'Taxivaxi';
+
+    console.log("Access Token from PHP Session:", token);
+    console.log("User Type:", user);
+
+    if (!token || token.trim() === "") {
+        console.error("TOKEN EMPTY OR MISSING");
+        alert("Access token missing. Please login again.");
+        return;
+    }
+
+    var table = $('#table_booking').DataTable({
+        processing: false,
+        serverSide: true,
+        ordering: false,
+        pageLength: 10,
+
+        ajax: {
+            url: '<?php echo API_TAXI_URL; ?>getAllRatesList',
+            type: 'POST',
+            dataType: 'json',
+            data: function (d) {
+               
+                d.access_token = token;
+                d.user = user;
+                return d;
+            },
+            dataSrc: function (json) {
+                
+                if (json.error) {
+                    console.error(" API ERROR:", json.error);
+                    return [];
+                }
+                return json.data || [];
+            },
+            error: function (xhr, status, error) {
+                console.error("AJAX FAILED");
+                console.error("Status:", status);
+                console.error("Error:", error);
+                console.error("Response Text:", xhr.responseText);
+            }
+        },
+
+        columns: [
+            { data: "id" },
+            { data: "corporate_name" },
+            { data: "package_name" },
+            { data: "state_name" },
+            { data: "city_name" },
+            { data: "taxi_type" },
+            {
+                data: "tour_type",
+                render: function(d) {
+                    return d == 1 ? 'Local' : 'Outstation';
+                }
+            },
+            { data: "kms" },
+            {
+                data: "hours",
+                render: function(d, t, r) {
+                    return r.tour_type == 1 ? d + ' hrs' : '-';
+                }
+            },
+            { data: "km_rate" },
+            {
+                data: "hour_rate",
+                render: function(d, t, r) {
+                    return r.tour_type == 1 ? d : '-';
+                }
+            },
+            { data: "base_rate" },
+            { data: "night_rate" },
+            {
+                data: "modified",
+                render: function(d) {
+                    return d ? d : '-';
+                }
+            },
+            {
+                data: "id",
+                render: function(id) {
+                    return `
+                        <a href="/taxivaxi/edit-company-rate/${id}">Edit</a> /
+                        <a href="#" onclick="Confirm.render(
+                            'Are you sure?',
+                            '/taxivaxi/delete-company-rate/${id}'
+                        )">Delete</a>
+                    `;
+                }
+            }
+        ]
+    });
+
+});
+</script>

@@ -1,0 +1,793 @@
+<?php
+// Rendered asynchronously inside the Client Ledger loading shell.
+if (!function_exists('formatIndianAmount')) {
+    function formatIndianAmount($amount)
+    {
+        $amount = (float) $amount;
+        $sign = $amount < 0 ? '-' : '';
+        list($integer, $decimal) = explode('.', number_format(abs($amount), 2, '.', ''));
+
+        if (strlen($integer) > 3) {
+            $lastThree = substr($integer, -3);
+            $remaining = substr($integer, 0, -3);
+            $remaining = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $remaining);
+            $integer = $remaining . ',' . $lastThree;
+        }
+
+        return $sign . $integer . '.' . $decimal;
+    }
+}
+
+$ledgerData = json_decode($this->ledger, true);
+$clients = array();
+$error = '';
+$generatedAt = '';
+
+if (is_array($ledgerData) && isset($ledgerData['success']) && $ledgerData['success'] == '1') {
+    $clients = isset($ledgerData['response']['Clients']) ? $ledgerData['response']['Clients'] : array();
+    $generatedAt = isset($ledgerData['response']['generated_at'])
+        ? $ledgerData['response']['generated_at'] : '';
+} else {
+    $error = is_array($ledgerData) && !empty($ledgerData['error'])
+        ? $ledgerData['error']
+        : 'Unable to load the client ledger.';
+}
+
+$companyOptions = array();
+$entityOptions = array();
+$entityClientMap = array();
+foreach ($clients as $clientOption) {
+    $companyOptions[(int) $clientOption['admin_id']] = $clientOption['corporate_name'];
+    $entityId = (int) $clientOption['billing_entity_id'];
+    $adminId = (int) $clientOption['admin_id'];
+    $entityOptions[$entityId] = $clientOption['entity_name'];
+    if (!isset($entityClientMap[$entityId])) {
+        $entityClientMap[$entityId] = array();
+    }
+    if (!in_array($adminId, $entityClientMap[$entityId], true)) {
+        $entityClientMap[$entityId][] = $adminId;
+    }
+}
+asort($companyOptions);
+asort($entityOptions);
+
+$clients = array_values(array_filter($clients, function ($client) {
+    if ((int) $this->client_id > 0 && (int) $client['admin_id'] !== (int) $this->client_id) {
+        return false;
+    }
+    if ((int) $this->billing_entity_id >= 0
+        && (int) $client['billing_entity_id'] !== (int) $this->billing_entity_id) {
+        return false;
+    }
+    if ($this->outstanding_only && (float) $client['outstanding_amount'] <= 0.005) {
+        return false;
+    }
+    return true;
+}));
+
+$totals = array(
+    'opening_balance' => 0,
+    'amount_billed' => 0,
+    'amount_pending_bill' => 0,
+    'amount_unverified' => 0,
+    'amount_verified' => 0,
+    'amount_unbilled' => 0,
+    'amount_paid' => 0,
+    'amount_tds' => 0,
+    'age_0_30' => 0,
+    'age_31_60' => 0,
+    'age_61_90' => 0,
+    'age_91_180' => 0,
+    'age_181_plus' => 0,
+    'outstanding_amount' => 0
+);
+foreach ($clients as $clientTotalRow) {
+    $totals['opening_balance'] += (float) $clientTotalRow['opening_balance'];
+    $totals['amount_billed'] += (float) $clientTotalRow['amount_billed'];
+    $totals['amount_pending_bill'] += (float) $clientTotalRow['amount_pending_bill'];
+    $totals['amount_unverified'] += (float) $clientTotalRow['amount_unverified'];
+    $totals['amount_verified'] += (float) $clientTotalRow['amount_verified'];
+    $totals['amount_unbilled'] += (float) $clientTotalRow['amount_unbilled'];
+    $totals['amount_paid'] += (float) $clientTotalRow['amount_paid'];
+    $totals['amount_tds'] += (float) $clientTotalRow['amount_tds'];
+    $totals['outstanding_amount'] += (float) $clientTotalRow['outstanding_amount'];
+    foreach (array('age_0_30', 'age_31_60', 'age_61_90', 'age_91_180', 'age_181_plus') as $ageKey) {
+        $totals[$ageKey] += (float) $clientTotalRow[$ageKey];
+    }
+}
+$reconciliationUrl = $this->url('businesstaxivaxi-client-ledger-reconciliation') . '?' . http_build_query(array(
+    'from_date' => $this->from_date,
+    'to_date' => $this->to_date,
+    'client_id' => $this->client_id,
+    'billing_entity_id' => $this->billing_entity_id
+));
+?>
+
+<style>
+#ledger_filter_form .select2-container {
+    display: block;
+    width: 100% !important;
+}
+#ledger_filter_form .select2-container--default .select2-selection--single {
+    height: 34px;
+    border: 1px solid #d2d6de;
+    border-radius: 0;
+}
+#ledger_filter_form .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 32px;
+    padding-left: 12px;
+}
+#ledger_filter_form .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 32px;
+}
+.ledger-filter-panel {
+    margin: 12px 15px;
+    padding: 0;
+    background: #f8fafc;
+    border: 1px solid #dce4ea;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.ledger-filter-header {
+    padding: 11px 14px;
+    background: #fff;
+    border-bottom: 1px solid #e5eaee;
+    color: #34495e;
+}
+.ledger-filter-header strong { font-size: 14px; }
+.ledger-filter-header .filter-help { font-size: 12px; color: #7f8c8d; }
+.ledger-filter-body { padding: 14px; }
+.ledger-filter-fields { margin-left: -7px; margin-right: -7px; }
+.ledger-filter-fields > div { padding-left: 7px; padding-right: 7px; }
+.ledger-filter-fields label {
+    display: block;
+    margin-bottom: 6px;
+    color: #4d5d6c;
+    font-size: 12px;
+    font-weight: 600;
+}
+.ledger-filter-fields label i { width: 14px; color: #8495a5; }
+.ledger-date-input .form-control {
+    background-color: #fff;
+    cursor: pointer;
+}
+.ledger-date-input .input-group-addon {
+    min-width: 36px;
+    padding: 6px 10px;
+    color: #3c8dbc;
+    background: #fff;
+    border-color: #d2d6de;
+    cursor: pointer;
+}
+.ledger-date-input .input-group-addon:hover { background: #eef5fa; }
+.ledger-toggle-control {
+    height: 34px;
+    padding: 7px 10px;
+    background: #fff;
+    border: 1px solid #d2d6de;
+}
+.ledger-toggle-control label {
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+.ledger-toggle-control input { margin: 0 6px 0 0; vertical-align: -1px; }
+.ledger-filter-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 13px;
+    padding-top: 12px;
+    border-top: 1px solid #e4e9ed;
+}
+.ledger-quick-ranges .quick-range-label {
+    margin-right: 5px;
+    color: #7f8c8d;
+    font-size: 12px;
+    font-weight: 600;
+}
+.ledger-quick-ranges .btn { margin-right: 3px; }
+.ledger-filter-actions .btn { min-width: 92px; }
+.ledger-filter-error {
+    display: none;
+    margin-top: 10px;
+    padding: 7px 10px;
+    color: #a94442;
+    background: #fdf0ef;
+    border-left: 3px solid #dd4b39;
+    font-size: 12px;
+}
+.ledger-result-count {
+    display: inline-block;
+    margin-left: 8px;
+    color: #7f8c8d;
+    font-size: 12px;
+}
+.ledger-summary-row { margin: 0 -5px 14px; }
+.ledger-summary-column { padding: 0 5px; }
+.ledger-summary-card {
+    min-height: 78px;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid #e1e6ea;
+    border-radius: 3px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.ledger-summary-card .summary-label {
+    display: block;
+    margin-bottom: 5px;
+    color: #7f8c8d;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+}
+.ledger-summary-card .summary-value {
+    display: block;
+    color: #2c3e50;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ledger-summary-opening { border-top: 3px solid #3c8dbc; }
+.ledger-summary-billed { border-top: 3px solid #00a65a; }
+.ledger-summary-unbilled { border-top: 3px solid #f39c12; }
+.ledger-summary-paid { border-top: 3px solid #00c0ef; }
+.ledger-summary-tds { border-top: 3px solid #605ca8; }
+.ledger-summary-outstanding { border-top: 3px solid #dd4b39; }
+@media (max-width: 767px) {
+    .ledger-filter-panel { margin: 10px 5px; }
+    .ledger-filter-fields > div { margin-bottom: 12px; }
+    .ledger-filter-footer { display: block; }
+    .ledger-filter-actions { margin-top: 12px; }
+    .ledger-filter-actions .btn { width: 49%; min-width: 0; }
+    .ledger-quick-ranges .btn { margin-bottom: 5px; }
+    .ledger-summary-column { margin-bottom: 8px; }
+}
+.ledger-legend {
+    margin: 0 0 12px;
+}
+.ledger-legend .label {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 6px 9px;
+    font-size: 11px;
+}
+.ledger-label-opening { background-color: #3c8dbc; }
+.ledger-label-billed { background-color: #00a65a; }
+.ledger-label-unbilled { background-color: #f39c12; }
+.ledger-label-paid { background-color: #00c0ef; }
+.ledger-label-tds { background-color: #605ca8; }
+.ledger-label-outstanding { background-color: #dd4b39; }
+#ledger thead th {
+    border-top-width: 3px !important;
+    border-top-style: solid !important;
+    border-top-color: #b8c2cc !important;
+}
+#ledger thead .ledger-col-opening { border-top-color: #3c8dbc !important; }
+#ledger thead .ledger-col-billed { border-top-color: #00a65a !important; }
+#ledger thead .ledger-col-unbilled { border-top-color: #f39c12 !important; }
+#ledger thead .ledger-col-paid { border-top-color: #00c0ef !important; }
+#ledger thead .ledger-col-tds { border-top-color: #605ca8 !important; }
+#ledger thead .ledger-col-outstanding { border-top-color: #dd4b39 !important; }
+#ledger thead .ledger-col-age-1 { border-top-color: #f7c873 !important; }
+#ledger thead .ledger-col-age-2 { border-top-color: #f39c12 !important; }
+#ledger thead .ledger-col-age-3 { border-top-color: #e67e22 !important; }
+#ledger thead .ledger-col-age-4 { border-top-color: #dd4b39 !important; }
+#ledger thead .ledger-col-age-5 { border-top-color: #a93226 !important; }
+#ledger tbody .ledger-company { font-weight: 600; color: #2c3e50; }
+#ledger tbody .ledger-amount-opening { background-color: #eef5fa; }
+#ledger tbody .ledger-amount-billed { background-color: #eef9f3; }
+#ledger tbody .ledger-amount-unbilled { background-color: #fff8e8; }
+#ledger tbody .ledger-amount-paid { background-color: #edfaff; }
+#ledger tbody .ledger-amount-tds { background-color: #f3f1fa; }
+#ledger tbody .ledger-age-1 { background-color: #fffaf0; }
+#ledger tbody .ledger-age-2 { background-color: #fff4dc; }
+#ledger tbody .ledger-age-3 { background-color: #ffead8; }
+#ledger tbody .ledger-age-4 { background-color: #fde6e3; }
+#ledger tbody .ledger-age-5 { background-color: #f7d7d3; }
+#ledger tbody .ledger-outstanding-positive {
+    background-color: #fde6e3;
+    color: #b52b1d;
+}
+#ledger tbody .ledger-outstanding-credit {
+    background-color: #e7f6ed;
+    color: #08783e;
+}
+#ledger tbody .ledger-outstanding-zero {
+    background-color: #f4f4f4;
+    color: #777;
+}
+#ledger tbody tr.ledger-company-level td:first-child,
+#ledger tbody tr.ledger-company-level td:nth-child(2),
+#ledger tbody tr.ledger-company-level td:nth-child(3) {
+    background-color: #eef5fa;
+}
+#ledger tbody td a { font-weight: 600; text-decoration: underline; }
+</style>
+
+<div class="row rate-row">
+    <div class="head-rate-cont-1">
+        <h4><i class="fa fa-book" aria-hidden="true"></i> Client Ledger</h4>
+    </div>
+
+    <div class="head-rate-cont-2">
+        <div class="ledger-filter-panel">
+            <form method="get" action="" id="ledger_filter_form">
+                <div class="ledger-filter-header clearfix">
+                    <strong><i class="fa fa-filter"></i> Filter Client Ledger</strong>
+                    <span class="filter-help pull-right">Choose a period and optionally narrow the results</span>
+                </div>
+                <div class="ledger-filter-body">
+                    <div class="row ledger-filter-fields">
+                        <div class="col-md-2 col-sm-4 col-xs-12">
+                            <label for="from_date"><i class="fa fa-calendar"></i> From Date</label>
+                            <div class="input-group ledger-date-input">
+                                <input type="text" class="form-control ledger-date-picker" name="from_date" id="from_date"
+                                       value="<?php echo htmlspecialchars($this->from_date, ENT_QUOTES, 'UTF-8'); ?>"
+                                       placeholder="dd/mm/yyyy" autocomplete="off" readonly>
+                                <span class="input-group-addon ledger-calendar-trigger" data-target="#from_date"
+                                      title="Choose From Date"><i class="fa fa-calendar"></i></span>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4 col-xs-12">
+                            <label for="to_date"><i class="fa fa-calendar"></i> To Date</label>
+                            <div class="input-group ledger-date-input">
+                                <input type="text" class="form-control ledger-date-picker" name="to_date" id="to_date"
+                                       value="<?php echo htmlspecialchars($this->to_date, ENT_QUOTES, 'UTF-8'); ?>"
+                                       placeholder="dd/mm/yyyy" autocomplete="off" readonly>
+                                <span class="input-group-addon ledger-calendar-trigger" data-target="#to_date"
+                                      title="Choose To Date"><i class="fa fa-calendar"></i></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-4 col-xs-12">
+                            <label for="client_id"><i class="fa fa-building"></i> Company</label>
+                            <select class="form-control js-basic-single" name="client_id" id="client_id">
+                                <option value="0">All Companies</option>
+                                <?php foreach ($companyOptions as $companyId => $companyName) { ?>
+                                    <option value="<?php echo $companyId; ?>"
+                                        <?php echo (int) $this->client_id === $companyId ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+                        </div>
+                        <div class="col-md-3 col-sm-6 col-xs-12">
+                            <label for="billing_entity_id"><i class="fa fa-sitemap"></i> Billing Entity</label>
+                            <select class="form-control js-basic-single" name="billing_entity_id" id="billing_entity_id">
+                                <option value="-1">All Billing Entities</option>
+                                <?php foreach ($entityOptions as $entityId => $entityName) { ?>
+                                    <option value="<?php echo $entityId; ?>"
+                                        data-client-ids="<?php echo implode(',', $entityClientMap[$entityId]); ?>"
+                                        <?php echo (int) $this->billing_entity_id === $entityId ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($entityName, ENT_QUOTES, 'UTF-8'); ?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+                        </div>
+                        <div class="col-md-2 col-sm-6 col-xs-12">
+                            <label><i class="fa fa-inr"></i> Balance</label>
+                            <div class="ledger-toggle-control">
+                                <label for="outstanding_only">
+                                    <input type="checkbox" id="outstanding_only" name="outstanding_only" value="1"
+                                        <?php echo $this->outstanding_only ? 'checked' : ''; ?>> Outstanding only
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="ledger_filter_error" class="ledger-filter-error" role="alert"></div>
+                    <div class="ledger-filter-footer">
+                        <div class="ledger-quick-ranges">
+                            <span class="quick-range-label">Quick period:</span>
+                            <button type="button" class="btn btn-default btn-xs ledger-date-preset" data-range="month">This Month</button>
+                            <button type="button" class="btn btn-default btn-xs ledger-date-preset" data-range="30days">Last 30 Days</button>
+                            <button type="button" class="btn btn-default btn-xs ledger-date-preset" data-range="fy">FY to Date</button>
+                            <button type="button" class="btn btn-default btn-xs ledger-date-preset" data-range="all">Since 01/04/2026</button>
+                        </div>
+                        <div class="ledger-filter-actions">
+                            <a href="<?php echo $this->url('businesstaxivaxi-client-ledger'); ?>" class="btn btn-default">
+                                <i class="fa fa-refresh"></i> Reset
+                            </a>
+                            <button type="submit" class="btn save_btn">
+                                <i class="fa fa-search"></i> Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel-body">
+            <div class="clearfix" style="margin-bottom: 10px;">
+                <a href="<?php echo htmlspecialchars($reconciliationUrl, ENT_QUOTES, 'UTF-8'); ?>"
+                   class="btn btn-primary btn-sm">
+                    <i class="fa fa-shield"></i> Run Reconciliation Agent
+                </a>
+                <button type="button" class="btn btn-default btn-sm" id="export_ledger_csv">
+                    <i class="fa fa-download"></i> Export CSV
+                </button>
+                <button type="button" class="btn btn-default btn-sm" onclick="window.print();">
+                    <i class="fa fa-print"></i> Print
+                </button>
+                <span class="ledger-result-count">
+                    <?php echo count($clients); ?> result<?php echo count($clients) === 1 ? '' : 's'; ?>
+                </span>
+                <?php if ($generatedAt) { ?>
+                    <span class="pull-right text-muted">
+                        Generated: <?php echo date('d/m/Y H:i', strtotime($generatedAt)); ?>
+                    </span>
+                <?php } ?>
+            </div>
+            <?php if ($error) { ?>
+                <div class="alert alert-danger">
+                    <?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?>
+                </div>
+            <?php } ?>
+
+            <div class="row ledger-summary-row">
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-summary-opening">
+                        <span class="summary-label">Opening Balance</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totals['opening_balance']); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-summary-billed">
+                        <span class="summary-label">Amount Billed</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totals['amount_billed']); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-summary-unbilled">
+                        <span class="summary-label">Amount Unbilled</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totals['amount_unbilled']); ?></span>
+                        <small class="text-muted">Pending <?php echo formatIndianAmount($totals['amount_pending_bill']); ?>
+                            · Unverified <?php echo formatIndianAmount($totals['amount_unverified']); ?>
+                            · Verified <?php echo formatIndianAmount($totals['amount_verified']); ?></small>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-summary-paid">
+                        <span class="summary-label">Amount Paid</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totals['amount_paid']); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-summary-tds">
+                        <span class="summary-label">TDS</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totals['amount_tds']); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-summary-outstanding">
+                        <span class="summary-label">Outstanding</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totals['outstanding_amount']); ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ledger-legend">
+                <span class="label ledger-label-opening">Opening</span>
+                <span class="label ledger-label-billed">Billed</span>
+                <span class="label ledger-label-unbilled">Unbilled</span>
+                <span class="label ledger-label-paid">Paid</span>
+                <span class="label ledger-label-tds">TDS</span>
+                <span class="label ledger-label-outstanding">Outstanding / Ageing Risk</span>
+            </div>
+
+            <div style="overflow-x: auto;">
+            <table class="table table-bordered table-striped table-condensed" id="ledger" style="white-space: nowrap;">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Company</th>
+                        <th>Billing Entity</th>
+                        <th class="text-right ledger-col-opening">Opening Balance</th>
+                        <th class="text-right ledger-col-billed">Amount Billed</th>
+                        <th class="text-right ledger-col-unbilled">Pending Bill Creation</th>
+                        <th class="text-right ledger-col-unbilled">Unverified</th>
+                        <th class="text-right ledger-col-unbilled">Verified</th>
+                        <th class="text-right ledger-col-paid">Amount Paid</th>
+                        <th class="text-right ledger-col-tds">TDS</th>
+                        <th class="text-right ledger-col-outstanding">Outstanding Amount</th>
+                        <th class="text-right ledger-col-age-1">Age 0-30</th>
+                        <th class="text-right ledger-col-age-2">Age 31-60</th>
+                        <th class="text-right ledger-col-age-3">Age 61-90</th>
+                        <th class="text-right ledger-col-age-4">Age 91-180</th>
+                        <th class="text-right ledger-col-age-5">Age 181+</th>
+                        <th>Statement</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($clients as $index => $client) { ?>
+                        <?php
+                        $detailBaseUrl = $this->url('businesstaxivaxi-client-ledger-bills');
+                        $detailParameters = array(
+                            'client_id' => $client['admin_id'],
+                            'billing_entity_id' => $client['billing_entity_id'],
+                            'from_date' => $this->from_date,
+                            'to_date' => $this->to_date,
+                            'return_client_id' => (int) $this->client_id,
+                            'return_billing_entity_id' => (int) $this->billing_entity_id,
+                            'return_outstanding_only' => $this->outstanding_only ? 1 : 0
+                        );
+                        $billedUrl = $detailBaseUrl . '?' . http_build_query(
+                            array_merge($detailParameters, array('amount_type' => 'billed'))
+                        );
+                        $pendingBillUrl = $this->url('businesstaxivaxi-client-ledger-pending-bookings')
+                            . '?' . http_build_query($detailParameters);
+                        $unverifiedUrl = $detailBaseUrl . '?' . http_build_query(
+                            array_merge($detailParameters, array('amount_type' => 'unverified'))
+                        );
+                        $verifiedUrl = $detailBaseUrl . '?' . http_build_query(
+                            array_merge($detailParameters, array('amount_type' => 'verified'))
+                        );
+                        $paidUrl = $detailBaseUrl . '?' . http_build_query(
+                            array_merge($detailParameters, array('amount_type' => 'paid'))
+                        );
+                        $tdsUrl = $detailBaseUrl . '?' . http_build_query(
+                            array_merge($detailParameters, array('amount_type' => 'tds'))
+                        );
+                        $statementUrl = $this->url('businesstaxivaxi-client-ledger-transactions') . '?'
+                            . http_build_query($detailParameters);
+                        $outstandingClass = (float) $client['outstanding_amount'] > 0.005
+                            ? 'ledger-outstanding-positive'
+                            : ((float) $client['outstanding_amount'] < -0.005
+                                ? 'ledger-outstanding-credit' : 'ledger-outstanding-zero');
+                        ?>
+                        <tr class="<?php echo (int) $client['billing_entity_id'] === 0
+                            ? 'ledger-company-level' : ''; ?>">
+                            <td><?php echo $index + 1; ?></td>
+                            <td class="ledger-company"><?php echo htmlspecialchars($client['corporate_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td><?php echo htmlspecialchars($client['entity_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td class="text-right ledger-amount-opening"><?php echo formatIndianAmount($client['opening_balance']); ?></td>
+                            <td class="text-right ledger-amount-billed">
+                                <?php if ((float) $client['amount_billed'] != 0) { ?>
+                                    <a href="<?php echo htmlspecialchars($billedUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo formatIndianAmount($client['amount_billed']); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo formatIndianAmount($client['amount_billed']); ?>
+                                <?php } ?>
+                            </td>
+                            <td class="text-right ledger-amount-unbilled">
+                                <?php if ((float) $client['amount_pending_bill'] != 0) { ?>
+                                    <a href="<?php echo htmlspecialchars($pendingBillUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo formatIndianAmount($client['amount_pending_bill']); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo formatIndianAmount($client['amount_pending_bill']); ?>
+                                <?php } ?>
+                            </td>
+                            <td class="text-right ledger-amount-unbilled">
+                                <?php if ((float) $client['amount_unverified'] != 0) { ?>
+                                    <a href="<?php echo htmlspecialchars($unverifiedUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo formatIndianAmount($client['amount_unverified']); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo formatIndianAmount($client['amount_unverified']); ?>
+                                <?php } ?>
+                            </td>
+                            <td class="text-right ledger-amount-unbilled">
+                                <?php if ((float) $client['amount_verified'] != 0) { ?>
+                                    <a href="<?php echo htmlspecialchars($verifiedUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo formatIndianAmount($client['amount_verified']); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo formatIndianAmount($client['amount_verified']); ?>
+                                <?php } ?>
+                            </td>
+                            <td class="text-right ledger-amount-paid">
+                                <?php if ((float) $client['amount_paid'] != 0) { ?>
+                                    <a href="<?php echo htmlspecialchars($paidUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo formatIndianAmount($client['amount_paid']); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo formatIndianAmount($client['amount_paid']); ?>
+                                <?php } ?>
+                            </td>
+                            <td class="text-right ledger-amount-tds">
+                                <?php if ((float) $client['amount_tds'] != 0) { ?>
+                                    <a href="<?php echo htmlspecialchars($tdsUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo formatIndianAmount($client['amount_tds']); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo formatIndianAmount($client['amount_tds']); ?>
+                                <?php } ?>
+                            </td>
+                            <td class="text-right <?php echo $outstandingClass; ?>"><strong><?php echo formatIndianAmount($client['outstanding_amount']); ?></strong></td>
+                            <td class="text-right ledger-age-1"><?php echo formatIndianAmount($client['age_0_30']); ?></td>
+                            <td class="text-right ledger-age-2"><?php echo formatIndianAmount($client['age_31_60']); ?></td>
+                            <td class="text-right ledger-age-3"><?php echo formatIndianAmount($client['age_61_90']); ?></td>
+                            <td class="text-right ledger-age-4"><?php echo formatIndianAmount($client['age_91_180']); ?></td>
+                            <td class="text-right ledger-age-5"><?php echo formatIndianAmount($client['age_181_plus']); ?></td>
+                            <td><a href="<?php echo htmlspecialchars($statementUrl, ENT_QUOTES, 'UTF-8'); ?>">View</a></td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="3" class="text-right">Total</th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['opening_balance']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['amount_billed']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['amount_pending_bill']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['amount_unverified']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['amount_verified']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['amount_paid']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['amount_tds']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['outstanding_amount']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['age_0_30']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['age_31_60']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['age_61_90']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['age_91_180']); ?></th>
+                        <th class="text-right"><?php echo formatIndianAmount($totals['age_181_plus']); ?></th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+            </table>
+            </div>
+            <p class="help-block">
+                Ageing is based on billed invoices generated from 01/04/2026 and outstanding as on the selected To Date.
+                Payments and TDS are included by their actual payment date.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    var ledgerTable = $('#ledger').DataTable({
+        paging: true,
+        ordering: true,
+        order: [[1, 'asc'], [2, 'asc']],
+        stateSave: false,
+        search: {search: ''}
+    });
+    ledgerTable.search('').columns().search('').draw();
+
+    $(window).on('pageshow', function(event) {
+        if (event.originalEvent && event.originalEvent.persisted) {
+            ledgerTable.search('').columns().search('').draw();
+            $('#ledger_filter input[type="search"]').val('');
+        }
+    });
+
+    $('.ledger-date-picker').daterangepicker({
+        singleDatePicker: true,
+        timePicker: false,
+        showDropdowns: true,
+        minDate: moment('01/04/2026', 'DD/MM/YYYY'),
+        maxDate: moment(),
+        locale: {
+            format: 'DD/MM/YYYY',
+            applyLabel: 'Apply',
+            cancelLabel: 'Cancel'
+        }
+    });
+
+    $('.ledger-calendar-trigger').on('click', function() {
+        $($(this).data('target')).trigger('click');
+    });
+
+    $('#client_id, #billing_entity_id').select2({
+        width: '100%'
+    });
+
+    var allBillingEntityOptions = $('#billing_entity_id option').clone();
+    function filterBillingEntityOptions() {
+        var clientId = $('#client_id').val();
+        var entitySelect = $('#billing_entity_id');
+        var selectedEntityId = entitySelect.val();
+        entitySelect.empty();
+        allBillingEntityOptions.each(function() {
+            var option = $(this);
+            var allowedClients = String(option.data('client-ids') || '').split(',');
+            if (option.val() === '-1' || clientId === '0' || $.inArray(clientId, allowedClients) !== -1) {
+                entitySelect.append(option.clone());
+            }
+        });
+        if (entitySelect.find('option[value="' + selectedEntityId + '"]').length) {
+            entitySelect.val(selectedEntityId);
+        } else {
+            entitySelect.val('-1');
+        }
+        entitySelect.trigger('change.select2');
+    }
+    $('#client_id').on('change', filterBillingEntityOptions);
+    filterBillingEntityOptions();
+
+    var ledgerMinimumDate = new Date(2026, 3, 1);
+    var ledgerToday = new Date();
+    ledgerToday.setHours(0, 0, 0, 0);
+
+    function clampLedgerDate(date) {
+        return date < ledgerMinimumDate ? new Date(ledgerMinimumDate.getTime()) : date;
+    }
+
+    function formatLedgerDate(date) {
+        var day = ('0' + date.getDate()).slice(-2);
+        var month = ('0' + (date.getMonth() + 1)).slice(-2);
+        return day + '/' + month + '/' + date.getFullYear();
+    }
+
+    $('.ledger-date-preset').on('click', function() {
+        var range = $(this).data('range');
+        var fromDate;
+        if (range === 'month') {
+            fromDate = new Date(ledgerToday.getFullYear(), ledgerToday.getMonth(), 1);
+        } else if (range === '30days') {
+            fromDate = new Date(ledgerToday.getTime());
+            fromDate.setDate(fromDate.getDate() - 29);
+        } else if (range === 'fy') {
+            var financialYear = ledgerToday.getMonth() >= 3
+                ? ledgerToday.getFullYear() : ledgerToday.getFullYear() - 1;
+            fromDate = new Date(financialYear, 3, 1);
+        } else {
+            fromDate = new Date(ledgerMinimumDate.getTime());
+        }
+        fromDate = clampLedgerDate(fromDate);
+        $('#from_date').val(formatLedgerDate(fromDate));
+        $('#to_date').val(formatLedgerDate(ledgerToday));
+        var fromPicker = $('#from_date').data('daterangepicker');
+        var toPicker = $('#to_date').data('daterangepicker');
+        if (fromPicker) {
+            fromPicker.setStartDate(moment(fromDate));
+            fromPicker.setEndDate(moment(fromDate));
+        }
+        if (toPicker) {
+            toPicker.setStartDate(moment(ledgerToday));
+            toPicker.setEndDate(moment(ledgerToday));
+        }
+        $('.ledger-date-preset').removeClass('btn-primary').addClass('btn-default');
+        $(this).removeClass('btn-default').addClass('btn-primary');
+        $('#ledger_filter_error').hide().text('');
+    });
+
+    $('#ledger_filter_form').on('submit', function(event) {
+        var errorBox = $('#ledger_filter_error');
+        var fromDate = moment($('#from_date').val(), 'DD/MM/YYYY', true);
+        var toDate = moment($('#to_date').val(), 'DD/MM/YYYY', true);
+        if (!fromDate.isValid() || !toDate.isValid()) {
+            event.preventDefault();
+            errorBox.text('Enter both dates in dd/mm/yyyy format.').show();
+        } else if (fromDate.isBefore(moment('01/04/2026', 'DD/MM/YYYY'), 'day')) {
+            event.preventDefault();
+            errorBox.text('From Date cannot be earlier than 01/04/2026.').show();
+        } else if (fromDate.isAfter(toDate, 'day')) {
+            event.preventDefault();
+            errorBox.text('From Date cannot be later than To Date.').show();
+        } else if (toDate.isAfter(moment(), 'day')) {
+            event.preventDefault();
+            errorBox.text('To Date cannot be in the future.').show();
+        }
+    });
+
+    $('#export_ledger_csv').on('click', function() {
+        var rows = [];
+        var appendRow = function(row) {
+            var columns = [];
+            $(row).find('th,td').each(function() {
+                var value = $.trim($(this).text()).replace(/\s+/g, ' ');
+                columns.push('"' + value.replace(/"/g, '""') + '"');
+            });
+            if (columns.length) {
+                rows.push(columns.join(','));
+            }
+        };
+        $('#ledger thead tr').each(function() { appendRow(this); });
+        ledgerTable.rows({search: 'applied', order: 'applied'}).every(function() {
+            appendRow(this.node());
+        });
+        $('#ledger tfoot tr').each(function() { appendRow(this); });
+        var blob = new Blob([rows.join('\n')], {type: 'text/csv;charset=utf-8;'});
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'client-ledger-<?php echo date('Ymd'); ?>.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    });
+});
+</script>

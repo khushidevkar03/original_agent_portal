@@ -1,0 +1,453 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+
+    $billsData = json_decode($this->bills, true);
+	
+    if(isset($billsData['response'])){
+        $bills = $billsData['response']['Bills'];
+        $billsCount = count($billsData['response']['Bills']);
+    }
+    else{
+        $bills ="";
+        $billsCount = 0;
+    }
+    // var_dump($bills);die;
+
+?>
+<!-- The Modal -->
+<div class="modal fade" role="dialog" id="multiple_biill_payment_model">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Voucher Action</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/save-multiple-bill-payments" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="bill_id" id="bill_id">
+
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th> Bill IDs </th>
+            <td>
+                <input type="text" step="0.01" class="form-control" name="bill_ids" id="bill_ids" readonly="true">
+            </td>
+          </tr>
+
+        <tr>
+            <th> Total Bill Amount </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_bill_amount" id="pay_bill_amount" readonly="true">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Total TDS </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_tds" id="pay_tds" readonly="true">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Total Payable Amount </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_payable_amount" id="pay_payable_amount" readonly="true">
+            </td>
+          </tr>
+
+          <tr>
+            <th>Payment Amount </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_payment_amount" id="pay_payment_amount">
+            </td>
+          </tr>
+
+          <tr>
+            <th>Reduction TDS </th>
+            <td>
+            <input type="number" step="0.01" class="form-control" name="pay_tds_reduce" id="pay_tds_reduce">
+            </td>
+          </tr>
+
+          <tr>
+            <th>Payment Mode </th>
+            <td>
+            <select id="pay_payment_mode" name="pay_payment_mode" data-rel="chosen" class="form-control js-basic-single">
+								<option value="NEFT">NEFT</option>
+								<option value="Cheque">Cheque</option>
+								<option value="Cash">Cash</option>
+								<option value="NA">NA</option>
+							</select>
+            </td>
+          </tr>
+
+          <tr>
+            <th>Payment Date </th>
+            <td>
+            <input type="text" class="form-control" name="pay_date" id="pay_date">
+            </td>
+          </tr>
+          
+          <tr>
+            <th>Reference # </th>
+            <td>
+            <input type="text" class="form-control" name="pay_reference_no" id="pay_reference_no">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Comment </th>
+            <td>
+            <textarea class="form-control" name="pay_comment" id="pay_comment" placeholder="Enter Cooment"> </textarea>
+            </td>
+          </tr>
+         
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Pay</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        <?php 
+            switch($type)
+            {
+                case '0': //Unpaid
+                    {
+                        echo "Unpaid Bills";
+                        break;
+                    }
+                case '1': //Paid
+                    {
+                        echo "Paid Bills";
+                        break;
+                    }
+                case '3': //Bill Voucher
+                    {
+                        echo "Bill Vouchers";
+                        break;
+                    }
+                case '4': //Archived
+                    {
+                        echo "Archived Bills";
+                        break;
+                    }
+            }
+        ?>
+    </div><br>
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/bills/0" class="btn <?php if ($type == '0') echo "btn-info";
+        else echo "btn-default"; ?>">Unpaid Bills</a>
+        <a href="/taxivaxi/bills/1" class="btn <?php if ($type == '1') echo "btn-info";
+        else echo "btn-default"; ?>">Paid Bills</a>
+        <a href="/taxivaxi/bills/3" class="btn <?php if ($type == '3') echo "btn-info";
+        else echo "btn-default"; ?>">Bill Vouchers</a>
+        <a href="/taxivaxi/bills/4" class="btn <?php if ($type == '4') echo "btn-info";
+        else echo "btn-default"; ?>">Archived Bills</a>
+    </div>
+    <br>
+    <hr>
+    
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <!--<div class="box-tools">
+                        <?php if($type == '0') { ?>
+                            <div class="input-group">
+                                <button class="btn btn-sm btn-default" style="margin-left:5px; margin-top:7px"
+                                id="multiple_button" >Pay Multiple Billing</button>
+                            </div>
+                        <?php } ?>
+                    </div>-->
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_bills">
+                        <thead>
+                            <tr style="width:100%; font-size:12px">
+                            <?php //if($type == '0') { ?>
+                                <!--<th>Select Bill</th>-->
+                                <?php //} ?>
+                                <th>BILL ID</th>
+                                <th>Company Name (Billing Entity)</th>
+                                <th>Bill Date</th>
+                                <th>Services Billed</th>
+                                <th>Reimbursement Amount</th>
+                                <th>Taxable Amount</th>
+                                <th>Management Fee</th>
+                                <th>GST</th>
+                                <th>Total Bill Amounts</th>
+                                <?php if($type == '0' || $type == '1' || $type == '4') { ?>
+                                <th>Bill Data</th>
+                                <th>Bill Copy</th>
+                                <th>Generated Bill Copy</th>
+                                <?php } ?>
+                                <?php if($type == '3') { ?>
+                                <th>Generate Voucher</th>
+                                <?php } ?>
+                                <?php if($type == '0') { ?>
+                                <th>Add Payment</th>
+                                <?php } ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        
+                            <?php foreach($bills as $bill){ ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $bill['id'] ?>">
+                            
+                            <?php //if($type == '0') { ?>
+                           <!-- <td><input type="checkbox" name="multiple_select" id="<?php echo $bill['id'].'_ms_'.$bill['bill_amount'].'_'.$bill['admin_id'].'_'.$bill['tds'].'_'.$bill['payable_amount'].'_'.$bill['id']; ?>" class="<?php echo $bill['id'].'_ms' ; ?> form-control"></td>-->
+                            <?php //} ?>
+
+                                <td><?php echo $bill['bill_reference_no']; ?><?php if($bill['booking_id'] != "NA") echo " (".$bill['booking_id'].")"; ?></td>
+                                <td><?php echo $bill['corporate_name']; if($bill['billing_entity']) echo " (".$bill['entity_name']. ")"; ?></td>
+                                <td class="bill_date"><?php echo date("d M Y", strtotime($bill['bill_date'])); ?></td>
+                                <td><?php echo $bill['services_billed']; ?></td>
+                                <td><?php echo number_format($bill['reimbursement_amount'], 2); ?></td>
+                                <td><?php echo number_format($bill['basic_value'], 2); ?></td>
+                                <td><?php echo number_format($bill['management_fee'], 2); ?></td>
+                                <td><?php echo number_format($bill['total_tax'], 2); ?></td>
+                                <td><?php echo number_format($bill['bill_amount'], 2); ?></td>
+                                <?php if($type == '0' || $type == '1' || $type == '4') { ?>
+                                <td><?php  if(!empty($bill['bill_data'])) {
+                                    echo '<a href="'.$bill['bill_data'].'" target="_blank" >Download</a>';
+                                } ?></td>
+
+                                <td><?php  if(!empty($bill['bill_copy'])) {
+                                    echo '<a href="'.$bill['bill_copy'].'" target="_blank" >Download</a>';
+                                } ?></td>
+                                <td><?php  if(!empty($bill['bill_voucher'])) {
+                                    echo '<a href="'.$bill['bill_voucher'].'" target="_blank" >Download</a>';
+                                } ?></td>
+                                <?php } ?>
+                                <?php if($type == '3') { ?>
+								<td>
+									<a href="/taxivaxi/download-bill-pdf/<?php echo $bill['id']."/".$bill['bill_type'] ?>"><button class="btn btn-success">Generate Voucher</button></a>
+								</td>
+								<?php } ?>
+                                <?php if($type == '0') { ?>
+                                <td>
+									<a href="#" class="add_payment" data-toggle="modal" data-target="#bill_modal_edit" id="<?php echo $bill['id']; ?>">Add Payment</a>
+								</td> 
+                                <?php } ?>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+    <!-- Edit Bill Modal -->
+	<div class="modal fade" id="bill_modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<form method="post" action="/taxivaxi/add-payment" enctype="multipart/form-data">
+	  		<input type="hidden" id="payment_bill_id" name="bill_id">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+	  		<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Add Payment</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Bill #</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="bill_reference_no" id="bill_reference_no" readonly>
+			      		</div>
+		      		</div>
+
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Bill Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="bill_amount" id="bill_amount" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_date">
+		      			<div class="col-xs-4">
+			      			<label>Payment Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="payment_date" id="payment_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_amount">
+		      			<div class="col-xs-4">
+			      			<label>Amount Received</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" class="form-control" name="payment_amount" id="payment_amount">
+			      		</div>
+		      		</div>
+                    <div class="row form-group" id="div_tds_amount">
+		      			<div class="col-xs-4">
+			      			<label>TDS Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" class="form-control" name="tds_amount" id="tds_amount">
+			      		</div>
+		      		</div>
+                    <div class="row form-group" id="div_tds_amount">
+		      			<div class="col-xs-4">
+			      			<label>Total Amount</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="number" class="form-control" name="total_amount" id="total_amount">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_mode">
+		      			<div class="col-xs-4">
+			      			<label>Payment Mode</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="payment_mode" name="payment_mode" data-rel="chosen" class="form-control js-basic-single" required>
+                                <option value="" selected>--Select--</option>
+								<option value="NEFT">NEFT</option>
+								<option value="Cheque">Cheque</option>
+								<option value="UPI">UPI</option>
+                                <option value="Cash">Cash</option>
+								<option value="NA">NA</option>
+							</select>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_payment_reference_no">
+		      			<div class="col-xs-4">
+			      			<label>Payment Reference #</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="payment_reference_no" id="payment_reference_no">
+			      		</div>
+		      		</div>
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Payment Receipt</label>
+                        </div>
+                        <div class="col-xs-6">
+                        <input class="btn btn-default" type="file" name="payment_receipt" id="payment_receipt" accept="image/*,.pdf">
+                        </div>
+                    </div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success" id="btn_add_payment">Add Payment</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+	</div>
+</div>
+
+<script>
+$(document).ready(function() {
+ 
+    $('#table_bills').DataTable({
+            'paging': true,
+            'sort' : true,
+            "stateSave": true
+        });
+        
+        /*$('#pay_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": false,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD'
+					},
+				});*/
+
+    	$('#table_bills').on('click', '.add_payment', function(){	
+    		//alert("here");
+	        var pi = parseInt($(this).attr('id'));
+	        //global_bill_id = pi;
+	        //alert(pi);
+	        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/billing/viewBill',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                                $('#bill_id').val();
+                                $('#bill_reference_no').val('');
+                                $('#bill_amount').val('');
+                                $('#payment_amount').val('');
+                                $('#payment_reference_no').val('');
+                                $('#payment_mode').val('');
+                                $('#tds_amount').val('');
+
+                                var Bill = data.response.Bill;
+                                //console.log(Bill.id);
+                                $('#payment_bill_id').val(Bill.id);
+                                $('#bill_reference_no').val(Bill.bill_reference_no);
+                                $('#bill_amount').val(Bill.bill_amount);
+                                //alert($('#bill_amount').val());
+                                $('#payment_amount').attr("max",$('#bill_amount').val()); //Set max value of Amount Received to bill amount
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+      
+});
+
+</script>

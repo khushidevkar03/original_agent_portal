@@ -1,0 +1,139 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $idsDetails = json_decode($this->ids, true);
+    // var_dump($bookingsData);
+    if(isset($idsDetails['response'])){
+        $idsCount = count($idsDetails['response']['Logins']);
+        $idsData = $idsDetails['response']['Logins'];
+    }
+    else{
+        $idsCount = 0;
+        $idsData = array();
+    }
+?>
+<?php echo $this->mess ;?>
+
+<div class="col-xs-12 box" style="padding:1% 0;">
+  <div class="box-header">
+    <h2 class="box-title">Add</h2>
+  </div>
+  <form>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="name" id="name" placeholder="Name(Must be unique)" required>
+    </div>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="username" id="username" placeholder="Username" required>
+    </div>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="password" id="password" placeholder="Password" required>
+    </div>
+    <button class="add_btn_self btn btn-primary"><i class="glyphicon glyphicon-ok"></i></button>
+  </form>
+</div>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Bus Key-store</div>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Password</th>
+                                <th>Usage</th>
+                                <th>Booking Ids</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$idsCount; $i++){ ?>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td><?= $idsData[$i]['name']; ?></td>
+                                <td><?= $idsData[$i]['username']; ?></td>
+                                <td><?= $idsData[$i]['password']; ?></td>
+                                <td><?= count($idsData[$i]['booking_ids']); ?></td>
+                                <td>
+                                  <?php
+                                    foreach ($idsData[$i]['booking_ids'] as $value) {
+                                      echo "<a href='/businesstaxivaxi/viewBusBooking/$value'>$value</a>".", ";
+                                    }
+                                  ?>
+                                </td>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    $('.add_btn_self').click(function() {
+      if($('#username').val() && $('#password').val() && $('#name').val()) {
+        jQuery.ajax({
+          url: '<?php echo API_BUS_URL ?>' + 'addBusId',
+          type: 'post',
+          data: {
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+            username: $('#username').val(),
+            password: $('#password').val(),
+            name: $('#name').val()
+          },
+          dataType: 'json',
+          success: function (data) {
+              if(data.success == '0')
+              {
+                alert(data.error);
+                location.reload(true);
+              }
+              else
+              {
+                alert('Id Added Successfully!!');
+                location.reload(true);
+              }
+          },
+          error: function(data)
+          {}
+        });
+        return false;
+      }
+      else {
+        alert('All field must be filled');
+        return false;
+      }
+    });
+
+});
+</script>

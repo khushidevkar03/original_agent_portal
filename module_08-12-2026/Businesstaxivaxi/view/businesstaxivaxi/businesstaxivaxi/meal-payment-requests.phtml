@@ -1,0 +1,172 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+      <div class="alert alert-success alert-dismissable">
+          <i class="fa fa-check"></i>
+          <button type="button" class="close" data-dismiss="alert">×</button>
+          <?php echo $_COOKIE['success']; ?>
+      </div>
+    <?php } ?>
+    <?php if(isset($_COOKIE['fail'])) { ?>
+      <div class="alert alert-danger alert-dismissable">
+          <i class="fa fa-check"></i>
+          <button type="button" class="close" data-dismiss="alert">×</button>
+          <?php echo $_COOKIE['fail']; ?>
+      </div>
+    <?php } ?>
+
+
+<?php    
+    $paymentData = json_decode($this->payments, true);
+    $payments = array();
+    $vendor_details = array();
+    if(isset($paymentData['response']))
+    {
+		$payments = $paymentData['response']['Payments'];
+		$vendor_details = $paymentData['response']['VendorDetails'];
+	}
+    	
+
+?>
+<section class="content" style="font-size: 12px">
+<div class="row">
+	<div class="col-xs-12 box" style="padding:1% 0;">
+  <div class="box-header">
+    <h2 class="box-title">Payment Requests</h2>
+  </div>
+
+  <form id="payment_request_form" action="/businesstaxivaxi/meal/payment/request" method="post">
+    <input type="hidden" name="vendor_booking_id" value="<?= $vendor_details['vendor_booking_id']; ?>">
+    <input type="hidden" name="taxivaxi_user_id" value="<?= $_SESSION['taxivaxi_user_id']; ?>">
+    <input type="hidden" name="taxivaxi_username" value="<?= $_SESSION['taxivaxi_username']; ?>">
+    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+    <div class="col-xs-2">
+      <input type="date" class="form-control" name="requested_date_of_payment" placeholder="Date of Payment" required>
+    </div>
+    <div class="col-xs-2">
+      <input type="text" class="form-control" name="requested_amount" placeholder="Amount(Rs)" required>
+    </div>
+    <div class="col-xs-3">
+      <textarea class="form-control" name="requested_account_no" placeholder="Account Details"><?php if($vendor_details['beneficiary_account_no']) echo $vendor_details['beneficiary_account_no']."\n".$vendor_details['beneficiary_name']."\n".$vendor_details['bank_name']."\n".$vendor_details['ifsc_code']; ?></textarea>
+    </div>
+    <div class="col-xs-3">
+      <textarea class="form-control" name="request_comment" placeholder="Comments"></textarea>
+    </div>
+    <div class="col-xs-2">
+      <input type="submit" class="form-control btn btn-primary" value="Submit">
+    </div>
+  </form>
+
+  <div class="col-xs-12">
+    <table class="table table-bordered datatable" id="requests_table">
+      <thead>
+        <tr style="width:100%; font-size:11px">
+          <th>Req Amt</th>
+          <th>Req Acc No</th>
+          <th>Req DOP</th>
+          <th>Req Person</th>
+          <th>Req Comment</th>
+          <th>Requested At</th>
+          <th>Payment Amt</th>
+          <th>Payment Date</th>
+          <th>Payment Voucher</th>
+          <th>Response Comment</th>
+          <th>Responded At</th>
+          <th>Balance</th>
+          <th>Update</th>
+          <th>Reminder/Del</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php 
+        $total_paid=floatval(0); 
+        $vendor_price =floatval($vendor_details['vendor_price']);
+        foreach($payments as $payment) 
+        { 
+         	$total_paid = $total_paid + floatval($payment['amount_paid']); 
+         	?>
+          <tr>
+            <td><?= $payment['requested_amount'] ?></td>
+            <td><?= $payment['requested_account_no'] ?></td>
+            <td><?= date('d M Y', strtotime($payment['requested_date_of_payment'])) ?></td>
+            <td><?= $payment['username'] ?></td>
+            <td><?= $payment['request_comment'] ?></td>
+            <td><?= date('d M Y H:i', strtotime($payment['requested_at'])) ?></td>
+
+            <?php if($payment['responded_at']) {?>
+              <td><?= $payment['amount_paid'] ?></td>
+              <td><?= date('d M Y', strtotime($payment['payment_date'])) ?></td>
+              <td><a href="<?= $payment['voucher']; ?>">Voucher</a></td>
+              <td>
+                <ul>
+                  <?php $comment_count = 0; ?>
+                  <?php if($payment['response_comment']) {?> <li><?php echo $payment['response_comment']; $comment_count=1; ?></li> <?php }else if($comment_count == 0){ ?> <textarea class="form-control" id="response_comment_1_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_1_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($payment['response_comment_2']) {?> <li><?php echo $payment['response_comment_2']; $comment_count=2; ?></li> <?php }else if($comment_count == 1){ ?> <textarea class="form-control" id="response_comment_2_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_2_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($payment['response_comment_3']) {?> <li><?php echo $payment['response_comment_3']; $comment_count=3; ?></li> <?php }else if($comment_count == 2){ ?> <textarea class="form-control" id="response_comment_3_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_3_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($payment['response_comment_4']) {?> <li><?php echo $payment['response_comment_4']; $comment_count=4; ?></li> <?php }else if($comment_count == 3){ ?> <textarea class="form-control" id="response_comment_4_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_4_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                  <?php if($payment['response_comment_5']) {?> <li><?php echo $payment['response_comment_5']; $comment_count=5; ?></li> <?php }else if($comment_count == 4){ ?> <textarea class="form-control" id="response_comment_5_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_5_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                </ul>
+              </td>
+              <td><?= date('d M Y H:i', strtotime($payment['responded_at'])) ?></td>
+              <td><?php echo number_format(floatval($payment['requested_amount'])-floatval($payment['amount_paid']),2); ?></td>
+              <td></td>
+              <td></td>
+            <?php }else {?>
+              <form method="post" action="/businesstaxivaxi/meal/payment/process" enctype="multipart/form-data">
+                <input type="hidden" name="payment_req_id" value="<?= $payment['id']; ?>">
+                <input type="hidden" name="booking_id" value="<?= $payment['booking_id']; ?>">
+                <input type="hidden" name="vendor_sub_total" value="<?= $booking['vendor_sub_total']; ?>">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <td><input style="width: 80px" type="text" name="amount_paid" placeholder="Amount Paid" required/></td>
+                <td><input style="width: 120px" type="date" name="payment_date" required/></td>
+                <td><input style="width: 100px" class="btn btn-default btn-sm" type="file" name="voucher" id="imgInp" accept="image/*,.pdf,.doc,.docx"></td>
+
+                <td>
+                  <ul>
+                    <?php $comment_count = 0; ?>
+                    <?php if($payment['response_comment']) {?> <li><?php echo $payment['response_comment']; $comment_count=1; ?></li> <?php }else if($comment_count == 0){ ?> <input type="hidden" name="comment_count" value="1" /> <textarea class="form-control" name="response_comment" id="response_comment_1_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_1_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($payment['response_comment_2']) {?> <li><?php echo $payment['response_comment_2']; $comment_count=2; ?></li> <?php }else if($comment_count == 1){ ?> <input type="hidden" name="comment_count" value="2" /> <textarea class="form-control" name="response_comment" id="response_comment_2_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_2_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($payment['response_comment_3']) {?> <li><?php echo $payment['response_comment_3']; $comment_count=3; ?></li> <?php }else if($comment_count == 2){ ?> <input type="hidden" name="comment_count" value="3" /> <textarea class="form-control" name="response_comment" id="response_comment_3_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_3_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($payment['response_comment_4']) {?> <li><?php echo $payment['response_comment_4']; $comment_count=4; ?></li> <?php }else if($comment_count == 3){ ?> <input type="hidden" name="comment_count" value="4" /> <textarea class="form-control" name="response_comment" id="response_comment_4_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_4_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                    <?php if($payment['response_comment_5']) {?> <li><?php echo $payment['response_comment_5']; $comment_count=5; ?></li> <?php }else if($comment_count == 4){ ?> <input type="hidden" name="comment_count" value="5" /> <textarea class="form-control" name="response_comment" id="response_comment_5_<?= $payment['id'] ?>" placeholder="Response Comment"></textarea><button class="comment_btn" id="comment_btn_5_<?= $payment['id'] ?>">ADD</button> <?php } ?>
+                  </ul>
+                </td>
+                <td></td>
+                <td></td>
+                <td>
+                  <!-- <input type="submit" class="btn glyphicon glyphicon-ok"> -->
+                  <button type="submit" class="">
+                    <i class="glyphicon glyphicon-ok"></i>
+                  </button>
+                </td>
+              </form>
+              <td>
+                <div style="float: left">
+                  <div style="display:none" id="reminder_reqid_<?= $payment['id']; ?>"><?= $payment['id']; ?></div>
+                  <div style="display:none" id="reminder_reqid_<?= $payment['id']; ?>_bkid"><?= $payment['booking_id']; ?></div>
+                  <button id="reminder_btn_<?= $payment['id']; ?>" class="reminder_btn">
+                    <i class="glyphicon glyphicon-bell"></i>
+                  </button>
+                </div>
+
+                <div style="float:right">
+                  <div style="display:none" id="del_reqid_<?= $payment['id']; ?>"><?= $payment['id']; ?></div>
+                  <button id="del_btn_<?= $payment['id']; ?>" class="del_btn">
+                    <i class="glyphicon glyphicon-trash"></i>
+                  </button>
+                </div>
+              </td>
+            <?php } ?>
+          </tr>
+        <?php } ?>
+        <p style="margin-left:40%; font-size:18px">Balance Remaining: <?php echo "Rs. " . number_format((floatval($vendor_price) - floatval($total_paid)),2); ?></p><br>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+</section>
+
+<script>
+  $(document).ready(function() {
+  	$(".js-basic-single").select2();
+  });
+</script>

@@ -1,0 +1,1079 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php } ?>
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<?php
+echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+?>
+
+<?php
+    $type = $this->type;
+    $current_url = $_SERVER['REQUEST_URI'];
+    $bookingsData = json_decode($this->bookings, true);
+    $canReconcileUsage = isset($bookingsData['response']['can_reconcile_usage'])
+        && filter_var($bookingsData['response']['can_reconcile_usage'], FILTER_VALIDATE_BOOLEAN);
+
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    $reconcileBookingIds = array();
+    if ($bookingsCount > 0) {
+        foreach ($bookingsData['response']['Bookings'] as $reconcileBooking) {
+            $reconcileBookingIds[] = intval($reconcileBooking['id']);
+        }
+    }
+    
+    $billPaymentData = json_decode($this->bill_amounts, true);
+
+    $operatorsData = json_decode($this->operators, true);
+
+    if (isset($operatorsData['response'])) {
+        $operatorsCount = count($operatorsData['response']['Operators']);
+    } else {
+        $operatorsCount = 0;
+    }
+
+?>
+
+
+<style>
+.dataTables_wrapper .dataTables_filter input {
+    margin-right: 8px !important;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+.qr-preview img {
+    border: 1px solid #ccc;
+    padding: 2px;
+    border-radius: 5px;
+}
+
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">
+        <?php if($type=='0'){echo 'Operator Usage: Unapproved';} elseif($type=='1'){echo 'Operator Usage: Approved';} elseif($type=='2') echo 'Operator Usage:Rejected'; ?>
+    </div>
+    <div style="margin-left:470px; font-weight:bold; font-size:16px;"><br /></div>
+
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/unapproved-operator-invoices/0"
+            class="btn <?php if($type == '0') echo "btn-info"; else echo "btn-default"; ?>">Pending</a>
+        <!--<a href="/taxivaxi/unapproved-operator-invoices/1"-->
+        <!--    class="btn <?php if($type == '1') echo "btn-info"; else echo "btn-default"; ?>">Approved Usage</a>-->
+       <a href="/taxivaxi/unapproved-operator-invoices/2"
+            class="btn <?php if($type == '2' ) echo "btn-info"; else echo "btn-default"; ?>">Rejected Usage</a>
+        <br />
+        <hr />
+    </div>
+
+
+    <div style="text-align:left; float: left;">
+        <?php if($type == '0') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success " id="btn_approve_invoice">Approve Usage</button>
+        </a>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success " id="multiple_reject_button">Reject Usage</button>
+        </a>
+        <?php } ?>
+        <?php if ($canReconcileUsage && $bookingsCount > 0) { ?>
+        <button type="button" class="btn btn-info" id="reconcile_all_usage_btn" style="margin-left:5px">
+            <i class="glyphicon glyphicon-transfer"></i> Reconcile All
+        </button>
+        <?php } ?>
+    </div>
+
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12" style="margin-top:10px">
+
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                            </div>
+                            <div class="box-body table-responsive no-padding" style="overflow-x: scroll">
+                                <table class="table table-bordered datatable" id="table_invoices">
+                                    <thead>
+                                        <tr style="font-size: 11px">
+                                            <?php if($type == '0') { ?>
+                                            <th></th>
+                                            <?php } ?>
+                                            <th>Booking ID</th>
+                                            <th>Operator Name</th>
+                                            <th>Operator Bill Id</th>
+                                            <th>Bill Date</th>
+                                            <th>Bill Amount</th>
+                                            <th>Tour Type</th>
+                                            <th>Pickup Date | Pickup Time</th>
+                                            <th>Drop Date | Drop Time</th>
+                                            <th>Pickup City</th>
+                                            <th>Start KM</th>
+                                            <th>End KM</th>
+                                            <th>Duty Slip</th>
+                                            <th>Bill</th>
+                                            
+                                            <th>Base Amount</th>
+                                            <th>Extra KMS Charge</th>
+                                            <th>Extra Hours Charge</th>
+                                            <th>Driver Allowance</th>
+                                            <th>Second Driver Charges</th>
+                                            <th>Fuel Allowance</th>
+                                            <th>Extras</th>
+                                            <th>GST</th>
+                                            <th>Net Payable</th>
+                                            <?php if($type==2) { ?>
+                                            <th>Rejected At</th>
+                                            <th>Rejected By</th>
+                                            <?php } ?>
+                                            <th>Action</th>
+                                            
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+
+                                        <?php for($i=0; $i<$bookingsCount; $i++){ $bookingData=$bookingsData['response']['Bookings'][$i];?>
+                                                <tr style="font-size:11px;" class="my_row" id="<?php echo $bookingData['id'] ?>">
+                                            <?php if($type==0){ ?>
+                                            <td> <input type="checkbox" name="multiple_select" class="multiple_select"
+                                                    id="<?php echo $bookingData['id'].'|'.$bookingData['operator_id'].'|'.$bookingData['bill_id'].'|'.$bookingData['op_invoice_id'].'|'.$bookingData['reference_no'].'|'.$bookingData['operator_bill_date']; ?>"
+                                                    class="<?php echo $bookingData['id'] ?> form-control">
+                                            </td>
+                                            <?php } ?>
+                                            <td><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingData['id'] ; ?>"
+                                                    style="margin-left:20px;color:#3c8dbc"
+                                                    target="_blank"><?php echo $bookingData['reference_no'] ?>
+                                            </td>
+                                            <td><?php echo $bookingData['operator_name'] ?></td>
+                                          
+                                            <td style="white-space: nowrap;"><?php echo $bookingData['bill_id'] ?></td>
+                                          
+                                            <td><?php echo date('d M Y',strtotime($bookingData['operator_bill_date'])) ?></td>
+                                            <td><?php echo "".number_format($bookingData['bill_amount'], 2, '.', ''); ?></td>
+                                            <td>
+                                                <?php if($bookingData['tour_type'] == '0'){ ?>
+                                                Radio
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }elseif ($bookingData['tour_type'] == '1') { ?>
+                                                Local
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }elseif($bookingData['tour_type'] == '2'){ ?>
+                                                Outstation
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }?>
+                                            </td>
+
+                                            <td style="white-space: nowrap;"><?php echo date('d M Y',strtotime($bookingData['op_pickup_date'])) ?> | <?php echo $bookingData['pickup_time']; ?></td>
+                                            <td style="white-space: nowrap;"><?php echo date('d M Y',strtotime($bookingData['drop_date'])) ?> | <?php echo $bookingData['drop_time']; ?></td>
+                                            <td><?php echo $bookingData['city_name'] ?></td>
+                                            <td><?php echo $bookingData['start_km'] ?></td>
+                                            <td><?php echo $bookingData['end_km'] ?></td>
+                                            <td>
+                                                <?php if (!empty($bookingData['duty_slip'])) { ?>
+                                                    <a href="<?php echo $bookingData['duty_slip']; ?>" target="_blank" style="white-space: nowrap;">
+                                                        Click To Open
+                                                    </a>
+                                                <?php } else { ?>
+                                                    NA
+                                                <?php } ?>
+                                            </td>
+                                            
+                                            <td>
+                                                <?php if (!empty($bookingData['bill_copy'])) { ?>
+                                                    <a href="<?php echo $bookingData['bill_copy']; ?>" target="_blank" style="white-space: nowrap;">
+                                                        Click To Open
+                                                    </a>
+                                                <?php } else { ?>
+                                                    NA
+                                                <?php } ?>
+                                            </td>
+                                            
+                                            <td><?php echo "".number_format($bookingData['recorded_base_package'], 2, '.', ''); ?>
+                                            </td>
+
+                                            <td><?php echo "".number_format($bookingData['recorded_extra_kms_charge'], 2, '.', ''); ?>
+                                            </td>
+
+                                            <td><?php echo "".number_format($bookingData['recorded_extra_hours_charge'], 2, '.', ''); ?>
+                                            </td>
+
+                                            <td><?php echo "".number_format($bookingData['recorded_driver_allowance'], 2, '.', ''); ?>
+                                            </td>
+                                            <td><?php echo "".number_format($bookingData['second_driver_charges'], 2, '.', ''); ?></td>
+
+                                            <td><?php echo "".number_format($bookingData['recorded_fuel_charge'], 2, '.', ''); ?>
+                                            </td>
+
+                                            <td><?php echo "".number_format($bookingData['extras'], 2, '.', ''); ?>
+                                            </td>
+                                           <!--- 
+                                            <td>
+                                               <?php $operator_total_ex_tax=floatval($bookingData['recorded_base_package'])+floatval($bookingData['recorded_extra_kms_charge'])+floatval($bookingData['recorded_extra_hours_charge'])+floatval($bookingData['recorded_driver_allowance'])+floatval($bookingData['recorded_fuel_charge'])+floatval($bookingData['sys_extras']); ?> 
+                                                 <?php echo $operator_total_ex_tax ?>
+                                            </td>
+                                            -->
+                                            
+
+                                            <td><?php echo "".number_format(($bookingData['igst']+$bookingData['cgst']+$bookingData['sgst']), 2, '.', ''); ?> </td>
+                                              <td><?php echo "".number_format(($bookingData['amount_payable_level_2']), 2, '.', ''); ?> </td>
+                                           <?php if($type==2) { ?>
+                                           <td><?php echo date('d M Y',strtotime($bookingData['usage_rejected_at'])) ?> </td>
+                                           <td><?php echo $bookingData['usage_rejected_by_name'] ?> </td>
+                                           <?php } ?>
+                                           <td>
+    <!--<a href="/businesstaxivaxi/viewUsage/<?php echo $bookingData['id']; ?>"-->
+    <!--   target="_blank"-->
+    <!--   style="margin-left:10px;">-->
+    <!--    <i class="glyphicon glyphicon-search icon-white"></i>-->
+    <!--</a>-->
+
+    <a href="javascript:void(0)"
+       class="edit_usage_btn"
+       style="margin-left:10px;color:#3c8dbc"
+       data-toggle="modal"
+       data-target="#editUsageModal"
+
+       data-booking_id="<?php echo $bookingData['id']; ?>"
+       data-reference_no="<?php echo $bookingData['reference_no']; ?>"
+       data-bill_id="<?php echo $bookingData['bill_id']; ?>"
+       data-operator_bill_date="<?php echo $bookingData['operator_bill_date']; ?>"
+       data-bill_amount="<?php echo $bookingData['bill_amount']; ?>"
+       data-start_km="<?php echo $bookingData['start_km']; ?>"
+       data-end_km="<?php echo $bookingData['end_km']; ?>"
+       data-pickup_date="<?php echo $bookingData['op_pickup_date']; ?>"
+       data-pickup_time="<?php echo $bookingData['pickup_time']; ?>"
+       data-drop_date="<?php echo $bookingData['drop_date']; ?>"
+       data-drop_time="<?php echo $bookingData['drop_time']; ?>"
+       data-recorded_base_package="<?php echo $bookingData['recorded_base_package']; ?>"
+       data-recorded_extra_kms_charge="<?php echo $bookingData['recorded_extra_kms_charge']; ?>"
+       data-recorded_extra_hours_charge="<?php echo $bookingData['recorded_extra_hours_charge']; ?>"
+       data-recorded_driver_allowance="<?php echo $bookingData['recorded_driver_allowance']; ?>"
+       data-second_driver_charges="<?php echo $bookingData['second_driver_charges']; ?>"
+       data-recorded_fuel_charge="<?php echo $bookingData['recorded_fuel_charge']; ?>"
+       data-extras="<?php echo $bookingData['extras']; ?>"
+       data-igst="<?php echo $bookingData['igst']; ?>"
+       data-cgst="<?php echo $bookingData['cgst']; ?>"
+       data-sgst="<?php echo $bookingData['sgst']; ?>"
+       data-tds="<?php echo isset($bookingData['tds']) ? $bookingData['tds'] : 0; ?>"
+       data-amount_payable_level_2="<?php echo $bookingData['amount_payable_level_2']; ?>"
+       data-duty_slip="<?php echo $bookingData['duty_slip']; ?>"
+       data-bill_copy="<?php echo $bookingData['bill_copy']; ?>">
+        <i class="glyphicon glyphicon-edit"></i>
+    </a>
+</td>
+                                            
+                         
+                                        </tr>
+                             
+                                        <?php }  ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal fade" role="dialog" id="modalInvoiceReject">
+            <div class="modal-dialog">
+                <div class="modal-content">
+        
+                    <div class="modal-header">
+                        <h4 class="modal-title-status">Invoice Reject Reason</h4>
+                    </div>
+                    <form id="invoice_reject_reason_form" action="" method="post">
+                        <div class="modal-body">
+                            <table class="table table-striped table-bordered">
+                                <tr>
+                                    <th> Reject Reason </th>
+                                    <td>
+                                        <input type="text" class="form-control" id="reject_reasson" name="reject_reasson"
+                                            required>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+        
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal fade" id="editUsageModal" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <form method="post"
+                  action="/taxivaxi/edit-hotel-usage"
+                  enctype="multipart/form-data"
+                  onsubmit="return validateUsageForm();">
+                
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                <div class="modal-header">
+                    <h4 class="modal-title">
+                        Edit Usage Details - <span id="usage_reference_no"></span>
+                    </h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="booking_id" id="usage_booking_id">
+                    <input type="hidden" name="duty_slip_old" id="usage_duty_slip_old">
+                    <input type="hidden" name="bill_copy_old" id="usage_bill_copy_old">
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>Operator Bill Id</label>
+                            <input type="text" name="bill_id" id="usage_bill_id" class="form-control">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Bill Date</label>
+                            <input type="text" name="operator_bill_date" id="usage_operator_bill_date" class="form-control">
+                        </div>
+                        
+                        <div class="col-md-6 form-group">
+                            <label>Pickup Date & Time</label>
+                            <input type="text"
+                                   name="pickup_datetime"
+                                   id="usage_pickup_datetime"
+                                   class="form-control">
+                        </div>
+                        
+                        <div class="col-md-6 form-group">
+                            <label>Drop Date & Time</label>
+                            <input type="text"
+                                   name="drop_datetime"
+                                   id="usage_drop_datetime"
+                                   class="form-control">
+                        </div>
+
+                        
+
+                        <div class="col-md-6 form-group">
+                            <label>Start KM</label>
+                            <input class="form-control" type="number" step="0.01" name="start_km" id="usage_start_km" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>End KM</label>
+                            <input class="form-control" type="number" step="0.01" name="end_km" id="usage_end_km" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Base Amount</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="recorded_base_package" id="usage_recorded_base_package" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Extra KMS Charge</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="recorded_extra_kms_charge" id="usage_recorded_extra_kms_charge" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Extra Hours Charge</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="recorded_extra_hours_charge" id="usage_recorded_extra_hours_charge" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Driver Allowance</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="recorded_driver_allowance" id="usage_recorded_driver_allowance" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Second Driver Charges</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="second_driver_charges" id="usage_second_driver_charges" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Fuel Allowance</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="recorded_fuel_charge" id="usage_recorded_fuel_charge" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Extras</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="extras" id="usage_extras" >
+                        </div>
+                        
+                        <div class="col-md-6 form-group">
+                            <label>Bill Amount</label>
+                            <input class="form-control" type="number" step="0.01" name="bill_amount" id="usage_bill_amount" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>IGST</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="igst" id="usage_igst" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>CGST</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="cgst" id="usage_cgst" >
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>SGST</label>
+                            <input class="form-control all-payment" type="number" step="0.01" name="sgst" id="usage_sgst" >
+                        </div>
+
+                        <!--<div class="col-md-6 form-group">-->
+                            <!--<label>TDS</label>-->
+                            <!--<input type="number" step="0.01" name="tds" id="usage_tds" class="form-control" readonly>-->
+                        <!--</div>-->
+
+                        <div class="col-md-6 form-group">
+                            <label>Net Payable</label>
+                            <input type="number" step="0.01" name="amount_payable_level_2" id="usage_amount_payable_level_2" class="form-control">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Duty Slip</label><br>
+                            <span id="current_duty_slip_link"></span>
+                            <input type="file" name="duty_slip" class="form-control" accept="image/*,.pdf,.doc,.docx">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Bill Copy</label><br>
+                            <span id="current_bill_copy_link"></span>
+                            <input type="file" name="bill_copy" class="form-control" accept="image/*,.pdf,.doc,.docx">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Usage</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reconcileUsageModal" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Usage Reconciliation - All Entries</h4>
+            </div>
+            <div class="modal-body">
+                <div id="reconcile_summary" class="alert" style="display:none"></div>
+                <div id="reconcile_loading" class="text-center" style="padding:25px">
+                    <i class="fa fa-spinner fa-spin"></i> Checking vendor and client usage...
+                </div>
+                <div id="reconcile_error" class="alert alert-danger" style="display:none"></div>
+                <div class="table-responsive" id="reconcile_results" style="display:none">
+                    <table class="table table-bordered table-condensed">
+                        <thead>
+                            <tr>
+                                <th>Booking</th>
+                                <th>Status</th>
+                                <th>Details</th>
+                                <th>Correction</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reconcile_result_rows"></tbody>
+                    </table>
+                    <p class="text-muted"><small>Extras are compared between operator_invoices and invoice because operator_self_invoices has no extras column.</small></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="correctUsageConfirmModal" role="dialog" aria-labelledby="correctUsageConfirmTitle" data-backdrop="static" data-keyboard="false">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" id="correctUsageConfirmTitle">Confirm Client Invoice Correction</h4>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    This will copy the agreed vendor usage into the client invoice and recalculate its charges, taxes, and total.
+                </div>
+                <p>Continue with booking <strong id="correct_usage_booking_label"></strong>?</p>
+                <div class="alert alert-danger" id="correct_usage_confirm_error" style="display:none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirm_correct_usage_btn">
+                    <i class="glyphicon glyphicon-wrench"></i> Correct Invoice
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+            
+            <script>
+            $(document).ready(function() {
+                $(window).on('load', function() {
+                    setTimeout(function() {
+                        $('.loader').fadeOut();
+                    }, 100);
+                });
+
+                $('#modalUploadBillCalculation').on('show.bs.modal', function(event) {
+                    var button = $(event.relatedTarget);
+                });
+
+                $('#table_invoices').DataTable({
+                    'paging': true,
+                    'sort': false,
+                    "stateSave": true
+                });
+
+                var table = $('#table_invoices').DataTable();
+                window.onload = function() {
+                    document.getElementById('search-input').value = '';
+                    var searchValue = document.getElementById('search-input').value;
+                   
+                    if (searchValue !== '') {
+                        table.column(4).search('^' + searchValue + '$', true, false).draw();
+                    } else {
+                        table.column(4).search('').draw();
+                    }
+                }
+
+                $("input#search-input").bind('keyup', function(e) {
+
+                    if (this.value !== '') {
+                        table.column(3).search('^' + this.value + '$', true, false).draw();
+                    } else {
+                        table.column(3).search('').draw();
+                    }
+                });
+
+            });
+            </script>
+
+ 
+            <script>
+            $(document).ready(function () {
+            $(".js-basic-single").select2();            
+
+
+            var selectedBookingsForApproveInvoices = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookingsForApproveInvoices[id] = true; 
+                } else {
+                    delete selectedBookingsForApproveInvoices[id]; 
+                }
+            });
+            
+            var selectedBookingsForRejectInvoices = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookingsForRejectInvoices[id] = true; 
+                } else {
+                    delete selectedBookingsForRejectInvoices[id]; 
+                }
+            });
+            
+            var selectedBookings = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookings[id] = true; 
+                } else {
+                    delete selectedBookings[id]; 
+                }
+            });
+            
+            $('#btn_approve_invoice').on('click', function() {
+                    var booking_ids = [];
+                    var operator_ids = [];
+                    var bill_ids = [];
+                    var canApprove = true;
+      
+                     Object.keys(selectedBookingsForApproveInvoices).forEach(function (id) {
+                        var idParts = id.split("|");
+                        var booking_id = idParts[0];
+                        var operator_id = idParts[1];
+                        var bill_id = idParts[2];
+                        
+                        booking_ids.push(idParts[0]);
+                        operator_ids.push(idParts[1]);
+                        bill_ids.push(idParts[2]);
+                        
+                            canApprove = true; 
+                            return false; 
+                    });
+
+            if(canApprove){
+                $.ajax({
+                    type: "POST",
+                    url: '<?php echo API_OP_URL ?>' + "approveMultipleOperatorBookingUsage",
+                    data: {
+                        access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                        booking_ids: booking_ids,
+                    },
+                    dataType: "JSON",
+                    success: function (data) {
+                        console.log(data);
+                        
+                        $('.loader').fadeOut();
+                            $('#success_response')
+                                .html('<i class="fa fa-check"></i> Invoices approved Successfully.')
+                                .fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);  
+                    },
+                    error: function (data) {
+                        $('.loader').fadeOut();
+               
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);  
+                    }
+                });
+            }
+            });
+            
+            $('#multiple_reject_button').on('click', function(e) {
+                e.preventDefault();
+                var booking_ids = [];
+
+                Object.keys(selectedBookings).forEach(function (id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                });
+       
+                $('#modalInvoiceReject').modal('show');
+
+                $('#invoice_reject_reason_form').on('submit', function() {
+                    var reject_reasson = $('#reject_reasson').val();
+           
+                    $('#modalInvoiceReject').modal('hide');
+                    $('.loader').fadeIn();
+                    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+                    $.ajax({
+                        type: "POST",
+                        url: '<?php echo API_OP_URL ?>' + "rejectMultipleOperatorBookingUsage",
+                        data: {
+                            access_token: at,
+                            booking_ids: booking_ids,
+                            reject_reasson: reject_reasson
+                        },
+                        dataType: "JSON",
+                        success: function(data) {
+                            alert(JSON.stringify(data))
+                            $('.loader').fadeOut();
+                            $('#success_response').html(
+                                    '<i class="fa fa-check"></i> Rejected successfully.')
+                                .fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 3000);
+                        },
+                        error: function(data) {
+                            $('.loader').fadeOut();
+                            location.reload();
+                        }
+                    });
+                });
+
+            });
+
+
+           
+            });
+             
+            </script>
+<script>
+$(document).ready(function () {
+
+    function escapeReconcileValue(value) {
+        if (value === null || typeof value === 'undefined' || value === '') {
+            return '<span class="text-muted">N/A</span>';
+        }
+        return $('<div>').text(value).html();
+    }
+
+    var reconcileBookingIds = <?php echo json_encode($reconcileBookingIds); ?>;
+    var pendingUsageCorrection = null;
+    var refreshAfterUsageCorrection = false;
+
+    $('#reconcile_all_usage_btn').on('click', function () {
+        var button = $(this);
+        var originalHtml = button.html();
+
+        $('#reconcile_summary, #reconcile_error, #reconcile_results').hide();
+        $('#reconcile_result_rows').empty();
+        $('#reconcile_loading').show();
+        $('#reconcileUsageModal').modal('show');
+        button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Reconciling All');
+
+        $.ajax({
+            type: 'POST',
+            url: '<?php echo API_OP_URL ?>' + 'reconcileAllOperatorClientUsage',
+            dataType: 'json',
+            data: {
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+                booking_ids: JSON.stringify(reconcileBookingIds)
+            },
+            success: function (data) {
+                $('#reconcile_loading').hide();
+                if (!data || data.success != '1') {
+                    $('#reconcile_error').text((data && data.error) ? data.error : 'Unable to reconcile usage.').show();
+                    return;
+                }
+
+                var result = data.response;
+                var summary = $('#reconcile_summary');
+                summary
+                    .removeClass('alert-success alert-danger')
+                    .addClass(result.all_match ? 'alert-success' : 'alert-danger')
+                    .html(
+                        '<strong>' + result.total_count + '</strong> checked: ' +
+                        '<strong>' + result.matched_count + '</strong> matched, ' +
+                        '<strong>' + result.mismatched_count + '</strong> mismatched, ' +
+                        '<strong>' + result.error_count + '</strong> could not be checked.'
+                    )
+                    .show();
+
+                $.each(result.results, function (_, booking) {
+                    var rowClass = booking.error ? 'warning' : (booking.all_match ? 'success' : 'danger');
+                    var badge = booking.error
+                        ? '<span class="label label-warning">Error</span>'
+                        : (booking.all_match
+                        ? '<span class="label label-success">Match</span>'
+                        : '<span class="label label-danger">Mismatch</span>');
+                    var details = '';
+
+                    if (booking.error) {
+                        details = escapeReconcileValue(booking.error);
+                    } else if (booking.all_match) {
+                        details = 'All usage fields match.';
+                    } else {
+                        $.each(booking.comparisons, function (comparisonIndex, comparison) {
+                            if (comparison.matches) {
+                                return;
+                            }
+                            details += '<div>' +
+                                '<strong>' + escapeReconcileValue(comparison.label) + ':</strong> ' +
+                                'Operator Invoice = ' + escapeReconcileValue(comparison.operator_invoice) + '; ' +
+                                'Operator Self Invoice = ' + escapeReconcileValue(comparison.operator_self_invoice) + '; ' +
+                                'Client Invoice = ' + escapeReconcileValue(comparison.client_invoice) +
+                            '</div>';
+                        });
+                    }
+
+                    var bookingLabel = booking.reference_no
+                        ? escapeReconcileValue(booking.reference_no) + ' (#' + booking.booking_id + ')'
+                        : '#' + booking.booking_id;
+                    var correctionButton = (!booking.error && !booking.all_match && booking.can_correct)
+                        ? '<button type="button" class="btn btn-xs btn-primary correct_usage_mismatch_btn" ' +
+                            'data-booking-id="' + booking.booking_id + '">' +
+                            '<i class="glyphicon glyphicon-wrench"></i> Correct Invoice</button>'
+                        : '<span class="text-muted">' +
+                            escapeReconcileValue(booking.correction_error || 'N/A') + '</span>';
+                    $('#reconcile_result_rows').append(
+                        '<tr class="' + rowClass + '">' +
+                            '<th style="white-space:nowrap">' + bookingLabel + '</th>' +
+                            '<td>' + badge + '</td>' +
+                            '<td>' + details + '</td>' +
+                            '<td style="white-space:nowrap">' + correctionButton + '</td>' +
+                        '</tr>'
+                    );
+                });
+                $('#reconcile_results').show();
+            },
+            error: function () {
+                $('#reconcile_loading').hide();
+                $('#reconcile_error').text('Unable to connect to the reconciliation service.').show();
+            },
+            complete: function () {
+                button.prop('disabled', false).html(originalHtml);
+            }
+        });
+    });
+
+    $(document).on('click', '.correct_usage_mismatch_btn', function () {
+        var button = $(this);
+        var bookingId = button.data('booking-id');
+        pendingUsageCorrection = {
+            button: button,
+            bookingId: bookingId,
+            originalHtml: button.html()
+        };
+        refreshAfterUsageCorrection = false;
+        $('#correct_usage_booking_label').text('#' + bookingId);
+        $('#correct_usage_confirm_error').hide().text('');
+        $('#confirm_correct_usage_btn')
+            .prop('disabled', false)
+            .html('<i class="glyphicon glyphicon-wrench"></i> Correct Invoice');
+        $('#correctUsageConfirmModal [data-dismiss="modal"]').prop('disabled', false);
+
+        $('#reconcileUsageModal').one('hidden.bs.modal', function () {
+            $('#correctUsageConfirmModal').modal('show');
+        }).modal('hide');
+    });
+
+    $('#confirm_correct_usage_btn').on('click', function () {
+        if (!pendingUsageCorrection) {
+            return;
+        }
+
+        var confirmButton = $(this);
+        var sourceButton = pendingUsageCorrection.button;
+        var bookingId = pendingUsageCorrection.bookingId;
+        confirmButton.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Correcting');
+        $('#correctUsageConfirmModal [data-dismiss="modal"]').prop('disabled', true);
+        sourceButton.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Correcting');
+        $('#correct_usage_confirm_error').hide().text('');
+
+        $.ajax({
+            type: 'POST',
+            url: '<?php echo API_OP_URL ?>' + 'correctOperatorClientUsageMismatch',
+            dataType: 'json',
+            data: {
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+                booking_id: bookingId
+            },
+            success: function (data) {
+                if (!data || data.success != '1') {
+                    $('#correct_usage_confirm_error')
+                        .text((data && data.error) ? data.error : 'Unable to correct the client invoice.')
+                        .show();
+                    confirmButton.prop('disabled', false)
+                        .html('<i class="glyphicon glyphicon-wrench"></i> Correct Invoice');
+                    $('#correctUsageConfirmModal [data-dismiss="modal"]').prop('disabled', false);
+                    sourceButton.prop('disabled', false).html(pendingUsageCorrection.originalHtml);
+                    return;
+                }
+
+                sourceButton.removeClass('btn-primary').addClass('btn-success')
+                    .html('<i class="fa fa-check"></i> Corrected');
+                refreshAfterUsageCorrection = true;
+                $('#correctUsageConfirmModal').modal('hide');
+            },
+            error: function () {
+                $('#correct_usage_confirm_error').text('Unable to connect to the correction service.').show();
+                confirmButton.prop('disabled', false)
+                    .html('<i class="glyphicon glyphicon-wrench"></i> Correct Invoice');
+                $('#correctUsageConfirmModal [data-dismiss="modal"]').prop('disabled', false);
+                sourceButton.prop('disabled', false).html(pendingUsageCorrection.originalHtml);
+            }
+        });
+    });
+
+    $('#correctUsageConfirmModal').on('hidden.bs.modal', function () {
+        var shouldRefresh = refreshAfterUsageCorrection;
+        pendingUsageCorrection = null;
+        refreshAfterUsageCorrection = false;
+
+        if (shouldRefresh) {
+            $('#reconcile_all_usage_btn').trigger('click');
+        } else {
+            $('#reconcileUsageModal').modal('show');
+        }
+    });
+
+    $('#editUsageModal').on('show.bs.modal', function (event) {
+        var button = $(event.relatedTarget);
+
+        $('#usage_reference_no').text(button.data('reference_no'));
+
+        $('#usage_booking_id').val(button.data('booking_id'));
+        $('#usage_bill_id').val(button.data('bill_id'));
+        $('#usage_operator_bill_date').val(button.data('operator_bill_date'));
+        $('#usage_bill_amount').val(button.data('bill_amount'));
+        $('#usage_start_km').val(button.data('start_km'));
+        $('#usage_end_km').val(button.data('end_km'));
+
+        $('#usage_recorded_base_package').val(button.data('recorded_base_package'));
+        $('#usage_recorded_extra_kms_charge').val(button.data('recorded_extra_kms_charge'));
+        $('#usage_recorded_extra_hours_charge').val(button.data('recorded_extra_hours_charge'));
+        $('#usage_recorded_driver_allowance').val(button.data('recorded_driver_allowance'));
+        $('#usage_second_driver_charges').val(button.data('second_driver_charges'));
+        $('#usage_recorded_fuel_charge').val(button.data('recorded_fuel_charge'));
+
+        $('#usage_extras').val(button.data('extras'));
+        $('#usage_igst').val(button.data('igst'));
+        $('#usage_cgst').val(button.data('cgst'));
+        $('#usage_sgst').val(button.data('sgst'));
+        $('#usage_tds').val(button.data('tds'));
+        $('#usage_amount_payable_level_2').val(button.data('amount_payable_level_2'));
+        
+        $('#usage_pickup_datetime').val(
+            button.data('pickup_date') + ' ' + button.data('pickup_time')
+        );
+        
+        $('#usage_drop_datetime').val(
+            button.data('drop_date') + ' ' + button.data('drop_time')
+        );
+
+        var dutySlip = button.data('duty_slip');
+        var billCopy = button.data('bill_copy');
+
+        $('#usage_duty_slip_old').val(dutySlip);
+        $('#usage_bill_copy_old').val(billCopy);
+
+        if (dutySlip) {
+            $('#current_duty_slip_link').html('<a href="' + dutySlip + '" target="_blank" class="btn btn-xs btn-info">Current Duty Slip</a><br><br>');
+        } else {
+            $('#current_duty_slip_link').html('<span class="label label-danger">No Duty Slip</span><br><br>');
+        }
+
+        if (billCopy) {
+            $('#current_bill_copy_link').html('<a href="' + billCopy + '" target="_blank" class="btn btn-xs btn-info">Current Bill Copy</a><br><br>');
+        } else {
+            $('#current_bill_copy_link').html('<span class="label label-danger">No Bill Copy</span><br><br>');
+        }
+    });
+
+    $('#usage_operator_bill_date').daterangepicker({
+        singleDatePicker: true,
+        timePicker: false,
+        locale: {
+            format: 'YYYY-MM-DD'
+        }
+    });
+
+});
+
+function validateUsageForm()
+{
+    var startKm = parseFloat($('#usage_start_km').val()) || 0;
+    var endKm = parseFloat($('#usage_end_km').val()) || 0;
+
+    if (endKm < startKm) {
+        alert('End KM should be greater than Start KM');
+        return false;
+    }
+
+    return true;
+}
+
+
+</script>
+
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css">
+
+<script src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+
+<script>
+  $('#usage_pickup_datetime').daterangepicker({
+    singleDatePicker: true,
+    timePicker: true,
+    timePicker24Hour: true,
+    locale: {
+        format: 'YYYY-MM-DD HH:mm:ss'
+    }
+});
+
+$('#usage_drop_datetime').daterangepicker({
+    singleDatePicker: true,
+    timePicker: true,
+    timePicker24Hour: true,
+    locale: {
+        format: 'YYYY-MM-DD HH:mm:ss'
+    }
+});  
+
+function calculateNetPayable() {
+
+    // var billAmount      = parseFloat($('#bill_amount').val()) || 0;
+    // var usage_start_km   = parseFloat($('#usage_start_km').val()) || 0;
+    // var usage_end_km       = parseFloat($('#usage_end_km').val()) || 0;
+    var usage_recorded_base_package     = parseFloat($('#usage_recorded_base_package').val()) || 0;
+    var usage_recorded_extra_kms_charge    = parseFloat($('#usage_recorded_extra_kms_charge').val()) || 0;
+    var usage_recorded_extra_hours_charge    = parseFloat($('#usage_recorded_extra_hours_charge').val()) || 0;
+    var usage_recorded_driver_allowance    = parseFloat($('#usage_recorded_driver_allowance').val()) || 0;
+    var usage_second_driver_charges    = parseFloat($('#usage_second_driver_charges').val()) || 0;
+    var usage_recorded_fuel_charge    = parseFloat($('#usage_recorded_fuel_charge').val()) || 0;
+    var usage_extras    = parseFloat($('#usage_extras').val()) || 0;
+    var usage_igst    = parseFloat($('#usage_igst').val()) || 0;
+    var usage_cgst    = parseFloat($('#usage_cgst').val()) || 0;
+    var usage_sgst    = parseFloat($('#usage_sgst').val()) || 0;
+    
+    var bill_amount = 
+        usage_recorded_base_package +
+        usage_recorded_extra_kms_charge +
+        usage_recorded_extra_hours_charge + 
+        usage_recorded_driver_allowance +
+        usage_second_driver_charges +
+        usage_recorded_fuel_charge + usage_extras ;
+
+    var netPayable =
+        bill_amount +
+        usage_igst + usage_cgst + usage_sgst ;
+
+    $('#usage_amount_payable_level_2').val(netPayable.toFixed(2));
+    
+    $('#bill_amount').val(bill_amount.toFixed(2));
+}
+
+
+$(document).on('keyup change', '.all-payment', function () {
+    calculateNetPayable();
+});
+</script>

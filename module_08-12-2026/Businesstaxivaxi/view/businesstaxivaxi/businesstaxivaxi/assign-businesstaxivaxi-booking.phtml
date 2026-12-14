@@ -1,0 +1,632 @@
+<?php
+	header("Access-Control-Allow-Origin: *");
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/jquery-ui.js')->appendFile('/js/additional-methods.min.js');
+
+	$taxisData = json_decode($this->taxis, true);
+    $taxisCount = count($taxisData['response']['Taxis']);
+
+   $operatorsData = json_decode($this->operators, true);
+    // var_dump($operatorsData);
+    if(isset($operatorsData['response'])){
+        $operatorsCount = count($operatorsData['response']['Operators']);
+    }
+    else{
+        $operatorsCount = 0;
+    }
+
+    // var_dump($this->ass_codes);
+
+?>
+
+<?php
+    
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+    $rate_id = $bookingData['response']['BookingDetail']['rate_id'];
+?>
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<?php if($this->err) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->err ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+
+    <?php if($this->mess) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-success">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->mess ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+    
+<div class="modal fade" role="dialog" id="check_eligibility">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Taxi Travel Policies</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="payment_voucher_id" id="payment_voucher_id">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="eligibility_table">
+                        <thead>
+                            <tr>
+                                <th>Tier </th>
+                                <th>Cities</th>
+                                <th>Maximum Budget</th>
+                            </tr>
+                        </thead>
+                        
+                        <tbody>
+                            <!-- Content will be dynamically added here -->
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<section class="content" style="font-size: 12px">
+<form action="/postAddAssignBooking" method="post" id="assign_taxi_form">
+<input type="hidden" name="admin_id" id="admin_id" value="<?php echo $bookingData['response']['BookingDetail']['admin_id']; ?>">
+<input type="hidden" name="booking_rate_id" id="booking_rate_id" value="<?php echo $bookingData['response']['BookingDetail']['rate_id']; ?>">
+<input type="hidden" name="booking_id" value="<?php echo $this->booking_id ;?>">
+
+
+<div class="row">&nbsp;</div>
+<div class="row">
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Booking Details: <?php echo $bookingData['response']['BookingDetail']['reference_no']; ?>
+                </h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Booking Id</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['reference_no']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Tour Type</th>
+                        <td>
+                             <select id="tour_type" name="tour_type" class="form-control" disabled>
+                             	<option value="0" <?php if($bookingData['response']['BookingDetail']['tour_type'] == '0') echo 'selected' ?>>Radio</option>
+                             	<option value="1" <?php if($bookingData['response']['BookingDetail']['tour_type'] == '1') echo 'selected' ?>>Local</option>
+                             	<option value="2" <?php if($bookingData['response']['BookingDetail']['tour_type'] == '2') echo 'selected' ?>>Outstation</option>
+                             </select>
+                        </td>
+                    </tr>
+                    <tr>
+                    	<th>Taxi Type</th>
+                    	<td>
+                    		<?php echo $bookingData['response']['BookingDetail']['taxi_type_name']; ?>
+                    	</td>
+                    </tr>
+                     <tr>
+                    	<th>Package Name</th>
+                    	<td>
+                    		<?php echo $bookingData['response']['BookingDetail']['rate_name']; ?>
+                    	</td>
+                    </tr>
+                    <tr>
+                        <th>City</th>
+                        <td>
+                        	<?php echo $bookingData['response']['BookingDetail']['city']; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Pickup Location</th>
+                        <td>
+                        	<?php echo $bookingData['response']['BookingDetail']['pickup_location']; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                    	<th>Drop Location</th>
+                    	<td>
+                    		<?php echo $bookingData['response']['BookingDetail']['drop_city_name']; ?>
+
+                    	</td>
+                    </tr>
+                    <tr>
+                        <th>Booking Date</th>
+                        <td><?php echo date("d M Y - H:i", strtotime($bookingData['response']['BookingDetail']['booking_date'])); ?></td>
+                    </tr>
+                    <tr>
+                        <th>Pickup DateTime</th>
+                        <td>
+                        	<?php echo date("d M Y H:i", strtotime($bookingData['response']['BookingDetail']['pickup_datetime'])); ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Assessment Code</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['ass_code']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Reason for Booking</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['reason_booking']; ?></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+		<div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Spoc Details</h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Spoc Name</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['user_name'] ?></td>
+                    </tr>
+                    <tr>
+                        <th>Spoc Contact Email</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['user_email'] ?></td>
+                    </tr>
+
+                    <tr>
+                        <th>Spoc Contact No</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['user_contact'] ?></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+ <div class="col-md-4">
+
+	<div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title">Assign Details</h2>
+    </div>
+    <div class="box-body">
+    <table class="table table-striped table-bordered">
+    <?php if($bookingData['response']['BookingDetail']['tour_type'] == '0') { ?>
+    <tr>
+        <th>Reference No/Account Used</th>
+        <td><input type="text" class="form-control" name="reference_no" id="reference_no" placeholder="Reference No/Account Used" value="<?php echo $bookingData['response']['BookingDetail']['external_reference_no'] ?>"></td>
+    </tr>
+    <?php } ?>
+    <tr>
+        <th>Operator Name</th>
+        <td>
+        	<select name="operator_id" id="operator_id" data-rel="chosen" class="form-control js-basic-single" required>
+                <option value="">Select</option>
+                <?php for($i=0; $i<$operatorsCount; $i++) {?>
+                    <option value="<?php echo $operatorsData['response']['Operators'][$i]['id']; ?>" <?php if($operatorsData['response']['Operators'][$i]['id'] == $bookingData['response']['BookingDetail']['operator_id']) echo 'selected'; ?>>
+                        <?php echo $operatorsData['response']['Operators'][$i]['operator_name'] ." ( " .
+                        $operatorsData['response']['Operators'][$i]['operator_contact'] . " )"; ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </td>
+    </tr>
+    <tr>
+    	<th>Operator Package</th>
+    	<td>
+    		<div class="form-group">
+             <select name="package_name" id="package_name" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                        <option value="">Select Package</option>
+             </select>
+		</div>
+    	</td>
+    </tr>
+    <tr id="tr_other_package" style="display: none">
+    	<th>Other Operator Package Name</th>
+    	<td><input id="other_package" name="other_package" type="text" class="form-control" value="<?php echo isset($_POST['other_package']) ? $_POST['other_package'] : '' ?>" /></td>
+    </tr>
+	<tr>
+		<th>Garage Location</th>
+		<td>
+			<input type="text" class="form-control" name="garage_location" id="garage_location" placeholder="Garage Location" value="<?php echo $bookingData['response']['BookingDetail']['garage_location'] ?>">
+		</td>
+	</tr>
+	<tr>
+		<th>Garage Distance</th>
+		<td>
+			<input type="text" class="form-control" name="garage_distance" id="garage_distance" value="<?php echo $bookingData['response']['BookingDetail']['garage_distance'] ?>">
+		</td>
+	</tr>
+    <tr>
+        <th>Driver Name</th>
+        <td><input type="text" class="form-control" pattern="[A-Za-z\s'-]+" name="driver_name" id="driver_name" placeholder="Driver Name" value="<?php echo $bookingData['response']['BookingDetail']['driver_name'] ?>" required></td>
+    </tr>
+    <tr>
+        <th>Driver Contact</th>
+        <td>
+        	<input class="form-control" name="driver_contact" id="driver_contact" placeholder="Contact No" required type="text" maxlength="10" value="<?php echo $bookingData['response']['BookingDetail']['driver_contact'] ?>">
+        </td>
+    </tr>
+    <tr>
+        <th>Taxi Model</th>
+        <td>
+        	<select name="taxi_model_id" id="taxi_model_id" data-rel="chosen" class="form-control js-basic-single" required>
+                <option selected value="">Select</option>
+                <?php for($x=0; $x<$taxisCount; $x++){ ?>
+                        <option value="<?php echo $taxisData['response']['Taxis'][$x]['id'] ?>"><?php echo $taxisData['response']['Taxis'][$x]['name'] ?></option>
+                      <?php } ?>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <th>Taxi Reg No</th>
+        <td>
+        	<!--<input type="text" class="form-control" pattern="[A-Z]{2}\d{2}[A-Z]{2}\d{4}" name="taxi_reg_no" id="taxi_reg_no" placeholder="Taxi Reg No" value="<?php echo $bookingData['response']['BookingDetail']['taxi_reg_no'] ?>">-->
+            <input type="text" class="form-control" name="taxi_reg_no" id="taxi_reg_no" placeholder="Taxi Reg No" value="<?php echo $bookingData['response']['BookingDetail']['taxi_reg_no'] ?>">
+        </td>
+    </tr>
+<input type="hidden" name="pickup_datetime" id="pickup_datetime" value="<?php echo $bookingData['response']['BookingDetail']['pickup_datetime'] ?>">
+<?php if($bookingData['response']['BookingDetail']['tour_type'] == '2') { ?>
+<tr>
+    <th>Is Extra Driver Allowance Applied</th>
+    <td>
+        <select class="form-control" name="is_extra_driver_charge_applied" id="is_extra_driver_charge_applied">
+            <option value="0" <?php echo ($bookingData['response']['BookingDetail']['is_extra_driver_charge_applied'] == '0') ? 'selected' : ''; ?>>No</option>
+            <option value="1" <?php echo ($bookingData['response']['BookingDetail']['is_extra_driver_charge_applied'] == '1') ? 'selected' : ''; ?>>Yes</option>
+        </select>
+    </td>
+</tr>
+
+    
+    <tr id="client_extra_driver_allowance_tr">
+		<th>Client Extra Driver Allowance</th>
+		<td>
+			<input type="text" class="form-control" name="extra_driver_allowance" id="extra_driver_allowance" value="<?php echo $bookingData['response']['BookingDetail']['extra_driver_allowance'] ?>">
+		</td>
+	</tr>
+	
+	
+	<tr id="vendor_extra_driver_allowance_tr">
+		<th>Vendor Extra Driver Allowance</th>
+		<td>
+			<input type="text" class="form-control" name="vendor_extra_driver_allowance" id="vendor_extra_driver_allowance" value="<?php echo $bookingData['response']['BookingDetail']['vendor_extra_driver_allowance'] ?>">
+		</td>
+	</tr>
+	
+	<?php } ?>
+    <!--<tr id="tr_base_rate">
+    	<th>Base Rate</th>
+    	<td>
+    		<input type="text" class="form-control" name="base_rate" id="base_rate" placeholder="Base Rate" value="<?php echo $bookingData['response']['BookingDetail']['base_rate'] ?>">
+    	</td>
+    </tr>
+    <tr id="tr_extra">
+    	<th>Extra (E.g. Labour Charge)</th>
+    	<td>
+    		<input type="text" class="form-control" name="extra" id="extra" placeholder="Extra (E.g. Labour Charge)" value="<?php echo $bookingData['response']['BookingDetail']['extra'] ?>">
+    	</td>
+    </tr>
+    <tr id="tr_hour_rate">
+    	<th>Waiting Charge (Per Hour)</th>
+    	<td>
+    		<input type="text" class="form-control" name="hour_rate" id="hour_rate" placeholder="Waiting Charge (Per Hour)" value="<?php echo $bookingData['response']['BookingDetail']['hour_rate'] ?>">
+    	</td>
+    </tr>-->
+   	<tr>
+        <th>Send Client SMS</th>
+        <td>
+        	<select class="form-control" name="send_sms">
+            	<option value="1">Yes</option>
+            	<option value="0">No</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <th>Send Client Email</th>
+        <td>
+        	<select class="form-control" name="send_email">
+            	<option value="1">Yes</option>
+            	<option value="0">No</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <th>Send Driver SMS </th>
+        <td>
+        	<select class="form-control" name="send_driver_sms">
+            	<option value="1">Yes</option>
+            	<option value="0">No</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+    	<td colspan="2" style="text-align: center"><button type="submit" class="btn btn-primary" id="assing_taxi_btn">Assign </button></td>
+    </tr>
+    </table>
+    </div>
+    </div>
+
+
+
+ </div>
+
+<div class="col-md-4">
+    <div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title">Passenger Details</h2>
+    </div>
+    <div class="box-body">
+    <table class="table table-striped table-bordered">
+
+    <?php for($i=1; $i<=(int)$bookingData['response']['BookingDetail']['no_of_seats']; $i++){ ?>
+    <tr>
+        <th style="width:350px">Passenger <?php echo $i; ?> Employee Id</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_cid'] ?></td>
+    </tr>
+    <tr>
+        <th style="width:350px">Passenger <?php echo $i; ?> Name</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_name'] ?></td>
+    </tr>
+    <tr>
+        <th>Passenger <?php echo $i; ?> Contact Email</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_email'] ?></td>
+    </tr>
+    <tr>
+        <th>Passenger <?php echo $i; ?> Contact No</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_contact'] ?></td>
+    </tr>
+    
+    <tr>
+                                    <th> Designation</th>
+                                    <td>
+                                        <?php echo !empty($bookingData['response']['BookingDetail']['People'][$i-1]) ? $bookingData['response']['BookingDetail']['People'][$i-1]['desigantion'] : 'NA'; ?>
+                                    </td>
+                            </tr>
+                            <tr>
+                                <th> Travel Policies</th>
+                                <td>
+                                    <a href="#" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#check_eligibility" data-people_id="<?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['id']; ?>">Travel Policies </a>
+                                </td>
+                            </tr>
+    <tr>
+        <th></th>
+        <th></th>
+    </tr>
+    <?php } ?>
+
+    </table>
+    </div>
+    </div>
+    </div>
+<!--/span-->
+</div><!--/row-->
+   <!--  <img src="<?php echo $bookingData['response']['BookingDetail']['duty_slip'] ; ?>" alt="Mountain View" style="width:304px;height:228px;"> -->
+</form>
+</section>
+
+
+<script>
+$(document).ready(function() {
+
+  	$(".js-basic-single").select2();
+
+  	var garage_location = document.getElementById('garage_location');
+	var options = {
+	  types: [],
+	  componentRestrictions: {country: 'in'}
+	};
+
+    var auto1 = new google.maps.places.Autocomplete(garage_location, options);
+
+  	/*$("#garage_location").change(function()
+  	{
+  		var pickup_location = '<?php echo $bookingData["response"]["BookingDetail"]["pickup_location"]; ?>';
+  		var garage_location = $('#garage_location').val();
+		jQuery.ajax({
+                    url: '<?php echo API_BASE_URL; ?>' + 'getDistance',
+                    type: 'post',
+                    data: {
+                        pickup_location: pickup_location,
+                        garage_location: garage_location
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if(data.success == '0')
+                        {
+                            $('#garage_distance').val('0');
+                        }
+                        else
+                        {
+                            var gd = data.response.data;
+                            var garage_distance = gd.garage_distance;
+
+                            $('#garage_distance').val(garage_distance);
+                        }
+                    },
+                    error: function(data)
+                    {
+                    	$('#garage_distance').val('0');
+                    }
+                });
+	});*/
+
+	function appendPackages(operator_id) {
+  jQuery.ajax({
+      url: '<?php echo API_TAXI_URL ?>' + 'getDistinctOperatorPackages',
+      type: 'post',
+      data: {
+          operator_id: operator_id,
+          taxi_type_id: "<?php echo $bookingData['response']['BookingDetail']['taxi_type_id'] ?>",
+          city_id: "<?php echo $bookingData['response']['BookingDetail']['city_id'] ?>",
+          tour_type: "<?php echo $bookingData['response']['BookingDetail']['tour_type'] ?>"
+      },
+      dataType: 'json',
+      success: function (data) {
+          if(data.success == '0')
+          {}
+          else
+          {
+            for(key in data.response.Packages) {
+              $('#package_name').append($("<option value='"+data.response.Packages[key].package_name+"'>"+data.response.Packages[key].package_name+"</option>"));
+            }
+          }
+      },
+      error: function(data)
+      {
+      }
+  });
+}
+
+$('#operator_id').change(function() {
+  var operator_id = $(this).val();
+  $('#package_name').find('option').remove();
+  $('#package_name').append($("<option value=''>Select Package</option>"));
+  $("#package_name").select2("val", ""); //set the value
+
+  appendPackages(operator_id);
+});
+
+appendPackages($('#operator_id').val());
+
+});
+
+
+   $('#assign_taxi_form').on('submit', function () {
+
+      $('#assing_taxi_btn').prop('disabled', true);
+    });
+
+
+$('#check_eligibility').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var people_id = button.data('people_id'); // Extract info from data-* attributes
+            var modal = $(this);
+            
+            
+
+            jQuery.ajax({
+                url: '/api/taxis/getCabTravelPolicyByPeople',
+                type: 'post',
+                data: {
+                    people_id: people_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    $('#eligibility_table tbody').empty();
+                    // console.log(data);
+                    if (data.success == '0') {
+                        $('#eligibility_table').append("<tr><td colspan='3'>No eligibility details available.</td></tr>");
+                    } else {
+                        // Populate the table with fetched eligibility data
+                        var eligibilities = data.result;
+                        var tableContent = '';  // Initialize an empty string to hold all rows
+                
+                        eligibilities.forEach(function(eligibility) {
+                            
+                            let taxi_eligibility_tier = (eligibility.taxi_eligibility_tier === null || eligibility.taxi_eligibility_tier === '') ? 'NA' : eligibility.taxi_eligibility_tier;
+                            let taxi_city_names = (eligibility.taxi_city_names === null || eligibility.taxi_city_names === '') ? 'NA' : eligibility.taxi_city_names;
+                            let taxi_budget = (eligibility.taxi_budget === null || eligibility.taxi_budget === '') ? 'No Limit' : eligibility.taxi_budget;
+                            
+                            tableContent += `
+                                <tr>
+                                    <td>${taxi_eligibility_tier}</td>
+                                    <td>${taxi_city_names}</td>
+                                    <<td>${taxi_budget}</td>
+                                </tr>
+                            `;
+                        });
+                
+                        // Append all the rows to the table at once
+                        $('#eligibility_table tbody').append(tableContent);
+                    }
+                },
+                error: function (data)
+                {
+                    alert("No Logs found!!!");
+                }
+            });
+
+        });
+</script>
+<script>
+     if($('#is_extra_driver_charge_applied').val()=='1'){
+    $('#vendor_extra_driver_allowance_tr').show();
+    $('#client_extra_driver_allowance_tr').show();
+    $('#client_extra_driver_allowance').prop('required', true);
+    $('#vendor_extra_driver_allowance').prop('required', true);
+    }else{
+    $('#vendor_extra_driver_allowance_tr').hide();
+    $('#client_extra_driver_allowance_tr').hide();
+    $('#client_extra_driver_allowance').prop('required',false);
+    $('#vendor_extra_driver_allowance').prop('required',false)
+    }
+$('#is_extra_driver_charge_applied').on('change', function() {
+ $('#assing_taxi_btn').prop('disabled', false);
+    if($('#is_extra_driver_charge_applied').val()=='1'){
+    $('#vendor_extra_driver_allowance_tr').show();
+    $('#client_extra_driver_allowance_tr').show();
+    $('#client_extra_driver_allowance').prop('required', true);
+    $('#vendor_extra_driver_allowance').prop('required', true);
+    }else{
+    $('#vendor_extra_driver_allowance_tr').hide();
+    $('#client_extra_driver_allowance_tr').hide();
+    $('#client_extra_driver_allowance').prop('required',false);
+    $('#vendor_extra_driver_allowance').prop('required',false)
+    }
+});
+</script>
+
+<script>
+    $('#assign_taxi_form').on('submit', function(event) {
+        event.preventDefault();
+        if($('#is_extra_driver_charge_applied').val()=='1'){
+            if (confirm("Have you considered extra driver here?")) {
+ 
+                $('#assign_taxi_form')[0].submit();
+            }else{
+                return;
+            }
+        }
+          jQuery.ajax({
+              url: '<?php echo API_TAXI_URL ?>' + 'checkIsOperatorAlreadyAssign',
+              type: 'post',
+              data: {
+                  taxi_reg_no: $('#taxi_reg_no').val(),
+                  driver_contact: $('#driver_contact').val(),
+                  pickup_datetime:$('#pickup_datetime').val()
+              },
+              dataType: 'json',
+              success: function (data) {
+                  if(data.error){
+                      if(confirm("The driver or taxi is already assigned to another booking. Are you sure you want to assign it to this booking?")){
+                           $('#assign_taxi_form')[0].submit();
+                      }else{
+                          return;
+                      }
+                  }else{
+                        $('#assign_taxi_form')[0].submit();
+                  }
+              },
+              error: function(data)
+              {
+              }
+          });
+    });
+    
+</script>

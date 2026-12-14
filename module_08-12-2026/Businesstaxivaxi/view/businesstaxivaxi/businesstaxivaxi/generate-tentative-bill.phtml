@@ -1,0 +1,333 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+
+    $billsData = json_decode($this->bookings, true);
+    $invoices = array();
+    if(isset($billsData['response'])){
+        $billsCount = count($billsData['response']['Invoice']);
+        $invoices = $billsData['response']['Invoice'];
+    }
+    else{
+        $billsCount = 0;
+    }
+   
+  $codeData = json_decode($this->assessment_codes, true);
+
+  if(isset($codeData['response'])){
+      $codeCount = count($codeData['response']['AssCodes']);
+  }
+  else{
+      $codeCount = 0;
+  }
+
+
+  $serviceData = json_decode($this->service_types, true);
+  $services = array();
+  if(isset($serviceData['response'])){
+      $serviceCount = count($serviceData['response']['ServiceTypes']);
+      $services = $serviceData['response']['ServiceTypes'];
+  }
+  else{
+      $serviceCount = 0;
+  }
+  
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+if(isset($companiesData['response']))
+{
+	$companies = $companiesData['response']['Companies'];
+}
+
+$entitiesData = json_decode($this->taxivaxi_billing_entities, true);
+$taxivaxi_entities = array();
+if(isset($entitiesData['response'])){
+    $taxivaxi_entities = $entitiesData['response']['BillingEntities'];
+}
+
+
+?>
+
+<?php echo $this->mess ;?>
+
+
+<section class="content" style="font-size: 12px">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        <?php if($type=='1'){echo 'Generate-Tentative-Bill';} else echo 'Paid Bills'; ?>
+    </div>
+<form action="/taxivaxi/generate-tentative-bill/1" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+<div class="row">
+    <div class="col-md-4">
+
+    </div>
+
+
+ <div class="col-md-4">
+
+    <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title">Generate-Tentative-Bill</h2>
+        </div>
+        <div class="box-body">
+
+            <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Select Company</th>
+                    <td>
+                        <select id="admin_id" name="admin_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                <option value="">
+                                        --Select Company--
+                                </option>
+                                <?php foreach($companies as $company) {	?>
+                                        <option value="<?php echo $company['id']; ?>">
+                                                <?php echo $company['corporate_name']; ?>
+                                        </option>
+                                <?php } ?>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Client Billing Entity</th>
+                    <td>
+                        <select name="billing_entity" id="billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" required>
+                                <option value="">
+                                        --Select Billing Entity--
+                                </option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th>TaxiVaxi Billing Entity </th>
+                    <td>
+                        <select name="taxivaxi_billing_entity" id="taxivaxi_billing_entity" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                            <option value="">--Select TaxiVaxi Billing Entity--</option>
+                            <?php
+                            foreach($taxivaxi_entities as $taxivaxi_entity)
+                            {
+                                    ?>
+                                    <option value="<?php echo $taxivaxi_entity['id']; ?>"  data-gst_id="<?php echo $taxivaxi_entity['gst_id']; ?>">
+                                            <?php echo $taxivaxi_entity['billing_entity_name']." [".$taxivaxi_entity['gst_id']."]"; ?>
+                                    </option>
+                                    <?php
+                            } ?>
+                        </select>
+                    </td>
+                </tr>
+            	<tr>
+                        <th>Service Type</th>
+                        <td>
+                            
+                                <select name="service_type" class="form-control js-basic-single" style="width:100%" required>
+                                    <option value="">--Select Service Type--</option>
+                                    <?php /*
+                                    for($i = 0; $i < $serviceCount; $i++)
+                                    {
+                                            ?>
+                                            <option value="<?php echo $services[$i]['id']; ?>"  <?php if(isset($type)){ if($type == $services[$i]['id']) echo 'selected';} ?>>
+                                                    <?php echo $services[$i]['service_name']; ?>
+                                            </option>
+                                    <?php } */ ?>
+                                    <option value="16">Travel (Taxi)</option>
+                                    <option value="17">Travel (Non Taxi)</option>
+                                    <option value="18">Accommodation</option>
+                                    <option value="4">Bus</option> comment 
+                                    <option value="5">Train</option>
+                                    <option value="7">Flight</option>
+                                </select>
+                            
+                        </td>
+                </tr>
+                <tr>
+                	<th>Subject</th>
+                	<td>
+						<input type="text" name="subject" id="subject" class="form-control" placeholder="Subject" value="<?php	if (isset($subject)) { echo $subject;} ?>">
+                	</td>
+                </tr>
+                
+                <tr>
+                    <th>From Date</th>
+                    <td>
+                        <div class="form-group">
+                                 <input type="text" name="from_date" id="from_date" class="form-control" placeholder="From Date" value="<?php if(isset($from)){ echo $from;} ?>">
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>To Date</th>
+                    <td>
+                    	<div class="form-group">
+                                <input type="text" name="to_date" id="to_date" class="form-control" placeholder="To Date" value="<?php if(isset($to)){ echo $to;} ?>">
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                        <th>Date Type</th>
+                        <td>
+                            
+                            <select name="date_type" class="form-control js-basic-single" style="width:100%" required>
+                                <option value="">--Select Date Type--</option>                                
+                                <option value="1">Travel Date</option>
+                                <option value="2">Booking Date</option>
+                                <option value="3">Check-In Date</option>
+                                <option value="4">Check-Out Date</option> 
+                            </select>
+                            
+                        </td>
+                </tr>
+                <tr>
+                    <th>Assessment Code <span style="color: #6f6f6f; font-size: 11px">(Optional)</span></th>
+                    <td>
+                        <select name="assessment_code[]" class="form-control js-basic-single" style="width: 100%;" multiple>
+                          <option value="">Select Assessment Code</option>
+                          <?php
+                          for($i = 0; $i < $codeCount; $i++)
+                          {
+                                  ?>
+                                  <option value="<?php echo $codeData['response']['AssCodes'][$i]['assessment_code']; ?>"  <?php if(isset($code)){ if($code == $codeData['response']['AssCodes'][$i]['assessment_code']) echo 'selected';} ?>>
+                                          <?php echo $codeData['response']['AssCodes'][$i]['assessment_code']; ?>
+                                  </option>
+                          <?php } ?>
+                        </select>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td colspan="2">
+                    	<div class="form-group">
+                             <button type="submit" class="btn-block btn-lg btn-primary">Generate Bill</button>
+                		</div>
+                	</td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+
+
+</div>
+ <div class="col-md-4">
+
+ </div>
+
+
+
+<!--/span-->
+</div><!--/row-->
+
+
+</form>
+</section>
+
+<script>
+$(document).ready(function() {
+$(".js-basic-single").select2();
+
+    var type = '<?php echo $this->type; ?>';
+$('#from_date').daterangepicker({
+  singleDatePicker: true,
+  locale: { format: 'DD-MM-YYYY' }
+});
+
+$('#to_date').daterangepicker({
+  singleDatePicker: true,
+  locale: { format: 'DD-MM-YYYY' }
+});
+
+$('#from_date').on('apply.daterangepicker', function(e, picker) {
+  $('#to_date').data('daterangepicker').minDate = picker.startDate;
+});
+
+                                
+    $('#table_bills').DataTable({
+        'paging': true,
+        'sort' : false,
+        "stateSave": true
+    });
+    
+    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+    
+    $("#admin_id").change(function() {
+            var admin_id = $('#admin_id').val();
+             //alert(admin_id);
+            if(admin_id) {
+                    getBillingEntities(at, admin_id);
+            }
+    });
+    
+    var getBillingEntities = (function(at, admin_id)
+    {
+            //alert("ajax call");
+            jQuery.ajax(
+                {
+                    url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                    type: 'post',
+                    data:
+                    {
+                            access_token: at,
+                            admin_id : admin_id
+                    },
+                    dataType: 'json',
+                    success: function (data)
+                    {
+                            if(data.success == '0')
+                            {
+                                    $('#billing_entity')
+                                    .find('option')
+                                    .remove();
+
+                                    alert('No Billing Entity found. Please add one.');
+                            }
+                            else
+                            {
+                                    //alert("success");
+                                    $('#billing_entity')
+                                    .find('option')
+                                    .remove();
+
+                                    var entities = data.response.BillingEntities;
+                                    var len = entities.length;
+                                    //alert(len);
+
+                                    $('#billing_entity')
+                                    .append($("<option></option>")
+                                            .attr("value","0")
+                                            .text("--Select Entity--"));
+
+
+                                    if(len>0)
+                                    {
+                                            for(var i=0; i<len; i++)
+                                            {
+                                                    $('#billing_entity')
+                                                    .append($("<option></option>")
+                                                            .attr("value",entities[i]['id'])
+                                                            .text(entities[i]['entity_name']));
+                                            }
+                                    }
+
+                            }
+                    },
+                    error: function(data)
+                    {
+                    }
+            });
+    });
+
+
+});
+</script>

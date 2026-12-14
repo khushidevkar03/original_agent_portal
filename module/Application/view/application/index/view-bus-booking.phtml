@@ -1,0 +1,301 @@
+<?php 
+    $bookingData = json_decode($this->booking, true);
+    $booking = $bookingData['response']['BookingDetail'];
+    $passenger = $booking['People'];
+    $invoice = $booking['InvoiceDetail'];
+?>
+
+<!-- Bus Details Page -->
+
+<div class="row">
+	<div class="all_detail_box">
+		<div class="head-rate-cont-1 detail-book-edit">
+			<!--<h4> Booking detail [ <?php echo $booking['reference_no']; ?> ]</h4>-->
+		</div>
+		<?php if($this->show_ctrl_btns == 1) { ?>
+		<div class="btn-row">
+			<?php if($this->prev_booking_id > 0) { ?>
+			<span title="Previous">
+				<a href="/businessadmin/viewBusBooking/<?php echo $this->prev_booking_id; ?>"><i class="fa fa-arrow-left" aria-hidden="true"></i></a>
+			</span>
+			<?php } ?>
+			<a href="/businessadmin/clearInvoice/<?php echo $booking['invoice_id']."/".$booking['id']."/bus"; ?>" class="btn btn-default approve_btn">APPROVE</a>
+			<a href="#" class="btn btn-default reject_btn" data-target="#reject_modal" data-toggle="modal">REJECT</a>
+			<?php if($this->next_booking_id > 0) { ?>
+			<span title="Next">
+				<a href="/businessadmin/viewBusBooking/<?php echo $this->next_booking_id; ?>"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+			</span>
+			<?php } ?>
+		</div>
+		<?php } ?>
+		<div class="row booking-detail-row">
+
+			<div class="col-xs-5">
+				
+				<div class="col-xs-12">
+					<?php if($booking['is_invoice']) { ?>
+					<h4>Company Billing Details</h4>
+					<table class="table table-bordered table-responsive table-hover">
+						<tbody>
+							<tr>
+								<th>Invoice Date | Time</th>
+								<td><?php echo date('d M Y | H:i',strtotime($invoice[0]['created'])); ?></td>
+							</tr>
+							<tr>
+								<th>Ticket Price</th>
+								<td><?php echo $invoice[0]['total']; ?></td>
+							</tr>
+							<tr <?php if($invoice[0]['is_cancelled'] == '1') echo "style='border: solid 2px red'"; ?>>
+								<th>Cancellation Charge</th>
+								<td><?php echo $invoice[0]['cancellation_charge']; ?></td>
+							</tr>
+							<tr>
+								<th>Management Fee</th>
+								<td><?php echo $invoice[0]['taxivaxi_charge']; ?></td>
+							</tr>
+							<tr>
+								<th>GST</th>
+								<td><?php echo $invoice[0]['taxivaxi_tax_charge']; ?></td>
+							</tr>
+							<tr>
+								<th>Sub Total</th>
+								<td><?php echo $invoice[0]['sub_total']; ?></td>
+							</tr>
+							<tr>
+								<th>Ticket</th>
+								<td><?php if($invoice[0]['ticket'] != '') { ?><a href="<?php echo $invoice[0]['ticket']; ?>" target="_blank">Click To Open</a><?php } else { ?><strong style="color: red">Ticket Not Available</strong><?php } ?></td>
+							</tr>
+							<tr>
+								<th>Invoice Status</th>
+								<td><?php echo $invoice[0]['invoice_status_str']; ?></td>
+							</tr>
+							<?php if($invoice[0]['is_billed'] == '1') { ?>
+							<tr>
+								<th>Bill Number</th>
+								<td><?php echo $invoice[0]['bill_reference_no']; ?></td>
+							</tr>
+							<tr>
+								<th>Bill Date</th>
+								<td><?php echo date('d M Y | H:i',strtotime($invoice[0]['bill_created'])); ?></td>
+							</tr>
+							<?php } ?>
+						</tbody>
+					</table>
+					<?php } ?>
+					<?php if($booking['is_assign'] == '1') { ?>
+					<h4>Assigned Bus Details</h4>
+					<table class="table table-bordered table-responsive table-hover">
+						<tbody>
+							<tr>
+								<th>Passenger Name</th>
+								<td><?php echo $passenger[0]['people_name']; ?></td>
+							</tr>
+							<tr>
+								<th>Assign Date | Time</th>
+								<td><?php echo date('d M Y | H:i',strtotime($booking['taxivaxi_assign_time'])); ?></td>
+							</tr>
+							<tr>
+								<th>Bus Type</th>
+								<td><?php echo $booking['bus_type_allocated']; ?></td>
+							</tr>
+							<tr>
+								<th>Operator Name</th>
+								<td><?php echo $booking['operator_name']; ?></td>
+							</tr>
+							<tr>
+								<th>Seat Number</th>
+								<td><?php echo $booking['seat_number']; ?></td>
+							</tr>
+							<tr>
+								<th>Ticket Number</th>
+								<td><?php echo $booking['ticket_number']; ?></td>
+							</tr>
+							<tr>
+								<th>PNR Number</th>
+								<td><?php echo $booking['pnr_number']; ?></td>
+							</tr>
+							<tr>
+								<th>Operator Contact</th>
+								<td><?php echo $booking['operator_contact']; ?></td>
+							</tr>
+							<tr>
+								<th>Boarding Point</th>
+								<td><?php echo $booking['boarding_point_taxivaxi']; ?></td>
+							</tr>
+							<tr>
+								<th>Boarding Date | Time</th>
+								<td><?php echo date('d M Y | H:i',strtotime($booking['pickup_datetime_taxivaxi'])); ?></td>
+							</tr>
+						</tbody>
+					</table>
+					<?php } ?>
+					<h4>Booking Details</h4>
+					<table class="table table-bordered table-responsive table-hover">
+						<tbody>
+							<tr>
+								<th>Booking ID</th>
+								<td><?php echo $booking['reference_no']; ?></td>
+							</tr>
+							<tr>
+								<th>Booking Date | Time</th>
+								<td><?php echo date('d M Y | H:i',strtotime($booking['booking_datetime'])); ?></td>
+							</tr>
+							<tr>
+								<th>Approval Date | Time</th>
+								<td><?php echo date('d M Y | H:i',strtotime($booking['auth_accept_time'])); ?></td>
+							</tr>
+							<tr>
+								<th>Booking Email</th>
+								<td>
+								<?php if($booking['booking_email']) { ?><a href="<?php echo $booking['booking_email'] ?>" target="_blank">Click to Open</a><?php } else echo "<strong style='color: red'>Email Not Attached</strong>"; ?>
+								</td>
+							</tr>
+							<tr>
+								<th>Bus Priority Requested</th>
+								<td>
+									<?php echo $booking['bus_type_priority_1']; ?>, <?php echo $booking['bus_type_priority_2']; ?>, <?php echo $booking['bus_type_priority_3']; ?>
+								</td>
+							</tr>
+							<tr>
+								<th>Pickup City</th>
+								<td><?php echo $booking['pickup_city']; ?></td>
+							</tr>
+							<tr>
+								<th>Drop City</th>
+								<td><?php echo $booking['drop_city']; ?></td>
+							</tr>
+							<tr>
+								<th>Passenger Name</th>
+								<td><?php echo $passenger[0]['people_name']; ?></td>
+							</tr>
+							<!--<tr>
+								<th>Preferred Boarding Point</th>
+								<td><?php echo $booking['boarding_point']; ?></td>
+							</tr>-->
+							<tr>
+								<th>Pickup Date | Time</th>
+								<td><?php if($booking['is_assign'] == '0') echo date('d M Y | H:i',strtotime($booking['date_of_journey'])); else echo date('d M Y | H:i', strtotime($booking['pickup_datetime_taxivaxi'])); ?></td>
+							</tr>
+							<tr>
+								<th>Booking Status</th>
+								<td><?php echo $booking['booking_status']; if($booking['status_auth_taxivaxi'] == '2') echo " (".$booking['taxivaxi_comment'].")"; ?></td>
+							</tr>
+							<tr>
+								<th>Assessment Code</th>
+								<td><?php echo $booking['assessment_code']; ?></td>
+							</tr>
+							<tr>
+								<th>Reason for Booking</th>
+								<td><?php echo $booking['reason_of_booking']; ?></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div class="col-xs-12">
+					<h4>Passenger Details</h4>
+					<table class="table table-bordered table-responsive table-hover">
+						<tbody>
+							<tr>
+								<th>Employee Id</th>
+								<td><?php echo $passenger[0]['people_cid']; ?></td>
+							</tr>
+							<tr>
+								<th>Name</th>
+								<td><?php echo $passenger[0]['people_name']; ?></td>
+							</tr>
+							<tr>
+								<th>Email</th>
+								<td><?php if($passenger[0]['has_dummy_email'] == 1) echo "NA"; else echo $passenger[0]['people_email']; ?></td>
+							</tr>
+							<tr>
+								<th>Contact Number</th>
+								<td><?php echo $passenger[0]['people_contact']; ?></td>
+							</tr>
+							<tr>
+								<th>Govt. ID Type | Number</th>
+								<td><?php if(!is_null($passenger[0]['id_proof_no'])) echo $passenger[0]['id_proof_type']." | ".$passenger[0]['id_proof_no']; else echo "NA"; ?></td>
+							</tr>
+						</tbody>
+					</table>
+					<h4>SPOC Details</h4>
+					<table class="table table-bordered table-responsive table-hover">
+						<tbody>
+							<tr>
+								<th>Spoc Name</th>
+								<td><?php echo $booking['user_name']; ?></td>
+							</tr>
+							<tr>
+								<th>Spoc Contact Email</th>
+								<td><?php echo $booking['user_email']; ?></td>
+							</tr>
+							<tr>
+								<th>Spoc Contact Number</th>
+								<td><?php echo $booking['user_contact']; ?></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div class="col-xs-12">
+					<h4>Comments</h4>
+					<table class="table table-bordered table-responsive table-hover">
+						<tbody>
+							<tr>
+								<th>Company Comment</th>
+								<td><?php echo $invoice[0]['comment_client']; ?></td>
+							</tr>
+							<tr>
+								<th>TaxiVaxi Reply</th>
+								<td><?php echo $invoice[0]['comment_taxivaxi']; ?></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+			</div><!-- End of First COL-XS-6 -->
+
+			<div class="col-xs-7">
+				<span class='zoom' id='zoom-img'>
+					<?php $ext = pathinfo($invoice[0]['ticket'], PATHINFO_EXTENSION); 
+						if(strcasecmp($ext,"pdf") == 0) { ?>
+							<embed src="<?php echo $invoice[0]['ticket']; ?>" width="720px" height="900px" type='application/pdf'>	
+					<?php } else {	?>
+							<img src="<?php echo $invoice[0]['ticket']; ?>" width="100%">
+					<?php } ?>
+				</span>
+				
+			</div><!-- End of Second COL-XS-6 -->
+		</div><!-- End of row booking-detail-row-->
+		
+	</div><!-- End of all_detail_box -->
+</div>
+
+<!-- REJECT MODAL START -->
+
+<div class="modal fade" tabindex="-1" role="dialog" id="reject_modal">
+	<div class="modal-dialog" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+				<h5 class="modal-title">REJECT REASON</h5>
+			</div>
+			<form method="post" action="/businessadmin/commentInvoice">
+				<input type="hidden" name="invoice_id" value="<?php echo $booking['invoice_id']; ?>"/>
+				<input type="hidden" name="booking_id" value="<?php echo $booking['id']; ?>"/>
+				<input type="hidden" name="booking_type" value="bus"/>
+				<div class="modal-body">
+					<textarea class="form-control" id="txt_comment" name="txt_comment"></textarea>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+					<button type="submit" class="btn reject_btn">Reject</button>
+				</div>
+			</form>
+		</div><!-- /.modal-content -->
+	</div><!-- /.modal-dialog -->
+</div><!-- /.modal -->
+
+<!-- REJECT MODAL END -->
+
+<!-- End Bus Detail Page -->

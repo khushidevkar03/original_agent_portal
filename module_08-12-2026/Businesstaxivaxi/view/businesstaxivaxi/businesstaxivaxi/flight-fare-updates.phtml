@@ -1,0 +1,397 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+
+$bookingsCount = 0;
+$bookings = array();
+
+// var_dump($bookingsData);
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+
+} else {
+    $bookingsCount = 0;
+}
+// var_dump($bookings[6]);die;
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+if (isset($companiesData['response'])) {
+    $companies = $companiesData['response']['Companies'];
+}
+
+$agentsData = json_decode($this->agents, true);
+if (isset($agentsData['response'])) {
+    $agentsCount = count($agentsData['response']['Agents']);
+} else {
+    $agentsCount = 0;
+}
+
+$spocData = json_decode($this->spocs, true);
+if (isset($agentsData['response'])) {
+  $spocCount = count($spocData['response']['Employees']);
+} else {
+  $spocCount = 0;
+}
+
+
+
+?>
+<style>
+.modal_row {
+    margin-bottom: 10px;
+}
+
+.modal_row {
+    position: relative;
+}
+
+.approved-flight {
+    border: 3px solid green !important;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+<!-- Modal Download Flight Report -->
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="alert alert-danger alert-dismissable" id="error_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        Flight Fare Updates
+    </div>
+
+    <br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Booking Date</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Trip Type</th>
+                                <th>Departure Date</th>
+                                <th>Return Date</th>
+                                <th>Seat Type</th>
+                                <th>Flight No.</th>
+                                <th>No. Of Seats</th>
+                                <th>Status</th>
+                                <th>Paid By Taxivaxi</th>
+                                <th>Current Updated Price</th>
+                                <th>Updated At</th>
+                                <?php if($_SESSION['taxivaxi_user_id']=='103') { ?>
+                                <th>Reason</th>
+                                <?php } ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bookings as $booking) {   ?>
+                            <tr style="font-size:11px; <?php if ($booking['status_auth_taxivaxi'] == '4') {
+    echo 'background-color: #b3ffff';
+}
+    ?>" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <?php
+$status_taxivaxi = $booking['status_auth_taxivaxi'];
+    ?>
+                                <td><?php echo $booking['reference_no'] . ' (' . $booking['corporate_name'] . ')' ?>
+                                </td>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['booking_datetime'])); ?></td>
+                                <td><?php echo $booking['from_city'] ?></td>
+                                <td><?php echo $booking['to_city'] ?></td>
+                                <td><?php echo $booking['trip_type'] ?></td>
+                                <td><?php if ($booking['is_invoice'] == '1') {
+        echo date("d M Y | H:i", strtotime($booking['departure_datetime_taxivaxi']));
+    } else {
+        echo date("d M Y", strtotime($booking['departure_date']));
+    }
+    ?></td>
+                                <td><?php if ($booking['trip_type'] == 'Round Trip') {if ($booking['is_invoice'] == '1') {
+        echo date("d M Y | H:i", strtotime($booking['return_datetime_taxivaxi']));
+    } else {
+        echo date("d M Y", strtotime($booking['return_date']));
+    }
+    } else {
+        echo "NA";
+    }
+    ?></td>
+                                <td><?php echo $booking['seat_type']; ?></td>
+                                <td><?php echo $booking['flight_number']; ?></td>
+
+                                <td><?php echo $booking['no_of_seats']; ?></td>
+
+                                <td>
+                                    <?php echo $booking['status']; ?>&nbsp;<?php if ($booking['accepted_by_name']) {
+                                        echo '<span style="color: blue">(' . $booking['accepted_by_name'] . ')</span>';
+                                    }  ?>
+
+                                </td>
+
+
+
+                                <?php if ($booking['departure_datetime_taxivaxi'] >= date('Y-m-d H:i:s')) { ?>
+                                <td>
+                                    ₹ <?php echo $booking['paid_by_taxivaxi']; echo '<br/>'; ?>
+                                    
+                                </td>
+                                <?php } else { ?>
+                                <td></td>
+                                <?php }  ?>
+
+                                <td>₹ <?php echo $booking['updated_fare'] ?></td>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['fare_update_datetime']));?></td>
+                                <?php if($_SESSION['taxivaxi_user_id']=='103') { ?>
+                                <?php if(empty($booking['fare_not_update_reason'])) { ?>
+                                <td>NA</td>
+                                <?php }else { ?>
+                                <td><?php echo $booking['fare_not_update_reason'] ?></td>
+                                <?php } ?>
+                                <?php } ?>
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="dynamic_markup_modal" tabindex="-1" aria-labelledby="exampleModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Enter Markup</h5>
+                </button>
+            </div>
+
+            <input type="hidden" id="markup_booking_id">
+            <form id="dynamic_markup_form" action="" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Enter Fixed Markup</th>
+                            <td>
+                                <input type="text" class="form-control" name="markup_value" id="dynamic_markup"
+                                    placeholder="Enter Markup" required>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Actual Existing Markup</th>
+                            <td>
+                                <input type="text" class="form-control" name="actual_markup_value"
+                                    id="actual_dynamic_markup" placeholder="Enter Markup" readonly>
+                                <input type="hidden" class="form-control" name="markup_type" id="dynamic_markup_type"
+                                    value="Fixed" placeholder="Enter Markup Type" readonly>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="search_dynamic_markup_modal" tabindex="-1" aria-labelledby="exampleModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Enter Markup</h5>
+                </button>
+            </div>
+            <input type="hidden" id="search_markup_booking_id">
+            <form id="search_dynamic_markup_form" action="" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Enter Fixed Markup</th>
+                            <td>
+                                <input type="text" class="form-control" name="markup_value" id="search_dynamic_markup"
+                                    placeholder="Enter Markup" required>
+
+
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Actual Existing Markup</th>
+                            <td>
+                                <input type="text" class="form-control" name="actual_markup_value"
+                                    id="actual_search_dynamic_markup" placeholder="Enter Markup" readonly>
+                                <input type="hidden" class="form-control" name="markup_type"
+                                    id="search_dynamic_markup_type" value="Fixed" placeholder="Enter Markup Type"
+                                    readonly>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="booking_cancellation_details_modal" tabindex="-1" role="dialog"
+    aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Booking Cancellation Details</h5>
+            </div>
+            <form action="" id="booking_cancel_form">
+                <div class="modal-body">
+
+                    <div id="cancellationDetails"></div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="modalViewPrices" class="modal fade" role="dialog">
+    <div class="modal-dialog" style="width:700px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" style="text-align-last: left" id="modal_title"></h4>
+            </div>
+            <div class="modal-body">
+                <form id="advance_payment_request_form" class="advancePaymentVoucherForm"
+                    action="/businesstaxivaxi/voucher/advance/payment" method="post" enctype="multipart/form-data">
+
+                    <table class="table table-striped table-bordered">
+                    </table>
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+
+        setTimeout(function() {
+
+            $('.loader').fadeOut();
+
+        }, 100);
+
+    });
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+
+});
+
+
+
+$(document).on('click', '.book-now-btn', function(event) {
+    event.preventDefault(); // Prevent default behavior
+
+    var flightData = $(this).data('flight');
+
+    if (flightData.json_option_data) {
+        delete flightData.json_option_data;
+    }
+
+    if (flightData.fare_details) {
+        const fareDetailsArray = JSON.parse(flightData.fare_details);
+        flightData.fare_type = fareDetailsArray.map(fare => fare.fare_type);
+        flightData.fare_price = fareDetailsArray.map(fare => fare.price);
+        flightData.fare_markup = fareDetailsArray.map(fare => fare.markup);
+    }
+
+    delete flightData.created;
+    delete flightData.modified;
+    delete flightData.onward_flight_req_id;
+    // delete flightData.carrier;
+    // delete flightData.fare_details;
+
+    console.log("flightData", flightData);
+
+    const encodedData = encodeURIComponent(JSON.stringify(flightData));
+
+    var newTab = window.open(`https://selfbooking.cotrav.co/BookFlow?taxivaxidata=${encodedData}`, '_blank');
+
+    if (!newTab || newTab.closed || typeof newTab.closed === 'undefined') {
+        alert("Popup blocked! Please allow popups for this site.");
+    }
+});
+</script>

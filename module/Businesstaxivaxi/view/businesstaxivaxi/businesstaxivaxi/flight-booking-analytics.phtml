@@ -1,0 +1,609 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php } ?>
+
+<?php
+
+$analyticsDatas = json_decode($this->analytics_data, true);
+$analytics_datas = $analyticsDatas['data'];
+$filter_by = $this->filter_by;
+$from_date = $this->from_date;
+$to_date = $this->to_date;
+// var_dump($filter_by);die;
+?>
+
+<style>
+.attractive-form {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.custom-select {
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f2f2f2;
+    color: #333;
+    font-size: 12px;
+    width: 120px;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+    .tat-row {
+        font-size: 11px;
+    }
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+<!--<p>All the data for pending gst invoices</p>-->
+<div id="">
+
+    <div style="text-align:center; font-weight:bold; font-size:16px;" id="page_label">
+        Flight Productivity Analytics
+    </div>
+
+    <br>
+
+    <div class="row">
+        <div class="col-xs-6">
+
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h5 class="box-title" id="AnalyticsHeader">Total Bookings (<?= date('d M Y') ?>)</h5>
+                    <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="total_booking_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="total_analytics_table">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Total Bookings</th>
+                                <th>Total Assigned (Today's)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td><?php echo $analytics_datas[0]['total_bookings']['total_bookings'] ?></td>
+                                <td><?php echo $analytics_datas[0]['total_assign_bookings']['total_assign_bookings'];  ?></td> 
+                            </tr>
+                        </tbody>
+                    </table>
+                  
+                </div>
+            </div>
+            
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="rm_wise_data_header">RM Wise Assigned Data (<?= date('d M Y') ?>)</h4>
+                    <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="rm_wise_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_rm_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                 <th>Assigned By</th>
+                                <th>No of Bookings</th>
+                               
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($analytics_datas[0]['rm_wise_assign_data'] as $rm_wise_assign_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $rm_wise_assign_data['assigned_by_rm_name'] ?></td>
+                                    <td><?php echo $rm_wise_assign_data['total_bookings'] ?></td>
+                                    
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="rm_wise_created_data_header">RM Wise Created Data (<?= date('d M Y') ?>)</h4>
+                    <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="rm_wise_created_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_rm_wise_created_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                 <th>Created By</th>
+                                <th>No of Bookings</th>
+                               
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($analytics_datas[0]['rm_wise_created_data'] as $rm_wise_created_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $rm_wise_created_data['created_by_rm_name'] ?></td>
+                                    <td><?php echo $rm_wise_created_data['total_bookings'] ?></td>
+                                    
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                     <h4 class="box-title" id="client_wise_data_header">Client Wise Data(<?= date('d M Y') ?>)</h4>
+                     <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="client_wise_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+                <div class="col-md-12 ">
+                    
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="client_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Client Name</th>
+                                <th>Total Pending Booking</th>
+                                <th>Total Assign Booking</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($analytics_datas[0]['client_wise_assign_data'] as $client_wise_assign_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $client_wise_assign_data['corporate_name'] ?></td>
+                                     <td><?php echo $client_wise_assign_data['total_pending_bookings'] ?></td>
+                                    <td><?php echo $client_wise_assign_data['total_assigned_bookings'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                      <p style="color:red">Note: Pending booking is total pending bookings, and Assigned bookings is either the current day's assigned bookings or those within a specific date range.</p>
+                     
+                </div>
+            </div>
+            
+            <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">List of Pending Bookings by Departure Date</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_non_tcs_hotel_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>No of Bookings Pending(TAT 0-1 Day)</th>
+                                <th>No of Bookings Pending(TAT 1-2 Day)	</th>
+                                <th>No of bookings Pending (TAT Above 2 Day)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($analytics_datas[0]['TAT_wise_data'] as $TAT_wise_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $TAT_wise_data['Pending (0-1 Day)'] ?></td>
+                                    <td><?php echo $TAT_wise_data['Pending (1-2 Day)'] ?></td>
+                                    <td><?php echo $TAT_wise_data['Pending (>2 Day)'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                      <p style="color:red">Note: TAT is the time difference between the Departure Date & the current date.</p>
+                     
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xs-6">
+         <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="rm_wise_booked_data_header">RM Wise Booked Data (<?= date('d M Y') ?>)</h4>
+                    <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="rm_wise_booked_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_rm_wise_booked_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                 <th>Booked By</th>
+                                <th>No of Bookings</th>
+                               
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($analytics_datas[0]['rm_wise_booked_data'] as $rm_wise_booked_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $rm_wise_booked_data['booked_by_rm_name'] ?></td>
+                                    <td><?php echo $rm_wise_booked_data['total_bookings'] ?></td>
+                                    
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                     <p style="color:red;margin-top: 5px">Note: Data is available only from 15 April 2025 onward.<br>
+                     Data based on booking assign date</p>
+                     
+                </div>
+            </div>
+            
+        <div class="box" style="padding:1%">
+                <div class="box-header">
+
+                     <h4 class="box-title" id="tcs_spoc_wise_data_header">TCS SPOC Wise Data(<?= date('d M Y') ?>)</h4>
+
+                     <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="spoc_wise_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="spoc_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Client Name</th>
+                                <th>SPOC Name</th>
+                                <th>Total Pending Booking</th>
+                                <th>Total Assign Booking</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($analytics_datas[0]['tcs_spoc_wise_assign_data'] as $spoc_wise_assign_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $spoc_wise_assign_data['client_name'] ?></td>
+                                    <td><?php echo $spoc_wise_assign_data['spoc_name'] ?></td>
+                                    <td><?php echo $spoc_wise_assign_data['total_pending_bookings'] ?></td>
+                                    <td><?php echo $spoc_wise_assign_data['total_assigned_bookings'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                      <p style="color:red">Note: Pending booking is total pending bookings, & Assigned bookings is either the current day's assigned bookings or those within a specific date range.</p>
+                     
+                </div>
+            </div>
+            
+        <div class="box" style="padding:1%">
+                <div class="box-header">
+                     <h4 class="box-title" id="non_tcs_spoc_wise_data_header">NON-TCS SPOC Wise Data(<?= date('d M Y') ?>)</h4>
+
+                     <button class="btn btn-primary" data-toggle="modal" data-target="#filterModal" data-filtertype="non_tcs_spoc_wise_filter" style="float: right; margin-bottom: 5px;">
+                        Filter
+                    </button>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="non_tcs_spoc_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Client Name</th>
+                                <th>SPOC Name</th>
+                                <th>Total Pending Booking</th>
+                                <th>Total Assign Booking</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($analytics_datas[0]['non_tcs_spoc_wise_assign_data'] as $spoc_wise_assign_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $spoc_wise_assign_data['client_name'] ?></td>
+                                    <td><?php echo $spoc_wise_assign_data['spoc_name'] ?></td>
+                                    <td><?php echo $spoc_wise_assign_data['total_pending_bookings'] ?></td>
+                                    <td><?php echo $spoc_wise_assign_data['total_assigned_bookings'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                           
+                    </tbody>
+                   
+                    </table>
+                    
+                      <p style="color:red">Note: Pending booking is total pending bookings, & Assigned bookings is either the current day's assigned bookings or those within a specific date range.</p>
+                      
+                </div>
+            </div>
+            
+        <div class="box" style="padding:1%">
+                <div class="box-header">
+                    <h4 class="box-title" id="">List of Upcoming Pending Bookings Based on the Difference Between Approved Date & Departure Date</h4>
+                </div>
+                <div class="col-md-12 ">
+                    </div>
+                <div class="box-body table-responsive no-padding">
+
+                    <table class="table table-striped table-bordered datatable" id="table_non_tcs_hotel_wise_data">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>No of Bookings Pending(TAT 0-1 Day)</th>
+                                <th>No of Bookings Pending(TAT 1-2 Day)	</th>
+                                <th>No of bookings Pending (TAT Above 2 Day)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $i = 1; ?>
+                            <?php foreach($analytics_datas[0]['TAT_wise_difference_data'] as $TAT_wise_data): ?>
+                                <tr style="font-size:11px;" class="my_row">
+                                    <td><?php echo $TAT_wise_data['Pending (0-1 Day)'] ?></td>
+                                    <td><?php echo $TAT_wise_data['Pending (1-2 Days)'] ?></td>
+                                    <td><?php echo $TAT_wise_data['Pending (>2 Days)'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                   
+                    </table>
+                    <p style="color:red">Note: TAT is the time difference between the Approve Date & Departure Date.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+    <div id="filterModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="displayDetailsLabel" aria-hidden="true">
+
+                            <div class="modal-dialog" role="document">
+
+                                <div class="modal-content">
+
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="" style="font-size:15px;font-weight:bold">Filter Data by Date </h5>
+                                    </div>
+                                <!--<form action="/businesstaxivaxi/flight-booking-analytics" method="POST">-->
+                                 <form action="#" method="POST" id="filterForm">
+                                    <div class="modal-body">
+                                   <input type="hidden" name="filter_by" id="filter_by">
+                                    <div class="mb-2">
+                                      <label for="fromDate" class="form-label">From Date</label>
+                                      <input type="date" id="fromDate" name="fromDate" class="form-control" required>
+                                    </div>
+                                    <div class="mb-2">
+                                      <label for="toDate" class="form-label">To Date</label>
+                                      <input type="date" id="toDate" name="toDate" class="form-control" required>
+                                    </div>
+                                  </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                           <button class="btn btn-primary" type="submit" id="filterDateBtn">Apply Filter</button>
+                                    </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                        </div>
+                        
+
+<script>
+
+
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 2000);
+    });
+
+});
+</script>
+
+<script>
+$(document).ready(function() {
+$(".js-basic-single").select2();
+
+$('#client_wise_data,#spoc_wise_data,#non_tcs_spoc_wise_data').DataTable({
+'paging': true,
+'sort': false,
+"stateSave": true
+});
+})
+
+$(document).ready(function () {
+    // Set max date to today
+    var today = new Date().toISOString().split('T')[0];
+    $('#toDate').attr('max', today);
+    $('#fromDate').attr('max', today);
+});
+
+
+    $(document).ready(function () {
+       $('[data-toggle="modal"]').click(function () {
+    const filterType = $(this).data('filtertype');
+    $('#filter_by').val(filterType);
+});
+
+    });
+
+$(document).ready(function () {
+    $('#filterForm').on('submit', function (e) {
+        e.preventDefault();
+        filterType=$('#filter_by').val();
+        $('.loader').fadeIn();
+            function formatDate(dateStr) {
+                    let date = new Date(dateStr);
+                    let options = { day: '2-digit', month: 'short', year: 'numeric' };
+                    return date.toLocaleDateString('en-GB', options).replace(/ /g, ' ');
+                }
+
+                let formattedFrom = formatDate($('#fromDate').val());
+                let formattedTo = formatDate($('#toDate').val());
+                
+        $.ajax({
+            url: '<?php echo API_FLIGHT_URL ?>'+'bookingAnalytics',
+            type: 'POST',
+            data: {
+                from_date:$('#fromDate').val(),
+                to_date:$('#toDate').val(),
+                 filter_by:$('#filter_by').val(),
+                 access_token :"<?php echo $_SESSION['access_token_business_taxivaxi']; ?>"
+            },
+            success: function (res) {
+             $('.loader').fadeOut();
+                if (res.data && res.data.length > 0) {
+                    let data = res.data[0];
+
+                    if (filterType === 'client_wise_filter') {
+                        let html = '';
+                        data.client_wise_assign_data.forEach(function (row) {
+                            html += `<tr class="tat-row my_row">
+                                <td>${row.corporate_name}</td>
+                                <td>${row.total_pending_bookings}</td>
+                                <td>${row.total_assigned_bookings}</td>
+                            </tr>`;
+                        });
+                           $('#client_wise_data_header').html(`Client Wise Data (${formattedFrom} - ${formattedTo})`);
+
+                        $('#client_wise_data tbody').html(html);
+                    }
+
+                    if (filterType === 'spoc_wise_filter') {
+                        let html = '';
+                        data.tcs_spoc_wise_assign_data.forEach(function (row) {
+                            html += `<tr class="tat-row my_row">
+                                <td>${row.client_name}</td>
+                                <td>${row.spoc_name}</td>
+                                <td>${row.total_pending_bookings}</td>
+                                <td>${row.total_assigned_bookings}</td>
+                            </tr>`;
+                        });
+                         $('#tcs_spoc_wise_data_header').html(`TCS SPOC Wise Data (${formattedFrom} - ${formattedTo})`);
+                        $('#spoc_wise_data tbody').html(html);
+                    }
+
+                    if (filterType === 'non_tcs_spoc_wise_filter') {
+                        let html = '';
+                        data.non_tcs_spoc_wise_assign_data.forEach(function (row) {
+                            html += `<tr class="tat-row my_row">
+                                <td>${row.client_name}</td>
+                                <td>${row.spoc_name}</td>
+                                <td>${row.total_pending_bookings}</td>
+                                <td>${row.total_assigned_bookings}</td>
+                            </tr>`;
+                        });
+                         $('#non_tcs_spoc_wise_data_header').html(`NON-TCS SPOC Wise Data (${formattedFrom} - ${formattedTo})`);
+                        $('#non_tcs_spoc_wise_data tbody').html(html);
+                    }
+                  
+                    if (filterType === 'rm_wise_filter') {
+                        let html = '';
+                        data.rm_wise_assign_data.forEach(function (row) {
+                           
+                            html += `<tr class="tat-row my_row">
+                                <td>${row.assigned_by_rm_name}</td>
+                                <td>${row.total_bookings}</td>
+                            </tr>`;
+                        });
+                         $('#rm_wise_data_header').html(`RM Wise Assigned Data (${formattedFrom} - ${formattedTo})`);
+                        $('#table_rm_wise_data tbody').html(html);
+                    }
+                    
+                    if (filterType === 'rm_wise_created_filter') {
+                        let html = '';
+                        data.rm_wise_created_data.forEach(function (row) {
+                            html += `<tr class="tat-row my_row">
+                                <td>${row.created_by_rm_name}</td>
+                                <td>${row.total_bookings}</td>
+                            </tr>`;
+                        });
+                         $('#rm_wise_created_data_header').html(`RM Wise Created Data (${formattedFrom} - ${formattedTo})`);
+                        $('#table_rm_wise_created_data tbody').html(html);
+                    }
+                    
+                    if (filterType === 'rm_wise_booked_filter') {
+                        let html = '';
+                        data.rm_wise_booked_data.forEach(function (row) {
+                            html += `<tr class="tat-row my_row">
+                                <td>${row.booked_by_rm_name}</td>
+                                <td>${row.total_bookings}</td>
+                            </tr>`;
+                        });
+                         $('#rm_wise_booked_data_header').html(`RM Wise Booked Data (${formattedFrom} - ${formattedTo})`);
+                        $('#table_rm_wise_booked_data tbody').html(html);
+                    }
+                    if (filterType === 'total_booking_filter') {
+                      
+                        let html = '';
+                        
+                            html += `<tr class="tat-row my_row">
+                                <td>NA </td>
+                                <td>${data.total_assign_bookings.total_assign_bookings}</td>
+                            </tr>`;
+                       
+                         $('#AnalyticsHeader').html(`Total Bookings (${formattedFrom} - ${formattedTo})`);
+                        $('#total_analytics_table tbody').html(html);
+                    }
+
+                    $('#filterModal').modal('hide');
+                } else {
+                    $('.loader').fadeOut();
+                    alert('No data found for selected filters.');
+                }
+            },
+            error: function () {
+                $('.loader').fadeOut();
+                alert('Something went wrong. Please try again.');
+            }
+        });
+    });
+});
+
+</script>
+

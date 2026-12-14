@@ -1,0 +1,9200 @@
+<?php
+
+ini_set('memory_limit', '-1');
+header("Access-Control-Allow-Origin: *");
+error_reporting(E_ERROR | E_PARSE);
+//error_reporting(E_ALL);
+require_once('../tcpdf/tcpdf.php');
+include "../common.php";
+include "mail_templates.php";
+// include "ct_mail_templates.php";
+include "updated_ct_mail_templates.php";
+require_once("../db.php");
+include "../GCM.php";
+require_once("../Rest.inc.php");
+// require_once('../phpMailer/class.phpmailer.php');
+
+define("BASE_URL_IMG", "https://corporate.taxivaxi.com/");
+define("BASE_URL", "https://corporate.taxivaxi.com/");
+
+define("TAXIVAXI_BUS_TRN_NUMBER", "8788490327, 8788490327");  //Jana, Farman
+
+define("TAXIVAXI_EMAIL", "corporate.oe@taxivaxi.com");
+define("TAXIVAXI_BUS_TRAIN_EMAILS", "jana.shinde@taxivaxi.in");
+define("TV_SMS_API", "https://corporate.taxivaxi.com/api/taxis/sendAsyncSMS");
+
+class TRAINS extends REST {
+
+    public $data = "";
+    private $db = NULL;
+
+    public function __construct() {
+        parent::__construct();    // Init parent contructor
+        $this->dbConnect();     // Initiate Database connection
+    }
+
+    public function __destruct() {
+        $this->dbClose();     // Initiate Database connection
+    }
+
+    /*
+     *  Database connection
+     */
+
+    private function dbConnect() {
+        $this->db = mysqli_connect(DB_SERVER, DB_USER, DB_PASSWORD);
+        if ($this->db)
+            mysqli_select_db($this->db, DB);
+    }
+
+    private function dbClose() {
+        mysqli_close($this->db);
+    }
+
+    /*
+     * Public method for access api.
+     * This method dynamically call the method based on the query string
+     *
+     */
+
+    public function processApi() {
+        $func = strtolower(trim(str_replace("/", "", $_REQUEST['request'])));
+        if ((int) method_exists($this, $func) > 0)
+            $this->$func();
+        else
+            $this->response('', 404); // If the method not exist with in this class, response would be "Page not found".
+    }
+
+    private function addTrainTicket() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        // Request Parameters
+        $invoice_id = $this->_request['invoice_id'];
+        $ticket_url = $this->_request['ticket_url'];
+
+        try {
+            $query = "update train_invoice set ticket = '$ticket_url' where id = '$invoice_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array('invoice_id' => $invoice_id, 'image' => $ticket_url);
+            $result = array('access_token' => $token_id, 'invoice' => $result);
+            $success = array('success' => "1", 'message' => "Train Ticket added successfully", 'error' => "", "response" => $result);
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+
+    private function getAdminTrainBookingReport() {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $is_invoice = $this->_request['is_invoice'];
+        $invoice_status = $this->_request['invoice_status'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        if ($to_date)
+            $to_date = $to_date . " 23:59:59";
+
+        $date_type = $this->_request['date_type'];
+        $ass_code = $this->_request['ass_code'];
+        $people_id = $this->_request['people_id'];
+
+        try {
+            $query = "SELECT b.id, b.assessment_city, b.reason_of_booking,b.billing_entity,
+					b.reference_no as booking_id,b.from_city,b.to_city,b.quota,b.booking_datetime,b.assessment_code,b.status_spoc,b.status_employee,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.employee_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.pickup_datetime_taxivaxi,b.time_range,b.coach_type_priority_1,coach_type_allocated,g.group_name,g.zone_name,ga.name `approver2_name`,b.pnr_number,b.train_name,b.auth_reject_reason,b.taxivaxi_comment,i.total_ex_surcharge,i.surcharge,
+					sg.subgroup_name,sga.name `approver1_name`,u.user_name,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc, i.is_cancelled, i.cancellation_charge, bill.bill_reference_no
+					from train_bookings `b`
+					INNER join users `u` on u.id = b.user_id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id";
+					if($people_id)
+
+        			{
+        
+        				$query .= " left join people_train_bookings `pb` on pb.booking_id = b.id";
+        
+        			}
+					$query .= " INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+					left join train_invoice i on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_deleted = 0 and b.admin_id = '$admin_id'";
+					
+					    if($spoc_id)
+
+            			{
+            
+            				$query .= " and b.user_id = '$spoc_id'";
+            
+            			}
+					
+						if($people_id)
+
+            			{
+            
+            				$query .= " and pb.people_id = '$people_id'";
+            
+            			}
+
+            if ($from_date && $to_date) {
+                if ($date_type == "booking_date")
+                    $query .= " and b.booking_datetime between '$from_date' and '$to_date'";
+                /* else
+                  $query .= " and b.date_of_journey between '$from_date' and '$to_date'"; */
+                else
+                    $query .= " and 
+					(CASE is_assign	
+					WHEN 0 THEN b.date_of_journey between '$from_date' and '$to_date' 
+					WHEN 1 THEN b.pickup_datetime_taxivaxi between '$from_date' and '$to_date'
+					END)";
+            } elseif ($from_date) {
+                if ($date_type == "booking_date")
+                    $query .= " and b.booking_datetime between '$from_date' and now()";
+                /* else
+                  $query .= " and b.date_of_journey between '$from_date' and now()"; */
+                else
+                    $query .= " and 
+					(CASE is_assign	
+					WHEN 0 THEN b.date_of_journey between '$from_date' and now() 
+					WHEN 1 THEN b.pickup_datetime_taxivaxi between '$from_date' and now()
+					END)";
+            }
+
+
+            if ($ass_code) {
+                $query .= " and b.assessment_code = '$ass_code'";
+            }
+
+            if ($is_invoice) {
+                $query .= " and b.is_invoice = 1 and i.status = '$invoice_status'";
+            }
+
+            $query .= " order by b.id asc";
+
+            //$response = array('success' => "0", 'error' => $query);
+            //$this->response($this->json($response),200);
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    if (($rlt['status_auth_taxivaxi'] == '0' || $rlt['status_auth_taxivaxi'] == '1') && (strtotime($from_date) < time() && strtotime($to_date) < time()))
+                        continue;
+                    if (($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0') && (strtotime($from_date) < time() && strtotime($to_date) < time()))
+                        continue;
+
+                    $rlt2 = array();
+                    
+                    if($admin_id == '1'){
+                        $rlt2['Booking ID'] = $rlt['booking_id'];
+                        $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                        $rlt2['Assessment City'] = $rlt['assessment_city'];
+                        $rlt2['Reason for Booking'] = $rlt['reason_of_booking'];
+                        $rlt2['Zone'] = $rlt['zone_name'];
+                        $rlt2['Group Name'] = $rlt['group_name'];
+                        $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                        $rlt2['SPOC Name'] = $rlt['user_name'];
+                        $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                        $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+    
+                        switch ($rlt['status_spoc']) {
+                            case '1': {
+                                    $rlt2['SPOC Status'] = 'Active';
+                                    break;
+                                }
+                            case '2': {
+                                    $rlt2['SPOC Status'] = 'Cancelled';
+                                    break;
+                                }
+                        }
+                    
+                        switch ($rlt['status_employee']) {
+                            case '1': {
+                                    $rlt2['Employee Status'] = 'Active';
+                                    break;
+                                }
+                            case '2': {
+                                    $rlt2['Employee Status'] = 'Cancelled';
+                                    break;
+                                }
+                        }
+    
+                        $rlt2['Approver Name'] = "";
+                        $rlt2['Approved Date'] = "";
+                        $rlt2['Approved Time'] = "";
+    
+                        if ($rlt['auth_accept_time']) {
+                            $rlt2['Approved Date'] = explode(' ', $rlt['auth_accept_time'])[0];
+                            $rlt2['Approved Time'] = explode(' ', $rlt['auth_accept_time'])[1];
+                        }
+    
+                        $rlt2['Approver Status'] = "";
+    
+                        if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0') {
+                            $rlt2['Approver Status'] = 'No Action';
+                        }
+                        if ($rlt['status_auth1'] == '1' || $rlt['status_auth2'] == '1') {
+                            $rlt2['Approver Status'] = 'Approved';
+                            if ($rlt['status_auth1'] == '1')
+                                $rlt2['Approver Name'] = $rlt['approver1_name'];
+                            else
+                                $rlt2['Approver Name'] = $rlt['approver2_name'];
+                        }
+                        if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2') {
+                            $rlt2['Approver Status'] = 'Cancelled';
+                        }
+    
+                        $rlt2['Pickup Location'] = $rlt['from_city'];
+                        $rlt2['Drop Location'] = $rlt['to_city'];
+
+                        if ($rlt['pickup_datetime_taxivaxi']) {
+                            $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                            $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                        } else {
+                            $time_range = $rlt['time_range'];
+                            $journey_datetime = explode("::", $time_range)[1];
+                            $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                            $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                        }
+    
+    
+    
+                        /* $rlt2['SPOC Cancel Date'] = "";
+                          $rlt2['SPOC Cancel Time'] = "";
+    
+                          if($rlt['spoc_cancel_date'])
+                          {
+                          $rlt2['SPOC Cancel Date'] = explode(' ',$rlt['spoc_cancel_date'])[0];
+                          $rlt2['SPOC Cancel Time'] = explode(' ',$rlt['spoc_cancel_date'])[1];
+                          } */
+    
+                        $booking_id = $rlt['id'];
+                        $passenger_names = '';
+                        $sql3 = mysqli_query($this->db, "SELECT p.people_name,p.people_cid from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+
+                        while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                            $passenger_names .= $rlt3['people_name'] . " (" . $rlt3['people_cid'] . ")" . ", ";
+                        }
+    
+                        $passenger_names = rtrim($passenger_names, ", ");
+                        $rlt2['Passengers'] = $passenger_names;
+    
+                        switch ($rlt['status_auth_taxivaxi']) {
+                            case '0': {
+                                    $rlt2['TaxiVaxi Status'] = 'No Action';
+                                    break;
+                                }
+                            case '1': {
+                                    $rlt2['TaxiVaxi Status'] = 'Accepted';
+                                    break;
+                                }
+                            case '2': {
+                                    $rlt2['TaxiVaxi Status'] = 'Rejected';
+                                    break;
+                                }
+                            case '3': {
+                                    $rlt2['TaxiVaxi Status'] = 'Assigned';
+                                    break;
+                                }
+                        }
+    
+                        $rlt2['Assign Date'] = "";
+                        $rlt2['Assign Time'] = "";
+
+                        if ($rlt['taxivaxi_assign_time']) {
+                            $rlt2['Assign Date'] = explode(' ', $rlt['taxivaxi_assign_time'])[0];
+                            $rlt2['Assign Time'] = explode(' ', $rlt['taxivaxi_assign_time'])[1];
+                        }
+    
+                        $rlt2['Quota Used'] = $rlt['quota'];
+                        $rlt2['Coach Type Allocated'] = $rlt['coach_type_allocated'];
+                        $rlt2['PNR Number'] = $rlt['pnr_number'];
+                        $rlt2['Train Name'] = $rlt['train_name'];
+    
+                        $rlt2['Rejected By'] = "";
+                        $rlt2['Reject Reason'] = "";
+                        $rlt2['Reject Date'] = "";
+                        $rlt2['Reject Time'] = "";
+                        if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2') {
+                            $rlt2['Reject Date'] = explode(' ', $rlt['auth_reject_time'])[0];
+                            $rlt2['Reject Time'] = explode(' ', $rlt['auth_reject_time'])[1];
+    
+                            if ($rlt['status_auth1'] == '2')
+                                $rlt2['Rejected By'] = $rlt['approver1_name'];
+                            else
+                                $rlt2['Rejected By'] = $rlt['approver2_name'];
+    
+                            $rlt2['Reject Reason'] = $rlt['auth_reject_reason'];
+                        } elseif ($rlt['status_auth_taxivaxi'] == '2') {
+                            $rlt2['Rejected By'] = "TaxiVaxi";
+                            $rlt2['Reject Date'] = explode(' ', $rlt['taxivaxi_reject_time'])[0];
+                            $rlt2['Reject Time'] = explode(' ', $rlt['taxivaxi_reject_time'])[1];
+                            $rlt2['Reject Reason'] = $rlt['taxivaxi_comment'];
+                        }
+
+                        $rlt2['Current Booking Status'] = '';
+    
+                        if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2' || $rlt['status_spoc'] == '2' || $rlt['status_employee'] == '2' || $rlt['status_auth_taxivaxi'] == '2')
+                            $rlt2['Current Booking Status'] = 'Cancelled';
+                        elseif ($rlt['status_auth_taxivaxi'] == '1')
+                            $rlt2['Current Booking Status'] = 'Accepted By TaxiVaxi';
+                        elseif ($rlt['status_auth_taxivaxi'] == '3')
+                            $rlt2['Current Booking Status'] = 'Assigned';
+                        elseif ($rlt['status_auth_taxivaxi'] == '0') {
+                            if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0')
+                                $rlt2['Current Booking Status'] = 'Pending | Approver';
+                            else
+                                $rlt2['Current Booking Status'] = 'Pending | TaxiVaxi';
+                        }
+    
+                        $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+                        $rlt2['Cancellation Charge'] = '0';
+                        if ($rlt['is_cancelled'] == '1')
+                            $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                        $rlt2['Transaction Charge'] = $rlt['surcharge'];
+                        $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                        $rlt2['Service Tax (On Mgmt. Fee @18%)'] = $rlt['taxivaxi_tax_charge'];
+                        $rlt2['Sub Total'] = $rlt['sub_total'];
+    
+                        $rlt2['Is Auto Approved'] = 'NA';
+                        if ($rlt['is_auto_cleared_by_spoc'] == '1')
+                            $rlt2['Is Auto Approved'] = 'Yes';
+                        elseif ($rlt['is_auto_cleared_by_spoc'] == '0')
+                            $rlt2['Is Auto Approved'] = 'No';
+    
+                        $rlt2['Bill ID'] = $rlt['bill_reference_no'];
+    
+                        array_push($result, $rlt2);
+                    }else{
+                        $rlt2['Booking ID'] = '';
+    
+                        $rlt2['Billing Entity'] = '';
+    
+                        $rlt2['Booking Status'] = '';
+    
+                        $rlt2['Booking Date'] = '';
+    
+                        $rlt2['Project Code'] = '';
+                        
+                        $rlt2['Pickup City'] = '';
+                        
+                        $rlt2['Drop City'] = '';
+    
+                        $rlt2['SPOC Name'] = '';
+                        
+                        $rlt2['Passenger Names'] = '';
+                        
+                        $rlt2['Passenger Contacts'] = '';
+                        
+                        $rlt2['Bus Type Allocated'] = '';
+                        
+                        $rlt2['Journey Date'] = '';
+                        
+                        $rlt2['Journey Time'] = '';
+                        
+                        $rlt2['Ticket Price'] = '';
+                        
+                        $rlt2['Cancellation Charge'] = '';
+                        
+                        $rlt2['Transaction Charge'] = '';
+                        
+                        $rlt2['Management Fee'] = '';
+                        
+                        $rlt2['Service Tax (On Mgmt. Fee @18%)'] = '';
+                        
+                        $rlt2['Sub Total'] = '';
+                        
+                        $rlt2['Remark'] = '';
+                        
+                        
+                        
+                        $rlt2['Booking ID'] = mysqli_escape_string($this->db, $rlt['booking_id']);
+                        
+                        $rlt2['Billing Entity'] = mysqli_escape_string($this->db, $rlt['billing_entity']);
+                        
+                        if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2' || $rlt['status_spoc'] == '2' || $rlt['status_employee'] == '2')
+                            $rlt2['Booking Status'] = 'Cancelled By Client';
+                        elseif($rlt['status_auth_taxivaxi'] == '2')
+                            $rlt2['Booking Status'] = 'Cancelled By Vendor';
+                        elseif ($rlt['status_auth_taxivaxi'] == '1')
+                            $rlt2['Booking Status'] = 'Accepted By Vendor';
+                        elseif ($rlt['status_auth_taxivaxi'] == '3')
+                            $rlt2['Booking Status'] = 'Assigned';
+                        elseif ($rlt['status_auth_taxivaxi'] == '0') {
+                            if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0')
+                                $rlt2['Booking Status'] = 'Pending from Client';
+                            else
+                                $rlt2['Booking Status'] = 'Pending from Vendor';
+                        }
+
+                        
+    
+                        $rlt2['Booking Date'] = mysqli_escape_string($this->db, explode(' ', $rlt['booking_datetime'])[0]);
+                        
+                        $rlt2['Project Code'] = mysqli_escape_string($this->db, $rlt['assessment_code']);
+                        
+                        $rlt2['Pickup City'] = $rlt['from_city'];
+                        
+                        $rlt2['Drop City'] = $rlt['to_city'];
+                        
+                        $rlt2['SPOC Name'] = mysqli_escape_string($this->db, $rlt['user_name']);;
+                        
+                        $booking_id = $rlt['id'];
+    
+                        $passenger_names = '';
+                        
+                        $passenger_contact = '';
+    
+                        $sql3 = mysqli_query($this->db, "SELECT p.people_name,p.people_contact from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+    
+                        while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+    
+                            $passenger_names .= $rlt3['people_name'] . ", ";
+                            
+                            $passenger_contact .= $rlt3['people_contact'] . ", ";
+    
+                        }
+    
+                        $passenger_names = rtrim($passenger_names, ", ");
+                        
+                        $passenger_contact = rtrim($passenger_contact, ", ");
+    
+                        $rlt2['Passenger Names'] = mysqli_escape_string($this->db, $passenger_names);
+                        
+                        $rlt2['Passenger Contacts'] = mysqli_escape_string($this->db, $passenger_contact);
+                        
+                        $rlt2['Bus Type Allocated'] = $rlt['bus_type_allocated'];
+                        
+                        if ($rlt['pickup_datetime_taxivaxi']) {
+                            $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                            $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                        } else {
+                            $time_range = $rlt['time_range'];
+                            $journey_datetime = explode("::", $time_range)[1];
+                            $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                            $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                        }
+                        
+                        
+                        $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+                        
+                        $rlt2['Cancellation Charge'] = '0';
+                        
+                        if ($rlt['is_cancelled'] == '1')
+                            $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                            
+                        $rlt2['Transaction Charge'] = $rlt['surcharge'];
+                        
+                        $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                        
+                        $rlt2['Service Tax (On Mgmt. Fee @18%)'] = $rlt['taxivaxi_tax_charge'];
+                        
+                        $rlt2['Sub Total'] = $rlt['sub_total'];
+                        
+                        $rlt2['Remark'] = '';
+                        
+                        array_push($result, $rlt2);
+                    }
+                    
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getSpocTrainBookingReport() {
+        $token_id = $this->_request['access_token'];
+        $spoc_id = $this->checkEmployee($token_id);
+
+        $is_invoice = $this->_request['is_invoice'];
+        $invoice_status = $this->_request['invoice_status'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+        //$spoc_id = $this->_request['spoc_id'];
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        if ($to_date)
+            $to_date = $to_date . " 23:59:59";
+
+        $date_type = $this->_request['date_type'];
+
+        try {
+            $query = "SELECT b.id, b.assessment_city, b.reason_of_booking,
+					b.reference_no as booking_id,b.from_city,b.to_city,b.quota,b.booking_datetime,b.assessment_code,b.status_spoc,b.status_employee,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.employee_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.pickup_datetime_taxivaxi,b.time_range,b.coach_type_priority_1,coach_type_allocated,g.group_name,g.zone_name,ga.name `approver2_name`,
+					sg.subgroup_name,sga.name `approver1_name`,u.user_name,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc, bill.bill_reference_no
+					from train_bookings `b`
+					INNER join users `u` on u.id = b.user_id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+					INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+					left join train_invoice i on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where  b.is_deleted = 0 and b.user_id = '$spoc_id'";
+            if ($from_date) {
+                if ($date_type == "booking_date")
+                    $query .= " and b.booking_datetime between '$from_date' and now()";
+                else
+                    $query .= " and b.date_of_journey between '$from_date' and now()";
+            }
+            if ($from_date && $to_date) {
+                if ($date_type == "booking_date")
+                    $query .= " and b.booking_datetime between '$from_date' and '$to_date'";
+                else
+                    $query .= " and b.date_of_journey between '$from_date' and '$to_date'";
+            }
+            if ($is_invoice) {
+                $query .= " and b.is_invoice = 1 and i.status = '$invoice_status'";
+            }
+            $query .= " order by b.id asc";
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2 = array();
+                    $rlt2['Booking ID'] = $rlt['booking_id'];
+                    $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                    $rlt2['Assessment City'] = $rlt['assessment_city'];
+                    $rlt2['Booking Remarks'] = $rlt['reason_of_booking'];
+                    $rlt2['Pickup City'] = $rlt['from_city'];
+                    $rlt2['Drop City'] = $rlt['to_city'];
+                    $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                    $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+                    if ($rlt['pickup_datetime_taxivaxi']) {
+                        $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                        $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                    } else {
+                        $time_range = $rlt['time_range'];
+                        $journey_datetime = explode("::", $time_range)[1];
+                        $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                        $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                    }
+
+                    switch ($rlt['status_spoc']) {
+                        case '1': {
+                                $rlt2['SPOC Status'] = 'Active';
+                                break;
+                            }
+                        case '2': {
+                                $rlt2['SPOC Status'] = 'Cancelled';
+                                break;
+                            }
+                    }
+                    
+                    switch ($rlt['status_employee']) {
+                        case '1': {
+                                $rlt2['Employee Status'] = 'Active';
+                                break;
+                            }
+                        case '2': {
+                                $rlt2['Employee Status'] = 'Cancelled';
+                                break;
+                            }
+                    }
+
+                    $rlt2['SPOC Cancel Date'] = "";
+                    $rlt2['SPOC Cancel Time'] = "";
+
+                    if ($rlt['spoc_cancel_date']) {
+                        $rlt2['SPOC Cancel Date'] = explode(' ', $rlt['spoc_cancel_date'])[0];
+                        $rlt2['SPOC Cancel Time'] = explode(' ', $rlt['spoc_cancel_date'])[1];
+                    }
+                    
+                    $rlt2['Employee Cancel Date'] = "";
+                    $rlt2['Employee Cancel Time'] = "";
+
+                    if ($rlt['employee_cancel_date']) {
+                        $rlt2['Employee Cancel Date'] = explode(' ', $rlt['employee_cancel_date'])[0];
+                        $rlt2['Employee Cancel Time'] = explode(' ', $rlt['employee_cancel_date'])[1];
+                    }
+
+                    switch ($rlt['status_auth1']) {
+                        case '0': {
+                                $rlt2['Approver1 Status'] = 'No Action';
+                                break;
+                            }
+                        case '1': {
+                                $rlt2['Approver1 Status'] = 'Approved';
+                                break;
+                            }
+                        case '2': {
+                                $rlt2['Approver1 Status'] = 'Cancelled';
+                                break;
+                            }
+                    }
+
+                    $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+
+                    switch ($rlt['status_auth2']) {
+                        case '0': {
+                                $rlt2['Approver2 Status'] = 'No Action';
+                                break;
+                            }
+                        case '1': {
+                                $rlt2['Approver2 Status'] = 'Approved';
+                                break;
+                            }
+                        case '2': {
+                                $rlt2['Approver2 Status'] = 'Cancelled';
+                                break;
+                            }
+                    }
+
+                    $rlt2['Approver2 Name'] = $rlt['approver2_name'];
+
+                    $rlt2['Approved Date'] = "";
+                    $rlt2['Approved Time'] = "";
+                    $rlt2['Reject Date'] = "";
+                    $rlt2['Reject Time'] = "";
+
+                    if ($rlt['auth_accept_time']) {
+                        $rlt2['Approved Date'] = explode(' ', $rlt['auth_accept_time'])[0];
+                        $rlt2['Approved Time'] = explode(' ', $rlt['auth_accept_time'])[1];
+                    }
+
+                    if ($rlt['auth_reject_time']) {
+                        $rlt2['Reject Date'] = explode(' ', $rlt['auth_reject_time'])[0];
+                        $rlt2['Reject Time'] = explode(' ', $rlt['auth_reject_time'])[1];
+                    }
+
+                    switch ($rlt['status_auth_taxivaxi']) {
+                        case '0': {
+                                $rlt2['TaxiVaxi Status'] = 'No Action';
+                                break;
+                            }
+                        case '1': {
+                                $rlt2['TaxiVaxi Status'] = 'Accepted';
+                                break;
+                            }
+                        case '2': {
+                                $rlt2['TaxiVaxi Status'] = 'Cancelled';
+                                break;
+                            }
+                        case '3': {
+                                $rlt2['TaxiVaxi Status'] = 'Assigned';
+                                break;
+                            }
+                    }
+
+                    $rlt2['Assign Date'] = "";
+                    $rlt2['Assign Time'] = "";
+
+                    if ($rlt['taxivaxi_assign_time']) {
+                        $rlt2['Assign Date'] = explode(' ', $rlt['taxivaxi_assign_time'])[0];
+                        $rlt2['Assign Time'] = explode(' ', $rlt['taxivaxi_assign_time'])[1];
+                    }
+
+                    $rlt2['Zone'] = $rlt['zone_name'];
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['SPOC Name'] = $rlt['user_name'];
+
+                    $booking_id = $rlt['id'];
+                    $passenger_names = '';
+                    $sql3 = mysqli_query($this->db, "SELECT p.people_name,p.people_cid from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+
+                    while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                        $passenger_names .= $rlt3['people_name'] . " (" . $rlt3['people_cid'] . ")" . ", ";
+                    }
+
+                    $passenger_names = rtrim($passenger_names, ", ");
+                    $rlt2['Passengers'] = $passenger_names;
+
+                    $rlt2['Coach Type Allocated'] = $rlt['coach_type_allocated'];
+                    $rlt2['Quota Used'] = $rlt['quota'];
+
+                    array_push($result, $rlt2);
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getTaxiVaxiTrainBookingReport() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $admin_id = $this->_request['admin_id'];
+        $is_invoice = $this->_request['is_invoice'];
+        $invoice_status = $this->_request['invoice_status'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        if ($to_date)
+            $to_date = $to_date . " 23:59:59";
+
+        try {
+            $query = "SELECT
+					b.reference_no as booking_id,b.from_city,b.to_city,b.quota,b.booking_datetime,b.assessment_code,b.status_spoc,b.status_employee,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.employee_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.pickup_datetime_taxivaxi,b.time_range,b.coach_type_priority_1,coach_type_allocated,g.group_name,ga.name `approver2_name`, b.account_used, i.total_ex_surcharge, i.surcharge,
+					sg.subgroup_name,sga.name `approver1_name`,u.user_name,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc
+					from train_bookings `b`
+					INNER join users `u` on u.id = b.user_id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+					INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+					left join train_invoice i on i.booking_id = b.id
+					where  b.is_deleted = 0 and 1";
+            if ($from_date) {
+                $query .= " and i.created between '$from_date' and now()";
+            }
+            if ($from_date && $to_date) {
+                $query .= " and i.created between '$from_date' and '$to_date'";
+            }
+            if ($is_invoice) {
+                $query .= " and b.is_invoice = 1";
+            }
+            $query .= " order by b.id asc";
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2 = array();
+                    $rlt2['Booking ID'] = $rlt['booking_id'];
+                    $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                    $rlt2['Pickup City'] = $rlt['from_city'];
+                    $rlt2['Drop City'] = $rlt['to_city'];
+                    $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                    $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+                    if ($rlt['pickup_datetime_taxivaxi']) {
+                        $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                        $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                    } else {
+                        $time_range = $rlt['time_range'];
+                        $journey_datetime = explode("::", $time_range)[1];
+                        $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                        $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                    }
+
+
+
+                    $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+
+                    $rlt2['Approver2 Name'] = $rlt['approver2_name'];
+
+                    $rlt2['Assign Date'] = "";
+                    $rlt2['Assign Time'] = "";
+
+                    if ($rlt['taxivaxi_assign_time']) {
+                        $rlt2['Assign Date'] = explode(' ', $rlt['taxivaxi_assign_time'])[0];
+                        $rlt2['Assign Time'] = explode(' ', $rlt['taxivaxi_assign_time'])[1];
+                    }
+
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['SPOC Name'] = $rlt['user_name'];
+                    $rlt2['Coach Type Allocated'] = $rlt['coach_type_allocated'];
+                    $rlt2['Quota Used'] = $rlt['quota'];
+                    $rlt2['Account Used'] = $rlt['account_used'];
+                    $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+                    $rlt2['Transaction Charge'] = $rlt['surcharge'];
+                    $rlt2['Usage Charge'] = $rlt['total'];
+                    $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                    $rlt2['Service Tax (Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                    $rlt2['Sub Total'] = $rlt['sub_total'];
+
+                    /* if($rlt['is_auto_cleared_by_spoc'] == '1')
+                      $rlt2['Is Auto Approved'] = 'Yes';
+                      else
+                      $rlt2['Is Auto Approved'] = 'No'; */
+                    array_push($result, $rlt2);
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    function getData($query) {
+        $result = mysqli_query($this->db, $query);
+        $data = array();
+        foreach ($result as $row) {
+            $data[] = $row;
+        }
+        return $data;
+    }
+
+    //Get All Bookings with Details
+
+    private function getAllTaxivaxiTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $type = $this->_request['type'];
+        $booking_segment = isset($this->_request['booking_segment']) ? strtolower(trim((string)$this->_request['booking_segment'])) : 'all';
+        if (!in_array($booking_segment, array('all', 'new_todo'))) {
+            $booking_segment = 'all';
+        }
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        try {
+            $query = "SELECT b.*, a.corporate_name,
+						u.user_name `spoc_name`,u.user_contact `spoc_contact`,tb.username `assign_by_name`,tc.username `assign_to_name`,ta.username `mark_booked_by_name`
+						from train_bookings `b`
+						left join users `u` on b.user_id = u.id
+						left join admins `a` on b.admin_id = a.id 
+						left join taxivaxi_admins `tb` ON b.assigned_by_agent_id = tb.id 
+						left join taxivaxi_admins `tc` ON b.assigned_to_agent_id = tc.id
+						left join taxivaxi_admins `ta` ON b.mark_booked_by = ta.id";
+
+            switch ($type) {
+                case '1':  //Active (Unassigned)
+                    {
+                        if ($booking_segment === 'new_todo') {
+                            $query .= " where  b.is_deleted = 0 and EXISTS (SELECT 1 FROM train_booking_todo_data td WHERE td.booking_id = b.id AND (td.todo_action_complete_at = '0000-00-00 00:00:00' OR td.todo_action_complete_at IS NULL))";
+                            break;
+                        }
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and ((b.status_auth1 = 1 OR b.status_auth2 = 1) OR (TRIM(IFNULL(b.external_booking_id, '')) != '' AND b.status_auth1 = 0 AND b.status_auth2 = 0)) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi IN (0,1,5) AND b.booking_status = 1 and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey ";
+                        break;
+                    }
+                case '12':  //Active (Unassigned) Book in Tatkal
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and ((b.status_auth1 = 1 OR b.status_auth2 = 1) OR (TRIM(IFNULL(b.external_booking_id, '')) != '' AND b.status_auth1 = 0 AND b.status_auth2 = 0)) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi IN (0,1,5) and b.booking_status = 2 and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey ";
+                        break;
+                    }
+                case '13':  //Active (Unassigned) Not Booked In Tatkal
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and ((b.status_auth1 = 1 OR b.status_auth2 = 1) OR (TRIM(IFNULL(b.external_booking_id, '')) != '' AND b.status_auth1 = 0 AND b.status_auth2 = 0)) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi IN (0,1,5) and b.booking_status = 3 and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey ";
+                        break;
+                    }
+                case '4':  //Archived Assigned
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi = 3 and b.is_invoice = 0 ";
+                        break;
+                    }
+                case '3':  //Archived Unassigned
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi < 2 and b.is_invoice = 0 and DATE_SUB(NOW(), INTERVAL 24 HOUR) > b.date_of_journey  ";
+                        break;
+                    }
+                case '5': //Cancelled /Rejected
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_auth_taxivaxi = 2 OR b.status_auth1 = 2 OR b.status_auth2 = 2 OR b.status_spoc = 2 OR b.status_employee = 2";
+                        break;
+                    }
+                case '2': //Active (Assigned)
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi = 3 and DATE_SUB(NOW(), INTERVAL 12 HOUR) < b.date_of_journey ";
+                        break;
+                    }
+            }
+
+            // Get Operation Management Access Details
+            $user_id = $this->_request['user_id'];
+            $sql_get_access = mysqli_query($this->db, "SELECT admin_id from admin_oms where om_id = '$user_id' and service_type_id = 5");
+            $rslt_access = "";
+            while ($rlt = mysqli_fetch_array($sql_get_access, MYSQLI_ASSOC)) {
+                //array_push($rslt_access, $rlt);
+                $rslt_access = $rlt['admin_id'] . ",";
+            }
+
+            if (mysqli_num_rows($sql_get_access) > 0) {
+                $query .= " AND b.admin_id IN ('$rslt_access')";
+            }
+
+            if ($type == '3' || $type == '4' || $type == '5') {
+                $query .= " order by b.date_of_journey desc";
+            } else {
+                $query .= " order by b.date_of_journey asc";
+            }
+            // END Get Operation Management Access Details
+            
+            if ($type == '5') {
+                $query .= " LIMIT 100";
+            }
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    $booking_id = $rlt["id"];
+
+                    $sqla = mysqli_query($this->db, "SELECT ta.username `accepted_by_name` from 
+						train_booking_accept_log `tbal`
+						left join taxivaxi_admins `ta` on tbal.taxivaxi_user_id = ta.id
+						WHERE tbal.booking_id = '$booking_id' ORDER BY tbal.accept_time desc LIMIT 1");
+
+                    if (mysqli_num_rows($sqla) > 0) {
+                        $rlta = mysqli_fetch_array($sqla, MYSQLI_ASSOC);
+                        $rlt['accepted_by_name'] = $rlta['accepted_by_name'];
+                    } else {
+                        $rlt['accepted_by_name'] = '';
+                    }
+
+                    /* $query = "SELECT p.people_name `employee_name`,p.people_contact `employee_contact`,p.people_email `employee_email`,p.people_cid `employee_cid` from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id' LIMIT 1";
+
+                      $sql2 = mysqli_query($this->db,$query);
+
+                      if(mysqli_num_rows($sql2) > 0)
+                      {
+                      $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+                      $rlt['employee_name'] = $rlt2['employee_name'];
+                      $rlt['employee_contact'] = $rlt2['employee_contact'];
+                      $rlt['employee_email'] = $rlt2['employee_email'];
+                      $rlt['employee_cid'] = $rlt2['employee_cid'];
+                      }
+                      else
+                      {
+                      $rlt['employee_name'] = '';
+                      $rlt['employee_contact'] = '';
+                      $rlt['employee_email'] = '';
+                      $rlt['employee_cid'] = '';
+                      } */
+
+                    $passengers = array();
+                    $query_p = "select pb.id,p.people_name,p.people_contact,p.people_email,p.people_cid from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id'";
+
+                    $sql_p = mysqli_query($this->db, $query_p);
+
+                    if (mysqli_num_rows($sql_p) > 0) {
+                        while ($rlt_p = mysqli_fetch_array($sql_p, MYSQLI_ASSOC)) {
+                            $passengers[] = $rlt_p;
+                        }
+                    }
+                    $rlt['Passengers'] = $passengers;
+
+                    $todo_list_arr = array();
+                    $todo_pending_filter = ($booking_segment === 'new_todo') ? " AND (todo_action_complete_at = '0000-00-00 00:00:00' OR todo_action_complete_at IS NULL)" : "";
+                    $sql_todos = mysqli_query($this->db, "SELECT id `todo_action_id`,todo_action_text, todo_action_source, todo_action_proof, todo_action_complete_at FROM train_booking_todo_data WHERE booking_id = $booking_id$todo_pending_filter ORDER BY todo_action_taken_at ASC");
+                    if ($sql_todos && mysqli_num_rows($sql_todos) > 0) {
+                        while ($rlt_todo = mysqli_fetch_array($sql_todos, MYSQLI_ASSOC)) {
+                            $todo_list_arr[] = $rlt_todo;
+                        }
+                    }
+                    $rlt['todo_list'] = $todo_list_arr;
+
+                    $sqlslslsl = "SELECT tbts.*,ta.username from train_booking_tracking_status tbts left join taxivaxi_admins `ta` ON tbts.user_id = ta.id where tbts.booking_id = '$booking_id' ORDER BY tbts.created desc LIMIT 1";
+                    $sql3 = mysqli_query($this->db, $sqlslslsl);
+
+                    if ($rlt3 = mysqli_fetch_array($sql3)) {
+                        $taxivaxi_comment1 = "<strong>" . $rlt3['username'] . "</strong>" . " [" . date('d M Y', strtotime($rlt3['status_date'])) . "] : " . $rlt3['tracking_status'] . "<br>";
+
+                        $taxivaxi_comment2 = "<strong> By :" . $rlt3['assign_by_name'] . "<br/>  Assign to " . $rlt3['assign_to_name'] . " </strong>";
+                    } else {
+                        $taxivaxi_comment1 = "";
+                        $taxivaxi_comment2 = "";
+                    }
+
+                    $rlt['taxi_booking_status'] = $taxivaxi_comment1;
+                    $rlt['taxi_booking_assign_string'] = $taxivaxi_comment2;
+
+                    $tracking_comments = array();
+                    if ($type == '2') {
+                        $sql_comments = mysqli_query($this->db, "SELECT tbts.id,tbts.tracking_status,tbts.booking_id,tbts.user_id,tbts.status_date,tbts.remark_category,ta.username from train_booking_tracking_status tbts left join taxivaxi_admins `ta` ON tbts.user_id = ta.id where tbts.booking_id = '$booking_id' ORDER BY tbts.status_date DESC,tbts.id DESC");
+                        if ($sql_comments && mysqli_num_rows($sql_comments) > 0) {
+                            while ($rlt_comment = mysqli_fetch_array($sql_comments, MYSQLI_ASSOC)) {
+                                $tracking_comments[] = $rlt_comment;
+                            }
+                        }
+                    }
+                    $rlt['tracking_comments'] = $tracking_comments;
+
+                    $rlt['reassign_request_id'] = '';
+                    $rlt['reassign_request_status'] = '';
+                    $rlt['reassign_request_reason'] = '';
+                    $rlt['reassign_requested_by_name'] = '';
+                    $rlt['has_pending_reassign_request'] = '0';
+                    $rlt['has_pending_reassign_request_for_user'] = '0';
+                    $rlt['is_reassign_approved_for_user'] = '0';
+                    $rlt['approved_reassign_request_id'] = '';
+
+                    $sql_reassign = mysqli_query($this->db, "SELECT trr.id, trr.request_status, trr.reason, trr.requested_by, ta.username `requested_by_name`
+                        FROM train_reassign_requests `trr`
+                        LEFT JOIN taxivaxi_admins `ta` ON ta.id = trr.requested_by
+                        WHERE trr.booking_id = '$booking_id'
+                          AND trr.request_status IN ('PENDING','APPROVED')
+                          AND trr.used_at IS NULL
+                        ORDER BY trr.id DESC LIMIT 1");
+                    if ($sql_reassign && mysqli_num_rows($sql_reassign) > 0) {
+                        $reassign = mysqli_fetch_array($sql_reassign, MYSQLI_ASSOC);
+                        $rlt['reassign_request_id'] = $reassign['id'];
+                        $rlt['reassign_request_status'] = $reassign['request_status'];
+                        $rlt['reassign_request_reason'] = $reassign['reason'];
+                        $rlt['reassign_requested_by_name'] = isset($reassign['requested_by_name']) ? $reassign['requested_by_name'] : '';
+                        if ($reassign['request_status'] === 'PENDING') {
+                            $rlt['has_pending_reassign_request'] = '1';
+                        }
+                        if ((int)$reassign['requested_by'] === (int)$auth_id) {
+                            if ($reassign['request_status'] === 'PENDING') {
+                                $rlt['has_pending_reassign_request_for_user'] = '1';
+                            } elseif ($reassign['request_status'] === 'APPROVED') {
+                                $rlt['is_reassign_approved_for_user'] = '1';
+                                $rlt['approved_reassign_request_id'] = $reassign['id'];
+                            }
+                        }
+                    }
+
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllAdminTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        try {
+            /* $query = "SELECT b.*, g.zone_name, u.user_name, u.user_contact, i.created `invoice_created`, i.sub_total,i.spoc_accept_time, i.admin_accept_time, i.is_billed, i.status `invoice_status`, i.previous_status, i.is_auto_cleared_by_spoc, i.comment_client, i.rejected_by, i.spoc_reject_time, i.admin_reject_time, bills.bill_reference_no, bills.is_paid, bills.created_at `bill_date`, bills.payment_date
+              from train_bookings `b`
+              left join train_invoice `i` on b.invoice_id = i.id
+              left join bills on i.bill_id = bills.id
+              left join users `u` on b.user_id = u.id
+              left join subgroups `sg` on b.subgroup_id = sg.id
+              left join `groups` `g` on b.group_id = g.id
+              where b.admin_id = '$admin_id' order by b.date_of_journey desc"; */
+
+            $query = "CALL `AllAdminTrainBookings`($admin_id)";
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+              
+                    $status_auth_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_spoc = $rlt['status_spoc'];
+                    $status_employee = $rlt['status_employee'];
+                    $status_taxivaxi_color = 'blue';
+
+                    $status_auth1 = $rlt['status_auth1'];
+                    $status_auth2 = $rlt['status_auth2'];
+
+                    $status_company = '';
+                    $status_company_color = 'blue';
+
+                    $rlt['booking_type'] = '';
+                    $rlt['is_cancel_request_raised'] = '0';
+
+                    if ($status_spoc == '2') {
+                        $status_company = 'Cancelled | SPOC';
+                        $status_company_color = 'red';
+                    }elseif ($status_employee == '2') {
+                        $status_company = 'Cancelled | Employee';
+                        $status_company_color = 'red';
+                    } elseif ($status_auth1 == '0' && $status_auth2 == '0') {
+                        $status_company = 'Pending | Approver';
+                        $status_company_color = 'orange';
+                    } elseif ($status_auth1 == '2' || $status_auth2 == '2') {
+                        $status_company = 'Rejected | Approver';
+                        $status_company_color = 'red';
+                    } else {
+                        $status_company = 'Approved';
+                        $status_company_color = 'green';
+                    }
+
+                    switch ($status_taxivaxi) {
+                        case '0': {
+                                $status_taxivaxi = 'Pending';
+                                $status_taxivaxi_color = 'orange';
+                                break;
+                            }
+                        case '1': {
+                                $status_taxivaxi = 'Accepted';
+                                $status_taxivaxi_color = 'blue';
+                                break;
+                            }
+                        case '2': {
+                                $status_taxivaxi = 'Rejected';
+                                $status_taxivaxi_color = 'red';
+                                break;
+                            }
+                        case '3': {
+                                $status_taxivaxi = 'Assigned';
+                                $status_taxivaxi_color = 'green';
+                                break;
+                            }
+                    }
+                    $date_of_journey = $rlt['date_of_journey'];
+                    if (($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2') && $rlt['is_invoice'] == '1' && $rlt['admin_id'] == '1') {
+                         switch ($rlt['invoice_status']) {
+                            case '1':
+                                $rlt['booking_type'] = 'unbilled';
+                                break;
+                            case '2':
+                                $rlt['booking_type'] = 'pending_admin_approval';
+                                break;
+                            case '3':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '4':
+                                $rlt['booking_type'] = 'billed';
+                                break;
+                            case '5':
+                                $rlt['booking_type'] = 'paid';
+                                break;
+                            case '6':
+                                $rlt['booking_type'] = 'cleared_for_billing';
+                                break;
+                            case '7':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '9':
+                                $rlt['booking_type'] = 'pending_billing_approval';
+                                break;
+                        }
+                    }elseif ($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2') {
+                        $rlt['booking_type'] = 'rejected';
+                    } elseif ($rlt['is_invoice'] == '1') {
+                        switch ($rlt['invoice_status']) {
+                            case '1':
+                                $rlt['booking_type'] = 'unbilled';
+                                break;
+                            case '2':
+                                $rlt['booking_type'] = 'pending_admin_approval';
+                                break;
+                            case '3':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '4':
+                                $rlt['booking_type'] = 'billed';
+                                break;
+                            case '5':
+                                $rlt['booking_type'] = 'paid';
+                                break;
+                            case '6':
+                                $rlt['booking_type'] = 'cleared_for_billing';
+                                break;
+                            case '7':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '9':
+                                $rlt['booking_type'] = 'pending_billing_approval';
+                                break;
+                        }
+                    } elseif (time() < (strtotime($date_of_journey) + 86400)) {
+                        if ($status_taxivaxi == 'Assigned') {
+                            $rlt['booking_type'] = 'assigned';
+                        } else {
+                            $rlt['booking_type'] = 'unassigned';
+                        }
+                    } else {
+                        $rlt['booking_type'] = 'archived';
+                    }
+
+                    if($rlt['admin_id'] == '1' && $rlt['is_assign'] == '1' && ($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2')){
+                       $rlt['booking_invoice_status']='Invoice Cancelled'; 
+                    }else{
+                        $rlt['booking_invoice_status']='';
+                    }
+                    
+                    $rlt['status_company'] = $status_company;
+                    $rlt['status_company_color'] = $status_company_color;
+                    $rlt['status_taxivaxi'] = $status_taxivaxi;
+                    $rlt['status_taxivaxi_color'] = $status_taxivaxi_color;
+                    array_push($result, $rlt);
+                }
+
+                while (mysqli_more_results($this->db) && mysqli_next_result($this->db)) {
+                    $extra_result = mysqli_store_result($this->db);
+                    if ($extra_result) {
+                        mysqli_free_result($extra_result);
+                    }
+                }
+
+                $booking_ids = array();
+                foreach ($result as $booking_row) {
+                    if (isset($booking_row['id']) && intval($booking_row['id']) > 0) {
+                        $booking_ids[intval($booking_row['id'])] = intval($booking_row['id']);
+                    }
+                }
+                
+                // set defaults first
+                foreach ($result as $result_key => $booking_row) {
+                    $result[$result_key]['is_cancel_request_raised'] = '0';
+                    $result[$result_key]['cancel_request_raised_by_name'] = '';
+                    $result[$result_key]['cancel_request_raised_at'] = '';
+                    $result[$result_key]['cancel_request_reason'] = '';
+                }
+                
+                if (count($booking_ids) > 0) {
+                    $booking_ids_csv = implode(',', $booking_ids);
+                    $sql_cancel_requests = mysqli_query($this->db, "SELECT fcr.booking_id, fcr.reason, fcr.created_at,
+                            CASE
+                                WHEN fcr.requested_by_role = 'employee' THEN (SELECT p.people_name from people `p` where p.id = fcr.requested_by LIMIT 1)
+                                WHEN fcr.requested_by_role = 'spoc' THEN (SELECT u.user_name from users `u` where u.id = fcr.requested_by LIMIT 1)
+                                WHEN fcr.requested_by_role = 'admin' THEN (SELECT al.name from admin_logins `al` where al.id = fcr.requested_by LIMIT 1)
+                                WHEN fcr.requested_by_role = 'taxivaxi' THEN (SELECT ta.username from taxivaxi_admins `ta` where ta.id = fcr.requested_by LIMIT 1)
+                                ELSE ''
+                            END `requested_by_name`
+                        from train_cancel_requests `fcr`
+                        where fcr.booking_id IN ($booking_ids_csv) AND fcr.request_status IN ('REQUESTED','PROCESSING')
+                        ORDER BY fcr.created_at DESC");
+                
+                    $cancel_request_details = array();
+                    if ($sql_cancel_requests && mysqli_num_rows($sql_cancel_requests) > 0) {
+                        while ($cancel_request = mysqli_fetch_array($sql_cancel_requests, MYSQLI_ASSOC)) {
+                            $cr_booking_id = intval($cancel_request['booking_id']);
+                            // ORDER BY created_at DESC above, so the first row seen per booking_id is the latest request
+                            if (!isset($cancel_request_details[$cr_booking_id])) {
+                                $cancel_request_details[$cr_booking_id] = array(
+                                    'raised_by_name' => isset($cancel_request['requested_by_name']) ? $cancel_request['requested_by_name'] : '',
+                                    'raised_at'      => isset($cancel_request['created_at']) ? $cancel_request['created_at'] : '',
+                                    'reason'         => isset($cancel_request['reason']) ? $cancel_request['reason'] : '',
+                                );
+                            }
+                        }
+                    }
+                
+                    foreach ($result as $result_key => $booking_row) {
+                        $row_booking_id = isset($booking_row['id']) ? intval($booking_row['id']) : 0;
+                        if (isset($cancel_request_details[$row_booking_id])) {
+                            $result[$result_key]['is_cancel_request_raised'] = '1';
+                            $result[$result_key]['cancel_request_raised_by_name'] = $cancel_request_details[$row_booking_id]['raised_by_name'];
+                            $result[$result_key]['cancel_request_raised_at'] = $cancel_request_details[$row_booking_id]['raised_at'];
+                            $result[$result_key]['cancel_request_reason'] = $cancel_request_details[$row_booking_id]['reason'];
+                        }
+                    }
+                }
+
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllSpocTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $spoc_id = $this->checkEmployee($token_id);
+
+        try {
+            $query = "SELECT b.*, g.zone_name, u.user_name, u.user_contact, i.created `invoice_created`, i.sub_total,i.spoc_accept_time, i.admin_accept_time, i.is_billed, i.status `invoice_status`, i.previous_status, i.is_auto_cleared_by_spoc, i.comment_client, i.rejected_by, i.spoc_reject_time, i.admin_reject_time, bills.bill_reference_no, bills.is_paid, bills.created_at `bill_date`, bills.payment_date, ta.username `taxivaxi_agent_name`, ta.contact_no `taxivaxi_agent_contact`,
+                        GROUP_CONCAT(DISTINCT CONCAT(p.people_name, ' (', p.people_contact, ')') ORDER BY p.people_name SEPARATOR ', ') AS passenger_details,
+                        AVG(tsf.rating) AS average_rating, 
+                        GROUP_CONCAT(
+                            CONCAT(
+                                CASE 
+                                    WHEN tsf.user_type = 'employee' THEN pf.people_name
+                                    ELSE uf.user_name
+                                END,
+                                ' (', 
+                                tsf.rating, ')'
+                            ) ORDER BY tsf.rating DESC SEPARATOR ','
+                        ) AS userf_name_with_ratings
+						from train_bookings `b`
+						left join train_invoice `i` on b.invoice_id = i.id
+						left join bills on i.bill_id = bills.id
+						left join users `u` on b.user_id = u.id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join `groups` `g` on b.group_id = g.id
+						left join taxivaxi_admins `ta` ON b.assigned_to_agent_id = ta.id
+						LEFT JOIN people_train_bookings AS pb ON b.id = pb.booking_id
+                        LEFT JOIN people AS p ON pb.people_id = p.id
+                        left join train_services_feedback `tsf` on tsf.booking_id = b.id
+                        left join feedback_types `ft` on ft.id = tsf.issue_type
+                        left join feedback_details `fd` on fd.id = tsf.issue_detail
+                        left join users uf on uf.id = tsf.user_id AND tsf.user_type != 'employee'
+                        left join people pf on pf.id = tsf.user_id AND tsf.user_type = 'employee'
+						where  b.is_deleted = 0 and b.user_id = '$spoc_id' GROUP BY b.id order by b.date_of_journey desc";
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $status_auth_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_spoc = $rlt['status_spoc'];
+                    $status_employee = $rlt['status_employee'];
+                    $status_taxivaxi_color = 'blue';
+
+                    $status_auth1 = $rlt['status_auth1'];
+                    $status_auth2 = $rlt['status_auth2'];
+
+                    $status_company = '';
+                    $status_company_color = 'blue';
+
+                    $rlt['booking_type'] = '';
+                    $rlt['is_cancel_request_raised'] = '0';
+                    $rlt['cancel_request_raised_by_name'] = '';
+                    $rlt['cancel_request_raised_at'] = '';
+                    $rlt['cancel_request_reason'] = '';
+                    $booking_id = $rlt['id'];
+                    $sql_cancel_request = mysqli_query($this->db, "SELECT fcr.id, fcr.reason, fcr.created_at,
+                            CASE
+                                WHEN fcr.requested_by_role = 'employee' THEN (SELECT p.people_name from people `p` where p.id = fcr.requested_by LIMIT 1)
+                                WHEN fcr.requested_by_role = 'spoc' THEN (SELECT u.user_name from users `u` where u.id = fcr.requested_by LIMIT 1)
+                                WHEN fcr.requested_by_role = 'admin' THEN (SELECT al.name from admin_logins `al` where al.id = fcr.requested_by LIMIT 1)
+                                WHEN fcr.requested_by_role = 'taxivaxi' THEN (SELECT ta.username from taxivaxi_admins `ta` where ta.id = fcr.requested_by LIMIT 1)
+                                ELSE ''
+                            END `requested_by_name`
+                        from train_cancel_requests `fcr`
+                        where fcr.booking_id = '$booking_id' AND fcr.request_status IN ('REQUESTED','PROCESSING')
+                        ORDER BY fcr.created_at DESC LIMIT 1");
+                    if ($sql_cancel_request && mysqli_num_rows($sql_cancel_request) > 0) {
+                        $cancel_request = mysqli_fetch_array($sql_cancel_request, MYSQLI_ASSOC);
+                        $rlt['is_cancel_request_raised'] = '1';
+                        $rlt['cancel_request_raised_by_name'] = isset($cancel_request['requested_by_name']) ? $cancel_request['requested_by_name'] : '';
+                        $rlt['cancel_request_raised_at'] = isset($cancel_request['created_at']) ? $cancel_request['created_at'] : '';
+                        $rlt['cancel_request_reason'] = isset($cancel_request['reason']) ? $cancel_request['reason'] : '';
+                    }
+
+                    if ($status_spoc == '2') {
+                        $status_company = 'Cancelled | SPOC';
+                        $status_company_color = 'red';
+                    } elseif ($status_employee == '2') {
+                        $status_company = 'Cancelled | Employee';
+                        $status_company_color = 'red';
+                    } elseif ($status_auth1 == '0' && $status_auth2 == '0') {
+                        $status_company = 'Pending | Approver';
+                        $status_company_color = 'orange';
+                    } elseif ($status_auth1 == '2' || $status_auth2 == '2') {
+                        $status_company = 'Rejected | Approver';
+                        $status_company_color = 'red';
+                    } else {
+                        $status_company = 'Approved';
+                        $status_company_color = 'green';
+                    }
+
+                    switch ($status_taxivaxi) {
+                        case '0': {
+                                $status_taxivaxi = 'Pending';
+                                $status_taxivaxi_color = 'orange';
+                                break;
+                            }
+                        case '1': {
+                                $status_taxivaxi = 'Accepted';
+                                $status_taxivaxi_color = 'blue';
+                                break;
+                            }
+                        case '2': {
+                                $status_taxivaxi = 'Rejected';
+                                $status_taxivaxi_color = 'red';
+                                break;
+                            }
+                        case '3': {
+                                $status_taxivaxi = 'Assigned';
+                                $status_taxivaxi_color = 'green';
+                                break;
+                            }
+                        case '12': {
+                                $status_taxivaxi = 'Book in Tatkal';
+                                $status_taxivaxi_color = 'orange';
+                                break;
+                            }
+                        case '13': {
+                                $status_taxivaxi = 'Not Book in Tatkal';
+                                $status_taxivaxi_color = 'red';
+                                break;
+                            }
+                        case '14': {
+                                $status_taxivaxi = 'Need Another Option';
+                                $status_taxivaxi_color = 'red';
+                                break;
+                            }
+                        case '5': {
+                                $status_taxivaxi = 'Accepted';
+                                $status_taxivaxi_color = 'blue';
+                                break;
+                            }
+                    }
+                    $date_of_journey = $rlt['date_of_journey'];
+                    
+                    if (($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2') && $rlt['is_invoice'] == '1' && $rlt['admin_id'] == '1') {
+                        switch ($rlt['invoice_status']) {
+                            case '1':
+                                $rlt['booking_type'] = 'unbilled';
+                                break;
+                            case '2':
+                                $rlt['booking_type'] = 'pending_admin_approval';
+                                break;
+                            case '3':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '4':
+                                $rlt['booking_type'] = 'billed';
+                                break;
+                            case '5':
+                                $rlt['booking_type'] = 'paid';
+                                break;
+                            case '6':
+                                $rlt['booking_type'] = 'cleared_for_billing';
+                                break;
+                            case '7':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                        }
+                    }elseif ($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2') {
+                        $rlt['booking_type'] = 'rejected';
+                    } elseif ($rlt['is_invoice'] == '1') {
+                        switch ($rlt['invoice_status']) {
+                            case '1':
+                                $rlt['booking_type'] = 'unbilled';
+                                break;
+                            case '2':
+                                $rlt['booking_type'] = 'pending_admin_approval';
+                                break;
+                            case '3':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '4':
+                                $rlt['booking_type'] = 'billed';
+                                break;
+                            case '5':
+                                $rlt['booking_type'] = 'paid';
+                                break;
+                            case '6':
+                                $rlt['booking_type'] = 'cleared_for_billing';
+                                break;
+                            case '7':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                        }
+                    } elseif (time() < (strtotime($date_of_journey) + 86400)) {
+                        if ($status_taxivaxi == 'Assigned') {
+                            $rlt['booking_type'] = 'assigned';
+                        } else {
+                            $rlt['booking_type'] = 'unassigned';
+                        }
+                    } else {
+                        $rlt['booking_type'] = 'archived';
+                    }
+                    
+                    if($rlt['admin_id'] == '1' && $rlt['is_assign'] == '1' && ($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2')){
+                       $rlt['booking_invoice_status']='Invoice Cancelled'; 
+                    }else{
+                        $rlt['booking_invoice_status']='';
+                    }
+
+
+                    $rlt['status_company'] = $status_company;
+                    $rlt['status_company_color'] = $status_company_color;
+                    $rlt['status_taxivaxi'] = $status_taxivaxi;
+                    $rlt['status_taxivaxi_color'] = $status_taxivaxi_color;
+                    array_push($result, $rlt);
+
+                    //If Active Assigned, then also show in Active Assigned Category
+                    if ((time() < (strtotime($date_of_journey) + 86400)) && $status_taxivaxi == 'Assigned') {
+                        $rlt['booking_type'] = 'assigned';
+                        array_push($result, $rlt);
+                    }
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllAuthoneTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+
+        try {
+            $query = "SELECT b.*, g.zone_name, u.user_name, u.user_contact, i.created `invoice_created`, i.sub_total,i.spoc_accept_time, i.admin_accept_time, i.is_billed, i.status `invoice_status`, i.previous_status, i.is_auto_cleared_by_spoc, i.comment_client, i.rejected_by, i.spoc_reject_time, i.admin_reject_time, bills.bill_reference_no, bills.is_paid, bills.created_at `bill_date`, bills.payment_date,
+                        GROUP_CONCAT(DISTINCT CONCAT(p.people_name, ' (', p.people_contact, ')') ORDER BY p.people_name SEPARATOR ', ') AS passenger_details,
+                        AVG(tsf.rating) AS average_rating, 
+                        GROUP_CONCAT(
+                            CONCAT(
+                                CASE 
+                                    WHEN tsf.user_type = 'employee' THEN pf.people_name
+                                    ELSE uf.user_name
+                                END,
+                                ' (', 
+                                tsf.rating, ')'
+                            ) ORDER BY tsf.rating DESC SEPARATOR ','
+                        ) AS userf_name_with_ratings
+						from train_bookings `b`
+						left join train_invoice `i` on b.invoice_id = i.id
+						left join bills on i.bill_id = bills.id
+						left join users `u` on b.user_id = u.id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join `groups` `g` on b.group_id = g.id
+						LEFT JOIN people_train_bookings AS pb ON b.id = pb.booking_id
+                        LEFT JOIN people AS p ON pb.people_id = p.id
+                        left join train_services_feedback `tsf` on tsf.booking_id = b.id
+                        left join feedback_types `ft` on ft.id = tsf.issue_type
+                        left join feedback_details `fd` on fd.id = tsf.issue_detail
+                        left join users uf on uf.id = tsf.user_id AND tsf.user_type != 'employee'
+                        left join people pf on pf.id = tsf.user_id AND tsf.user_type = 'employee'
+						where  b.is_deleted = 0 and b.subgroup_id in (select id from subgroups where authenticater_id = '$auth_id') GROUP BY b.id order by b.date_of_journey desc";
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $status_auth_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_spoc = $rlt['status_spoc'];
+                    $status_employee = $rlt['status_employee'];
+                    $status_taxivaxi_color = 'blue';
+
+                    $status_auth1 = $rlt['status_auth1'];
+                    $status_auth2 = $rlt['status_auth2'];
+
+                    $status_company = '';
+                    $status_company_color = 'blue';
+
+                    $rlt['booking_type'] = '';
+
+                    if ($status_spoc == '2') {
+                        $status_company = 'Cancelled | SPOC';
+                        $status_company_color = 'red';
+                    } elseif ($status_employee == '2') {
+                        $status_company = 'Cancelled | Employee';
+                        $status_company_color = 'red';
+                    } elseif ($status_auth1 == '0' && $status_auth2 == '0') {
+                        $status_company = 'Pending | Approver';
+                        $status_company_color = 'orange';
+                    } elseif ($status_auth1 == '2' || $status_auth2 == '2') {
+                        $status_company = 'Rejected | Approver';
+                        $status_company_color = 'red';
+                    } else {
+                        $status_company = 'Approved';
+                        $status_company_color = 'green';
+                    }
+
+                    switch ($status_taxivaxi) {
+                        case '0': {
+                                $status_taxivaxi = 'Pending';
+                                $status_taxivaxi_color = 'orange';
+                                break;
+                            }
+                        case '1': {
+                                $status_taxivaxi = 'Accepted';
+                                $status_taxivaxi_color = 'blue';
+                                break;
+                            }
+                        case '2': {
+                                $status_taxivaxi = 'Rejected';
+                                $status_taxivaxi_color = 'red';
+                                break;
+                            }
+                        case '3': {
+                                $status_taxivaxi = 'Assigned';
+                                $status_taxivaxi_color = 'green';
+                                break;
+                            }
+                        case '5': {
+                                $status_taxivaxi = 'Accepted';
+                                $status_taxivaxi_color = 'blue';
+                                break;
+                            }
+                    }
+                    $date_of_journey = $rlt['date_of_journey'];
+                    if ($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2') {
+                        $rlt['booking_type'] = 'rejected';
+                    } elseif ($rlt['is_invoice'] == '1') {
+                        switch ($rlt['invoice_status']) {
+                            case '1':
+                                $rlt['booking_type'] = 'unbilled';
+                                break;
+                            case '2':
+                                $rlt['booking_type'] = 'pending_admin_approval';
+                                break;
+                            case '3':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '4':
+                                $rlt['booking_type'] = 'billed';
+                                break;
+                            case '5':
+                                $rlt['booking_type'] = 'paid';
+                                break;
+                            case '6':
+                                $rlt['booking_type'] = 'cleared_for_billing';
+                                break;
+                            case '7':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                        }
+                    } elseif (time() < (strtotime($date_of_journey) + 86400)) {
+                        if ($status_taxivaxi == 'Assigned') {
+                            $rlt['booking_type'] = 'assigned';
+                        } else {
+                            $rlt['booking_type'] = 'unassigned';
+                        }
+                    } else {
+                        $rlt['booking_type'] = 'archived';
+                    }
+
+                    $rlt['status_company'] = $status_company;
+                    $rlt['status_company_color'] = $status_company_color;
+                    $rlt['status_taxivaxi'] = $status_taxivaxi;
+                    $rlt['status_taxivaxi_color'] = $status_taxivaxi_color;
+                    array_push($result, $rlt);
+
+                    //If Active Assigned, then also show in Active Assigned Category
+                    if ((time() < (strtotime($date_of_journey) + 86400)) && $status_taxivaxi == 'Assigned') {
+                        $rlt['booking_type'] = 'assigned';
+                        array_push($result, $rlt);
+                    }
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function addTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        //Spoc Id
+        $spoc_id = $this->_request['spoc_id'];
+        $user_type = $this->_request['user'];
+        $userType=$this->_request['user_type'];
+        
+        $admin_id = intval($this->_request['admin_id']);
+        $auth_id = 0;
+
+        // if ($this->_request['user'] == 'Taxivaxi')
+        //     $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        // else
+        //     $spoc_id = $this->checkEmployee($token_id);
+            
+        if ($this->_request['user'] == 'Taxivaxi'){
+            $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        }elseif ($this->_request['user'] == 'Admin (online)' || $this->_request['user'] == 'Admin'){
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }else{
+            $spoc_id = $this->checkEmployee($token_id);
+        }
+
+        
+        $group_id = intval($this->_request['group_id']);
+        $subgroup_id = intval($this->_request['subgroup_id']);
+        $ass_code = $this->_request['ass_code'];
+        $reason_booking = mysqli_escape_string($this->db, $this->_request['reason_booking']);
+        $from_city = mysqli_escape_string($this->db, $this->_request['from_city']);
+        $to_city = mysqli_escape_string($this->db, $this->_request['to_city']);
+        $time_range = $this->_request['time_range'];
+        $pickup_datetime_from = explode("::", $time_range)[1];
+        $pickup_datetime_to = explode("::", $time_range)[0];
+        //$date_of_journey = explode(" ",$pickup_datetime_from)[0];
+        $date_of_journey = $pickup_datetime_from;
+        $sms_nodes = array();
+        
+        $is_cotrav_taxivaxi = $this->_request['is_cotrav_taxivaxi'];
+        $is_personal_booking = $this->_request['is_personal_booking'];
+        
+        $coach_type_priority_1 = $this->_request['coach_type_priority_1'];
+        if ($this->_request['coach_type_priority_2'])
+            $coach_type_priority_2 = $this->_request['coach_type_priority_2'];
+        else
+            $coach_type_priority_2 = 'NA';
+        if ($this->_request['coach_type_priority_3'])
+            $coach_type_priority_3 = $this->_request['coach_type_priority_3'];
+        else
+            $coach_type_priority_3 = 'NA';
+
+        $boarding_point = mysqli_escape_string($this->db, $this->_request['boarding_point']);
+        $no_of_seats = $this->_request['no_of_seats'];
+        $preferred_trains = $this->_request['preferred_trains'];
+        $assessment_city = $this->_request['assessment_city'];
+        $booking_email = $this->_request['booking_email'];
+        $billing_entity = $this->_request['billing_entity'];
+        $billing_entity_id = $this->_request['billing_entity_id'];
+        $tr_no = $this->_request['tr_no'];
+        $has_single_employee = $this->_request['has_single_employee'];
+        $event_id = $this->_request['event_id'];
+        $is_personal_booking = $this->_request['is_personal_booking'];
+
+        $a_id = array();
+        $a_id_new = array();
+        $a_id_old = array();
+        $a_contact = array();
+        $a_email = array();
+        $a_name = array();
+        $a_age = array();
+        $a_gender = array();
+        $a_id_proof_type = array();
+        $a_id_proof_no = array();
+        $assessment_center_ids = array();
+
+        if ($has_single_employee == '1') {
+            $sqlp = mysqli_query($this->db, "SELECT * from people where user_id = '$spoc_id' AND is_active = 1 LIMIT 1");
+            $rltp = mysqli_fetch_array($sqlp, MYSQLI_ASSOC);
+            array_push($a_id, $rltp['id']);
+            array_push($a_name, $rltp['people_name']);
+            array_push($a_contact, $rltp['people_contact']);
+            array_push($a_email, $rltp['people_email']);
+            array_push($a_age, $rltp['age']);
+            array_push($a_gender, $rltp['gender']);
+            array_push($a_id_proof_type, $rltp['id_proof_type']);
+            array_push($a_id_proof_no, $rltp['id_proof_no']);
+            $no_of_seats = 1;
+        }
+        else
+        {
+            $i = 1;
+            for ($i; $i <= (int) $no_of_seats; $i++) {
+                array_push($a_id, $this->_request['employee_id_' . $i]);
+                array_push($a_id_new, $this->_request['new_employee_id_' . $i]);
+                array_push($a_id_old, $this->_request['old_employee_id_' . $i]);
+                array_push($a_contact, $this->_request['employee_contact_' . $i]);
+                array_push($a_name, $this->_request['employee_name_' . $i]);
+                array_push($a_age, $this->_request['age_' . $i]);
+                array_push($a_gender, $this->_request['gender_' . $i]);
+                array_push($a_id_proof_type, $this->_request['id_proof_type_' . $i]);
+                array_push($a_id_proof_no, $this->_request['id_proof_no_' . $i]);
+                array_push($a_email, $this->_request['employee_email_' . $i]);
+                array_push($assessment_center_ids, $this->_request['assessment_center_id_' . $i]);
+            }
+        }
+
+
+        if (strtotime($pickup_datetime_to) < strtotime($pickup_datetime_from)) {
+            $response = array('success' => "0", 'error' => 'Please select proper date range. To Datetime cannot be less than From Datetime');
+            $this->response($this->json($response), 200);
+        }
+
+        $sql_auth_check = mysqli_query($this->db, "SELECT has_auth_level, corporate_code FROM admins WHERE id='$admin_id'");
+        $rlt_auth_check = mysqli_fetch_array($sql_auth_check, MYSQLI_ASSOC);
+        $has_auth_level = $rlt_auth_check['has_auth_level'];
+        $corporate_code = $rlt_auth_check['corporate_code'];
+
+        $sql_approval_check = mysqli_query($this->db, "SELECT is_self_approver FROM users WHERE id = '$spoc_id'");
+        $rlt_approval_check = mysqli_fetch_array($sql_approval_check, MYSQLI_ASSOC);
+        $is_self_approver = $rlt_approval_check['is_self_approver'];
+
+        if($is_self_approver == '1') //If Approver for himself, then no approval required
+            $has_auth_level = '0';
+
+        $auth_accept_timing = '0000-00-00 00:00:00';
+        $booking_datetime = date('Y-m-d H:i', time());
+
+        if ($user_type == 'Taxivaxi' || $user_type == 'Admin' || $user_type== 'Admin (online)') {
+            $has_auth_level = '0';
+            $booking_datetime = $this->_request['booking_datetime'];
+            $auth_accept_timing = $booking_datetime;
+        }
+
+        if ($has_auth_level == '1') {
+            $auth_1_status = '0';
+            $auth_2_status = '0';
+            $auth_accept_timing = '0000-00-00 00:00:00';
+        } else {
+            $auth_1_status = '1';
+            $auth_2_status = '0';
+            if ($auth_accept_timing == '0000-00-00 00:00:00')
+                $auth_accept_timing = date('Y-m-d H:i:s', time());
+        }
+
+        $send_sms = $this->_request['send_sms'];
+        $send_email = $this->_request['send_email'];
+
+        if (strtotime($date_of_journey) < time()) {
+            $send_email = 0;
+            $send_sms = 0;
+        }
+        
+        if ($user_type == 'Admin' || $user_type== 'Admin (online)') {
+            $auth_accept_timing = date('Y-m-d H:i:s', time());
+        }
+
+        $query = "INSERT into train_bookings (admin_id, group_id, subgroup_id,
+				user_id, from_city, to_city, time_range,date_of_journey, coach_type_priority_1, coach_type_priority_2, coach_type_priority_3, preferred_trains, boarding_point, no_of_seats,
+				assessment_code, reason_of_booking, booking_datetime, auth_accept_time, created, modified,	status_auth1, status_auth2,assessment_city, billing_entity,billing_entity_id, tr_no, taxivaxi_user_id, booking_email,event_id,is_personal_booking)
+				VALUES
+				('$admin_id', '$group_id', '$subgroup_id','$spoc_id', '$from_city', '$to_city', '$time_range','$date_of_journey','$coach_type_priority_1', '$coach_type_priority_2', '$coach_type_priority_3', '$preferred_trains', '$boarding_point', $no_of_seats,'$ass_code', '$reason_booking',now(),'$auth_accept_timing', now(), now(),'$auth_1_status', '$auth_2_status','$assessment_city', '$billing_entity','$billing_entity_id', '$tr_no', '$auth_id', '$booking_email','$event_id','$is_personal_booking')";
+
+        if (!mysqli_query($this->db, $query)) {
+            $response = array('success' => "0", 'error' => mysqli_error($this->db));
+            $this->response($this->json($response), 200);
+        }
+
+        $booking_id = mysqli_insert_id($this->db);
+        
+        if($user_type == 'Taxivaxi'){
+            $query = "UPDATE train_bookings set
+	           created_by = '$auth_id',created_type ='Cotrav',is_app_web ='1',is_cotrav_taxivaxi='$is_cotrav_taxivaxi'
+	           where id = '$booking_id'";
+        }elseif($user_type == 'Admin' || $user_type== 'Admin (online)'){
+            $query = "UPDATE train_bookings set
+	           created_by = '$admin_id',created_type ='$user_type',is_app_web ='1',is_cotrav_taxivaxi='$is_cotrav_taxivaxi'
+	           where id = '$booking_id'";
+        }else{
+            $query = "UPDATE train_bookings set
+	           created_by = '$spoc_id',created_type ='$user_type',is_app_web ='1',is_cotrav_taxivaxi='$is_cotrav_taxivaxi'
+	           where id = '$booking_id'";
+        }
+        mysqli_query($this->db, $query);
+        
+        $reference_no = "TV" . $corporate_code . "TRN" . $booking_id;
+        try {
+            $query = "UPDATE train_bookings set reference_no = '$reference_no' where id = '$booking_id'";
+            mysqli_query($this->db, $query);
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+
+
+        if ($user_type != 'Taxivaxi') {
+            for ($i = 0; $i < $no_of_seats; $i++) {
+                $eid = $a_id[$i];
+                $assessment_center_id=$assessment_center_ids[$i];
+                //Insert into people_bookings
+                $q = "INSERT into people_train_bookings (booking_id, people_id,assessment_center_id) VALUES ('$booking_id', '$eid','$assessment_center_id')";
+                mysqli_query($this->db, $q);
+            }
+
+            //Update contact numbers
+            for ($i = 0; $i < $no_of_seats; $i++) {
+                $eid = $a_id[$i];
+                $econtact = $a_contact[$i];
+                $e_age = $a_age[$i];
+                $e_gender = $a_gender[$i];
+                $e_id_proof_type = $a_id_proof_type[$i];
+                $e_id_proof_no = $a_id_proof_no[$i];
+
+                $q = "UPDATE people set people_contact = '$econtact',age = '$e_age',gender = '$e_gender',id_proof_type = '$e_id_proof_type',id_proof_no = '$e_id_proof_no' where id = '$eid'";
+                if($userType != 'spoc') {
+                mysqli_query($this->db, $q);
+                }
+            }
+        } else {
+            for ($i = 0; $i < $no_of_seats; $i++) {
+                $eid = $a_id[$i];
+                $econtact = $a_contact[$i];
+                $ename = $a_name[$i];
+                $eemail = $a_email[$i];
+                $assessment_center_id = $assessment_center_ids[$i];
+                $has_dummy_email = 0;
+
+                if ($a_id_new[$i] != '')
+                    $ecid = $a_id_new[$i];
+                elseif ($a_id_old[$i] != '')
+                    $ecid = $a_id_old[$i];
+                else
+                    $ecid = time() + $i;
+
+                if (!$eemail) {
+                    $eemail = 'a' . time() . $i . "@cotrav.co";
+                    $has_dummy_email = 1;
+                }
+
+                if ($a_id[$i]) {
+                    $q = "UPDATE people set people_contact = '$econtact', people_cid = '$ecid', people_email = '$eemail', people_name = '$ename' where id = '$eid'";
+                    if($userType != 'spoc') {
+                    mysqli_query($this->db, $q);
+                    }
+
+                    $emp_id = $a_id[$i];
+                    $q = "INSERT into people_train_bookings (booking_id, people_id,assessment_center_id) VALUES ('$booking_id', '$emp_id','$assessment_center_id')";
+                } else {
+                    $emp_id = 0;
+                    $sqlp = mysqli_query($this->db, "select id from people where people_email = '$eemail' OR (people_cid = '$ecid' AND admin_id = '$admin_id')");
+                    if (mysqli_num_rows($sqlp) > 0) {
+                        $rltp = mysqli_fetch_array($sqlp, MYSQLI_ASSOC);
+                        $emp_id = $rltp['id'];
+                    } else {
+                        mysqli_query($this->db, "INSERT INTO people (user_id, subgroup_id, group_id, admin_id, people_cid, people_name, people_contact, people_email, has_dummy_email) VALUES ('$spoc_id', '$subgroup_id', '$group_id','$admin_id','$ecid','$ename','$econtact','$eemail',$has_dummy_email)");
+                        $emp_id = mysqli_insert_id($this->db);
+                    }
+
+                    $q = "INSERT into people_train_bookings (booking_id, people_id,assessment_center_id) VALUES ('$booking_id', '$emp_id','$assessment_center_id')";
+                }
+                mysqli_query($this->db, $q);
+                $eid = NULL;
+            }
+        }
+
+        $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent
+                from train_bookings `b`
+				INNER join users `u` on b.user_id = u.id
+				INNER join `groups` `g` on b.group_id = g.id
+				INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+				INNER join subgroups `sg` on b.subgroup_id = sg.id
+				INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                INNER join admins `a` on a.id = b.admin_id
+                inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+				where  b.is_deleted = 0 and b.id = '$booking_id'");
+        if (mysqli_num_rows($sql) > 0) {
+            $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $oes = array();
+            $sql2 = mysqli_query($this->db, "select p.* from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+            while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                $oes[] = $rlt2;
+            }
+        } else {
+            $response = array('success' => "0", 'error' => "Booking Not Added");
+            $this->response($this->json($response), 200);
+        }
+
+        $booking_details['booking_id'] = $booking_details['reference_no'];
+        $sms_sender_id = $booking_details['sms_sender_id'];
+        $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+        $is_sms_sent = $booking_details['is_sms_sent'];
+        
+        $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+        $ref_no = $booking_details['reference_no'];
+                if($booking_details['assessment_code'] =='' || $booking_details['assessment_code'] ==NULL)
+                    $assessment_code='NA';
+                else
+                $assessment_code=$booking_details['assessment_code'];
+                    
+                if($booking_details['billing_entity'])
+					$billing_entity= $booking_details['billing_entity'];
+				else
+					$billing_entity= 'NA';
+					
+				if($booking_details['reason_of_booking'])
+					$reason_of_booking= $booking_details['reason_of_booking'];
+					else
+					$reason_of_booking= 'NA';
+					
+				if($booking_details['preferred_trains'])
+					$preferred_trains= $booking_details['preferred_trains'];
+				else
+					$preferred_trains= 'NA';
+					
+				$service_refno='Train|'.$reference_no."|".$subgroup_id."|".$group_id;;
+        
+        // $sms_sender_id ='COTRAV';
+        // $has_auth_level = '1';
+        // $send_sms = '1';
+        //Email to Employee
+        if ($sms_sender_id == 'COTRAV')
+        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                    
+        $emailSendDetails=$this->getEmailSendDetails($user_type, $admin_id, $oes, $booking_details, $service_type = 'Bus-Train',$sms_sender_id,$has_auth_level,'bus-train@cotrav.co','Add-Booking',$billing_entity);
+        $to=$emailSendDetails['to'];
+        $cc_addresses = $emailSendDetails['cc_email'];
+            
+        if ($has_auth_level == '1') {
+
+            //Communication to Approver 1 and Approver 2
+            if ($send_email == 1) {
+                if ($sms_sender_id == 'TXIVXI'){
+                    $mail_body = trainBookingCreatedToApprover($booking_details, $oes);
+                    $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Need Approval ", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    if($is_whatsapp_sent){
+                        $dynamicInteractiveData2 = [$booking_details['approver2_name'],$reference_no,$assessment_code,$billing_entity,$reason_of_booking,$booking_details['from_city'],$booking_details['to_city'],$pickup_datetime_from,$pickup_datetime_to,$preferred_trains,$booking_details['coach_type_priority_1']];
+                        sendCheerioInteractiveWhatsTXIVXIappMessageWithoutHeader($booking_details['approver2_contact'],'train_booking_approval_request', $dynamicInteractiveData2,$service_refno);
+                            if($booking_details['approver2_contact'] != $booking_details['approver1_contact']){
+                                $dynamicInteractiveData1 = [$booking_details['approver1_name'],$reference_no,$assessment_code,$billing_entity,$reason_of_booking,$booking_details['from_city'],$booking_details['to_city'],$pickup_datetime_from,$pickup_datetime_to,$preferred_trains,$booking_details['coach_type_priority_1']];
+                                sendCheerioInteractiveWhatsTXIVXIappMessageWithoutHeader($booking_details['approver1_contact'],'train_booking_approval_request', $dynamicInteractiveData1,$service_refno);
+                            }
+                    }
+                }else if ($sms_sender_id == 'COTRAV'){
+
+                    $mail_body = cttrainBookingCreatedToApprover($booking_details, $oes,'Approver 1',$email_content_details);
+                    $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Need Approval ", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                }
+                
+            }
+
+            if ($send_sms == 1) {
+                //sms to approver 2
+                if ($sms_sender_id == 'TXIVXI'){
+                    $template_name = "Train Booking To Approve"; 
+                
+                   
+                    $placeholders = [
+                        'name' => $booking_details['approver2_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                        'from_city' => $booking_details['from_city'],
+                        'to_city' => $booking_details['to_city'],
+                        'date_of_journey' => $booking_details['date_of_journey'],
+                        'taxivaxi_number' => TAXIVAXI_BUS_TRN_NUMBER
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['approver2_name'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                    //approver 1
+                    $placeholders = [
+                        'name' => $booking_details['approver1_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                        'from_city' => $booking_details['from_city'],
+                        'to_city' => $booking_details['to_city'],
+                        'date_of_journey' => $booking_details['date_of_journey'],
+                        'taxivaxi_number' => TAXIVAXI_BUS_TRN_NUMBER
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['approver1_name'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                }else if ($sms_sender_id == 'COTRAV'){
+                    $template_name = "booking_to_be_approved"; 
+                    $placeholders = [
+                        'name' => $booking_details['approver2_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['approver2_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                    //approver 1
+                    $placeholders = [
+                        'name' => $booking_details['approver1_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['approver1_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                    
+                    $approver1 = $booking_details['approver1_name'];
+                    $approver2 = $booking_details['approver2_name'];
+                    $approver1contact = $booking_details['approver1_contact'];
+                    $approver2contact = $booking_details['approver2_contact'];
+                    
+                    $refno = $booking_details['reference_no'];
+                    
+                    $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                    
+                    $regards = $email_content_details['regards'];
+                    
+                    
+                    if($is_whatsapp_sent){
+                    
+                        // $dynamicData2 = [$approver2,$refno,'Train'];
+                        $dynamicData2 = [$approver2,$refno,'Train',$regards];
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader($approver2contact,'pending_booking_to_approver', $dynamicData2);
+                        
+                        if($approver2contact != $approver1contact)
+                            // $dynamicData1 = [$approver1,$refno,'Train'];
+                            $dynamicData1 = [$approver1,$refno,'Train',$regards];
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($approver1contact,'pending_booking_to_approver', $dynamicData1);
+                        
+                    }
+                    
+                    
+                }                     
+                
+                // $m = "Dear " . $booking_details['approver2_name'] . ",\n\nWe have received a train booking with id " . $booking_details['reference_no'] . ".\nWe request you to take appropriate action on the same.\nFrom: " . $booking_details['from_city'] . "\nTo: " . $booking_details['to_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                // sendSMS($booking_details['approver2_contact'], $m);
+
+                // $m = "Dear " . $booking_details['approver1_name'] . ",\n\nWe have received a train booking with id " . $booking_details['reference_no'] . ".\nWe request you to take appropriate action on the same.\nFrom: " . $booking_details['from_city'] . "\nTo: " . $booking_details['to_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                // sendSMS($booking_details['approver1_contact'], $m);
+            }
+        }
+        else{
+            
+            if (in_array($user_type, ['Employee', 'Employee (online)'])) {
+                foreach ($oes as $oe) {
+                if ($send_email == 1) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingCreatedToEmployee($booking_details, $oes, $oe["people_name"]);
+                        $this->sendAsyncEmail("sendEmail",$to, "$ref_no | New Train Booking ", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $mail_body = cttrainBookingCreatedToEmployee($booking_details, $oes, $oe["people_name"],$email_content_details);
+                        $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | New Train Booking ", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                      
+                    }
+                    
+                }
+          
+            }
+            }else{
+                if ($send_email == '1') {
+                if ($sms_sender_id == 'TXIVXI'){
+                    $mail_body = trainBookingCreatedToSPOC($booking_details, $oes);
+                    $this->sendAsyncEmail("sendEmail",$to, "$ref_no | New Train Booking ", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                }else if ($sms_sender_id == 'COTRAV'){
+                    $mail_body = cttrainBookingCreatedToSPOC($booking_details, $oes,$email_content_details);
+                    $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | New Train Booking ", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                }
+            }
+            }
+
+        }
+        //sms to spoc
+        // if ($send_sms == 1) {
+        //     if($has_auth_level == '0'){
+        //         if ($sms_sender_id == 'COTRAV'){
+        //             $template_name = "booking_received"; 
+        //             $placeholders = [
+        //                 'name' => $booking_details['user_name'],
+        //                 'reference_no' => $booking_details['reference_no'],
+        //             ];
+        //             $sms_nodes[] = [
+        //                 'template_name' => $template_name,
+        //                 'contact_no' => $booking_details['user_contact'],
+        //                 'placeholders' => $placeholders
+        //             ];
+                    
+        //         }
+        //     }else{
+        //         if ($sms_sender_id == 'COTRAV'){
+        //             $template_name = "booking_pending_for_approval"; 
+        //             $placeholders = [
+        //                 'name' => $booking_details['user_name'],
+        //                 'reference_no' => $booking_details['reference_no'],
+        //             ];
+        //             $sms_nodes[] = [
+        //                 'template_name' => $template_name,
+        //                 'contact_no' => $booking_details['user_contact'],
+        //                 'placeholders' => $placeholders
+        //             ];
+                    
+        //         }
+        //     }
+        // }
+        /* $m = "Dear ".$booking_details['user_name'].",\n\nYour Train Booking is created and sent for approval.\n\nID: ".$booking_details['reference_no']."\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nPlease call at ".TAXIVAXI_BUS_TRN_NUMBER." for any query.\n\nRgrds,\nTaxiVaxi";
+          sendESMS($booking_details['user_contact'], $m); */
+
+
+        if ($has_auth_level == '0') {
+            
+                    if ($sms_sender_id == 'COTRAV'){
+                        if($admin_id != '1' && $admin_id != '76')
+    
+                        {
+    
+                            $ref_no = $booking_details['reference_no'];
+                            $dynamicData = ['train',$ref_no];
+    
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader('7979033267','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader('7223003615','accepted_msg_to_taxivaxi_agents', $dynamicData);
+    
+                        }
+                    }
+                    
+            if ($send_email == 1) {
+                if ($sms_sender_id == 'TXIVXI'){
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>TaxiVaxi";
+
+                    $this->sendAsyncEmail("sendEmail",TAXIVAXI_BUS_TRAIN_EMAILS, $booking_details['reference_no'] . " | New Train Booking ", $mail_body,"",'bus-train@cotrav.co',"","","");
+                }else if ($sms_sender_id == 'COTRAV'){
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>Cotrav";
+
+                    $this->sendAsyncEmail("sendCotravEmail",TAXIVAXI_BUS_TRAIN_EMAILS, $booking_details['reference_no'] . " | New Train Booking ", $m,"",'bus-train@cotrav.co',"","","");
+                }
+                
+            }
+        }
+        if($is_sms_sent){
+            newsmstemplatefunction($sms_nodes,$sms_sender_id);
+        }
+        
+        $result = array('access_token' => $token_id, 'Message' => "Booking $ref_no Added Successfully", 'booking_id' => $ref_no);
+        $success = array('success' => "1", "error" => "", "response" => $result);
+        $this->response($this->json($success), 200);
+    }
+    
+    private function editTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_id = $this->_request['booking_id'];
+        $from_city = $this->_request['from_city'];
+        $to_city = $this->_request['to_city'];
+        $date_of_journey = $this->_request['journey_datetime'];
+        $requested_to_time = $this->_request['requested_to_time'];
+        $tr_no = $this->_request['tr_no'];
+        // $booking_email = $this->_request['booking_email'];
+        $cancelled_email = $this->_request['cancelled_email'];
+        $booking_datetime = $this->_request['booking_datetime'];
+        $assessment_code = $this->_request['assessment_code'];
+        $time_range = $requested_to_time . "::" . $date_of_journey;
+        // $billing_entity = $this->_request['billing_entity'];
+        // $user_id = $this->_request['user_id'];
+        // $company_id = $this->_request['company_id'];
+        
+        // mysqli_query($this->db, "UPDATE train_bookings set from_city = '$from_city',to_city = '$to_city',date_of_journey = '$date_of_journey',time_range = '$time_range', tr_no = '$tr_no', booking_email = '$booking_email',cancelled_email ='$cancelled_email', booking_datetime = '$booking_datetime', assessment_code = '$assessment_code' where id = '$booking_id'");
+        
+
+        mysqli_query($this->db, "UPDATE train_bookings set from_city = '$from_city',to_city = '$to_city',date_of_journey = '$date_of_journey',time_range = '$time_range', tr_no = '$tr_no', cancelled_email ='$cancelled_email', booking_datetime = '$booking_datetime', assessment_code = '$assessment_code' where id = '$booking_id'");
+        if (!mysqli_error($this->db)) {
+            mysqli_query($this->db, "INSERT INTO train_booking_edit_log(booking_id, taxivaxi_user_id, from_city, to_city, date_of_journey, tr_no, cancelled_email, booking_datetime, assessment_code) VALUES ('$booking_id','$taxivaxi_admin_id','$from_city','$to_city','$date_of_journey', '$tr_no', '$cancelled_email','$booking_datetime', '$assessment_code')");
+            $result = array('access_token' => $token_id, 'message' => 'Booking Edited Successfully');
+            $success = array('success' => "1", "error" => "", "response" => $result);
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array('success' => "0", 'error' => mysqli_error($this->db));
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editTrainPassengerBooking() {
+
+        $booking_id = $this->_request['booking_id'];
+        $no_of_seats = $this->_request['no_of_seats'];
+        $admin_id = intval($this->_request['admin_id']);
+        $group_id = intval($this->_request['group_id']);
+        $subgroup_id = intval($this->_request['subgroup_id']);
+        $spoc_id = intval($this->_request['spoc_id']);
+        $user_type = $this->_request['user'];
+
+        $a_id = array();
+        $a_id_new = array();
+        $a_id_old = array();
+        $a_contact = array();
+        $a_email = array();
+        $a_name = array();
+        $a_age = array();
+        $a_gender = array();
+        $a_id_proof_type = array();
+        $a_id_proof_no = array();
+
+        $i = 1;
+        for ($i; $i <= (int) $no_of_seats; $i++) {
+            array_push($a_id, $this->_request['employee_id_' . $i]);
+            array_push($a_id_new, $this->_request['new_employee_id_' . $i]);
+            array_push($a_id_old, $this->_request['old_employee_id_' . $i]);
+            array_push($a_contact, $this->_request['employee_contact_' . $i]);
+            array_push($a_name, $this->_request['employee_name_' . $i]);
+
+            array_push($a_email, $this->_request['employee_email_' . $i]);
+        }
+
+        mysqli_query($this->db, "DELETE from people_train_bookings where booking_id='$booking_id'");
+        mysqli_query($this->db, "UPDATE train_bookings set no_of_seats = '$no_of_seats' where id = '$booking_id'");
+
+        for ($i = 0; $i < (int) $no_of_seats; $i++) {
+            if ($a_id[$i]) {
+                //$response = array('success'=> "0",'error'  => $a_id);
+                //$this->response($this->json($response),200);
+
+                $eid = $a_id[$i];
+                $ecid = $a_id_old[$i];
+                $econtact = $a_contact[$i];
+                $ename = $a_name[$i];
+                $eemail = $a_email[$i];
+
+                $q = "UPDATE people set people_cid ='$ecid', people_contact = '$econtact',people_name = '$ename',people_email = '$eemail' where id = '$eid'";
+                mysqli_query($this->db, $q);
+
+                $eid = $a_id[$i];
+                $q1 = "INSERT into people_train_bookings (booking_id, people_id) VALUES ('$booking_id', '$eid')";
+                mysqli_query($this->db, $q1);
+            } else {
+                $eid = $a_id[$i];
+                $econtact = $a_contact[$i];
+                $ename = $a_name[$i];
+                $eemail = $a_email[$i];
+                $has_dummy_email = 0;
+                if ($a_id_new[$i] != '')
+                    $ecid = $a_id_new[$i];
+                elseif ($a_id_old[$i] != '')
+                    $ecid = $a_id_old[$i];
+                else
+                    $ecid = time() + $i;
+                if (!$eemail) {
+                    $eemail = 'a' . time() . $i . "@cotrav.co";
+                    $has_dummy_email = 1;
+                }
+
+                $emp_id = 0;
+                $sqlp = mysqli_query($this->db, "select id from people where people_email = '$eemail' OR (people_cid = '$ecid' AND admin_id = '$admin_id')");
+
+                if (mysqli_num_rows($sqlp) > 0) {
+                    $rltp = mysqli_fetch_array($sqlp, MYSQLI_ASSOC);
+                    $emp_id = $rltp['id'];
+                } else {
+                    mysqli_query($this->db, "INSERT INTO people (user_id, subgroup_id, group_id, admin_id, people_cid, people_name, people_contact, people_email, has_dummy_email) VALUES ('$spoc_id', '$subgroup_id', '$group_id','$admin_id','$ecid','$ename','$econtact','$eemail','$has_dummy_email')");
+                    $emp_id = mysqli_insert_id($this->db);
+                }
+
+                $q = "INSERT into people_train_bookings (booking_id, people_id) VALUES ('$booking_id', '$emp_id')";
+                mysqli_query($this->db, $q);
+            }
+        }
+    }
+
+    private function getAllAuthtwoTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+        $type = $this->_request['type'];
+        try {
+            switch ($type) {
+                case '1':  //Active
+                    {
+                        $query = "SELECT tb.*,g.group_name
+						from train_bookings `tb`
+						left join `groups` `g` on g.id = tb.group_id
+						where  tb.is_deleted = 0 and tb.group_id IN (SELECT id FROM `groups` WHERE authenticater_id =  '$auth_id')
+						AND tb.date_of_journey > DATE_SUB(NOW(), INTERVAL 24 HOUR)
+						AND tb.status_spoc != 2 AND tb.status_employee != 2 AND tb.status_auth1 != 2 AND tb.status_auth2 != 2 AND tb.status_auth_taxivaxi != 2
+						order by tb.status_auth1, tb.status_auth2 asc";
+                        break;
+                    }
+                case '2':  //Archived
+                    {
+                        $query = "SELECT tb.*,g.group_name
+						from train_bookings `tb`
+						left join `groups` `g` on g.id = tb.group_id
+						where  tb.is_deleted = 0 and tb.group_id IN (SELECT id FROM `groups` WHERE authenticater_id =  '$auth_id') and tb.is_invoice = 0
+						AND tb.date_of_journey <= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+						AND tb.status_spoc != 2 AND tb.status_employee != 2  AND tb.status_auth1 != 2 AND tb.status_auth2 != 2 AND tb.status_auth_taxivaxi != 2
+						order by tb.id desc";
+                        break;
+                    }
+                case '3':  //Cancelled
+                    {
+                        $query = "SELECT tb.*,g.group_name
+						from train_bookings `tb`
+						left join `groups` `g` on g.id = tb.group_id
+						where  tb.is_deleted = 0 and tb.group_id IN (SELECT id FROM `groups` WHERE authenticater_id =  '$auth_id') and tb.is_invoice = 0
+						and (tb.status_spoc = 2 OR tb.status_employee = 2 OR tb.status_auth1 = 2 OR tb.status_auth2 = 2 OR tb.status_auth_taxivaxi = 2)
+						order by tb.id desc";
+                        break;
+                    }
+            }
+            $sql = mysqli_query($this->db, $query);
+            $current_time = time();
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function acceptAuthtwoTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $sms_nodes = array();
+        try {
+            $sql_query = mysqli_query($this->db,"SELECT status_auth1,status_auth2 from train_bookings where  is_deleted = 0 and id = '$booking_id' limit 1");
+            $sql_rlt = mysqli_fetch_array($sql_query, MYSQLI_ASSOC);
+     
+            if ((int)$sql_rlt['status_auth1'] !== 1 && (int)$sql_rlt['status_auth2'] !== 1) {
+            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth2 = '1', auth_accept_time=now() where id = '$booking_id'");
+            if ($query) {
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+				INNER join users `u` on b.user_id = u.id
+				INNER join `groups` `g` on b.group_id = g.id
+				INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+				INNER join subgroups `sg` on b.subgroup_id = sg.id
+				INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                INNER join admins `a` on b.admin_id = a.id 
+                INNER join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+				where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $ref_no = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                $project_code = $booking_details['assessment_code'];
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+                
+                $raised_by = $booking_details['created_type'];
+                if ($sms_sender_id == 'COTRAV')
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $emailSendDetails=$this->getEmailSendDetails($raised_by, $admin_id, $oes, $booking_details, $service_type = 'Bus-Train',$sms_sender_id,'1','bus-train@cotrav.co','Approved',$billing_entity);
+                $to=$emailSendDetails['to'];
+                $cc_addresses = $emailSendDetails['cc_email'];
+                
+                if (!in_array($raised_by, ["Employee", "employee", "Employee (online)"])) {
+                      if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingApproved($booking_details, $oes, 'spoc');
+                        $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Approved", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $mail_body = cttrainBookingApprovedSpoc($booking_details,$booking_details['approver2_name'] ,$oes, 'spoc',$booking_details['user_name'],$email_content_details);
+                        $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Approved", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                    }
+                 }else{
+                    foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingApproved($booking_details, $oes, 'oe', $oe["people_name"]);
+                        $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Approved", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $mail_body = cttrainBookingApproved($booking_details, $booking_details['approver2_name'] ,$oes, 'oe', $oe["people_name"],$email_content_details);
+                        $cc_addresses .= ",parmod.yadav@cotrav.co";
+                        $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Approved", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                       
+                    }
+                    
+                }
+                 }
+                 
+                if ($sms_sender_id == 'TXIVXI'){
+                    //SMS to Spoc
+                    $m = "Dear " . $booking_details['user_name'] . "\n\nYour Booking ID " . $booking_details['reference_no'] . " has been approved.\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    sendSMS($booking_details['user_contact'], $m);
+                    //SMS to Approver 1
+                    $m = "Dear " . $booking_details['approver2_name'] . ",\n\nTrain Booking is accepted.\n\nID: " . $booking_details['reference_no'] . "\n\nFrom: " . $booking_details['pickup_city'] . "\nTo: " . $booking_details['drop_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nBus Type: " . $booking_details['bus_type_priority_1'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi.";
+                    //sendESMS($booking_details['approver2_contact'], $m);
+                    //sms to taxivaxi
+                    //SMS/Email to TaxiVaxi
+                    /* $m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi"; */
+                    //sendESMS('9881102875', $m);
+
+                }
+                // elseif ($sms_sender_id == 'COTRAV'){
+                //     $template_name = "booking_approved"; 
+                //     $placeholders = [
+                //         'name' => $booking_details['user_name'],
+                //         'reference_no' => $booking_details['reference_no'],
+                //     ];
+                //     $sms_nodes[] = [
+                //         'template_name' => $template_name,
+                //         'contact_no' => $booking_details['user_contact'],
+                //         'placeholders' => $placeholders
+                //     ];
+                    
+                // }
+
+                // foreach ($oes as $oe) {
+                //     if ($sms_sender_id == 'COTRAV'){
+                //         $template_name = "booking_approved"; 
+                //         $placeholders = [
+                //             'name' => $oe['people_name'],
+                //             'reference_no' => $booking_details['reference_no'],
+                //         ];
+                //         $sms_nodes[] = [
+                //             'template_name' => $template_name,
+                //             'contact_no' => $oe['people_contact'],
+                //             'placeholders' => $placeholders
+                //         ];
+                //     }
+                    
+                // }
+                
+                if ($sms_sender_id == 'TXIVXI'){
+                    // SMS to Taxivaxi
+                    $m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi"; 
+                    sendESMS('9881102875', $m);
+                }else if ($sms_sender_id == 'COTRAV'){
+                    if($admin_id != '1' && $admin_id != '76')
+                    {
+                        $dynamicData = ['train',$ref_no];
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('9881102875','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                        
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('7979033267','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('7223003615','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                    }
+                    
+                }
+                // newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                if ($sms_sender_id == 'TXIVXI'){
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>TaxiVaxi";
+                    $this->sendAsyncEmail("sendEmail",TAXIVAXI_BUS_TRAIN_EMAILS,  $booking_details['reference_no'] . " | New Train Booking ", $m,"",'bus-train@cotrav.co',"","","");
+                }
+                else if ($sms_sender_id == 'COTRAV'){
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>Cotrav";
+                     $this->sendAsyncEmail("sendCotravEmail",TAXIVAXI_BUS_TRAIN_EMAILS,  $booking_details['reference_no'] . " | New Train Booking ", $m,"",'bus-train@cotrav.co',"","","");
+                }
+                
+
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Accepted Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Accept!!');
+                $this->response($this->json($response), 200);
+            }
+            }else{
+               $response = array('success' => "0", 'error' => 'Booking Already Approved');
+               $this->response($this->json($response), 200); 
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function acceptAuthoneTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $sms_nodes = array();
+        try {
+            $sql_query = mysqli_query($this->db,"SELECT status_auth1,status_auth2 from train_bookings where  is_deleted = 0 and id = '$booking_id' limit 1");
+            $sql_rlt = mysqli_fetch_array($sql_query, MYSQLI_ASSOC);
+     
+            if ((int)$sql_rlt['status_auth1'] !== 1 && (int)$sql_rlt['status_auth2'] !== 1) {
+            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth1 = '1', auth_accept_time=now() where id = '$booking_id'");
+            if ($query) {
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+				INNER join users `u` on b.user_id = u.id
+				INNER join `groups` `g` on b.group_id = g.id
+				INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+				INNER join subgroups `sg` on b.subgroup_id = sg.id
+				INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                INNER join admins `a` on b.admin_id = a.id
+                INNER join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+				where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $ref_no = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                $project_code = $booking_details['assessment_code'];
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+                
+                $raised_by = $booking_details['created_type'];
+                if ($sms_sender_id == 'COTRAV')
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $emailSendDetails=$this->getEmailSendDetails($raised_by, $admin_id, $oes, $booking_details, $service_type = 'Bus-Train',$sms_sender_id,'1','bus-train@cotrav.co','Approved',$billing_entity);
+                $to=$emailSendDetails['to'];
+                $cc_addresses = $emailSendDetails['cc_email'];
+
+                if (!in_array($raised_by, ["Employee", "employee", "Employee (online)"])) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingApproved($booking_details, $oes, 'spoc');
+                        $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Approved", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $mail_body = cttrainBookingApprovedSpoc($booking_details,$booking_details['approver1_name'] , $oes, 'spoc',$booking_details['user_name'],$email_content_details);
+                        $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Approved", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                    }
+                }else{
+                    foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingApproved($booking_details, $oes, 'oe', $oe["people_name"]);
+                        $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Approved", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $mail_body = cttrainBookingApproved($booking_details,$booking_details['approver1_name'], $oes, 'oe', $oe["people_name"],$email_content_details);
+                        $cc_addresses .= ",parmod.yadav@cotrav.co";
+                        $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Approved ", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                        }
+                    }
+                    
+                }
+
+                //Email to Employee
+                
+                if ($sms_sender_id == 'TXIVXI'){
+                    //SMS to Spoc
+                    $m = "Dear " . $booking_details['user_name'] . "\n\nYour Booking ID " . $booking_details['reference_no'] . " has been approved.\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    sendSMS($booking_details['user_contact'], $m);
+                    //SMS to Approver 1
+                    $m = "Dear " . $booking_details['approver1_name'] . ",\n\nTrain Booking is accepted.\n\nID: " . $booking_details['reference_no'] . "\n\nFrom: " . $booking_details['pickup_city'] . "\nTo: " . $booking_details['drop_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nBus Type: " . $booking_details['bus_type_priority_1'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi.";
+                    //sendESMS($booking_details['approver2_contact'], $m);
+                }
+                // elseif ($sms_sender_id == 'COTRAV'){
+                //     $template_name = "booking_approved"; 
+                //     $placeholders = [
+                //         'name' => $booking_details['user_name'],
+                //         'reference_no' => $booking_details['reference_no'],
+                //     ];
+                //     $sms_nodes[] = [
+                //         'template_name' => $template_name,
+                //         'contact_no' => $booking_details['user_contact'],
+                //         'placeholders' => $placeholders
+                //     ];
+                    
+                // }
+
+                // foreach ($oes as $oe) {
+                //     if ($sms_sender_id == 'COTRAV'){
+                //         $template_name = "booking_approved"; 
+                //         $placeholders = [
+                //             'name' => $oe['people_name'],
+                //             'reference_no' => $booking_details['reference_no'],
+                //         ];
+                //         $sms_nodes[] = [
+                //             'template_name' => $template_name,
+                //             'contact_no' => $oe['people_contact'],
+                //             'placeholders' => $placeholders
+                //         ];
+                //     }
+                    
+                // }
+
+                //sms to taxivaxi
+                //SMS/Email to TaxiVaxi
+                if ($sms_sender_id == 'TXIVXI'){
+                    //$m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi";
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>TaxiVaxi";
+                    $this->sendAsyncEmail("sendEmail",TAXIVAXI_BUS_TRAIN_EMAILS, $booking_details['reference_no'] . " | New Train Booking ", $m,"",'bus-train@cotrav.co',"","","");
+                }
+                else if ($sms_sender_id == 'COTRAV'){
+                  //$m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi";
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>Cotrav";
+                     $this->sendAsyncEmail("sendCotravEmail",TAXIVAXI_BUS_TRAIN_EMAILS, $booking_details['reference_no'] . " | New Train Booking ", $m,"",'bus-train@cotrav.co',"","","");
+                }
+                
+                if ($sms_sender_id == 'TXIVXI'){
+                    // SMS to Taxivaxi
+                    $m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi"; 
+                    sendESMS('9881102875', $m);
+                }else if ($sms_sender_id == 'COTRAV'){
+                    if($admin_id != '1' && $admin_id != '76')
+                    {
+                        $dynamicData = ['train',$ref_no];
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('9881102875','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                        
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('7979033267','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('7223003615','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                    }
+                    
+                }
+                
+                
+                // newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Accepted Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Accept!!');
+                $this->response($this->json($response), 200);
+            }
+            }else{
+               $response = array('success' => "0", 'error' => 'Booking Already Approved');
+               $this->response($this->json($response), 200); 
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function acceptAuthAdminTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $main_admin_id = $admin['admin_id'];
+        $booking_id = $this->_request['booking_id'];
+        
+        $admin_approver_reason = $this->_request['admin_approver_reason'];
+        $sms_nodes = array();
+        try {
+            $sql_query = mysqli_query($this->db,"SELECT status_auth1,status_auth2 from train_bookings where  is_deleted = 0 and id = '$booking_id' limit 1");
+            $sql_rlt = mysqli_fetch_array($sql_query, MYSQLI_ASSOC);
+     
+            if ((int)$sql_rlt['status_auth1'] !== 1 && (int)$sql_rlt['status_auth2'] !== 1) {
+            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth1 = '1', auth_accept_time=now(),admin_approve_by='$main_admin_id',admin_approver_reason='$admin_approver_reason' where id = '$booking_id'");
+            if ($query) {
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+				INNER join users `u` on b.user_id = u.id
+				INNER join `groups` `g` on b.group_id = g.id
+				INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+				INNER join subgroups `sg` on b.subgroup_id = sg.id
+				INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                INNER join admins `a` on b.admin_id = a.id
+                INNER join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+				where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $raised_by = $booking_details['created_type'];
+                    $raised_id = $booking_details['created_by'];
+                    
+                    if($raised_by === 'Employee' || $raised_by === 'employee'){
+                        $sql2 = mysqli_query($this->db, "select p.*,sga.id as auth_id from people `p` 
+                        left join subgroups `sg` on p.subgroup_id = sg.id
+                        left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id 
+                        where p.id = '$raised_id'");
+                        
+                        $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+                        $auth_id = $rlt2['auth_id'];
+                    }else{
+                        $sql2 = mysqli_query($this->db, "select u.*,sga.id as auth_id from users `u`
+                        left join subgroups `sg` on u.subgroup_id = sg.id
+                        left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id 
+                        where u.id = '$raised_id'");
+                        
+                        $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+                        $auth_id = $rlt2['auth_id'];
+                    }
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $ref_no = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                $project_code = $booking_details['assessment_code'];
+                
+                $sql = mysqli_query($this->db, "select * from subgroup_authenticater where id = '$auth_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $approver1 = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $booking_details['approver1_contact'] = $approver1['contact_no'];
+                    $booking_details['approver1_name'] = $approver1['name'];
+                    $booking_details['approver1_email'] = $approver1['email'];
+                    $booking_details['approver1_cid'] = $approver1['cid'];
+                }
+                
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+
+                $raised_by = $booking_details['created_type'];
+                if ($sms_sender_id == 'COTRAV')
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $emailSendDetails=$this->getEmailSendDetails($raised_by, $admin_id, $oes, $booking_details, $service_type = 'Bus-Train',$sms_sender_id,'1','bus-train@cotrav.co','Approved',$billing_entity);
+                $to=$emailSendDetails['to'];
+                $cc_addresses = $emailSendDetails['cc_email'];
+
+                if (!in_array($raised_by, ["Employee", "employee", "Employee (online)"])) {
+                   if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingApproved($booking_details, $oes, 'spoc');
+                        $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Approved", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $mail_body = cttrainBookingApprovedSpoc($booking_details,$booking_details['approver1_name'] , $oes, 'spoc',$booking_details['user_name'],$email_content_details);
+                        $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Approved", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                    } 
+                }else{
+                    foreach ($oes as $oe) {
+                        if ($sms_sender_id == 'TXIVXI'){
+                            $mail_body = trainBookingApproved($booking_details, $oes, 'oe', $oe["people_name"]);
+                            $this->sendAsyncEmail("sendEmail",$to, "$ref_no | Train Booking Approved", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"","");
+                        }else if ($sms_sender_id == 'COTRAV'){
+                            $mail_body = cttrainBookingApproved($booking_details,$booking_details['approver1_name'], $oes, 'oe', $oe["people_name"],$email_content_details);
+                            $cc_addresses .= ",parmod.yadav@cotrav.co";
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, "$ref_no | Train Booking Approved ", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"","");
+                        }
+                    }
+                }
+        
+                
+                if ($sms_sender_id == 'TXIVXI'){
+                    //SMS to Spoc
+                    $m = "Dear " . $booking_details['user_name'] . "\n\nYour Booking ID " . $booking_details['reference_no'] . " has been approved.\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    sendSMS($booking_details['user_contact'], $m);
+                    //SMS to Approver 1
+                    $m = "Dear " . $booking_details['approver1_name'] . ",\n\nTrain Booking is accepted.\n\nID: " . $booking_details['reference_no'] . "\n\nFrom: " . $booking_details['pickup_city'] . "\nTo: " . $booking_details['drop_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nBus Type: " . $booking_details['bus_type_priority_1'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi.";
+                    //sendESMS($booking_details['approver2_contact'], $m);
+                }
+                // elseif ($sms_sender_id == 'COTRAV'){
+                //     $template_name = "booking_approved"; 
+                //     $placeholders = [
+                //         'name' => $booking_details['user_name'],
+                //         'reference_no' => $booking_details['reference_no'],
+                //     ];
+                //     $sms_nodes[] = [
+                //         'template_name' => $template_name,
+                //         'contact_no' => $booking_details['user_contact'],
+                //         'placeholders' => $placeholders
+                //     ];
+                    
+                // }
+
+                // foreach ($oes as $oe) {
+                //     if ($sms_sender_id == 'COTRAV'){
+                //         $template_name = "booking_approved"; 
+                //         $placeholders = [
+                //             'name' => $oe['people_name'],
+                //             'reference_no' => $booking_details['reference_no'],
+                //         ];
+                //         $sms_nodes[] = [
+                //             'template_name' => $template_name,
+                //             'contact_no' => $oe['people_contact'],
+                //             'placeholders' => $placeholders
+                //         ];
+                //     }
+                    
+                // }
+
+                //sms to taxivaxi
+                //SMS/Email to TaxiVaxi
+                if ($sms_sender_id == 'TXIVXI'){
+                    //$m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi";
+                    $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>TaxiVaxi";
+                    $this->sendAsyncEmail("sendEmail",TAXIVAXI_BUS_TRAIN_EMAILS, $booking_details['reference_no'] . " | New Train Booking ", $mail_body,"",'bus-train@cotrav.co',"","","");
+                }
+                // else if ($sms_sender_id == 'COTRAV'){
+                //   //$m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi";
+                //     $m = "New Train Booking Requested.<br><br>ID: " . $booking_details['reference_no'] . "<br><br>From: " . $booking_details['from_city'] . "<br>To: " . $booking_details['to_city'] . "<br>Journey Date: " . $booking_details['date_of_journey'] . "<br>Coach Type: " . $booking_details['coach_type_priority_1'] . "<br><br>Cotrav";
+                //     sendCotravEmail(TAXIVAXI_BUS_TRAIN_EMAILS, $booking_details['reference_no'] . " | New Train Booking ", $m);
+                // }
+                
+                if ($sms_sender_id == 'TXIVXI'){
+                    // SMS to Taxivaxi
+                    $m = "New Train Booking Requested.\n\nID: ".$booking_details['reference_no']."\n\nFrom: ".$booking_details['from_city']."\nTo: ".$booking_details['to_city']."\nJourney Date: ".$booking_details['date_of_journey']."\nCoach Type: ".$booking_details['coach_type_priority_1']."\n\nTaxiVaxi"; 
+                    sendESMS('9881102875', $m);
+                }else if ($sms_sender_id == 'COTRAV'){
+                    if($admin_id != '1' && $admin_id != '76')
+                    {
+                        $dynamicData = ['train',$ref_no];
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('9881102875','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                        
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('7979033267','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader('7223003615','accepted_msg_to_taxivaxi_agents', $dynamicData);
+                    }
+                    
+                }
+                
+                
+                // newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Accepted Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Accept!!');
+                $this->response($this->json($response), 200);
+            }
+            }else{
+               $response = array('success' => "0", 'error' => 'Booking Already Approved');
+               $this->response($this->json($response), 200); 
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function rejectAuthtwoTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $reason = '';
+        $sms_nodes = array();
+        if ($this->_request['reason_cancel'])
+            $reason = $this->_request['reason_cancel'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT id from train_bookings where  is_deleted = 0 and id = '$booking_id' and status_auth_taxivaxi = 0");
+            if (mysqli_num_rows($sql) <= 0) {
+                $response = array('success' => "0", 'error' => 'You are not allowed to cancel this booking!');
+                $this->response($this->json($response), 200);
+            }
+
+            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth2 = '2', auth_reject_reason = '$reason', auth_reject_time=now() where id = '$booking_id'");
+            if ($query) {
+
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+					INNER join users `u` on b.user_id = u.id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+					INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                    INNER join admins `a` on b.admin_id = a.id
+                    inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+					where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+                $reject_reason = $booking_details['auth_reject_reason'];
+                $ref_no = $booking_details['reference_no'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+                
+                $raised_by = $booking_details['created_type'];
+
+                if($raised_by != "Employee" || $raised_by != "employee"){
+
+                    //Email to spoc
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'spoc');
+                        $this->sendAsyncEmail("sendEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejectedSpoc($booking_details, $oes, 'spoc',$booking_details['user_name'],$booking_details['approver2_name'],$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails']))
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                    }
+                }
+               
+
+                //Email to Employees
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"]);
+                        $this->sendAsyncEmail("sendEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"],$booking_details['approver2_name'],$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails'])){
+                            if($oe['people_email'] != $booking_details['email'])
+                                $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }else{
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }
+                    }
+                    
+                }
+                
+                
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $regards = $email_content_details['regards'];
+                
+                $support_number = $email_content_details['train_support_number'];
+
+
+
+                
+                // $sms_sender_id = 'COTRAV';
+                if ($sms_sender_id == 'TXIVXI'){
+                    $template_name = "Train Bkg Rejected By TaxiVaxi"; 
+                    
+                        
+                    $placeholders = [
+                        'name' => $booking_details['user_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                        'from_city' => $booking_details['from_city'],
+                        'to_city' => $booking_details['to_city'],
+                        'journey_date' => $booking_details['date_of_journey'],
+                        'coach_type' => $booking_details['coach_type_priority_1'],
+                        'number' => TAXIVAXI_BUS_TRN_NUMBER
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['user_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    // $m = "Dear " . $booking_details['user_name'] . ",\n\nYour Train Booking is rejected by your approver.\n\nID: " . $booking_details['reference_no'] . "\nFrom: " . $booking_details['from_city'] . "\nTo: " . $booking_details['to_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nCoach Type: " . $booking_details['coach_type_priority_1'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    // sendESMS($booking_details['user_contact'], $m);
+                }
+                else if ($sms_sender_id == 'COTRAV'){
+                    $template_name = "booking_rejected_by_approver"; 
+                    $placeholders = [
+                        'name' => $booking_details['user_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['user_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                    $user_name = $booking_details['user_name'];
+                    $refno = $booking_details['reference_no'];
+                        
+                    
+                    // $dynamicData = [$user_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                    
+                    $dynamicData = [$user_name,$refno,'Train',$support_number,$regards];
+                    
+                    if($is_whatsapp_sent){
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader($booking_details['user_contact'],'booking_rejected_by_approver_to_user', $dynamicData);
+                        
+                    }
+                }
+
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'COTRAV'){
+                        $template_name = "booking_rejected_by_approver"; 
+                        $placeholders = [
+                            'name' => $oe["people_name"],
+                            'reference_no' => $booking_details['reference_no'],
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $oe['people_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                        $people_name = $oe['people_name'];
+                        $refno = $booking_details['reference_no'];
+                        
+                        // $dynamicData = [$people_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                        
+                        $dynamicData = [$people_name,$refno,'Train',$support_number,$regards];
+                        
+                        if($is_whatsapp_sent){
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($oe['people_contact'],'booking_rejected_by_approver_to_user', $dynamicData);
+                        }
+                    }
+                    
+                }
+                if($is_sms_sent){
+                
+                    newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                }
+                
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Rejected Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Reject!!');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function rejectAuthoneTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $reason = '';
+        $sms_nodes = array();
+        if ($this->_request['reason_cancel'])
+            $reason = $this->_request['reason_cancel'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT id from train_bookings where  is_deleted = 0 and id = '$booking_id' and status_auth_taxivaxi = 0");
+            if (mysqli_num_rows($sql) <= 0) {
+                $response = array('success' => "0", 'error' => 'You are not allowed to cancel this booking!');
+                $this->response($this->json($response), 200);
+            }
+
+            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth1 = '2', auth_reject_reason = '$reason', auth_reject_time=now() where id = '$booking_id'");
+            if ($query) {
+
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+					INNER join users `u` on b.user_id = u.id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+					INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                    INNER join admins `a` on b.admin_id = a.id
+                    inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+					where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+                $reject_reason = $booking_details['auth_reject_reason'];
+                $ref_no = $booking_details['reference_no'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+
+                $raised_by = $booking_details['created_type'];
+
+                if($raised_by != "Employee" || $raised_by != "employee"){
+                    //Email to spoc
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'spoc');
+                         $this->sendAsyncEmail("sendEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejectedSpoc($booking_details, $oes, 'spoc',$booking_details['user_name'],$booking_details['approver1_name'],$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails']))
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                    }
+                }
+                
+
+                //Email to Employees
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"]);
+                         $this->sendAsyncEmail("sendEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"],$booking_details['approver1_name'],$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails'])){
+                            if($oe['people_email'] != $booking_details['email'])
+                                $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }else{
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }
+                    }
+                    
+                }
+                
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $regards = $email_content_details['regards'];
+                
+                $support_number = $email_content_details['train_support_number'];
+
+                
+                // $sms_sender_id = 'COTRAV';
+                if ($sms_sender_id == 'TXIVXI'){
+
+                    $template_name = "Train Bkg Rejected By TaxiVaxi"; 
+                    
+                        
+                    $placeholders = [
+                        'name' => $booking_details['user_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                        'from_city' => $booking_details['from_city'],
+                        'to_city' => $booking_details['to_city'],
+                        'journey_date' => $booking_details['date_of_journey'],
+                        'coach_type' => $booking_details['coach_type_priority_1'],
+                        'number' => TAXIVAXI_BUS_TRN_NUMBER
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['user_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    // $m = "Dear " . $booking_details['user_name'] . ",\n\nYour Train Booking is rejected by your approver.\n\nID: " . $booking_details['reference_no'] . "\nFrom: " . $booking_details['from_city'] . "\nTo: " . $booking_details['to_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nCoach Type: " . $booking_details['coach_type_priority_1'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    
+                    // sendESMS($booking_details['user_contact'], $m);
+                }
+                else if ($sms_sender_id == 'COTRAV'){
+                    $template_name = "booking_rejected_by_approver"; 
+                    $placeholders = [
+                        'name' => $booking_details['user_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['user_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                    $user_name = $booking_details['user_name'];
+                    $refno = $booking_details['reference_no'];
+                    
+                    // $dynamicData = [$user_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                    
+                    $dynamicData = [$user_name,$refno,'Train',$support_number,$regards];
+                    
+                    if($is_whatsapp_sent){
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader($booking_details['user_contact'],'booking_rejected_by_approver_to_user', $dynamicData);
+                    }
+                }
+
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'COTRAV'){
+                        $template_name = "booking_rejected_by_approver"; 
+                        $placeholders = [
+                            'name' => $oe["people_name"],
+                            'reference_no' => $booking_details['reference_no'],
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $oe['people_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                        $people_name = $oe['people_name'];
+                        $refno = $booking_details['reference_no'];
+                        
+                        // $dynamicData = [$people_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                        
+                        $dynamicData = [$people_name,$refno,'Train',$support_number,$regards];
+                        
+                        if($is_whatsapp_sent){
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($oe['people_contact'],'booking_rejected_by_approver_to_user', $dynamicData);
+                            
+                        }
+                    }
+                    
+                }
+                
+                if($is_sms_sent){
+                
+                    newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                    
+                }
+                
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Rejected Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Reject!!');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function rejectAuthAdminTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $main_admin_id = $admin['admin_id'];
+        $booking_id = $this->_request['booking_id'];
+        $reason = '';
+        $sms_nodes = array();
+        if ($this->_request['reason_cancel'])
+            $reason = $this->_request['reason_cancel'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT id from train_bookings where  is_deleted = 0 and id = '$booking_id' and status_auth_taxivaxi = 0");
+            if (mysqli_num_rows($sql) <= 0) {
+                $response = array('success' => "0", 'error' => 'You are not allowed to cancel this booking!');
+                $this->response($this->json($response), 200);
+            }
+
+            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth1 = '2', auth_reject_reason = '$reason', auth_reject_time=now(),admin_reject_by='$main_admin_id',admin_reject_reason='$reason' where id = '$booking_id'");
+            if ($query) {
+
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+					INNER join users `u` on b.user_id = u.id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+					INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                    INNER join admins `a` on b.admin_id = a.id
+                    inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+					where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+                $reject_reason = $booking_details['auth_reject_reason'];
+                $ref_no = $booking_details['reference_no'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+
+                $raised_by = $booking_details['created_type'];
+
+                if($raised_by != "Employee" || $raised_by != "employee"){
+                    //Email to spoc
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'spoc');
+                         $this->sendAsyncEmail("sendEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejectedSpoc($booking_details, $oes, 'spoc',$booking_details['user_name'],$booking_details['approver1_name'],$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails']))
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                    }
+                }
+                
+
+                //Email to Employees
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"]);
+                        $this->sendAsyncEmail("sendEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"],$booking_details['approver1_name'],$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails'])){
+                            if($oe['people_email'] != $booking_details['email'])
+                                $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }else{
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }
+                    }
+                    
+                }
+                
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $regards = $email_content_details['regards'];
+                
+                $support_number = $email_content_details['train_support_number'];
+
+                
+                // $sms_sender_id = 'COTRAV';
+                if ($sms_sender_id == 'TXIVXI'){
+
+                    $template_name = "Train Bkg Rejected By TaxiVaxi"; 
+                    
+                        
+                    $placeholders = [
+                        'name' => $booking_details['user_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                        'from_city' => $booking_details['from_city'],
+                        'to_city' => $booking_details['to_city'],
+                        'journey_date' => $booking_details['date_of_journey'],
+                        'coach_type' => $booking_details['coach_type_priority_1'],
+                        'number' => TAXIVAXI_BUS_TRN_NUMBER
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['user_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    // $m = "Dear " . $booking_details['user_name'] . ",\n\nYour Train Booking is rejected by your approver.\n\nID: " . $booking_details['reference_no'] . "\nFrom: " . $booking_details['from_city'] . "\nTo: " . $booking_details['to_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nCoach Type: " . $booking_details['coach_type_priority_1'] . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    
+                    // sendESMS($booking_details['user_contact'], $m);
+                }
+                else if ($sms_sender_id == 'COTRAV'){
+                    $template_name = "booking_rejected_by_approver"; 
+                    $placeholders = [
+                        'name' => $booking_details['user_name'],
+                        'reference_no' => $booking_details['reference_no'],
+                    ];
+                    $sms_nodes[] = [
+                        'template_name' => $template_name,
+                        'contact_no' => $booking_details['user_contact'],
+                        'placeholders' => $placeholders
+                    ];
+                    
+                    $user_name = $booking_details['user_name'];
+                    $refno = $booking_details['reference_no'];
+                    
+                    // $dynamicData = [$user_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                    
+                    $dynamicData = [$user_name,$refno,'Train',$support_number,$regards];
+                    
+                    if($is_whatsapp_sent){
+                        sendCheerioWhatsTXIVXIappMessageWithoutHeader($booking_details['user_contact'],'booking_rejected_by_approver_to_user', $dynamicData);
+                    }
+                }
+
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'COTRAV'){
+                        $template_name = "booking_rejected_by_approver"; 
+                        $placeholders = [
+                            'name' => $oe["people_name"],
+                            'reference_no' => $booking_details['reference_no'],
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $oe['people_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                        $people_name = $oe['people_name'];
+                        $refno = $booking_details['reference_no'];
+                        
+                        // $dynamicData = [$people_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                        
+                        $dynamicData = [$people_name,$refno,'Train',$support_number,$regards];
+                        
+                        if($is_whatsapp_sent){
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($oe['people_contact'],'booking_rejected_by_approver_to_user', $dynamicData);
+                            
+                        }
+                    }
+                    
+                }
+                
+                if($is_sms_sent){
+                
+                    newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                    
+                }
+                
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Rejected Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Reject!!');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function rejectSpocTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkEmployee($token_id);
+        $booking_id = $this->_request['booking_id'];
+        
+        
+        if ($this->_request['reason_cancel']) {
+            $reason = $this->_request['reason_cancel'];
+        } else {
+            $reason = 'NA';
+        }
+        
+        $cancellation_charge = 0;
+        $total = 0;  //Ticket Price (Will be 0 as the ticket is not assigned)
+        $taxivaxi_charge = 0; //Management Fee
+        $has_billing_spoc_auth_level = 0;
+        $has_billing_admin_auth_level = 0;
+        $taxivaxi_charge = 0;
+        $taxivaxi_tax_rate = 15;
+        $sms_nodes = array();
+
+        $sql = mysqli_query($this->db, "SELECT b.id, b.status_auth_taxivaxi,a.id `admin_id`,a.has_billing_spoc_auth_level, a.has_billing_admin_auth_level from train_bookings `b` left join admins `a` on b.admin_id = a.id where  b.is_deleted = 0 and b.id = '$booking_id'");
+        if (mysqli_num_rows($sql) > 0) {
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $status_auth_taxivaxi = $rlt['status_auth_taxivaxi'];
+
+            if ($status_auth_taxivaxi > 0) {
+                $response = array('success' => "0", 'error' => 'You are not allowed to cancel this booking!');
+                $this->response($this->json($response), 200);
+            }
+            $admin_id = $rlt['admin_id'];
+            $has_billing_spoc_auth_level = $rlt['has_billing_spoc_auth_level']; //Will be used later
+            $has_billing_admin_auth_level = $rlt['has_billing_admin_auth_level']; //Will be used later
+            if ($status_auth_taxivaxi == '1')
+                $taxivaxi_charge = 100;
+            else
+                $taxivaxi_charge = 0;
+            $taxivaxi_tax_charge = ($taxivaxi_charge * $taxivaxi_tax_rate) / 100;
+            $sub_total = $total + $taxivaxi_charge + $taxivaxi_tax_charge;
+        } else {
+            $response = array('success' => "0", 'error' => 'Invalid Booking ID');
+            $this->response($this->json($response), 200);
+        }
+        try {
+            
+                if ($sub_total > 0) {
+                    mysqli_query($this->db, "INSERT into train_invoice (booking_id,
+						total,taxivaxi_charge, taxivaxi_tax_rate, taxivaxi_tax_charge, sub_total,
+						is_paid, created, modified, is_cancelled, cancelled_by, cancellation_charge,status)
+						VALUES ('$booking_id','$total', '$taxivaxi_charge', '$taxivaxi_tax_rate', '$taxivaxi_tax_charge', '$sub_total',
+							0, now(), now(), 1, 'Spoc', '$cancellation_charge',8)");
+                    $invoice_id = mysqli_insert_id($this->db);
+                    $query = mysqli_query($this->db, "UPDATE train_bookings set status_spoc = 2, spoc_cancel_date=now(),is_invoice = 1, invoice_id = '$invoice_id',spoc_cancel_reason = '$reason'  where id = '$booking_id'");
+                } else
+                    mysqli_query($this->db, "UPDATE train_bookings set status_spoc = 2, spoc_cancel_date=now(),spoc_cancel_reason = '$reason' where id = '$booking_id'");
+
+                if (mysqli_error($this->db)) {
+                    $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                    $this->response($this->json($response), 200);
+                }
+            
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,sga.contact_no `approver1_contact`,sga.name `approver1_name`, sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`, ga.email `approver2_email`, ga.cid `approver2_cid`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b`
+					INNER join users `u` on b.user_id = u.id
+					INNER join `groups` `g` on b.group_id = g.id
+					INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+					INNER join subgroups `sg` on b.subgroup_id = sg.id
+					INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                    INNER join admins `a` on b.admin_id = a.id
+                    inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+					where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Added");
+                    $this->response($this->json($response), 200);
+                }
+
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+                $ref_no = $booking_details['reference_no'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                //Generate employee details for email
+                $sqlt = mysqli_query($this->db, "SELECT
+						p.*
+						from people_train_bookings `pb`
+						left join people `p` on pb.people_id = p.id
+						where pb.booking_id = '$booking_id'");
+
+                $oes = array();
+                while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                    $oes[] = $resultt;
+                }
+                
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $regards = $email_content_details['regards'];
+                
+                $support_number = $email_content_details['train_support_number'];
+                
+                
+                    if ($sms_sender_id == 'COTRAV'){
+                        $template_name = "booking_rejected_by_spoc"; 
+                        $placeholders = [
+                            'name' => $booking_details["user_name"],
+                            'reference_no' => $booking_details['reference_no'],
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $booking_details['user_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                        $user_name = $booking_details["user_name"];
+                        $refno = $booking_details['reference_no'];
+                            
+                        
+                        // $dynamicData = [$user_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                        $dynamicData = [$user_name,$refno,'Train',$support_number,$regards];
+                        if($is_whatsapp_sent){
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($booking_details['user_contact'],'booking_cancelled_by_spoc_to_employee', $dynamicData);
+                        }
+                    }
+                
+                // $sms_sender_id = 'COTRAV';
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'COTRAV'){
+                        $template_name = "booking_rejected_by_spoc"; 
+                        $placeholders = [
+                            'name' => $oe["people_name"],
+                            'reference_no' => $booking_details['reference_no'],
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $oe['people_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                        $user_name = $oe["people_name"];
+                        $refno = $booking_details['reference_no'];
+                            
+                        
+                        // $dynamicData = [$user_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                        $dynamicData = [$user_name,$refno,'Train',$support_number,$regards];
+                        if($is_whatsapp_sent){
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($oe['people_contact'],'booking_cancelled_by_spoc_to_employee', $dynamicData);
+                        }
+                    }
+                    
+                }
+                
+                    if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejected($booking_details, $oes, 'oe', $booking_details["user_name"],'spoc',$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails']))
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$booking_details['email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                    }
+
+                foreach ($oes as $oe) {
+                    if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejected($booking_details, $oes, 'oe', $oe["people_name"],'spoc',$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails'])){
+                            if($oe['people_email'] != $booking_details['email'])
+                                $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }else{
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], "$ref_no | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                        }
+                    }
+                    
+                }
+                
+                if($is_sms_sent){
+                
+                    newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                    
+                }
+
+            $result = array('booking_id' => $booking_id, 'message' => 'Booking Cancelled Successfully');
+            $success = array('success' => "1", "error" => "", "response" => $result);
+            $this->response($this->json($success), 200);
+            //}
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function acceptTaxivaxiTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $sms_nodes = array();
+        try {
+            $sql = mysqli_query($this->db, "SELECT id from train_bookings WHERE  is_deleted = 0 and id = '$booking_id' and status_auth_taxivaxi in (1,3)");
+            if (mysqli_num_rows($sql) > 0) {
+                $response = array('success' => "0", 'error' => "Train Booking # $booking_id is already accepted.");
+                $this->response($this->json($response), 200);
+            }
+            $sql = mysqli_query($this->db, "UPDATE train_bookings set status_auth_taxivaxi = '1', taxivaxi_accept_time=now(), assigned_to_agent_id = '$auth_id' where id = '$booking_id'");
+            if ($sql) {
+                mysqli_query($this->db, "INSERT INTO train_booking_accept_log (booking_id, taxivaxi_user_id) VALUES ('$booking_id', '$auth_id')");
+
+                $sqldb = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,a.corporate_name,a.contact_name `corporate_contact_name`,a.contact_no `corporate_contact_no`,a.email `corporate_contact_email`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b` inner join users `u` on b.user_id = u.id inner join admins `a` on b.admin_id = a.id inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                if (mysqli_num_rows($sqldb) > 0) {
+                    $booking_details = mysqli_fetch_array($sqldb, MYSQLI_ASSOC);
+                    $sms_sender_id = $booking_details['sms_sender_id'];
+                    $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                    $is_sms_sent = $booking_details['is_sms_sent'];
+                    $admin_id = $booking_details['admin_id'];
+                    
+                    // if ($sms_sender_id == 'COTRAV'){
+                    //     $template_name = "booking_approved"; 
+                    //     $placeholders = [
+                    //         'name' => $booking_details['user_name'],
+                    //         'reference_no' => $booking_details['reference_no'],
+                    //     ];
+                    //     $sms_nodes[] = [
+                    //         'template_name' => $template_name,
+                    //         'contact_no' => $booking_details['user_contact'],
+                    //         'placeholders' => $placeholders
+                    //     ];
+                    // } 
+
+                    $sql2 = mysqli_query($this->db, "SELECT p.* from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+                    while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                        $oes[] = $rlt2;
+                    }
+
+                    // foreach ($oes as $oe) {
+                    //     if ($sms_sender_id == 'COTRAV'){
+                    //         $template_name = "booking_approved"; 
+                    //         $placeholders = [
+                    //             'name' => $oe['people_name'],
+                    //             'reference_no' => $booking_details['reference_no'],
+                    //         ];
+                    //         $sms_nodes[] = [
+                    //             'template_name' => $template_name,
+                    //             'contact_no' => $oe['people_contact'],
+                    //             'placeholders' => $placeholders
+                    //         ];
+                    //     }
+                        
+                    // }
+                    $ref_no = $booking_details['reference_no'];
+                    $booking_details['booking_id'] = $booking_details['reference_no'];
+                    
+                    // if ($sms_sender_id == 'TXIVXI'){
+                    //     $mail_body = trainBookingApproved($booking_details, $oes, 'spoc');
+                    //     sendEmail($booking_details['email'], "$ref_no | Train Booking Approved By Taxivaxi", $mail_body,"TaxiVaxi Corporate<corporate@taxivaxi.com>");
+                    // }else if ($sms_sender_id == 'COTRAV'){
+                        // $email_content_details = $this->getEmailContentData($admin_id);
+                    //     $mail_body = cttrainBookingApprovedSpoc($booking_details, $oes, 'spoc',$email_content_details);
+                    //     sendCotravEmail($booking_details['email'], "$ref_no | Train Booking Approved By Cotrav", $mail_body);
+                    // }
+                    
+                    // //Email to Employee
+                    // foreach ($oes as $oe) {
+                    //     if ($sms_sender_id == 'TXIVXI'){
+                    //         $mail_body = trainBookingApproved($booking_details, $oes, 'oe', $oe["people_name"]);
+                    //         sendEmail($oe['people_email'], "$ref_no | Train Booking Approved By Taxivaxi", $mail_body,"TaxiVaxi Corporate<corporate@taxivaxi.com>");
+                    //     }else if ($sms_sender_id == 'COTRAV'){
+                        // $email_content_details = $this->getEmailContentData($admin_id);
+                    //         $mail_body = cttrainBookingApproved($booking_details, $oes, 'oe', $oe["people_name"],$email_content_details);
+                    //         sendCotravEmail($oe['people_email'], "$ref_no | Train Booking Approved By Cotrav", $mail_body);
+                    //     }
+                        
+                    // }
+                }
+
+                // newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Accepted Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Accept!!');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function rejectTaxivaxiTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $reason = mysqli_escape_string($this->db, $this->_request['reason_cancel']);
+        $cancelled_by = $this->_request['cancelled_by'];
+        $cancellation_rate = $this->_request['cancellation_rate'];
+        $cancellation_charge = $this->_request['cancellation_charge'];
+        $tax_rate = $this->_request['tax_rate'];
+        $tax = $this->_request['tax'];
+        $taxivaxi_charge = $this->_request['taxivaxi_charge'];
+        $taxivaxi_tax_rate = $this->_request['taxivaxi_tax_rate'];
+        $taxivaxi_tax_charge = $this->_request['taxivaxi_tax_charge'];
+        $sub_total = $this->_request['sub_total'];
+        $sms_nodes = array();
+        //$img_string = $this->_request['img_string'];
+        //$img_ext = $this->_request['img_ext'];
+        //$img_name = $this->save_image($img_string,$img_ext,'cancel_request_proofs',$booking_id);
+
+        $cancel_request_proof = $this->_request['cancel_request_proof'];
+
+        //$image_url = BASE_URL_IMG."images/cancel_request_proofs/".$img_name;
+        if (!$cancelled_by)
+            $cancelled_by = 'TaxiVaxi';
+            
+            $sq=mysqli_query($this->db,"select date_of_journey,is_invoice from train_bookings where  is_deleted = 0 and id='$booking_id'");
+            $rlt = mysqli_fetch_array($sq, MYSQLI_ASSOC);
+            $pickup_datetime = $rlt['date_of_journey'];
+            $is_invoice = $rlt['is_invoice'];
+            $pickup_ts = strtotime($pickup_datetime);
+            $limit_ts  = strtotime('+2 days', $pickup_ts);
+            if(((time() > $limit_ts) && $is_invoice=1) && $auth_id!= 103) {
+                $success = array( 'success' => "0", "error" => "Journey date has already passed. You cannot cancel this booking.");
+                $this->response($this->json($success), 200);
+            }
+            
+        try {
+            if ($cancelled_by) {
+                switch ($cancelled_by) {
+                    case 'Spoc': {
+                            $query = mysqli_query($this->db, "UPDATE train_bookings set
+							status_spoc = '2' , spoc_cancel_date = now(), spoc_cancel_reason = '$reason'
+							where id = '$booking_id'");
+                            break;
+                        }
+                    case 'Approver 1': {
+                            $query = mysqli_query($this->db, "UPDATE train_bookings set
+							status_auth1 = '2' , auth_reject_time = now(), auth_reject_reason = '$reason'
+							where id = '$booking_id'");
+                            break;
+                        }
+                    case 'Approver 2': {
+                            $query = mysqli_query($this->db, "UPDATE train_bookings set
+							status_auth2 = '2' , auth_reject_time = now(), auth_reject_reason = '$reason'
+							where id = '$booking_id'");
+                            break;
+                        }
+                    case 'TaxiVaxi': {
+                            $query = mysqli_query($this->db, "UPDATE train_bookings set status_auth_taxivaxi = '2' , taxivaxi_reject_time = now(), taxivaxi_comment = '$reason' where id = '$booking_id'");
+                            break;
+                        }
+                }
+            }
+
+            if ($query) {
+                mysqli_query($this->db, "INSERT INTO train_booking_reject_log (booking_id, taxivaxi_user_id, reject_reason) VALUES ('$booking_id', '$auth_id', '$reason')");
+
+                mysqli_query($this->db, "UPDATE train_bookings set last_rejected_by = '$auth_id',last_reject_reason = '$reason',last_reject_date = now() where id = '$booking_id'");
+
+                $sql = mysqli_query($this->db, "select b.*,u.user_cid,u.user_name,u.user_contact,u.email,a.corporate_name,a.contact_name `corporate_contact_name`,a.contact_no `corporate_contact_no`,a.email `corporate_contact_email`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent from train_bookings `b` inner join users `u` on b.user_id = u.id inner join admins `a` on b.admin_id = a.id inner join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                $is_assign = 0;
+                $admin_id = 0;
+                $is_invoice = 0;
+                $invoice_id = 0;
+
+                $oes = array();
+                if (mysqli_num_rows($sql) > 0) {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                    $is_assign = $booking_details['is_assign'];
+                    $admin_id = $booking_details['admin_id'];
+                    $is_invoice = $booking_details['is_invoice'];
+                    $invoice_id = $booking_details['invoice_id'];
+
+                     $reference_no = $booking_details['reference_no'];
+
+                    $sql2 = mysqli_query($this->db, "SELECT p.* from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+                    while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                        $oes[] = $rlt2;
+                    }
+                } else {
+                    $response = array('success' => "0", 'error' => "Booking Not Rejected");
+                    $this->response($this->json($response), 200);
+                }
+
+
+                $portalUsedRes = mysqli_query($this->db, "
+                    SELECT account_used 
+                    FROM train_bookings 
+                    WHERE  is_deleted = 0 and id = '$booking_id'
+                    LIMIT 1
+                ");
+
+                $portalRow = mysqli_fetch_assoc($portalUsedRes);
+                $portal_used = trim($portalRow['account_used']);
+
+                if (!empty($portal_used)) {
+
+                    $portalRes = mysqli_query($this->db, "
+                        SELECT p.id AS portal_id, pw.wallet_balance
+                        FROM portals p
+                        LEFT JOIN portal_wallets pw ON pw.portal_id = p.id
+                        WHERE p.name = '$portal_used'
+                        LIMIT 1
+                    ");
+                    if (mysqli_num_rows($portalRes) > 0) {
+
+                        $portal = mysqli_fetch_assoc($portalRes);
+
+                        $portal_id      = $portal['portal_id'];
+                        $balance_before = floatval($portal['wallet_balance']);
+                        $balance_after  = $balance_before + $cancellation_charge;
+
+              
+                        mysqli_query($this->db, "
+                            UPDATE portal_wallets
+                            SET wallet_balance = '$balance_after',
+                                modified_by = '$admin_id',
+                                modified_at = NOW()
+                            WHERE portal_id = '$portal_id'
+                        ");
+
+                   
+                        $remarks = mysqli_real_escape_string(
+                            $this->db,
+                            'Refund due to train booking cancel'
+                        );
+
+                        mysqli_query($this->db, "
+                            INSERT INTO wallet_passbook
+                            (portal_id, service_type, transaction_type, amount,
+                            balance_before, balance_after,
+                            transaction_date, booking_id,
+                            created_by, created_at, remarks)
+                            VALUES
+                            ('$portal_id', 'Flight', 'credit', '$cancellation_charge',
+                            '$balance_before', '$balance_after',
+                            NOW(), '$reference_no',
+                            '$admin_id', NOW(), '$remarks')
+                        ");
+                    }
+                }
+
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $billing_entity= $booking_details['billing_entity'];
+                $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+                
+                
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $regards = $email_content_details['regards'];
+                    
+                $support_number = $email_content_details['train_support_number'];
+                
+                $action_by = $email_content_details['action_by'];
+
+                // $sms_sender_id = 'COTRAV';
+                if ($is_assign == 0) {
+                    //SMS to SPOC
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $template_name = "Train Bkg Rejected By TaxiVaxi"; 
+                    
+                        
+                        $placeholders = [
+                            'name' => $booking_details['user_name'],
+                            'reference_no' => $booking_details['reference_no'],
+                            'from_city' => $booking_details['from_city'],
+                            'to_city' => $booking_details['to_city'],
+                            'journey_date' => $booking_details['date_of_journey'],
+                            'coach_type' => $booking_details['coach_type_priority_1'],
+                            'reason' => $reason,
+                            'number' => TAXIVAXI_BUS_TRN_NUMBER
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $booking_details['user_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                    } 
+                    else if ($sms_sender_id == 'COTRAV'){
+                        $template_name = "booking_rejected_by_cotrav"; 
+                        $placeholders = [
+                            'name' => $booking_details['user_name'],
+                            'reference_no' => $booking_details['reference_no'],
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $booking_details['user_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                        $user_name = $booking_details['user_name'];
+                        $refno = $booking_details['reference_no'];
+                        
+                        // $dynamicData = [$user_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                        
+                        $dynamicData = [$user_name,$refno,'Train',$action_by,$support_number,$regards];
+                        if($is_whatsapp_sent){
+                            sendCheerioWhatsTXIVXIappMessageWithoutHeader($booking_details['user_contact'],'booking_rejected_by_cotrav_to_user', $dynamicData);
+                        }
+                    } 
+                    // $m = "Dear " . $booking_details['user_name'] . ",\n\nYour Train Booking is rejected by TaxiVaxi.\nID: " . $booking_details['reference_no'] . "\nFrom: " . $booking_details['from_city'] . "\nTo: " . $booking_details['to_city'] . "\nJourney Date: " . $booking_details['date_of_journey'] . "\nCoach Type: " . $booking_details['coach_type_priority_1'] . "\nReason: " . $reason . "\n\nPlease call at " . TAXIVAXI_BUS_TRN_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi.";
+                    
+                    
+                    //Send Email to SPOC
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $mail_body = trainBookingRejected($booking_details, $oes, 'spoc', '', 'TaxiVaxi');
+                        $this->sendAsyncEmail("sendEmail",$booking_details['email'], $booking_details['reference_no'] . " | Train Booking Rejected By TaxiVaxi", $mail_body,"",'bus-train@cotrav.co',"","","");
+                    }else if ($sms_sender_id == 'COTRAV'){
+                        $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                        $mail_body = cttrainBookingRejectedSpoc($booking_details, $oes, 'spoc', '', 'Vendor',$email_content_details);
+                        
+                        if(empty($email_content_details['cc_emails']))
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$booking_details['email'], $booking_details['reference_no'] . " | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                    }
+                    
+
+                    foreach ($oes as $oe) {
+                        if ($sms_sender_id == 'TXIVXI'){
+                            $mail_body = trainBookingRejected($booking_details, $oes, 'oe', $oe['people_name'], 'TaxiVaxi');
+                            $this->sendAsyncEmail("sendEmail",$oe['people_email'], $booking_details['reference_no'] . " | Train Booking Rejected By TaxiVaxi", $mail_body,"",'bus-train@cotrav.co',"","","");
+                        }else if ($sms_sender_id == 'COTRAV'){
+                            $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                            $mail_body = cttrainBookingRejected($booking_details, $oes, 'oe', $oe['people_name'], 'Vendor',$email_content_details);
+                            
+                            if(empty($email_content_details['cc_emails'])){
+                                if($oe['people_email'] != $booking_details['email'])
+                                    $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], $booking_details['reference_no'] . " | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                            }else{
+                                $this->sendAsyncEmail("sendCotravCustomizeEmail",$oe['people_email'], $booking_details['reference_no'] . " | Train Booking Rejected", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                            }
+                        }
+                        
+                    }
+
+                    foreach ($oes as $oe) {
+                        if ($sms_sender_id == 'COTRAV'){
+                            $template_name = "booking_rejected_by_cotrav"; 
+                            $placeholders = [
+                                'name' => $oe['people_name'],
+                                'reference_no' => $booking_details['reference_no'],
+                            ];
+                            $sms_nodes[] = [
+                                'template_name' => $template_name,
+                                'contact_no' => $oe['people_contact'],
+                                'placeholders' => $placeholders
+                            ];
+                            
+                            $people_name = $oe['people_name'];
+                            $refno = $booking_details['reference_no'];
+                        
+                            // $dynamicData = [$people_name,$refno,'Train',TAXIVAXI_BUS_TRN_NUMBER];
+                            
+                            $dynamicData = [$people_name,$refno,'Train',$action_by,$support_number,$regards];
+                            if($is_whatsapp_sent){
+                                sendCheerioWhatsTXIVXIappMessageWithoutHeader($oe['people_contact'],'booking_rejected_by_cotrav_to_user', $dynamicData);
+                            }
+                        }
+                        
+                    }
+                }
+                
+                $invoice_status = 6;
+                if($admin_id == '1')
+                    $invoice_status = 1;
+                if ($is_invoice == 1) 
+                {
+                    if ($sub_total)
+                        mysqli_query($this->db, "UPDATE train_invoice set is_cancelled = 1, cancelled_by = '$cancelled_by', cancellation_charge = '$cancellation_charge',cancellation_rate = '$cancellation_rate',tax_rate = '$tax_rate',tax = '$tax', taxivaxi_charge = '$taxivaxi_charge', taxivaxi_tax_rate = '$taxivaxi_tax_rate', taxivaxi_tax_charge = '$taxivaxi_tax_charge',sub_total = '$sub_total',cancel_request_proof = '$cancel_request_proof', status='$invoice_status' where id = '$invoice_id' ");
+                }
+               
+                // newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Rejected Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Reject!!');
+                $this->response($this->json($response), 200);
+            }
+        } 
+        catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function assignTaxivaxiTrainBooking() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $boarding_point_taxivaxi = mysqli_escape_string($this->db, $this->_request['boarding_point_taxivaxi']);
+        $pickup_datetime_taxivaxi = $this->_request['pickup_datetime_taxivaxi'];
+        $train_name = mysqli_escape_string($this->db, $this->_request['train_name']);
+        $train_number = mysqli_escape_string($this->db, $this->_request['train_number']);
+        //$coach_number = mysqli_escape_string($this->db,$this->_request['coach_number']);
+        $pnr_number = mysqli_escape_string($this->db, $this->_request['pnr_number']);
+        $coach_type_allocated = $this->_request['coach_type_allocated'];
+        $quota = $this->_request['quota'];
+        $account_used = $this->_request['account_used'];
+        $ticket_path = $this->_request['ticket_path'];
+        //$seat_number = $this->_request['seat_number'];
+        
+        $send_sms = 1;
+        $send_email = 1;
+       
+
+        if (strtotime($pickup_datetime_taxivaxi) < time()) {
+            $send_email = 0;
+            $send_sms = 0;
+        }
+        
+        $booked_by = $this->_request['booked_by'];
+        if($booked_by){
+            $booked_by_string = implode(',', $booked_by);
+        }else{
+            $booked_by_string = '';
+        }
+
+        $sms_nodes = array();
+        $sq=mysqli_query($this->db,"select date_of_journey from train_bookings where  is_deleted = 0 and id='$booking_id'");
+        $rlt = mysqli_fetch_array($sq, MYSQLI_ASSOC);
+
+        $pickup_datetime = $rlt['date_of_journey'];
+        $journey_ts = !empty($pickup_datetime) ? strtotime($pickup_datetime) : false;
+        $boarding_ts = !empty($pickup_datetime_taxivaxi) ? strtotime($pickup_datetime_taxivaxi) : false;
+        if (!$journey_ts || !$boarding_ts || date('Y-m-d', $journey_ts) != date('Y-m-d', $boarding_ts)) {
+            $success = array(
+                'success' => "0",
+                'error' => "Boarding Date must be same as Journey Date to assign/reassign this train booking."
+            );
+
+            $this->response($this->json($success), 200);
+        }
+        
+        $pickup_ts = strtotime($pickup_datetime);
+        $limit_ts  = strtotime('+2 days', $pickup_ts);
+        if((time() > $limit_ts) && ($auth_id!='103' && $auth_id!='8' && $auth_id!='142')) {
+        
+            $success = array(
+                'success' => "0",
+                'error' => "Journey date has already passed. You cannot assign or reassign."
+            );
+        
+            $this->response($this->json($success), 200);
+        }
+        
+        try {
+            $sq=mysqli_query($this->db,"SELECT is_assign,status_auth_taxivaxi from train_bookings where  is_deleted = 0 and id='$booking_id' LIMIT 1");
+            
+            $rl = mysqli_fetch_array($sq, MYSQLI_ASSOC);
+            $is_assign=$rl['is_assign'];
+
+            if (($is_assign == '1' || $rl['status_auth_taxivaxi'] == '3') && !$this->isTrainReassignApprover($auth_id) && !$this->hasApprovedTrainReassignRequest($booking_id, $auth_id)) {
+                $this->response($this->json(array('success' => "0", 'error' => 'Train reassign approval is required for this booking.')), 200);
+            }
+    
+             if ($is_assign==1) {
+                  $query = mysqli_query($this->db, "UPDATE train_bookings set train_name = '$train_name', train_number = '$train_number',
+					boarding_point_taxivaxi='$boarding_point_taxivaxi', pickup_datetime_taxivaxi='$pickup_datetime_taxivaxi',
+					coach_number = '$coach_number', account_used='$account_used',
+					pnr_number='$pnr_number', coach_type_allocated = '$coach_type_allocated', quota = '$quota',
+					seat_number = '$seat_number', is_assign = 1,status_auth_taxivaxi = 3 , last_assign_time=now(),booked_by='$booked_by_string' where id = '$booking_id'");
+             }else{
+                    $query = mysqli_query($this->db, "UPDATE train_bookings set train_name = '$train_name', train_number = '$train_number',
+					boarding_point_taxivaxi='$boarding_point_taxivaxi', pickup_datetime_taxivaxi='$pickup_datetime_taxivaxi',
+					coach_number = '$coach_number', account_used='$account_used',
+					pnr_number='$pnr_number', coach_type_allocated = '$coach_type_allocated', quota = '$quota',
+					seat_number = '$seat_number', is_assign = 1,status_auth_taxivaxi = 3 , taxivaxi_assign_time=now(),booked_by='$booked_by_string' where id = '$booking_id'");
+             }
+
+            if ($query) {
+                mysqli_query($this->db, "UPDATE irctc_accounts set monthly_usage_count = monthly_usage_count + 1, booking_ids = CONCAT(booking_ids, '$booking_id',',') WHERE username = '$account_used' and booking_ids NOT LIKE '%$booking_id%'");
+
+                $query = "SELECT b.*,u.user_cid,u.user_name,u.user_contact,u.email, "
+                        . "a.corporate_name,a.contact_name `corporate_contact_name`, i.ticket, "
+                        . "a.contact_no `corporate_contact_no`,a.email `corporate_contact_email`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent "
+                        . "FROM train_bookings `b` "
+                        . "LEFT JOIN train_invoice `i` ON i.booking_id = b.id "
+                        . "INNER JOIN users `u` on b.user_id = u.id "
+                        . "INNER JOIN admins `a` on b.admin_id = a.id "
+                        . "INNER JOIN sms_sender_ids `ssi` on ssi.id = a.sms_sender_id "
+                        . "WHERE  b.is_deleted = 0 and b.id = '$booking_id'";
+                
+                //$response = array('success' => "0", 'error' => $query);
+                //$this->response($this->json($response), 200);
+                    
+                $sql = mysqli_query($this->db, $query);
+                
+                $booking_details = array();
+                if (mysqli_num_rows($sql) > 0) 
+                {
+                    $booking_details = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                } 
+                else 
+                {
+                    $response = array('success' => "0", 'error' => "Booking Not Found");
+                    $this->response($this->json($response), 200);
+                }
+                $booking_details['booking_id'] = $booking_details['reference_no'];
+                $sms_sender_id = $booking_details['sms_sender_id'];
+                $is_whatsapp_sent = $booking_details['is_whatsapp_sent'];
+                $is_sms_sent = $booking_details['is_sms_sent'];
+                $admin_id = $booking_details['admin_id'];
+                $billing_entity= $booking_details['billing_entity'];
+                
+                $sms_sender_id_escaped = mysqli_real_escape_string($this->db, $sms_sender_id);
+                
+                $ticket_path = $booking_details['ticket'];
+                $reference_no = $booking_details['reference_no'];
+
+                $oes = array();
+                $sqlp = mysqli_query($this->db, "select p.* from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id' ORDER BY pb.id");
+
+                $seat_nos = ""; //Comma Separated for SMS to SPOC
+                
+                
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $regards = $email_content_details['regards'];
+                    
+                $support_number = $email_content_details['train_support_number'];
+
+                // $sms_sender_id = 'COTRAV';
+                if (mysqli_num_rows($sqlp) > 0) 
+                {
+                    $i = 1;
+                    while ($rltp = mysqli_fetch_array($sqlp, MYSQLI_ASSOC)) 
+                    {
+                        $people_id = $rltp['id'];
+
+                        $coach_number = $this->_request['coach_no_' . $i];
+                        $seat_number = $this->_request['seat_no_' . $i];
+
+                        $rltp['coach_no'] = $coach_number;
+                        $rltp['seat_no'] = $seat_number;
+                        $people_name = $rltp['people_name'];
+                        $people_contact = $rltp['people_contact'];
+                        $reference_no = $booking_details['reference_no'];
+
+                        if ($i == 1) {
+                            $seat_nos .= $coach_number . "-" . $seat_number;
+                        } else {
+                            $seat_nos .= ", " . $coach_number . "-" . $seat_number;
+                        }
+                        mysqli_query($this->db, "UPDATE people_train_bookings set coach_no = '$coach_number', seat_no = '$seat_number' WHERE booking_id = '$booking_id' and people_id = '$people_id'");
+                        
+                        // $send_sms = 1;
+                        // $sms_sender_id = 'COTRAV';
+
+                        //SMS to Employee
+                        if ($send_sms == 1) 
+                        {
+                            if ($sms_sender_id == 'TXIVXI'){
+                                $template_name = "Train Booking Assigned"; 
+                            
+                                
+                                $placeholders = [
+                                    'name' => $rltp['people_name'],
+                                    'reference_no' => $booking_details['reference_no'],
+                                    'train' => $train_name,
+                                    'train_no' => $train_number,
+                                    'pnr_no' => $pnr_number,
+                                    'coach_no' => $coach_number,
+                                    'seat_no' => $seat_number,
+                                    'coach_type' => $coach_type_allocated,
+                                    'time' => $pickup_datetime_taxivaxi,
+                                    'station' => $boarding_point_taxivaxi,
+                                    'number' => TAXIVAXI_BUS_TRN_NUMBER
+                                ];
+                                $sms_nodes[] = [
+                                    'template_name' => $template_name,
+                                    'contact_no' => $rltp['people_contact'],
+                                    'placeholders' => $placeholders
+                                ];
+                                
+                                // $msg = "Dear " . $rltp['people_name'] . ",\n\nYour Booking ID " . $booking_details['reference_no'] . " assigned by TaxiVaxi.\n\nTrain: $train_name\nTrain No.:$train_number\nPNR No.: $pnr_number\nCoach No.:$coach_number\nSeat No.: $seat_number\nCoach Type: $coach_type_allocated\nBoarding Time: $pickup_datetime_taxivaxi\nBoarding Station: $boarding_point_taxivaxi\n\nIn case of any query, please call at " . TAXIVAXI_BUS_TRN_NUMBER . ".\n\nRegards,\nTaxiVaxi";
+                                // sendSMS($rltp['people_contact'], $message);
+                            
+                            }elseif ($sms_sender_id == 'COTRAV'){
+                                $template_name = "booking_assigned"; 
+                                $placeholders = [
+                                    'name' => $rltp['people_name'],
+                                    'reference_no' => $booking_details['reference_no'],
+                                ];
+                                $sms_nodes[] = [
+                                    'template_name' => $template_name,
+                                    'contact_no' => $rltp['people_contact'],
+                                    'placeholders' => $placeholders
+                                ];
+                                
+                            }
+                            //Send WhatsApp Message
+                            
+                            
+                            
+                            
+                            if ($sms_sender_id == 'TXIVXI'){
+                                $dynamicData = [$people_name,$reference_no,$train_name,$train_number,$pnr_number,$coach_number,$seat_number,$coach_type_allocated,$pickup_datetime_taxivaxi,$boarding_point_taxivaxi,TAXIVAXI_BUS_TRN_NUMBER];
+                                sendWhatsappMessage('train_booking_assigned', $dynamicData, $ticket_path, '91'.$people_contact,$reference_no);
+                            }else if($sms_sender_id == 'COTRAV'){
+                                if($is_whatsapp_sent){
+                                    if($email_content_details['admin_id'] == "76" || $email_content_details['admin_id'] == "0"){
+                                        $dynamicData = [$people_name,$reference_no,$train_name,$train_number,$pnr_number,$coach_number,$seat_number,$coach_type_allocated,$pickup_datetime_taxivaxi,$boarding_point_taxivaxi,$support_number];
+                                        sendCheerioWhatsTXIVXIappMessage($people_contact,'train_booking_assigned1', $dynamicData,$ticket_path,$reference_no);
+                                    }else{
+                                        $dynamicData = [$people_name,$reference_no,$train_name,$train_number,$pnr_number,$coach_number,$seat_number,$coach_type_allocated,$pickup_datetime_taxivaxi,$boarding_point_taxivaxi,$support_number,$regards];
+                                        sendCheerioWhatsTXIVXIappMessage($people_contact,'train_booking_assigned2', $dynamicData,$ticket_path,$reference_no);
+                                    }
+                                    
+                                }
+                            }
+                        }
+
+
+                        $oes[] = $rltp;
+                        $i++;
+                    }
+                } 
+                else 
+                {
+                    $response = array('success' => "0", 'error' => "Passengers Not Found");
+                    $this->response($this->json($response), 200);
+                }
+                $raised_by=$booking_details['created_type'];
+                if ($sms_sender_id == 'COTRAV')
+                $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                
+                $emailSendDetails=$this->getEmailSendDetails($raised_by, $admin_id, $oes, $booking_details, $service_type = 'Bus-Train',$sms_sender_id,'1','bus-train@cotrav.co','Assigned',$billing_entity);
+                $to=$emailSendDetails['to'];
+                $cc_addresses = $emailSendDetails['cc_email'];
+                
+                if (!in_array($raised_by, ["Employee", "employee", "Employee (online)"])) {
+                     if ($send_email == 1) {
+                    if ($booking_details['admin_id'] == '138'){
+                       if($sms_sender_id == 'TXIVXI'){
+                            $mail_body = trainBookingAssigned($booking_details, $oes, 'spoc');
+                            $this->sendAsyncEmail("sendEmail",'sapna@pragati.group', $booking_details['reference_no'] . " | Train Details Confirmed" , $mail_body,"",'bus-train@cotrav.co',"","",$ticket_path);
+                           $this->sendAsyncEmail("sendEmail",$to, $booking_details['reference_no'] . " | Train Details Confirmed", $mail_body,"",'bus-train@cotrav.co',$cc_addresses,"",$ticket_path);
+                        }else if($sms_sender_id == 'COTRAV'){
+                            $mail_body = cttrainBookingAssignedSpoc($booking_details, $oes, 'spoc','',$email_content_details);
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",'sapna@pragati.group', $booking_details['reference_no'] . " | Train Details Confirmed" , $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'], $email_content_details['cc_emails'],"",$ticket_path);
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, $booking_details['reference_no'] . " | Train Details Confirmed" , $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'], $cc_addresses,"",$ticket_path);
+                            
+                        } 
+                    }
+                    else{
+                        if($sms_sender_id == 'TXIVXI'){
+                            $mail_body = trainBookingAssigned($booking_details, $oes, 'spoc');
+                            $this->sendAsyncEmail("sendEmail",$to, $booking_details['reference_no'] . " | Train Details Confirmed", $mail_body,"",'bus-train@cotrav.co', $cc_addresses,"",$ticket_path);
+                        }else if($sms_sender_id == 'COTRAV'){
+                            $mail_body = cttrainBookingAssignedSpoc($booking_details, $oes, 'spoc','',$email_content_details);
+                                $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, $booking_details['reference_no'] . " | Train Details Confirmed" , $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'], $cc_addresses,"",$ticket_path);
+                            
+                        }
+                    }
+                      }
+                }else{
+                    if ($send_email == 1) {
+                  
+                    //Email to employee
+                    foreach ($oes as $oe) {
+                        if ($sms_sender_id == 'TXIVXI'){
+                            $mail_body = trainBookingAssigned($booking_details, $oes, 'employee', $oe["people_name"]);
+                            $this->sendAsyncEmail("sendEmail",$to, $booking_details['reference_no'] . " | Train Details Confirmed", $mail_body,"","bus-train@cotrav.co", $cc_addresses,"",$ticket_path);
+                        }else if ($sms_sender_id == 'COTRAV'){
+                            $mail_body = cttrainBookingAssignedEmployee($booking_details, $oes, 'employee', $oe["people_name"],$email_content_details);
+                            $this->sendAsyncEmail("sendCotravCustomizeEmail",$to, $booking_details['reference_no'] . " | Train Details Confirmed", $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$cc_addresses,"",$ticket_path);
+                            
+                        }
+                        
+                    }
+                }
+                }
+
+                //SMS to SPOC
+                //$m = "Dear ".$booking_details['user_name'].",\n\nYour Booking ID ".$booking_details['reference_no']." assigned by TaxiVaxi.\n\nTrain: $train_name\nTrain No.:$train_number\nPNR No.: $pnr_number\nCoach No.:$coach_number\nSeat No.: $seat_number\nCoach Type: $coach_type_allocated\nBoarding Time: $pickup_datetime_taxivaxi\nBoarding Station: $boarding_point_taxivaxi\n\nIn case of any query, please call at ".TAXIVAXI_BUS_TRN_NUMBER.".\n\nRegards,\nTaxiVaxi";
+                if ($send_sms == 1) {
+                    if ($sms_sender_id == 'TXIVXI'){
+                        $template_name = "Train Booking Assigned"; 
+                    
+                        
+                        $placeholders = [
+                            'name' => $booking_details['user_name'],
+                            'reference_no' => $booking_details['reference_no'],
+                            'train' => $train_name,
+                            'train_no' => $train_number,
+                            'pnr_no' => $pnr_number,
+                            'coach_no' => $coach_number,
+                            'seat_no' => $seat_number,
+                            'coach_type' => $coach_type_allocated,
+                            'time' => $pickup_datetime_taxivaxi,
+                            'station' => $boarding_point_taxivaxi,
+                            'number' => TAXIVAXI_BUS_TRN_NUMBER
+                        ];
+                        $sms_nodes[] = [
+                            'template_name' => $template_name,
+                            'contact_no' => $booking_details['user_contact'],
+                            'placeholders' => $placeholders
+                        ];
+                        
+                    }
+                    // elseif ($sms_sender_id == 'COTRAV'){
+                    //     $template_name = "booking_assigned"; 
+                    //     $placeholders = [
+                    //         'name' => $booking_details['user_name'],
+                    //         'reference_no' => $booking_details['reference_no'],
+                    //     ];
+                    //     $sms_nodes[] = [
+                    //         'template_name' => $template_name,
+                    //         'contact_no' => $booking_details['user_contact'],
+                    //         'placeholders' => $placeholders
+                    //     ];
+                        
+                    // }
+                    // $m = "Dear " . $booking_details['user_name'] . ",\n\nYour Booking ID " . $booking_details['reference_no'] . " assigned by TaxiVaxi.\n\nTrain: $train_name\nTrain No.:$train_number\nPNR No.: $pnr_number\nSeat(s): $seat_nos\nCoach Type: $coach_type_allocated\nBoarding Time: $pickup_datetime_taxivaxi\nBoarding Station: $boarding_point_taxivaxi\n\nIn case of any query, please call at " . TAXIVAXI_BUS_TRN_NUMBER . ".\n\nRegards,\nTaxiVaxi";
+                    // sendESMS($booking_details['user_contact'], $m);
+                }
+
+                //Insert Assign Log
+                mysqli_query($this->db, "INSERT INTO train_assign_log(booking_id,taxivaxi_user_id,train_name,train_no,pnr_no,boarding_time,boarding_point,account_used) VALUES ('$booking_id','$auth_id','$train_name','$train_number','$pnr_number','$pickup_datetime_taxivaxi','$boarding_point_taxivaxi','$account_used')");
+                
+                mysqli_query($this->db, "UPDATE train_bookings set last_assign_by = '$auth_id' where id = '$booking_id'");
+                if ($is_assign == '1' && !$this->isTrainReassignApprover($auth_id)) {
+                    $this->markTrainReassignRequestUsed($booking_id, $auth_id);
+                }
+                
+                if($is_sms_sent){
+
+                    newsmstemplatefunction($sms_nodes,$sms_sender_id);
+                    
+                }
+                
+                $result = array('booking_id' => $booking_id, 'message' => 'Booking Assigned Successfully');
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'Could not Assign!!');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewTrainBookingTaxivaxi() {
+        $token_id = $this->_request['access_token'];
+        // $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        
+        $user_type = $this->_request['user_type'];
+        $authorize = $this->getauthorize($user_type,$token_id,$booking_id,'train');
+
+
+        try {
+        if($authorize){
+                $sql = mysqli_query($this->db, "SELECT tb.*,ti.ticket,
+					u.user_name, u.email `user_email`, u.user_contact,a.corporate_name, a.train_mgmt_fee, a.train_mgmt_fee_tatkal,sga.contact_no `approver1_contact`,sga.name `approver1_name`, 
+					sga.email `approver1_email`, sga.cid `approver1_cid`,ga.contact_no `approver2_contact`,ga.name `approver2_name`,ssi.sender_id `sms_sender_id`,a.is_sms_sent,a.is_whatsapp_sent,ta.username AS booked_by_name,cta.username AS cancelled_name_taxivaxi,a.is_train_mgmt_fee_per_booking,e.event_code,e.event_name
+					from train_bookings `tb`
+					INNER join admins `a` on tb.admin_id = a.id
+					left join sms_sender_ids `ssi` on a.sms_sender_id = ssi.id
+					left join train_invoice `ti` on tb.id = ti.booking_id
+					INNER join users `u` on tb.user_id = u.id
+					INNER join `groups` `g` on tb.group_id = g.id
+    				INNER join group_authenticater `ga` on ga.id = g.authenticater_id
+    				INNER join subgroups `sg` on tb.subgroup_id = sg.id
+    				INNER join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+    				LEFT JOIN taxivaxi_admins `ta` ON tb.booked_by = ta.id
+    				LEFT JOIN taxivaxi_admins `cta` ON tb.last_rejected_by = cta.id
+    				LEFT JOIN events `e` ON tb.event_id = e.id
+    				where  tb.is_deleted = 0 and  tb.id = '$booking_id'");
+
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $sms_sender_id = $result['sms_sender_id'];
+                $is_whatsapp_sent = $result['is_whatsapp_sent'];
+                $is_sms_sent = $result['is_sms_sent'];
+                
+                $result['booking_status'] = '';
+                if ($result['status_spoc'] == '1' && $result['status_employee'] == '1') {
+                    if ($result['status_auth1'] == '2' || $result['status_auth2'] == '2')
+                        $result['booking_status'] = 'Rejected By Approver';
+                    else if ($result['status_auth1'] == '1' || $result['status_auth2'] == '1') {
+                        if ($result['status_auth_taxivaxi'] == '1'){
+                            if ($sms_sender_id == 'TXIVXI') {
+                                $result['booking_status'] = 'Accepted By TaxiVaxi';
+                            } else if ($sms_sender_id == 'COTRAV') {
+                                $result['booking_status'] = 'Accepted By Vendor';
+                            }
+                        }
+                        elseif ($result['status_auth_taxivaxi'] == '2'){
+                            if ($sms_sender_id == 'TXIVXI') {
+                                $result['booking_status'] = 'Rejected By TaxiVaxi';
+                            } else if ($sms_sender_id == 'COTRAV') {
+                                $result['booking_status'] = 'Rejected By Vendor';
+                            }
+                        }
+                        elseif ($result['status_auth_taxivaxi'] == '3')
+                            $result['booking_status'] = 'Assigned';
+                        else
+                            $result['booking_status'] = 'Approved';
+                    }
+                    else
+                        $result['booking_status'] = 'Pending for Approval';
+                } else {
+                    if($result['status_spoc'] == '2'){
+                        $result['booking_status'] = 'Cancelled By SPOC';
+                    }else if($result['status_employee'] == '2'){
+                        $result['booking_status'] = 'Cancelled By Employee';
+                    }
+                    
+                }
+
+                $time_range = $result['time_range'];
+                $trs = explode('::', $time_range);
+                $result['requested_to_time'] = $trs[0];
+                $result['requested_from_time'] = $trs[1];
+                
+                $sqlfeedback = mysqli_query($this->db, "SELECT *
+					from feedback_types
+					where service_id = 0");
+				
+				$resultfeedback = array();
+				while ($rltfeedabck = mysqli_fetch_array($sqlfeedback, MYSQLI_ASSOC)) {
+                    array_push($resultfeedback, $rltfeedabck);
+                }
+				$result['Feedback_type'] = $resultfeedback;
+				
+				$sqlfeedbackd = mysqli_query($this->db, "SELECT tsf.*,ft.type as issue_types,fd.feedback_detail,
+            		CASE
+                        WHEN tsf.user_type = 'employee' THEN p.people_name
+                            ELSE u.user_name
+                        END AS user_name,
+                        (SELECT AVG(rating) FROM train_services_feedback WHERE booking_id = '$booking_id') AS average_rating
+                    from train_services_feedback `tsf`
+					left join feedback_types `ft` on ft.id = tsf.issue_type
+                    left join feedback_details `fd` on fd.id = tsf.issue_detail
+                    left join users u on u.id = tsf.user_id AND tsf.user_type != 'employee'
+                    left join people p on p.id = tsf.user_id AND tsf.user_type = 'employee'
+                    where booking_id = '$booking_id'");
+
+				
+				$resultfeedbackd = array();
+
+				while ($rltfeedabckd = mysqli_fetch_array($sqlfeedbackd, MYSQLI_ASSOC)) {
+
+                    array_push($resultfeedbackd, $rltfeedabckd);
+
+                }
+
+				$result['Feedback_details'] = $resultfeedbackd;
+				
+
+                $invoice_id = $result['invoice_id'];
+                $result2 = array();
+                $sql2 = mysqli_query($this->db, "SELECT p.*,ptb.id as people_booking_id,ptb.seat_no,ptb.coach_no,d.name as desigantion,ac.center_code `assessment_center_code`,ac.center_name `assessment_center_name`
+							from people `p`
+							left join people_train_bookings `ptb` on ptb.people_id = p.id
+							LEFT JOIN designations d ON d.id = p.designation
+							LEFT JOIN assessment_center `ac` ON ptb.assessment_center_id = ac.id
+							where ptb.booking_id = '$booking_id'");
+                while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                        $train = $rlt2['train_quota'];
+        
+                        $train_values = explode(',', $train);
+                        
+                        $train_names = array();
+                        
+                        foreach ($train_values as $train_value) {
+                            switch (trim($train_value)) {
+                                case '1':
+                                    $train_names[] = "Tatkal";
+                                    break;
+                                case '2':
+                                    $train_names[] = "Premium Tatkal";
+                                    break;
+                                case '3':
+                                    $train_names[] = "General";
+                                    break;
+                                default:
+                                    $train_names[] = "No Limit"; 
+                                    break;
+                            }
+                        }
+                        
+                        $rlt2['train_eligibility'] = implode(', ', $train_names);
+                    array_push($result2, $rlt2);
+                }
+                $result['People'] = $result2;
+
+                if ($result['status_auth_taxivaxi'] == '0') {
+                    $result['accepted_by_name'] = 'NA';
+                    $result['accept_time'] = 'NA';
+                } else {
+                    $sqla = mysqli_query($this->db, "SELECT ta.username `accepted_by_name`, bbal.accept_time from 
+						train_booking_accept_log `bbal`
+						left join taxivaxi_admins `ta` on bbal.taxivaxi_user_id = ta.id
+						WHERE bbal.booking_id = '$booking_id' ORDER BY bbal.accept_time desc LIMIT 1");
+
+                    if (mysqli_num_rows($sqla) > 0) {
+                        $rlta = mysqli_fetch_array($sqla, MYSQLI_ASSOC);
+                        $result['accepted_by_name'] = $rlta['accepted_by_name'];
+                        $result['accept_time'] = date('d M Y H:i', strtotime($rlta['accept_time']));
+                    } else {
+                        $result['accepted_by_name'] = 'NA';
+                        $result['accept_time'] = 'NA';
+                    }
+                }
+
+                $sqla = mysqli_query($this->db, "SELECT ta.username `assigned_by_name`, bbal.assign_date from 
+						train_assign_log `bbal`
+						left join taxivaxi_admins `ta` on bbal.taxivaxi_user_id = ta.id
+						WHERE bbal.booking_id = '$booking_id' ORDER BY bbal.assign_date desc LIMIT 1");
+
+                if (mysqli_num_rows($sqla) > 0) {
+                    $rlta = mysqli_fetch_array($sqla, MYSQLI_ASSOC);
+                    $result['assigned_by_name'] = $rlta['assigned_by_name'];
+                    $result['assign_time'] = date('d M Y H:i', strtotime($rlta['assign_date']));
+                } else {
+                    $result['assigned_by_name'] = 'NA';
+                    $result['assign_time'] = 'NA';
+                }
+
+                $result2 = array();
+                if ($invoice_id) {
+                    $sql2 = mysqli_query($this->db, "SELECT i.*, bills.bill_reference_no, bills.created_at `bill_created`
+							from train_invoice `i`
+							left join bills on i.bill_id = bills.id
+							where i.id = '$invoice_id' LIMIT 1");
+                    while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                        $invoice_status = $rlt2['status'];
+                        switch ($invoice_status) {
+                            case '1':
+                                $rlt2['invoice_status_str'] = 'Pending SPOC Approval';
+                                break;
+                            case '2':
+                                $rlt2['invoice_status_str'] = 'Pending Admin Approval';
+                                break;
+                            case '3':
+                                $rlt2['invoice_status_str'] = 'Comment By Client';
+                                break;
+                            case '4':
+                                $rlt2['invoice_status_str'] = 'Billed';
+                                break;
+                            case '5':
+                                $rlt2['invoice_status_str'] = 'Paid';
+                                break;
+                            case '6':
+                                $rlt2['invoice_status_str'] = 'Cleared for Billing';
+                                break;
+                            case '7':
+                                $rlt2['invoice_status_str'] = 'Invoice Rejected By Client';
+                                $rlt2['status'] = '3';
+                                break;
+                            case '8':
+                                $rlt2['invoice_status_str'] = 'Not to be Billed';
+                                break;
+                            case '9':
+                                $result['invoice_status_str'] = 'Pending for Billing Approval';
+                                break;
+                            case '10':
+                                $result['invoice_status_str'] = 'Proforma Invoice Generated';
+                                break;
+                        }
+                        array_push($result2, $rlt2);
+                    }
+                    $result['InvoiceDetail'] = $result2;
+                }
+                $result = array('access_token' => $token_id, 'BookingDetail' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        }else{
+                $response = array('success' => "0", 'error' => 'You are not authorized to view or manage this booking.', 'id' => $booking_id);
+                $this->response($this->json($response), 200);
+        }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllTrainInvoices() {
+        $token_id = $this->_request['access_token'];
+        $type = $this->_request['type'];
+        $user_type = $this->_request['user_type'];
+        switch ($user_type) {
+            case 'taxivaxi': //TaxiVaxi User
+                $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                break;
+            case 'cadmin': //Corporate Admin
+                $admin = $this->checkAdmin($token_id);
+                $auth_id = $admin['admin_id'];
+                break;
+            case 'approver1': //Approver 1
+                $auth_id = $this->checkAuthone($token_id);
+                break;
+            case 'approver2':
+                $auth_id = $this->checkAuthtwo($token_id);
+                break;
+            case 'spoc':
+                $auth_id = $this->checkEmployee($token_id);
+                break;
+        }
+        //$auth_id = $this->checkTaxivaxiAdmin($token_id);
+        try {
+            if($type == '100')
+            {
+                $query = "SELECT
+                    b.*,bl.bill_reference_no,
+                    i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`,  i.bill_id, i.accepted_by, i.rejected_by,i.is_cancelled, i.created `invoice_created`, i.spoc_accept_time,
+                    u.user_cid, u.user_name, u.user_contact,
+                    a.corporate_code, a.corporate_name
+                    from train_bookings `b`
+                    INNER join users `u` on b.user_id = u.id
+                    INNER join subgroups `sg` on b.subgroup_id = sg.id
+                    INNER join subgroup_authenticater `sga` on sg.authenticater_id = sga.id
+                    INNER join `groups` `g` on b.group_id = g.id
+                    INNER join group_authenticater `ga` on g.authenticater_id = ga.id
+                    left join train_invoice `i` on b.invoice_id = i.id
+                    left join bills `bl` on i.bill_id = bl.id
+                    INNER join admins `a` on b.admin_id=a.id
+                    where  b.is_deleted = 0 and b.is_invoice = 1 and i.status IN (1,2,3,6,7) AND b.booking_datetime > '2023-04-01'";
+            }
+            elseif ($type != '3') { //This can be 3 or 7
+                $query = "SELECT
+                    b.*,bl.bill_reference_no,
+                    i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`,  i.bill_id, i.accepted_by, i.rejected_by,i.is_cancelled, i.created `invoice_created`, i.spoc_accept_time,
+                    u.user_cid, u.user_name, u.user_contact,
+                    a.corporate_code, a.corporate_name
+                    from train_bookings `b`
+                    INNER join users `u` on b.user_id = u.id
+                    INNER join subgroups `sg` on b.subgroup_id = sg.id
+                    INNER join subgroup_authenticater `sga` on sg.authenticater_id = sga.id
+                    INNER join `groups` `g` on b.group_id = g.id
+                    INNER join group_authenticater `ga` on g.authenticater_id = ga.id
+                    left join train_invoice `i` on b.invoice_id = i.id
+                    left join bills `bl` on i.bill_id = bl.id
+                    INNER join admins `a` on b.admin_id=a.id
+                    where  b.is_deleted = 0 and b.is_invoice = 1 and i.status = '$type'";
+            } else {
+                $query = "SELECT
+                    b.*,bl.bill_reference_no,
+                    i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`,  i.bill_id, i.accepted_by, i.rejected_by, i.created `invoice_created`, i.spoc_accept_time,
+                    u.user_cid, u.user_name, u.user_contact,
+                    a.corporate_code, a.corporate_name
+                    from train_bookings `b`
+                    INNER join users `u` on b.user_id = u.id
+                    INNER join subgroups `sg` on b.subgroup_id = sg.id
+                    INNER join subgroup_authenticater `sga` on sg.authenticater_id = sga.id
+                    INNER join `groups` `g` on b.group_id = g.id
+                    INNER join group_authenticater `ga` on g.authenticater_id = ga.id
+                    left join train_invoice `i` on b.invoice_id = i.id
+                    INNER join admins `a` on b.admin_id=a.id
+                    left join bills `bl` on i.bill_id = bl.id
+                    where  b.is_deleted = 0 and b.is_invoice = 1 and (i.status =3 or i.status=7)";
+            }
+
+            switch ($user_type) {
+                case 'cadmin': //Corporate Admin
+                    $query .= " and b.admin_id = '$auth_id'";
+                    break;
+                case 'approver1': //Approver 1
+                    $query .= " and sga.id = '$auth_id'";
+                    break;
+                case 'approver2':
+                    $query .= " and ga.id = '$auth_id'";
+                    break;
+                case 'spoc':
+                    $query .= " and b.user_id = '$auth_id'";
+                    break;
+            }
+
+            $query .= " order by b.id desc";
+
+            /* $response = array('success' => "0", 'error' => $query);
+              $this->response($this->json($response),200); */
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+     private function addTrainInvoice() {
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_id = $this->_request['booking_id'];
+        $vendor_bill_no = $this->_request['vendor_bill_no'];
+        if ($this->_request['vendor_tax_amount'])
+            $vendor_tax_amount = $this->_request['vendor_tax_amount'];
+        else
+            $vendor_tax_amount = 0;
+        if ($this->_request['total_ex_tax'])
+            $total_ex_tax = $this->_request['total_ex_tax'];
+        else
+            $total_ex_tax = 0;
+        $vendor_gst_id = $this->_request['vendor_gst_id'];
+        $sac_code = $this->_request['sac_code'];
+        if ($this->_request['vendor_tax_amount'])
+            $vendor_bill_date = $this->_request['vendor_bill_date'];
+         $portal_used = $this->_request['account_used'];
+        $total_ex_surcharge = floatval($this->_request['total']);
+        $surcharge = round(0.02 * $total_ex_surcharge, 2);
+        if ($surcharge < 11.5) {
+            $surcharge = 11.5;
+        }
+        $total = floatval($this->_request['total']) + $surcharge;
+        $sqlt=mysqli_query($this->db,"SELECT a.is_train_mgmt_fee_per_booking,a.train_mgmt_fee,a.train_mgmt_fee_tatkal,tb.quota FROM `admins` `a` INNER JOIN train_bookings `tb` ON a.id=tb.admin_id WHERE tb.id= '$booking_id' LIMIT 1");
+        if (mysqli_num_rows($sqlt) > 0) {
+                $result_a = mysqli_fetch_array($sqlt, MYSQLI_ASSOC);
+                $is_train_mgmt_fee_per_booking = $result_a['is_train_mgmt_fee_per_booking'];
+                $quota = $result_a['quota'];
+                if($quota=='Tatkal')
+                $train_mgmt_fee=$result_a['train_mgmt_fee_tatkal'];
+                else
+                $train_mgmt_fee = $result_a['train_mgmt_fee'];
+        }
+        if($is_train_mgmt_fee_per_booking)
+        $taxivaxi_charge=$train_mgmt_fee;
+        else
+        $taxivaxi_charge = floatval($this->_request['taxivaxi_charge']);
+        $taxivaxi_tax_rate = floatval($this->_request['taxivaxi_tax_rate']);
+        $taxivaxi_tax_charge = floatval($this->_request['taxivaxi_tax_charge']);
+        $mgmt_fee_igst_rate = 18; //floatval($this->_request['mgmt_fee_igst_rate']);
+        $mgmt_fee_cgst_rate = 0; //floatval($this->_request['mgmt_fee_cgst_rate']);
+        $mgmt_fee_sgst_rate = 0; //floatval($this->_request['mgmt_fee_sgst_rate']);
+        $mgmt_fee_igst = ($taxivaxi_charge * $mgmt_fee_igst_rate) / 100; //floatval($this->_request['mgmt_fee_igst']);
+        $mgmt_fee_cgst = ($taxivaxi_charge * $mgmt_fee_cgst_rate) / 100; //floatval($this->_request['mgmt_fee_cgst']);
+        $mgmt_fee_sgst = ($taxivaxi_charge * $mgmt_fee_sgst_rate) / 100; //floatval($this->_request['mgmt_fee_sgst']);
+        $sub_total = floatval($this->_request['sub_total']);
+
+        $invoice_id = '';
+        $sq=mysqli_query($this->db,"select date_of_journey from train_bookings where id='$booking_id'");
+         $rlt = mysqli_fetch_array($sq, MYSQLI_ASSOC);
+        $pickup_datetime = $rlt['date_of_journey'];
+
+        $pickup_ts = strtotime($pickup_datetime);
+        $limit_ts  = strtotime('+2 days', $pickup_ts);
+        if((time() > $limit_ts) && ($auth_id!='103' && $auth_id!='8')) {
+            $success = array( 'success' => "0", "error" => "Journey date has already passed. You cannot assign or reassign.");
+            $this->response($this->json($success), 200);
+        }
+        try {
+            $sql = mysqli_query($this->db, "SELECT b.reference_no, a.has_billing_spoc_auth_level, a.has_billing_admin_auth_level from train_bookings `b` left join admins `a` on b.admin_id = a.id where b.id = '$booking_id'");
+            $has_billing_spoc_auth_level;
+            $has_billing_admin_auth_level;
+            if (mysqli_num_rows($sql) > 0) {
+                $result_a = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $has_billing_spoc_auth_level = $result_a['has_billing_spoc_auth_level'];
+                $has_billing_admin_auth_level = $result_a['has_billing_admin_auth_level'];
+                 $reference_no = $result_a['reference_no'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT id from train_invoice WHERE booking_id = '$booking_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $invoice_id = $rlt['id'];
+                mysqli_query($this->db, "UPDATE train_invoice set total_ex_surcharge = '$total_ex_surcharge', surcharge = '$surcharge', total = '$total',taxivaxi_charge='$taxivaxi_charge',taxivaxi_tax_rate = '$taxivaxi_tax_rate',taxivaxi_tax_charge = '$taxivaxi_tax_charge', mgmt_fee_igst_rate = '$mgmt_fee_igst_rate', mgmt_fee_cgst_rate = '$mgmt_fee_cgst_rate', mgmt_fee_sgst_rate = '$mgmt_fee_sgst_rate', mgmt_fee_igst = '$mgmt_fee_igst', mgmt_fee_cgst = '$mgmt_fee_cgst', mgmt_fee_sgst = '$mgmt_fee_sgst', sub_total = '$sub_total', total_ex_tax = '$total_ex_tax',modified_by='$admin_id' WHERE booking_id = '$booking_id'");
+                if (mysqli_error($this->db)) {
+                    $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                try {
+                    $status = 1;
+                    $previous_status = 0;
+
+                    if ($has_billing_spoc_auth_level == '0' && $has_billing_admin_auth_level == '0') {
+                        $status = 6;
+                        $previous_status = 2;
+                    } elseif ($has_billing_spoc_auth_level == '0' && $has_billing_admin_auth_level == '1') {
+                        $status = 2;
+                        $previous_status = 1;
+                    }
+
+                    $query = "INSERT into train_invoice (booking_id, total_ex_surcharge, surcharge,
+							mgmt_fee_igst_rate,mgmt_fee_cgst_rate,mgmt_fee_sgst_rate,
+							mgmt_fee_igst,mgmt_fee_cgst,mgmt_fee_sgst,
+							total,taxivaxi_charge, taxivaxi_tax_rate, taxivaxi_tax_charge, sub_total,
+							is_paid, created, modified,
+							status, previous_status,total_ex_tax,modified_by)
+							VALUES ('$booking_id', '$total_ex_surcharge', '$surcharge',
+							'$mgmt_fee_igst_rate','$mgmt_fee_cgst_rate','$mgmt_fee_sgst_rate',
+							'$mgmt_fee_igst','$mgmt_fee_cgst','$mgmt_fee_sgst',
+								'$total', '$taxivaxi_charge', '$taxivaxi_tax_rate', '$taxivaxi_tax_charge', '$sub_total',
+								0, now(), now(),
+								'$status', '$previous_status','$total_ex_tax','$admin_id')";
+
+                    mysqli_query($this->db, $query);
+
+                    if (mysqli_error($this->db)) {
+                        $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                        $this->response($this->json($response), 200);
+                    }
+                    $invoice_id = mysqli_insert_id($this->db);
+                } catch (Exception $e) {
+                    $response = array('success' => "0", 'error' => $e->getMessage());
+                    $this->response($this->json($response), 200);
+                }
+            }
+
+                                    $bookingCheck = mysqli_query($this->db, "
+                                    SELECT portal_id 
+                                    FROM wallet_passbook 
+                                    WHERE booking_id = '$reference_no' 
+                                    AND transaction_type = 'debit'
+                                    ORDER BY id DESC LIMIT 1
+                                ");
+
+                                $old_portal_id = 0;
+                                if (mysqli_num_rows($bookingCheck) > 0) {
+                                    $row = mysqli_fetch_assoc($bookingCheck);
+                                    $old_portal_id = $row['portal_id'];
+                                }
+
+
+                                $netQuery = mysqli_query($this->db, "
+                                    SELECT 
+                                        IFNULL(SUM(CASE WHEN transaction_type = 'debit' THEN amount ELSE -amount END), 0) AS net_amount
+                                    FROM wallet_passbook
+                                    WHERE booking_id = '$reference_no'
+                                ");
+
+                                $old_amount = 0;
+                                if (mysqli_num_rows($netQuery) > 0) {
+                                    $netRow = mysqli_fetch_assoc($netQuery);
+                                    $old_amount = floatval($netRow['net_amount']);
+                                }
+
+                                // ========================== EXISTING LOGIC BELOW (unchanged) ==========================
+
+                                  $getPortal = mysqli_query($this->db, "
+                                    SELECT p.id AS portal_id,ta.username,p.name AS portal_name,p.min_balance,p.responsible_user, ta.email, pw.wallet_balance, p.is_default
+                                        FROM portals AS p 
+                                      LEFT  JOIN portal_wallets AS pw ON p.id = pw.portal_id
+                                      LEFT  JOIN taxivaxi_admins AS ta ON ta.id=p.responsible_user
+                                        WHERE p.name = '$portal_used'
+                                    ");
+
+                                    if (mysqli_num_rows($getPortal) > 0) {
+
+                                        $portal = mysqli_fetch_assoc($getPortal);
+
+                                        $portal_id        = $portal['portal_id'];
+                                        $current_balance  = floatval($portal['wallet_balance']);
+                                        $min_balance      = floatval($portal['min_balance']);
+                                        $responsible_email = $portal['email'];
+                                        $is_default       = intval($portal['is_default']);
+
+                                        //  LOW BALANCE MAIL SENDING (Correctly Placed)
+                                        if ($current_balance < $min_balance) {
+
+                                            // $mail_body = sendLowBalanceNotificationEmail($portal);
+
+                                            // sendEmailforaccountdetail(
+                                            //     $responsible_email,
+                                            //     "Portal Wallet Balance Alert",
+                                            //     $mail_body
+                                            // );
+                                        }
+                                    }
+
+                                    if ($is_default != 1) {
+
+                                        //  CASE 1: Different portal used, refund old and debit new
+                                        if ($old_portal_id != 0 && $old_portal_id != $portal_id) {
+
+                                            $old_is_default = 0;
+                                            $oldPortalCheck = mysqli_query($this->db, "
+                                                SELECT is_default FROM portals WHERE id = '$old_portal_id'
+                                            ");
+                                            if (mysqli_num_rows($oldPortalCheck) > 0) {
+                                                $oldPortal = mysqli_fetch_assoc($oldPortalCheck);
+                                                $old_is_default = intval($oldPortal['is_default']);
+                                            }
+
+                                            if ($old_is_default != 1) {
+                                                $refund_remarks = mysqli_real_escape_string($this->db, "Refund due to booking reassignment");
+
+                                                // Refund old portal
+                                                mysqli_query($this->db, "
+                                                    UPDATE portal_wallets 
+                                                    SET wallet_balance = wallet_balance + $old_amount, 
+                                                        modified_by = '$admin_id', 
+                                                        modified_at = NOW()
+                                                    WHERE portal_id = '$old_portal_id'
+                                                ");
+
+                                                $refundInsert = "
+                                                    INSERT INTO wallet_passbook
+                                                    (portal_id, service_type, transaction_type, amount, balance_before, balance_after, transaction_date, booking_id, created_by, created_at, remarks)
+                                                    VALUES
+                                                    (
+                                                        '$old_portal_id', 'Train', 'credit', '$old_amount',
+                                                        (SELECT wallet_balance - $old_amount FROM portal_wallets WHERE portal_id='$old_portal_id'),
+                                                        (SELECT wallet_balance FROM portal_wallets WHERE portal_id='$old_portal_id'),
+                                                        NOW(), '$reference_no', '$admin_id', NOW(), '$refund_remarks'
+                                                    )
+                                                ";
+                                                if (!mysqli_query($this->db, $refundInsert)) {
+                                                    echo "Error (refund insert): " . mysqli_error($this->db);
+                                                }
+                                            }
+
+                                            // Debit new portal
+                                            $debit_remarks = mysqli_real_escape_string($this->db, "Booking reassigned, debit amount");
+                                            $new_balance = $current_balance - $total_ex_surcharge;
+
+                                            mysqli_query($this->db, "
+                                                UPDATE portal_wallets 
+                                                SET wallet_balance = '$new_balance', 
+                                                    modified_by = '$admin_id', 
+                                                    modified_at = NOW()
+                                                WHERE portal_id = '$portal_id'
+                                            ");
+
+                                            $debitInsert = "
+                                                INSERT INTO wallet_passbook
+                                                (portal_id, service_type, transaction_type, amount, balance_before, balance_after, booking_id, transaction_date, created_by, created_at, remarks)
+                                                VALUES
+                                                ('$portal_id', 'Train', 'debit', '$total_ex_surcharge', '$current_balance', '$new_balance', '$reference_no', NOW(), '$admin_id', NOW(), '$debit_remarks')
+                                            ";
+                                            if (!mysqli_query($this->db, $debitInsert)) {
+                                                echo "Error (debit insert): " . mysqli_error($this->db);
+                                            }
+
+                                        } else {
+
+                                            //  CASE 2: Same portal — just adjust difference
+                                           $diff = $total_ex_surcharge - $old_amount;
+
+                                            if ($diff != 0) {
+
+                                               
+                                                $new_balance = $current_balance + $old_amount;
+                                                $remarks = "Booking amount change, refund credited";
+                                                $remarks = mysqli_real_escape_string($this->db, $remarks);
+
+                                                mysqli_query($this->db, "
+                                                    UPDATE portal_wallets 
+                                                    SET wallet_balance = '$new_balance', 
+                                                        modified_by = '$admin_id', 
+                                                        modified_at = NOW()
+                                                    WHERE portal_id = '$portal_id'
+                                                ");
+
+                                                mysqli_query($this->db, "
+                                                    INSERT INTO wallet_passbook
+                                                    (portal_id, service_type, transaction_type, amount,
+                                                    balance_before, balance_after, transaction_date,
+                                                    booking_id, created_by, created_at, remarks)
+                                                    VALUES
+                                                    ('$portal_id', 'Train', 'credit', '$old_amount',
+                                                    '$current_balance', '$new_balance',
+                                                    NOW(), '$reference_no', '$admin_id', NOW(), '$remarks')
+                                                ");
+
+                                              
+                                                $current_balance = $new_balance;
+                                                $new_balance = $current_balance - $total_ex_surcharge;
+                                                $remarks = "Booking assign amount debited";
+                                                $remarks = mysqli_real_escape_string($this->db, $remarks);
+
+                                                mysqli_query($this->db, "
+                                                    UPDATE portal_wallets 
+                                                    SET wallet_balance = '$new_balance', 
+                                                        modified_by = '$admin_id', 
+                                                        modified_at = NOW()
+                                                    WHERE portal_id = '$portal_id'
+                                                ");
+
+                                                $insertQuery = "
+                                                    INSERT INTO wallet_passbook
+                                                    (portal_id, service_type, transaction_type, amount,
+                                                    balance_before, balance_after, transaction_date,
+                                                    booking_id, created_by, created_at, remarks)
+                                                    VALUES
+                                                    ('$portal_id', 'Train', 'debit', '$total_ex_surcharge',
+                                                    '$current_balance', '$new_balance',
+                                                    NOW(), '$reference_no', '$admin_id', NOW(), '$remarks')
+                                                ";
+
+                                                if (!mysqli_query($this->db, $insertQuery)) {
+                                                    echo "Error (update insert): " . mysqli_error($this->db);
+                                                }
+                                            }
+                                        }
+                                    }
+                                
+
+
+
+            if ($invoice_id) {
+                try {
+                    $query = mysqli_query($this->db, "UPDATE train_bookings SET is_invoice=1, invoice_id='$invoice_id' WHERE id = '$booking_id'");
+                } catch (Exception $e) {
+                    $response = array('success' => "0", 'error' => $e->getMessage());
+                    $this->response($this->json($response), 200);
+                }
+
+                $result = array('rate_id' => $invoice_id, 'message' => 'Invoice Generated Successfully', 'invoice_id' => $invoice_id);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        $invoice_id = $this->_request['booking_id'];
+
+        switch ($user_type) {
+            case 'taxivaxi':
+                $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                break;
+            case 'cadmin':
+                $admin = $this->checkAdmin($token_id);
+                $auth_id = $admin['admin_id'];
+                break;
+            case 'approver1':
+                $auth_id = $this->checkAuthone($token_id);
+                break;
+            case 'approver2':
+                $auth_id = $this->checkAuthtwo($token_id);
+                break;
+            case 'spoc':
+                $auth_id = $this->checkEmployee($token_id);
+                break;
+            default:
+                $response = array('success' => "0", 'error' => 'Access Token is Empty');
+                $this->response($this->json($response), 200);
+                break;
+        }
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					i.*,
+					b.reference_no, b.booking_datetime,b.train_name,b.train_number,b.date_of_journey,b.pickup_datetime_taxivaxi
+				 	from train_invoice `i`
+				 	left join train_bookings `b` on i.booking_id=b.id
+				 	where i.id = '$invoice_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array('access_token' => $token_id, 'Invoice' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => $booking_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    //Billings
+
+
+    private function adminCommentTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $invoice_id = intval($this->_request['invoice_id']);
+        $comment = $this->_request['comment'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $rejected_by = $this->_request['rejected_by'];
+
+        $query = mysqli_query($this->db, "UPDATE train_invoice SET previous_status=status, status=7,
+				comment_client='$comment', comment_taxivaxi='', rejected_by='$rejected_by', admin_reject_time=now() WHERE id = $invoice_id");
+
+        $success = array('success' => "1", "error" => "", "response" => "Success");
+        $this->response($this->json($success), 200);
+    }
+
+    private function adminClearTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $invoice_id = intval($this->_request['invoice_id']);
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $accepted_by = $this->_request['accepted_by'];
+
+        $query = mysqli_query($this->db, "UPDATE train_invoice SET previous_status=status,
+				status=6, accepted_by='$accepted_by', admin_accept_time=now() WHERE id = $invoice_id");
+
+        $success = array('success' => "1", "error" => "", "response" => "Success");
+        $this->response($this->json($success), 200);
+    }
+
+    private function spocCommentTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $invoice_id = intval($this->_request['invoice_id']);
+        $comment = $this->_request['comment'];
+        $admin_id = $this->checkEmployee($token_id);
+        $rejected_by = $this->_request['rejected_by'];
+
+        $query = mysqli_query($this->db, "UPDATE train_invoice SET previous_status=status, status=3,
+				comment_client='$comment', comment_taxivaxi='', rejected_by='$rejected_by', spoc_reject_time=now() WHERE id = $invoice_id");
+
+        $success = array('success' => "1", "error" => "", "response" => "Success");
+        $this->response($this->json($success), 200);
+    }
+
+    private function spocClearTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $invoice_id = intval($this->_request['invoice_id']);
+        $admin_id = $this->checkEmployee($token_id);
+        $accepted_by = $this->_request['accepted_by'];
+
+        $sql = mysqli_query($this->db, "SELECT a.has_billing_spoc_auth_level, a.has_billing_admin_auth_level from train_invoice `i` left join train_bookings `b` on i.booking_id = b.id left join admins `a` on b.admin_id = a.id where i.id = '$invoice_id'");
+        $has_billing_spoc_auth_level;
+        $has_billing_admin_auth_level;
+        if (mysqli_num_rows($sql) > 0) {
+            $result_a = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $has_billing_spoc_auth_level = $result_a['has_billing_spoc_auth_level'];
+            $has_billing_admin_auth_level = $result_a['has_billing_admin_auth_level'];
+        }
+
+        if ($has_billing_spoc_auth_level == '1' && $has_billing_admin_auth_level == '0') {
+            $query = mysqli_query($this->db, "UPDATE train_invoice SET previous_status=2,
+				status=6, accepted_by='$accepted_by', spoc_accept_time=now() WHERE id = $invoice_id");
+        } else {
+            $query = mysqli_query($this->db, "UPDATE train_invoice SET previous_status=status,
+				status=2, accepted_by='$accepted_by', spoc_accept_time=now() WHERE id = $invoice_id");
+        }
+
+        $success = array('success' => "1", "error" => "", "response" => "Success");
+        $this->response($this->json($success), 200);
+    }
+
+    private function taxivaxiAdminCommentTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $invoice_id = intval($this->_request['invoice_id']);
+        $comment = $this->_request['comment'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $query = mysqli_query($this->db, "UPDATE train_invoice SET previous_status=status, status=1, comment_taxivaxi='$comment' WHERE id = $invoice_id");
+
+        $success = array('success' => "1", "error" => "", "response" => "Success");
+        $this->response($this->json($success), 200);
+    }
+
+    public function createBillTrainInvoice() {
+        $token_id = $this->_request['access_token'];
+        $invoice_ids = rtrim($this->_request['invoice_ids'], ",");
+        $invoice_count = count(explode(',', $invoice_ids));
+        $booking_ids = rtrim($this->_request['booking_ids'], ",");
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $sql_query2 = "SELECT SUM(sub_total) AS `sub_total` FROM train_invoice WHERE id IN(" . $invoice_ids . ")";
+        $sql = mysqli_query($this->db, $sql_query2);
+        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $sum_amount = $result['sub_total'];
+
+        $bk_id = explode(",", $booking_ids)[0];
+        $sql_query3 = "SELECT b.admin_id, a.corporate_code FROM train_bookings `b` left join admins `a` on b.admin_id=a.id WHERE  b.is_deleted = 0 and b.id='$bk_id'";
+        $sql3 = mysqli_query($this->db, $sql_query3);
+        $result = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+        $admin_id = $result['admin_id'];
+        $corporate_code = $result['corporate_code'];
+
+        mysqli_query($this->db, "INSERT INTO bills(invoice_ids, booking_ids, bill_amount, bill_type, admin_id, invoice_count) VALUES ('$invoice_ids', '$booking_ids', '$sum_amount', 4, '$admin_id','$invoice_count')");
+        $bill_id = (string) mysqli_insert_id($this->db);
+
+        $sql_query = "UPDATE train_invoice SET previous_status=status, status=4, bill_id=" . $bill_id . ", is_billed=1 WHERE id IN(" . $invoice_ids . ")";
+        $query = mysqli_query($this->db, $sql_query);
+
+        $bill_ref_no = $corporate_code . "BILL" . str_pad($bill_id, 4, "0", STR_PAD_LEFT);
+        $sql_query = "UPDATE bills SET bill_reference_no='" . $bill_ref_no . "' WHERE id=" . $bill_id;
+        $query = mysqli_query($this->db, $sql_query);
+
+        $success = array('success' => "1", "error" => "", "response" => $result['sub_total'], "bill_id" => $bill_ref_no);
+        $this->response($this->json($success), 200);
+    }
+
+    // ******* TRAIN LOGINS START *********//
+
+    // private function getAllTrainIds() {
+    //     $token_id = $this->_request['access_token'];
+    //     $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+    //     try {
+    //         $query = "SELECT * from irctc_accounts";
+    //         $sql = mysqli_query($this->db, $query);
+    //         if (mysqli_num_rows($sql) > 0) {
+    //             while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+    //                 $bookings_ids = $rlt['booking_ids'];
+    //                 $rlt['booking_ids'] = rtrim($bookings_ids, ",");
+    //                 $month_usage_count = $rlt['monthly_usage_count'];
+    //                 $usage_limit = $rlt['usage_limit'];
+    //                 $rlt['usage_left'] = $usage_limit - $month_usage_count;
+
+    //                 if ($month_usage_count >= $usage_limit) {
+    //                     $rlt['is_used'] = 1;
+    //                 } else
+    //                     $rlt['is_used'] = 0;
+
+    //                 $result[] = $rlt;
+    //             }
+    //             $result = array('access_token' => $token_id, 'Logins' => $result);
+    //             $success = array('success' => "1", "error" => "", "response" => $result);
+    //             $this->response($this->json($success), 200);
+    //         } else {
+    //             $response = array('success' => "0", 'error' => 'No Result Found');
+    //             $this->response($this->json($response), 200);
+    //         }
+    //     } catch (Exception $e) {
+    //         $response = array('success' => "0", 'error' => $e->getMessage());
+    //         $this->response($this->json($response), 200);
+    //     }
+    // }
+    
+    private function getAllTrainIds() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+    
+        try {
+            $query = "SELECT * FROM portals WHERE is_train='1' ORDER BY name";
+            $sql = mysqli_query($this->db, $query);
+    
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                 
+                    $result[] = $rlt;
+                }
+    
+                $responseData = array('access_token' => $token_id, 'Logins' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $responseData);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllStations() {
+        $token_id = $this->_request['access_token'];
+        //$admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            $query = "SELECT id, station_name, station_code from railway_stations";
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Stations' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function assignTrainId() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        // Request Parameters
+        $login_id = $this->_request['login_id'];
+        $used_by = $this->_request['used_by'];
+
+        try {
+            $query = "UPDATE irctc_accounts set is_used='1', used_by='$used_by', usage_started_at=now() where id = '$login_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array('access_token' => $token_id);
+            $success = array('success' => "1", 'message' => "Train Id assigned successfully", 'error' => "", "response" => $result);
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function addTrainId() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+        $usage_limit = $this->_request['usage_limit'];
+        $email_id = $this->_request['email_id'];
+        $contact_no = $this->_request['contact_no'];
+
+        if (!$usage_limit)
+            mysqli_query($this->db, "INSERT INTO irctc_accounts(username, password, email_id, contact_no) VALUES ('$username', '$password', '$email_id', '$contact_no')");
+        else
+            mysqli_query($this->db, "INSERT INTO irctc_accounts(username, password, usage_limit, email_id, contact_no) VALUES ('$username', '$password', '$usage_limit', '$email_id', '$contact_no')");
+        $train_id = (string) mysqli_insert_id($this->db);
+
+        if ($train_id) {
+            $success = array('success' => "1", "error" => "", "response" => 'Success');
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array('success' => "0", 'error' => 'Username Not Unique');
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewTrainId() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $login_id = $this->_request['login_id'];
+
+        try {
+            $query = "SELECT * from irctc_accounts WHERE id = '$login_id'";
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $bookings_ids = $rlt['booking_ids'];
+                $rlt['booking_ids'] = rtrim($bookings_ids, ",");
+                $month_usage_count = $rlt['monthly_usage_count'];
+                $usage_limit = $rlt['usage_limit'];
+                $rlt['usage_left'] = $usage_limit - $month_usage_count;
+
+                if ($month_usage_count >= $usage_limit) {
+                    $rlt['is_used'] = 1;
+                } else
+                    $rlt['is_used'] = 0;
+
+                $result = $rlt;
+
+                $result = array('access_token' => $token_id, 'LoginDetail' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editTrainId() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        // Request Parameters
+        $login_id = $this->_request['login_id'];
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+        $usage_limit = $this->_request['usage_limit'];
+        $email_id = $this->_request['email_id'];
+        $contact_no = $this->_request['contact_no'];
+        $is_blocked = $this->_request['is_blocked'];
+
+        try {
+            $query = "UPDATE irctc_accounts set username = '$username', password ='$password', usage_limit = '$usage_limit', email_id = '$email_id', contact_no = '$contact_no', is_blocked = '$is_blocked' where id = '$login_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array('access_token' => $token_id);
+            $success = array('success' => "1", 'message' => "IRCTC Id Edited successfully", 'error' => "", "response" => $result);
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getVendorInvoiceReport() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'] . " 23:59:59";
+        $admin_id = $this->_request['admin_id'];
+        $date_type = $this->_request['date_type']; //Booking Date or Service Date
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        if ($to_date)
+            $to_date = $to_date . " 23:59:59";
+
+        /* if(strtotime($from_date) < strtotime('2017-10-01'))
+          {
+          $response = array('success' => "0", 'error' => 'Report Available Only After 1st Oct 2017. Please contact Admin for previous dates report.');
+          $this->response($this->json($response),200);
+          } */
+
+        $query = "SELECT b.id,ta.username `assigned_by`, b.reference_no, b.from_city, b.to_city, b.pickup_datetime_taxivaxi, "
+                . "b.boarding_point_taxivaxi, b.booking_datetime, b.train_number, b.train_name, "
+                . "b.pnr_number, b.coach_type_allocated, b.quota, b.tr_no, b.assessment_code, u.user_name, "
+                . "i.vendor_gst_id,i.status as train_invoice_status, i.vendor_bill_no, i.vendor_bill_date, i.sac_code, i.vendor_tax_amount,"
+                . "i.total_ex_tax, i.total_ex_surcharge, i.surcharge, i.total, i.taxivaxi_charge, "
+                . "i.taxivaxi_tax_charge, i.sub_total, i.created `invoice_created`, i.is_cancelled, "
+                . "i.cancellation_charge, b.billing_entity, a.corporate_name,b.last_reject_date as reject_time,b.last_reject_reason as reject_reason "
+                . "from train_bookings `b` "
+                . "INNER JOIN admins `a` ON b.admin_id = a.id "
+                . "inner join users `u` on b.user_id = u.id "
+                . "inner join taxivaxi_admins `ta` on b.last_assign_by = ta.id "
+                . "inner join train_invoice `i` on b.invoice_id = i.id "
+                . "where  b.is_deleted = 0 and 1";
+
+        if ($date_type == "booking_date") {
+            $query .= " and b.booking_datetime between '$from_date' and '$to_date'";
+        } else {
+            $query .= " and b.pickup_datetime_taxivaxi between '$from_date' and '$to_date'";
+        }
+        if ($admin_id != 'all') {
+            $query .= " and b.admin_id = '$admin_id'";
+        }
+        $query .= " ORDER BY b.id";
+
+        //$response = array('success' => "0", 'error' => $query);
+        //$this->response($this->json($response),200);
+
+        $sql = mysqli_query($this->db, $query);
+
+        $result = array();
+        while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+            $rlt2['Booking ID'] = $rlt['reference_no'];
+            $rlt2['Client Name'] = $rlt['corporate_name'];
+            $rlt2['Billing Entity'] = $rlt['billing_entity'];
+            $rlt2['Assessment Code'] = $rlt['assessment_code'];
+            $rlt2['Travel Request Code'] = $rlt['tr_no'];
+            $rlt2['From City'] = $rlt['from_city'];
+            $rlt2['To City'] = $rlt['to_city'];
+            $rlt2['SPOC Name'] = $rlt['user_name'];
+            $rlt2['Passengers'] = '';
+            $rlt2['Passenger IDs'] = '';
+            $rlt2['Boarding Date'] = date('Y-m-d', strtotime($rlt['pickup_datetime_taxivaxi']));
+            $rlt2['Boarding Time'] = date('H:i', strtotime($rlt['pickup_datetime_taxivaxi']));
+            $rlt2['Booking Date'] = date('Y-m-d', strtotime($rlt['booking_datetime']));
+            $rlt2['Assigned By'] = $rlt['assigned_by'];
+            if ($rlt['is_cancelled'] == '1') {
+                $rlt2['Booking Status'] = 'Invoice Cancelled';
+            }else if(!empty($rlt['invoice_created'])){
+                $rlt2['Booking Status'] = 'Invoice Created';
+            }else{
+                $rlt2['Booking Status'] = '';
+            }
+            $rlt2['Booking Time'] = date('H:i', strtotime($rlt['booking_datetime']));
+            $rlt2['Boarding Point'] = $rlt['boarding_point_taxivaxi'];
+            $rlt2['Train Name'] = $rlt['train_name'];
+            $rlt2['Train No.'] = $rlt['train_number'];
+            $rlt2['PNR No.'] = $rlt['pnr_number'];
+            $rlt2['Coach Type'] = $rlt['coach_type_allocated'];
+            $rlt2['Quota Used'] = $rlt['quota'];
+            $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+            $rlt2['Cancellation Charge'] = '';
+            $rlt2['Cancellation Date'] = $rlt['reject_time'];
+            $rlt2['Cancellation Reason'] = $rlt['reject_reason'];
+            $rlt2['Surcharge'] = $rlt['surcharge'];
+            $rlt2['Total Price'] = $rlt['total'];
+            if ($rlt['is_cancelled'] == '1') {
+                $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                $rlt2['Total Price'] = $rlt['cancellation_charge'] + $rlt['surcharge'];
+            }
+            $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+            $rlt2['Tax On Mgmt Fee'] = $rlt['taxivaxi_tax_charge'];
+            $rlt2['Sub Total'] = $rlt['sub_total'];
+            $rlt2['Vendor Taxable Amount'] = $rlt['total_ex_tax'];
+            $rlt2['Vendor GST Amount'] = $rlt['vendor_tax_amount'];
+            $rlt2['Vendor Bill Date'] = date('Y-m-d', strtotime($rlt['vendor_bill_date']));
+            $rlt2['Vendor Bill No.'] = $rlt['vendor_bill_no'];
+            $rlt2['Vendor GSTIN'] = $rlt['vendor_gst_id'];
+            $rlt2['HSN/SAC Code'] = $rlt['sac_code'];
+            $rlt2['Invoice Created'] = $rlt['invoice_created'];
+
+            $passenger_names = '';
+            $passenger_ids = '';
+            $sql3 = mysqli_query($this->db, "SELECT p.people_name, p.people_cid from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '" . $rlt['id'] . "'");
+
+            while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                $passenger_names .= $rlt3['people_name'] . ", ";
+                $passenger_ids .= $rlt3['people_cid'] . ", ";
+            }
+
+            $passenger_names = rtrim($passenger_names, ", ");
+            $rlt2['Passengers'] = $passenger_names;
+            $rlt2['Passenger IDs'] = rtrim($passenger_ids, ", ");
+
+            
+            array_push($result, $rlt2);
+        }
+
+        try {
+            if (count($result) > 0) {
+                $result = array('access_token' => $token_id, 'BillData' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function checkAdmin($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select al.admin_id,al.id `admin_login_id` from admins_access_tokens `at` inner join admin_logins `al` on al.id = at.admin_id where at.access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $admin = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $admin_id = $admin['admin_id'];
+                //return $admin_id;
+                return $admin;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkEmployee($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select user_id from users_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['user_id'];
+                return $user_id;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkAuthone($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "SELECT
+					subgroup_authenticater_id from subgroup_authenticater_acess_tokens
+ 					where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['subgroup_authenticater_id'];
+                return $user_id;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkAuthtwo($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select group_authenticater_id from group_authenticater_access_tokens
+ where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['group_authenticater_id'];
+                return $user_id;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkTaxivaxiAdmin($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select taxivaxi_admin_id from taxivaxi_admins_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['taxivaxi_admin_id'];
+                return $user_id;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function save_image($base64_string, $image_ext, $folder_name, $image_name = NULL) {
+        $output_path = getcwd();
+        $pos = strrpos($output_path, "/api");
+        $output_path = substr($output_path, 0, $pos + 1);
+        if ($image_name)
+            $img_name = $image_name . "." . $image_ext;
+        else
+            $img_name = time() . "." . $image_ext;
+        $output_path = "/home2/taxvaxin/public_html/business/images/" . $folder_name . "/" . $img_name;
+        //$output_path .= "images/".$folder_name."/".$img_name;
+        $output = base64_to_image($base64_string, $output_path);
+        return $img_name; //return image name to save in database
+    }
+
+    //Generate Password
+    private function randomPassword() {
+        $alphabet = "abcdefghijklmnopqrstuwxyzABCDEFGHIJKLMNOPQRSTUWXYZ0123456789";
+        $pass = array(); //remember to declare $pass as an array
+        $alphaLength = strlen($alphabet) - 1; //put the length -1 in cache
+        for ($i = 0; $i < 8; $i++) {
+            $n = rand(0, $alphaLength);
+            $pass[] = $alphabet[$n];
+        }
+        return implode($pass); //turn the array into a string
+    }
+
+    private function getDistance() {
+        $pickup_location = $this->_request['pickup_location'];
+        $garage_location = $this->_request['garage_location'];
+
+        $pickup_location = str_replace(' ', '%20', $pickup_location);
+        $garage_location = str_replace(' ', '%20', $garage_location);
+
+        $garage_distance = distance($pickup_location, $garage_location);
+
+        $this->sendSuccessResponse('data', array('pickup_location' => $pickup_location, 'garage_location' => $garage_location, 'garage_distance' => $garage_distance), "Garage Distance Found", "NA");
+    }
+
+    private function sendErrorResponse($error_msg) {
+        $response = array('success' => "0", 'error' => $error_msg);
+        $this->response($this->json($response), 200);
+    }
+
+    private function sendSuccessResponse($resultArrLabel, $resultArr, $success_msg, $access_token) {
+        if ($resultArrLabel != '')
+            $result = array('access_token' => $access_token, "$resultArrLabel" => $resultArr, 'message' => $success_msg);
+        else
+            $result = array('access_token' => $access_token, 'message' => $success_msg);
+        $success = array('success' => "1", "error" => "", "response" => $result);
+        $this->response($this->json($success), 200);
+    }
+
+    private function sendSMS() {
+        $msg = $this->_request['msg'];
+        $contact_no = $this->_request['contact_no'];
+        sendESMS($contact_no, $msg);
+    }
+
+    private function clean($string) {
+        $string = str_replace(' ', '-', $string); // Replaces all spaces with hyphens.
+        $string = preg_replace('/[^A-Za-z0-9\-]/', '', $string); // Removes special chars.
+
+        return preg_replace('/-+/', '-', $string); // Replaces multiple hyphens with single one.
+    }
+
+    /*
+     * 	Encode array into JSON
+     */
+
+    private function json($data) {
+        if (is_array($data)) {
+            return json_encode($data);
+        }
+    }
+
+    private function getAllVendors() {
+        $token_id = $this->_request['access_token'];
+        //$admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * FROM train_vendors");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $vendor_id = $rlt['id'];
+                    $sql2 = mysqli_query($this->db, "SELECT * from train_vendor_contacts where vendor_id = '$vendor_id'");
+                    $contacts = array();
+                    while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                        $contacts[] = $rlt2;
+                    }
+                    $rlt['Contacts'] = $contacts;
+
+                    // $sql2 = mysqli_query($this->db,"SELECT sum(vendor_price + delivery_fee) `total_vendor_amount` from train_booking_quant_time where vendor_id = '$vendor_id' and created > '2018-01-23'");
+                    // $rlt2 = mysqli_fetch_array($sql2,MYSQLI_ASSOC);
+                    // $rlt['total_vendor_amount'] = $rlt2['total_vendor_amount'];
+                    // $sql2 = mysqli_query($this->db,"SELECT sum(payment_amount) `amount_paid` from train_vendor_payments where vendor_id = '$vendor_id' and payment_date > '2018-03-01'");
+                    // $rlt2 = mysqli_fetch_array($sql2,MYSQLI_ASSOC);
+                    // $rlt['amount_paid'] = $rlt2['amount_paid'];
+                    // $rlt['amount_due'] = (float)$rlt['total_vendor_amount'] - (float)$rlt2['amount_paid'];
+
+                    array_push($result, $rlt);
+                }
+                $result = array('access_token' => $token_id, 'Vendors' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addVendor() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $operator_details = $this->_request['operator_details'];
+
+        $contacts = $operator_details['contacts'];
+
+        try {
+            $query = "INSERT INTO train_vendors (name, email, contact, address,website,beneficiary_name,beneficiary_account_no,bank_name,ifsc_code,is_service_tax_applicable,gst_id) VALUES ('" . $operator_details['name'] . "','" . $operator_details['email'] . "','" . $operator_details['contact'] . "','" . $operator_details['address'] . "','" . $operator_details['website'] . "','" . $operator_details['beneficiary_name'] . "','" . $operator_details['beneficiary_account_no'] . "','" . $operator_details['bank_name'] . "','" . $operator_details['ifsc_code'] . "','" . $operator_details['is_service_tax_applicable'] . "','" . $operator_details['gst_id'] . "')";
+
+            mysqli_query($this->db, $query);
+
+            if (!mysqli_error($this->db)) {
+                $vendor_id = mysqli_insert_id($this->db);
+
+                for ($i = 0; $i < count($contacts); $i++) {
+                    if ($contacts[$i]['name'] && $contacts[$i]['phone']) {
+                        $query = "INSERT INTO train_vendor_contacts (vendor_id, name, email, phone) VALUES ('$vendor_id','" . $contacts[$i]['name'] . "','" . $contacts[$i]['email'] . "','" . $contacts[$i]['phone'] . "')";
+                        mysqli_query($this->db, $query);
+                    }
+                }
+
+                $result = array('access_token' => $token_id, 'message' => 'Vendor Added Successfully!', 'Vendor' => $operator_details);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editVendor() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $vendor_id = $this->_request['vendor_id'];
+        $vendor_details = $this->_request['vendor_details'];
+
+        $contacts = $vendor_details['contacts'];
+
+        try {
+
+            $query = "UPDATE train_vendors set name = '" . $vendor_details['vendor_name'] . "', email = '" . $vendor_details['vendor_email'] . "', contact = '" . $vendor_details['vendor_contact'] . "',address = '" . $vendor_details['vendor_address'] . "',website = '" . $vendor_details['website'] . "',beneficiary_name = '" . $vendor_details['beneficiary_name'] . "',beneficiary_account_no = '" . $vendor_details['beneficiary_account_no'] . "',bank_name = '" . $vendor_details['bank_name'] . "',ifsc_code = '" . $vendor_details['ifsc_code'] . "',is_service_tax_applicable = '" . $vendor_details['is_service_tax_applicable'] . "',gst_id = '" . $vendor_details['gst_id'] . "',modified = now() where id = '$vendor_id'";
+
+            mysqli_query($this->db, $query);
+
+            if (!mysqli_error($this->db)) {
+
+                foreach ($contacts as $contact) {
+                    if ($contact['name'] && $contact['phone']) {
+                        $name = $contact['name'];
+                        $email = $contact['email'];
+                        $phone = $contact['phone'];
+
+                        $query = "INSERT INTO train_vendor_contacts (vendor_id, name, email, phone) VALUES ('$vendor_id', '$name', '$email', '$phone') ON DUPLICATE KEY UPDATE name='$name';";
+                        mysqli_query($this->db, $query);
+                    }
+                }
+
+                $result = array('access_token' => $token_id, 'message' => 'Vendor Edited Successfully!!!', 'Vendor' => $vendor_details);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getVendorDetails() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $vendor_id = $this->_request['vendor_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * FROM train_vendors where id = '$vendor_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $vendor_id = $rlt['id'];
+                $sql2 = mysqli_query($this->db, "SELECT * from train_vendor_contacts where vendor_id = '$vendor_id'");
+                $contacts = array();
+                while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                    $contacts[] = $rlt2;
+                }
+                $rlt['Contacts'] = $contacts;
+
+                $sql2 = mysqli_query($this->db, "SELECT * from train_vendor_payments where vendor_id = '$vendor_id'");
+                $payments = array();
+                while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                    $payments[] = $rlt2;
+                }
+                $rlt['Payments'] = $payments;
+
+                $result = array('access_token' => $token_id, 'Vendor' => $rlt);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function downloadTrainBookingReport() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_type = $this->_request['booking_type'];
+        $filter_by = $this->_request['filter_by'];
+        $download_from_date = $this->_request['download_from_date'];
+        $download_to_date = $this->_request['download_to_date'];
+        $booking_company_id = $this->_request['booking_company_id'];
+        $booking_status = $this->_request['booking_status'];
+        $invoice_id = $this->_request['invoice_id'];
+
+        if (empty($booking_type))
+            $booking_type = "1";
+
+        $query = "SELECT b.*, a.corporate_name,
+				u.user_name, u.user_contact
+				from train_bookings `b`
+				left join users `u` on b.user_id = u.id
+				left join admins `a` on b.admin_id = a.id ";
+
+        if (empty($invoice_id)) {
+            switch ($booking_type) {
+                case '1':  //Active (Unassigned)
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi < 2 and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey ";
+                        break;
+                    }
+                case '4':  //Archived Assigned
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi = 3 and b.is_invoice = 0 ";
+                        break;
+                    }
+                case '3':  //Archived Unassigned
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi < 2 and b.is_invoice = 0 and DATE_SUB(NOW(), INTERVAL 24 HOUR) > b.date_of_journey ";
+                        break;
+                    }
+                case '5': //Cancelled /Rejected
+                    {
+                        $query .= " where  b.is_deleted = 0 and (b.status_auth_taxivaxi = 2 OR b.status_auth1 = 2 OR b.status_auth2 = 2 OR b.status_spoc = 2 OR b.status_employee = 2) ";
+                        break;
+                    }
+                case '2': //Active (Assigned)
+                    {
+                        $query .= " where  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2) and b.status_auth_taxivaxi = 3 and DATE_SUB(NOW(), INTERVAL 12 HOUR) < b.date_of_journey ";
+                        break;
+                    }
+            }
+        } else {
+            if($booking_type == '100')
+            {
+                $query = "SELECT b.id, b.reference_no, b.from_city, b.to_city, b.pickup_datetime_taxivaxi, 
+                    b.boarding_point_taxivaxi, b.booking_datetime, b.train_number, b.train_name, b.pnr_number, 
+                    b.coach_type_allocated, b.quota, b.tr_no, b.assessment_code, u.user_name, i.vendor_gst_id, 
+                    i.vendor_bill_no, i.vendor_bill_date, i.sac_code, i.vendor_tax_amount,i.total_ex_tax, 
+                    i.total_ex_surcharge, i.surcharge, i.total, i.taxivaxi_charge, i.taxivaxi_tax_charge, 
+                    i.sub_total, i.created `invoice_created` 
+                    from train_bookings `b` 
+                    inner join users `u` on b.user_id = u.id 
+                    inner join train_invoice `i` on b.invoice_id = i.id
+                    where  b.is_deleted = 0 and b.is_invoice = 1 and i.status IN (1,2,3,5,7) AND b.booking_datetime > '2023-04-01'";
+            }
+            elseif ($booking_type != '3') //This can be 3 or 7
+            { 
+                $query = "SELECT b.id, b.reference_no, b.from_city, b.to_city, b.pickup_datetime_taxivaxi, b.boarding_point_taxivaxi, b.booking_datetime, b.train_number, b.train_name, b.pnr_number, b.coach_type_allocated, b.quota, b.tr_no, b.assessment_code, u.user_name, i.vendor_gst_id, i.vendor_bill_no, i.vendor_bill_date, i.sac_code, i.vendor_tax_amount,i.total_ex_tax, i.total_ex_surcharge, i.surcharge, i.total, i.taxivaxi_charge, i.taxivaxi_tax_charge, i.sub_total, i.created `invoice_created` from train_bookings `b` inner join users `u` on b.user_id = u.id left join train_invoice `i` on b.invoice_id = i.id
+						where  b.is_deleted = 0 and b.is_invoice = 1 and i.status = '$booking_type'";
+            } 
+            else {
+                $query = "SELECT b.id, b.reference_no, b.from_city, b.to_city, b.pickup_datetime_taxivaxi, b.boarding_point_taxivaxi, b.booking_datetime, b.train_number, b.train_name, b.pnr_number, b.coach_type_allocated, b.quota, b.tr_no, b.assessment_code, u.user_name, i.vendor_gst_id, i.vendor_bill_no, i.vendor_bill_date, i.sac_code, i.vendor_tax_amount,i.total_ex_tax, i.total_ex_surcharge, i.surcharge, i.total, i.taxivaxi_charge, i.taxivaxi_tax_charge, i.sub_total, i.created `invoice_created` from train_bookings `b` inner join users `u` on b.user_id = u.id left join train_invoice `i` on b.invoice_id = i.id
+						where  b.is_deleted = 0 and b.is_invoice = 1 and (i.status =3 or i.status=7)";
+            }
+        }
+
+        // if service type = 0 means Booking Date else Service date
+        if ($filter_by == '0') {
+            if ($download_from_date == $download_to_date) {
+                
+            } else
+                $query .= " AND b.booking_datetime between '$download_from_date' and '$download_to_date'";
+        } elseif ($filter_by == '0' && $booking_type == '2' || $booking_type == '3' || $booking_type == '4') {
+            if ($download_from_date == $download_to_date) {
+                
+            } else
+                $query .= " AND b.pickup_datetime_taxivaxi between '$download_from_date' and '$download_to_date'";
+        } else {
+            if ($download_from_date == $download_to_date) {
+                
+            } else
+                $query .= " AND b.date_of_journey between '$download_from_date' and '$download_to_date'";
+        }
+
+        if (!empty($booking_company_id)) {
+            $query .= " AND b.admin_id = '$booking_company_id'";
+        }
+
+
+        $query .= " order by b.date_of_journey asc";
+
+        //echo $query; die;
+
+        $sql = mysqli_query($this->db, $query);
+
+        $result = array();
+        while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+            $rlt2['Booking ID'] = $rlt['reference_no'];
+            $rlt2['Assessment Code'] = $rlt['assessment_code'];
+            $rlt2['Travel Request Code'] = $rlt['tr_no'];
+            $rlt2['From City'] = $rlt['from_city'];
+            $rlt2['To City'] = $rlt['to_city'];
+            $rlt2['SPOC Name'] = $rlt['user_name'];
+            $rlt2['Passengers'] = '';
+            $rlt2['Passenger IDs'] = '';
+            if ($rlt['pickup_datetime_taxivaxi']) {
+                $rlt2['Boarding Date'] = date('Y-m-d', strtotime($rlt['pickup_datetime_taxivaxi']));
+                $rlt2['Boarding Time'] = date('H:i', strtotime($rlt['pickup_datetime_taxivaxi']));
+            } else {
+                $rlt2['Boarding Date'] = date('Y-m-d', strtotime($rlt['date_of_journey']));
+                $rlt2['Boarding Time'] = date('H:i', strtotime($rlt['date_of_journey']));
+            }
+            $rlt2['Booking Date'] = date('Y-m-d', strtotime($rlt['booking_datetime']));
+            $rlt2['Booking Time'] = date('H:i', strtotime($rlt['booking_datetime']));
+            $rlt2['Boarding Point'] = $rlt['boarding_point_taxivaxi'];
+            $rlt2['Train Name'] = $rlt['train_name'];
+            $rlt2['Train No.'] = $rlt['train_number'];
+            $rlt2['PNR No.'] = $rlt['pnr_number'];
+            $rlt2['Coach Type'] = $rlt['coach_type_allocated'];
+            $rlt2['Quota Used'] = $rlt['quota'];
+            // $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+            // $rlt2['Surcharge'] = $rlt['surcharge'];
+            // $rlt2['Total Price'] = $rlt['total'];
+            // $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+            // $rlt2['Tax On Mgmt Fee'] = $rlt['taxivaxi_tax_charge'];
+            // $rlt2['Sub Total'] = $rlt['sub_total'];
+            // $rlt2['Vendor Taxable Amount'] = $rlt['total_ex_tax'];
+            // $rlt2['Vendor GST Amount'] = $rlt['vendor_tax_amount'];
+
+            if (empty($rlt['vendor_bill_date']))
+                $rlt2['Vendor Bill Date'] = "";
+            else
+                $rlt2['Vendor Bill Date'] = date('Y-m-d', strtotime($rlt['vendor_bill_date']));
+
+            $rlt2['Vendor Bill No.'] = $rlt['vendor_bill_no'];
+            $rlt2['Vendor GSTIN'] = $rlt['vendor_gst_id'];
+            $rlt2['HSN/SAC Code'] = $rlt['sac_code'];
+            $rlt2['Invoice Created'] = $rlt['invoice_created'];
+
+            $passenger_names = '';
+            $passenger_ids = '';
+            $sql3 = mysqli_query($this->db, "SELECT p.people_name, p.people_cid from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '" . $rlt['id'] . "'");
+
+            while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                $passenger_names .= $rlt3['people_name'] . ", ";
+                $passenger_ids .= $rlt3['people_cid'] . ", ";
+            }
+
+            $passenger_names = rtrim($passenger_names, ", ");
+            $rlt2['Passengers'] = $passenger_names;
+            $rlt2['Passenger IDs'] = rtrim($passenger_ids, ", ");
+
+            array_push($result, $rlt2);
+        }
+
+        try {
+            if (count($result) > 0) {
+                $result = array('access_token' => $token_id, 'ReportData' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getTrainInvoicesSumAmountByType() {
+        $token_id = $this->_request['access_token'];
+        $type = $this->_request['type'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        if (empty($type))
+            $type = 0;
+
+        $query = "select SUM(total_ex_surcharge) as 'inv_total',SUM(surcharge) as 'inv_total_pgcharge',"
+                . "SUM(sub_total) as 'inv_total_sub', SUM(taxivaxi_tax_charge) as 'inv_total_gst' , "
+                . "SUM(taxivaxi_charge) as 'inv_total_mgmt' from train_invoice `i` where i.status ='$type'";
+
+        if($type == '100')
+        {
+            $query = "select SUM(total_ex_surcharge) as 'inv_total',SUM(surcharge) as 'inv_total_pgcharge',"
+                . "SUM(sub_total) as 'inv_total_sub', SUM(taxivaxi_tax_charge) as 'inv_total_gst' , "
+                . "SUM(taxivaxi_charge) as 'inv_total_mgmt' from train_invoice `i` "
+                . "where i.status IN (1,2,3,6,7)";
+        }
+        try {
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    array_push($result, $rlt);
+                    // $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'sum_amount' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+     private function addTrainBookingTrackingStatus() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $status_booking_id = $this->_request['status_booking_id'];
+        $booking_status = mysqli_real_escape_string($this->db, $this->_request['booking_status']);
+        $remark_category = isset($this->_request['remark_category']) ? $this->_request['remark_category'] : '';
+        $remark_category = mysqli_real_escape_string($this->db, $remark_category);
+
+        $sql_admin = mysqli_query($this->db, "SELECT is_train_hod FROM taxivaxi_admins WHERE id = '$admin_id' LIMIT 1");
+        $admin_data = $sql_admin ? mysqli_fetch_array($sql_admin, MYSQLI_ASSOC) : array();
+        if (!empty($admin_data) && $admin_data['is_train_hod'] == '1') {
+            $remark_category = 'HOD Remarks';
+        }
+
+        if ($remark_category == 'HOD Remarks') {
+            if (empty($admin_data) || $admin_data['is_train_hod'] != '1') {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Only Train HOD can add HOD Remarks',
+                );
+                $this->response($this->json($response), 200);
+                return;
+            }
+        }
+
+        if ($remark_category != '') {
+            mysqli_query($this->db, "INSERT INTO train_booking_tracking_status (tracking_status,remark_category,booking_id,user_id,status_date) VALUES ('$booking_status','$remark_category','$status_booking_id','$admin_id',NOW())");
+        } else {
+            mysqli_query($this->db, "INSERT INTO train_booking_tracking_status (tracking_status,booking_id,user_id,status_date) VALUES ('$booking_status','$status_booking_id','$admin_id',NOW())");
+        }
+
+        $booking_status_id = mysqli_insert_id($this->db);
+
+        if (!$booking_status_id) {
+            $response = array(
+                'success' => "0",
+                'error' => mysqli_error($this->db)
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $response = array(
+                'success' => "1",
+                'error' => 'Status Added Successfully'
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+
+    private function changeTrainBookingStatus() {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_id = $this->_request['booking_id'];
+        $booking_status = $this->_request['booking_status'];
+        $booking_status_comment = mysqli_escape_string($this->db, $this->_request['booking_status_comment']);
+
+        mysqli_query($this->db, "INSERT INTO train_booking_tracking_status (tracking_status,booking_id,user_id,status_date,booking_status) VALUES ('$booking_status_comment','$booking_id','$auth_id',NOW(),'$booking_status')");
+
+        $booking_status_id = mysqli_insert_id($this->db);
+
+        if (!$booking_status_id) {
+            $response = array('success' => "0", 'error' => mysqli_error($this->db));
+            $this->response($this->json($response), 200);
+        } else {
+            mysqli_query($this->db, "UPDATE train_bookings set status_auth_taxivaxi = '0',booking_status = '$booking_status', assigned_to_agent_id = '$auth_id' where id = '$booking_id'");
+
+            if ($booking_status == 'Tatkal Booking' || $booking_status == 'Not Booked in Tatkal') {
+                $sql = mysqli_query($this->db, "SELECT b.billing_entity,b.admin_id,b.reference_no, b.from_city, b.to_city, b.date_of_journey, u.user_name, u.user_contact, u.email `user_email`, ta.username `agent_name`, ta.contact_no `agent_contact_no`, a.sms_sender_id from train_bookings `b` inner join admins `a` ON b.admin_id = a.id inner join users `u` on b.user_id = u.id LEFT JOIN taxivaxi_admins `ta` ON b.assigned_to_agent_id = ta.id where  b.is_deleted = 0 and b.id = '$booking_id'");
+
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $booking_ref_no = $rlt['reference_no'];
+                $spoc_name = $rlt['user_name'];
+                $from_city = $rlt['from_city'];
+                $to_city = $rlt['to_city'];
+                $date_of_journey = date('d M Y', strtotime($rlt['date_of_journey']));
+                $agent_name = $rlt['agent_name'];
+                $agent_contact_no = $rlt['agent_contact_no'];
+                $sms_sender_id = $rlt['sms_sender_id'];
+                $admin_id = $rlt['admin_id'];
+                
+                $billing_entity= $rlt['billing_entity'];
+
+                if ($sms_sender_id == '1'){
+                    $mail_title = '';
+                    $mail_body = '';
+                    if ($booking_status == 'Tatkal Booking') {
+                        $mail_title = "$booking_ref_no - Moved to Tatkal Booking";
+                        $mail_body = "Dear $spoc_name,<br><br>Your Booking #$booking_ref_no has been moved to Tatkal Booking.<br><br>Booking Details are as follows:<br><br>Booking ID: $booking_ref_no<br>From Station: $from_city<br>To Station: $to_city<br>Date of Journey: $date_of_journey<br>Comment: $booking_status_comment<br><br>In case you have any other option, please contact TaxiVaxi agent $agent_name at $agent_contact_no.<br><br>Regards,<br>TaxiVaxi Corporate";
+                    }
+
+                    if ($booking_status == 'Not Booked in Tatkal') {
+                        $mail_title = "$booking_ref_no - Not Booked In Tatkal";
+                        $mail_body = "Dear $spoc_name,<br><br>Your Booking #$booking_ref_no has not been booked in Tatkal .<br><br>Booking Details are as follows:<br><br>Booking ID: $booking_ref_no<br>From Station: $from_city<br>To Station: $to_city<br>Date of Journey: $date_of_journey<br>Comment: $booking_status_comment<br><br>In case you have any other option, please contact TaxiVaxi agent $agent_name at $agent_contact_no.<br><br>Regards,<br>TaxiVaxi Corporate";
+                    }
+                    $this->sendAsyncEmail("sendEmail",$rlt['user_email'], $mail_title, $mail_body,"",'bus-train@cotrav.co',"","","");
+                }else if ($sms_sender_id == '5'){
+                    $mail_title = '';
+                    $mail_body = '';
+                    $email_content_details = $this->getEmailContentData($admin_id,'Bus-Train',$billing_entity);
+                    
+                    $regards = $email_content_details['regards'];
+                    
+                    if ($booking_status == 'Tatkal Booking') {
+                        $mail_title = "$booking_ref_no - Moved to Tatkal Booking";
+                        $mail_body = "Dear $spoc_name,<br><br>Your Booking #$booking_ref_no has been moved to Tatkal Booking.<br><br>Booking Details are as follows:<br><br>Booking ID: $booking_ref_no<br>From Station: $from_city<br>To Station: $to_city<br>Date of Journey: $date_of_journey<br>Comment: $booking_status_comment<br><br>In case you have any other option, please contact agent $agent_name at $agent_contact_no.<br><br>Regards,<br>$regards";
+                    }
+
+                    if ($booking_status == 'Not Booked in Tatkal') {
+                        $mail_title = "$booking_ref_no - Not Booked In Tatkal";
+                        $mail_body = "Dear $spoc_name,<br><br>Your Booking #$booking_ref_no has not been booked in Tatkal .<br><br>Booking Details are as follows:<br><br>Booking ID: $booking_ref_no<br>From Station: $from_city<br>To Station: $to_city<br>Date of Journey: $date_of_journey<br>Comment: $booking_status_comment<br><br>In case you have any other option, please contact agent $agent_name at $agent_contact_no.<br><br>Regards,<br>$regards";
+                    }
+                    
+                    
+                    
+                    $this->sendAsyncEmail("sendCotravCustomizeEmail",$rlt['user_email'], $mail_title, $mail_body,$email_content_details['short_name'],$email_content_details['from_email_id'],$email_content_details['cc_emails'],"","");
+                }
+                
+            }
+
+            $response = array('success' => "1", 'message' => 'Status Added Successfully');
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addTrainBookingAssignTo() {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_id = $this->_request['booking_id'];
+        $booking_status = $this->_request['booking_status'];
+        $agent_id = $this->_request['agent_id'];
+
+        mysqli_query($this->db, "INSERT INTO train_booking_tracking_status (tracking_status,booking_id,user_id,assigned_by_agent_id,assigned_to_agent_id,status_date) VALUES ('$booking_status','$booking_id','$admin_id','$admin_id','$agent_id',NOW())");
+
+        $booking_status_id = mysqli_insert_id($this->db);
+
+        if ($agent_id)
+            mysqli_query($this->db, "UPDATE train_bookings set assigned_by_agent_id = '$admin_id', assigned_to_agent_id = '$agent_id'where id = '$booking_id'");
+
+        if (!$booking_status_id) {
+            $response = array(
+                'success' => "0",
+                'error' => mysqli_error($this->db)
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $response = array(
+                'success' => "1",
+                'error' => 'Status Added Successfully'
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+        private function getTrainBookingTrackingStatus() {
+        $token_id = $this->_request['access_token'];
+        $type = $this->_request['type'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        if (empty($type))
+            $type = 0;
+
+        $query = "select tbts.*,ta.username from train_booking_tracking_status tbts left join taxivaxi_admins `ta` ON tbts.user_id = ta.id order by tbts.created desc";
+
+        try {
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    array_push($result, $rlt);
+                    // $result[] = $rlt;
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Trackings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function hasTableColumn($table_name, $column_name) {
+        $table_name = mysqli_escape_string($this->db, $table_name);
+        $column_name = mysqli_escape_string($this->db, $column_name);
+        $sql = mysqli_query($this->db, "SHOW COLUMNS FROM `$table_name` LIKE '$column_name'");
+        return ($sql && mysqli_num_rows($sql) > 0);
+    }
+
+    private function getTrainBookingTrackingStatusByID() { 
+        $token_id = $this->_request['access_token'];
+        $type = $this->_request['type'];
+        $booking_id = $this->_request['booking_id'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        if (empty($type))
+            $type = 0;
+
+        $hasRemarkCategory = $this->hasTableColumn('train_booking_tracking_status', 'remark_category');
+        $hasAssignedByAgent = $this->hasTableColumn('train_booking_tracking_status', 'assigned_by_agent_id');
+        $hasAssignedToAgent = $this->hasTableColumn('train_booking_tracking_status', 'assigned_to_agent_id');
+        $remarkCategorySelect = $hasRemarkCategory ? "remark_category" : "'' AS remark_category";
+        $assignedBySelect = $hasAssignedByAgent ? "assigned_by_agent_id" : "'' AS assigned_by_agent_id";
+        $assignedToSelect = $hasAssignedToAgent ? "assigned_to_agent_id" : "'' AS assigned_to_agent_id";
+
+        $query = "SELECT id,tracking_status,booking_id,user_id,status_date,$remarkCategorySelect,$assignedBySelect,$assignedToSelect FROM train_booking_tracking_status WHERE booking_id = '$booking_id' ORDER BY status_date DESC,id DESC";
+
+        try {
+            $sql = mysqli_query($this->db, $query);
+            if ($sql && mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt['username'] = '';
+                    $rlt['assign_by_name'] = '';
+                    $rlt['assign_to_name'] = '';
+
+                    if (!empty($rlt['user_id'])) {
+                        $user_id = mysqli_real_escape_string($this->db, $rlt['user_id']);
+                        $user_sql = mysqli_query($this->db, "SELECT username FROM taxivaxi_admins WHERE id = '$user_id' LIMIT 1");
+                        if ($user_sql && $user_data = mysqli_fetch_array($user_sql, MYSQLI_ASSOC)) {
+                            $rlt['username'] = $user_data['username'];
+                        }
+                    }
+
+                    if (!empty($rlt['assigned_by_agent_id'])) {
+                        $assigned_by = mysqli_real_escape_string($this->db, $rlt['assigned_by_agent_id']);
+                        $assign_by_sql = mysqli_query($this->db, "SELECT username FROM taxivaxi_admins WHERE id = '$assigned_by' LIMIT 1");
+                        if ($assign_by_sql && $assign_by_data = mysqli_fetch_array($assign_by_sql, MYSQLI_ASSOC)) {
+                            $rlt['assign_by_name'] = $assign_by_data['username'];
+                        }
+                    }
+
+                    if (!empty($rlt['assigned_to_agent_id'])) {
+                        $assigned_to = mysqli_real_escape_string($this->db, $rlt['assigned_to_agent_id']);
+                        $assign_to_sql = mysqli_query($this->db, "SELECT username FROM taxivaxi_admins WHERE id = '$assigned_to' LIMIT 1");
+                        if ($assign_to_sql && $assign_to_data = mysqli_fetch_array($assign_to_sql, MYSQLI_ASSOC)) {
+                            $rlt['assign_to_name'] = $assign_to_data['username'];
+                        }
+                    }
+
+                    array_push($result, $rlt);
+                    // $result[] = $rlt;
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Trackings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "No data found"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getEmailContentData($admin_id, $service_type = '', $billing_entity = '')
+    {
+        $billing_entity_id = 0;
+    
+        if (!empty($billing_entity)) {
+            $sql = mysqli_query($this->db,"
+                SELECT id
+                FROM billing_entities
+                WHERE entity_name='$billing_entity'
+                AND admin_id='$admin_id'
+                LIMIT 1
+            ");
+    
+            if (mysqli_num_rows($sql) > 0) {
+                $billing_entity_id = mysqli_fetch_assoc($sql)['id'];
+            }
+        }
+    
+        // 1. Billing Entity + Service Type
+        if ($billing_entity_id > 0) {
+            $query = "
+                SELECT *, from_email_name AS short_name
+                FROM admin_email_customize
+                WHERE billing_entity_id='$billing_entity_id'
+                AND service_type='$service_type'
+                AND admin_id='$admin_id'
+                LIMIT 1";
+                
+            $result = mysqli_query($this->db, $query);
+    
+            if (mysqli_num_rows($result) > 0) {
+                return mysqli_fetch_assoc($result);
+            }
+        }
+    
+        // 2. Admin + Service Type
+        $query = "
+            SELECT *, from_email_name AS short_name
+            FROM admin_email_customize
+            WHERE admin_id='$admin_id'
+            AND service_type='$service_type'
+            LIMIT 1";
+    
+        $result = mysqli_query($this->db, $query);
+    
+        if (mysqli_num_rows($result) > 0) {
+            return mysqli_fetch_assoc($result);
+        }
+    
+        // 3. Admin + Blank Service Type
+        $query = "
+            SELECT *, from_email_name AS short_name
+            FROM admin_email_customize
+            WHERE admin_id='$admin_id'
+            AND service_type=''
+            LIMIT 1";
+    
+        $result = mysqli_query($this->db, $query);
+    
+        if (mysqli_num_rows($result) > 0) {
+            return mysqli_fetch_assoc($result);
+        }
+    
+        // 4. Default (admin_id = 0)
+        $query = "
+            SELECT *, from_email_name AS short_name
+            FROM admin_email_customize
+            WHERE admin_id='0'
+            AND service_type='$service_type'
+            LIMIT 1";
+    
+        $result = mysqli_query($this->db, $query);
+    
+        if (mysqli_num_rows($result) > 0) {
+            return mysqli_fetch_assoc($result);
+        }
+    
+        // 5. Default blank service type
+        $query = "
+            SELECT *, from_email_name AS short_name
+            FROM admin_email_customize
+            WHERE admin_id='0'
+            AND service_type=''
+            LIMIT 1";
+    
+        $result = mysqli_query($this->db, $query);
+    
+        return mysqli_fetch_assoc($result);
+    }
+    
+    private function addTrainFeedbackBooking()
+    {
+        $booking_id = $this->_request['booking_id'];
+        $rating = $this->_request['rating'];
+        $issue_type = $this->_request['issue_type'];
+        $issue_detail = $this->_request['issue_detail'];
+        $comment = $this->_request['comment'];
+        $user_id = $this->_request['user_id'];
+        $user_type = $this->_request['user_type'];
+        
+        try{
+            mysqli_query($this->db, "INSERT INTO train_services_feedback (booking_id, user_id, user_type, rating, issue_type, comment,issue_detail) VALUES ('$booking_id', '$user_id', '$user_type', '$rating', '$issue_type','$comment','$issue_detail')");
+            if (!mysqli_error($this->db)) {
+                $success = array('success' => "1", "error" => "", "message" => "Feedback Added Successfully");
+                $this->response($this->json($success), 200);
+            }else{
+                $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function uploadtrainbookingemail()
+    {
+        $booking_id = $this->_request['booking_id'];
+        $booking_email = $this->_request['booking_email'];
+        
+        mysqli_query($this->db, "UPDATE train_bookings set booking_email = '$booking_email' where id = '$booking_id'");
+        
+
+        if (!mysqli_error($this->db)) {
+            mysqli_query($this->db, "INSERT INTO train_booking_edit_log(booking_id, booking_email) VALUES ('$booking_id','$booking_email')");
+            $result = array('access_token' => $token_id, 'message' => 'Booking Eamil Upload Successfully');
+            $success = array('success' => "1", "error" => "", "response" => $result);
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array('success' => "0", 'error' => mysqli_error($this->db));
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function updateTrainCompanyDetails()
+    {
+        $token_id = $this->_request['access_token'];
+        $booking_id = $this->_request['booking_id'];
+        $admin_id = $this->_request['admin_id'];
+        $billing_entity = $this->_request['billing_entity'];
+        $billing_entity_id = $this->_request['billing_entity_id'];
+        $user_id = $this->_request['user_id'];
+        
+            $sqluser = mysqli_query($this->db, "SELECT * from users where id = '$user_id'");
+
+            if (mysqli_num_rows($sqluser) > 0) {
+                $rltuser = mysqli_fetch_array($sqluser, MYSQLI_ASSOC);
+                $group_id = $rltuser['group_id'];
+                $subgroup_id = $rltuser['subgroup_id'];
+            }
+        
+        mysqli_query($this->db, "UPDATE train_bookings set admin_id = '$admin_id',billing_entity='$billing_entity',billing_entity_id='$billing_entity_id',user_id ='$user_id',group_id='$group_id',subgroup_id='$subgroup_id' where id = '$booking_id'");
+
+
+        if (!mysqli_error($this->db)) {
+            
+            $result = array('access_token' => $token_id, 'message' => 'Booking Details Updated Successfully');
+            $success = array('success' => "1", "error" => "", "response" => $result);
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array('success' => "0", 'error' => mysqli_error($this->db));
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    
+    private function getauthorize($type,$token,$booking_id,$service){
+        if($type == 'spoc'){
+            $id = $this->checkEmployee($token);
+            
+            if($service == 'bus'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from bus_bookings `bb`
+				where  bb.id = '$booking_id' and bb.user_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'flight'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from flight_bookings `bb`
+				where  bb.id = '$booking_id' and bb.user_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'hotel'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from hotel_bookings `bb`
+				where  bb.id = '$booking_id' and bb.user_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'train'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from train_bookings `bb`
+				where   bb.is_deleted = 0 and bb.id = '$booking_id' and bb.user_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'taxi'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from user_bookings `bb`
+				where  bb.booking_id = '$booking_id' and bb.user_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }
+            
+            
+        }else if($type == 'approver1'){
+            $id = $this->checkAuthone($token);
+            
+            if($service == 'bus'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from bus_bookings `bb`
+				left join subgroups `s` on s.id = bb.subgroup_id
+				left join subgroup_authenticater `sa` on sa.id = s.authenticater_id
+				where  bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'flight'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from flight_bookings `bb`
+				left join subgroups `s` on s.id = bb.subgroup_id
+				left join subgroup_authenticater `sa` on sa.id = s.authenticater_id
+				where  bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'hotel'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from hotel_bookings `bb`
+				left join subgroups `s` on s.id = bb.subgroup_id
+				left join subgroup_authenticater `sa` on sa.id = s.authenticater_id
+				where  bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'train'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from train_bookings `bb`
+				left join subgroups `s` on s.id = bb.subgroup_id
+				left join subgroup_authenticater `sa` on sa.id = s.authenticater_id
+				where   bb.is_deleted = 0 and bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'taxi'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from user_bookings `bb`
+				left join subgroups `s` on s.id = bb.subgroup_id
+				left join subgroup_authenticater `sa` on sa.id = s.authenticater_id
+				where bb.booking_id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }
+            
+            
+        }else if($type == 'approver2'){
+            $id = $this->checkAuthtwo($token);
+            
+            if($service == 'bus'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from bus_bookings `bb`
+				left join `groups` `s` on s.id = bb.group_id
+				left join group_authenticater `sa` on sa.id = s.authenticater_id
+				where  bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'flight'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from flight_bookings `bb`
+				left join `groups` `s` on s.id = bb.group_id
+				left join group_authenticater `sa` on sa.id = s.authenticater_id
+				where  bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'hotel'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from hotel_bookings `bb`
+				left join `groups` `s` on s.id = bb.group_id
+				left join group_authenticater `sa` on sa.id = s.authenticater_id
+				where  bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'train'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from train_bookings `bb`
+				left join `groups` `s` on s.id = bb.group_id
+				left join group_authenticater `sa` on sa.id = s.authenticater_id
+				where   bb.is_deleted = 0 and bb.id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'taxi'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from user_bookings `bb`
+				left join `groups` `s` on s.id = bb.group_id
+				left join group_authenticater `sa` on sa.id = s.authenticater_id
+				where bb.booking_id = '$booking_id' and sa.id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }
+        }else if($type == 'admin'){
+            $admin = $this->checkAdmin($token);
+            $id = $admin['admin_id'];
+            
+            if($service == 'bus'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from bus_bookings `bb`
+				where  bb.id = '$booking_id' and bb.admin_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'flight'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from flight_bookings `bb`
+				where  bb.id = '$booking_id' and bb.admin_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'hotel'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from hotel_bookings `bb`
+				where  bb.id = '$booking_id' and bb.admin_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'train'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from train_bookings `bb`
+				where  bb.is_deleted = 0 and  bb.id = '$booking_id' and bb.admin_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'taxi'){
+                $sql = mysqli_query($this->db, "SELECT bb.*
+				from bookings `bb`
+				where  bb.id = '$booking_id' and bb.admin_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }
+            
+        }else if($type == 'employee'){
+            $id = $this->checkPeople($token);
+            
+            if($service == 'bus'){
+                $sql = mysqli_query($this->db, "SELECT p.*
+				from people_bus_bookings `p`
+				where p.booking_id = '$booking_id' and p.people_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'flight'){
+                $sql = mysqli_query($this->db, "SELECT p.*
+				from people_flight_bookings `p`
+				where p.booking_id = '$booking_id' and p.people_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'hotel'){
+                $sql = mysqli_query($this->db, "SELECT p.*
+				from people_hotel_bookings `p`
+				where p.booking_id = '$booking_id' and p.people_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'train'){
+                $sql = mysqli_query($this->db, "SELECT p.*
+				from people_train_bookings `p`
+				where p.booking_id = '$booking_id' and p.people_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }else if($service == 'taxi'){
+                $sql = mysqli_query($this->db, "SELECT p.*
+				from people_bookings `p`
+				where p.booking_id = '$booking_id' and p.people_id ='$id' ");
+					
+    			if (mysqli_num_rows($sql) > 0) {
+                    return true;
+                }else{
+                    return false;
+                }
+            }
+        }else{
+            return true;
+        }
+    }
+    
+    
+    public function checkPeople($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "SELECT people_id from people_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $employee = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $employee_id = $employee['people_id'];
+                return $employee_id;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+    
+    
+    private function getTrainAnalytic(){
+        
+        $token_id = $this->_request['access_token'];
+        
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+        
+        $year = isset($this->_request['year']) ? (int)$this->_request['year'] : null;
+        $month = isset($this->_request['month']) ? (int)$this->_request['month'] : null;
+        
+        if (!$year) {
+            $year = date('Y'); 
+        }
+        
+        if (!$month) {
+            $month = date('m');
+        }
+        
+        $year = (int)$year;
+        $month = (int)$month;
+        
+        if ($month < 1 || $month > 12) {
+            $response = array('success' => "0", 'message' => "Invalid month provided.");
+            $this->response($this->json($response), 400); 
+            return;
+        }
+        
+        // mysqli_query($this->db, "UPDATE train_invoice set ticket = '$ticket_url', operator_total='$operator_total', operator_commission='$operator_commission'
+    
+        $query = "Select 
+            COUNT(CASE WHEN b.admin_id = 1 THEN 1 END) AS tcs_count,
+            COUNT(CASE WHEN b.admin_id != 1 THEN 1 END) AS non_tcs_count,
+            SUM(CASE WHEN b.admin_id = 1 THEN b.no_of_seats ELSE 0 END) AS tcs_seats,
+            SUM(CASE WHEN b.admin_id != 1 THEN b.no_of_seats ELSE 0 END) AS non_tcs_seats,
+            SUM(CASE WHEN b.admin_id = 1 THEN i.total ELSE 0 END) AS tcs_ticket,
+            SUM(CASE WHEN b.admin_id != 1 THEN i.total ELSE 0 END) AS non_tcs_ticket,
+            SUM(CASE WHEN b.admin_id = 1 THEN i.taxivaxi_charge ELSE 0 END) AS tcs_mngt,
+            SUM(CASE WHEN b.admin_id != 1 THEN i.taxivaxi_charge ELSE 0 END) AS non_tcs_mngt,
+            SUM(CASE WHEN b.admin_id = 1 THEN i.taxivaxi_tax_charge ELSE 0 END) AS tcs_gst,
+            SUM(CASE WHEN b.admin_id != 1 THEN i.taxivaxi_tax_charge ELSE 0 END) AS non_tcs_gst
+            from train_bookings `b`
+            left join train_invoice i on i.booking_id = b.id
+            WHERE  b.is_deleted = 0 and YEAR(b.date_of_journey) = $year AND MONTH(b.date_of_journey) = $month";
+            
+        $sql = mysqli_query($this->db, $query);
+        
+        $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $rlt['tcs_gross_profit'] = $rlt['tcs_profit'] + $rlt['tcs_mngt']; 
+        $rlt['non_tcs_gross_profit'] = $rlt['non_tcs_profit'] + $rlt['non_tcs_mngt']; 
+        
+        
+        $response = array('success' => "1", 'data'=> $rlt);
+        $this->response($this->json($response), 200);
+        
+        
+        
+    }
+    
+    
+    private function getTrainTravelPolicyByPeople(){
+        $token_id = $this->_request['access_token'];
+        // $people_id = $this->checkPeople($token_id);
+        
+        $people_id = $this->_request['people_id'];
+        
+        $query = "SELECT 
+            d.name AS designation_name,
+            trbp.max_budget AS train_budget,trbp.quota as train_quota,trbp.class
+        FROM people p
+        LEFT JOIN designations d ON d.id = p.designation
+        INNER JOIN train_budget_policies trbp ON trbp.designation_id = d.id
+        WHERE p.id = '$people_id' 
+        group by p.id";
+        
+        $sql = mysqli_query($this->db, $query);
+
+        if (mysqli_num_rows($sql) > 0) 
+        {
+            $logs = array();
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) 
+            {
+                        
+                        
+                        
+                        $train = $rlt['train_quota'];
+        
+                        $train_values = explode(',', $train);
+                        
+                        $train_names = array();
+                        
+                        foreach ($train_values as $train_value) {
+                            switch (trim($train_value)) {
+                                case '1':
+                                    $train_names[] = "Tatkal";
+                                    break;
+                                case '2':
+                                    $train_names[] = "Premium Tatkal";
+                                    break;
+                                case '3':
+                                    $train_names[] = "General";
+                                    break;
+                                default:
+                                    $train_names[] = "No Limit"; 
+                                    break;
+                            }
+                        }
+                        
+                        
+                        $trainc = $rlt['class'];
+        
+                        $train_class = explode(',', $trainc);
+                        
+                        $train_classes = array();
+                        
+                        foreach ($train_class as $train_class_value) {
+                            switch (trim($train_class_value)) {
+                                case '1':
+                                    $train_classes[] = "3AC";
+                                    break;
+                                case '2':
+                                    $train_classes[] = "2AC";
+                                    break;
+                                case '3':
+                                    $train_classes[] = "Sleeper";
+                                    break;
+                                default:
+                                    $train_classes[] = "No Limit"; 
+                                    break;
+                            }
+                        }
+                        
+                        $rlt['train_class'] = implode(', ', $train_classes);
+                        
+                        $rlt['train_eligibility'] = implode(', ', $train_names);
+                        
+                        
+                array_push($logs,$rlt);
+            }
+            
+            $response = array(
+                'success' => "1",
+                'error' => "0",
+                'result' => $logs
+            );
+            $this->response($this->json($response), 200);
+            
+        }else{
+            $response = array(
+                'success' => "0",
+                'error' => "1",
+                'message' => "No Result Found"
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    
+    private function bookingMarkAsBook(){
+        try {
+            
+            $token_id = $this->_request['access_token'];
+            $auth_id = $this->checkTaxivaxiAdmin($token_id);
+            $booking_id =$this->_request['booking_id'];
+
+                $query = "UPDATE train_bookings SET mark_booked_by='$auth_id',status_auth_taxivaxi=5,mark_booked_at=now() where id='$booking_id'";
+
+                $sql = mysqli_query($this->db, $query);
+                if (mysqli_error($this->db)) {
+                    $response = array('success' => "0", 'error' => 'Booking not marked as booked.');
+                    $this->response($this->json($response), 200);
+                   
+                } else {
+                     $success = array('success' => "1", "error" => "", "response" => 'Booking marked as booked successfully.');
+                    $this->response($this->json($success), 200);
+                }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    // Train booking analytics (Pending & Assign Booking) 
+    private function bookingAnalytics(){
+        try{
+
+            $token_id = $this->_request['access_token'];
+            $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+            $filter_by = $this->_request['filter_by'];
+            $fromDate= $this->_request['from_date'];
+            $toDate= $this->_request['to_date'];
+            $from_date = $this->_request['from_date']."  00:00:00";
+            $to_date = $this->_request['to_date'] . " 23:59:59";
+
+            $result=array();
+            $rltt = [
+                        'total_bookings' => [],
+                        'total_assign_bookings' => [],
+                        'rm_wise_assign_data' => [],
+                        'client_wise_assign_data' => [],
+                        'spoc_wise_assign_data' => [],
+                        'non_tcs_spoc_wise_assign_data' => [],
+                        'TAT_wise_data' => [],
+                        'TAT_wise_difference_data' => [],
+                
+            ];
+
+            if(!$filter_by){
+            // total booking count
+            $query="SELECT COUNT(b.id) AS total_bookings 
+            FROM train_bookings `b`
+            LEFT JOIN users `u` ON b.user_id = u.id
+            LEFT JOIN admins `a` ON b.admin_id = a.id WHERE  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi IN (0,1,5) AND (b.booking_status = 1 OR b.booking_status = 2 OR b.booking_status = 3) and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey AND b.is_cancelled=0 AND b.admin_id != '76'";
+
+            $sql=mysqli_query($this->db,$query);
+            $rlt=mysqli_fetch_array($sql,MYSQLI_ASSOC);
+            $rltt['total_bookings']=$rlt;
+            }
+
+            // Total assign booking count
+            $query5="SELECT count(b.id) `total_assign_bookings` from train_bookings `b` WHERE  b.is_deleted = 0 and DATE(b.taxivaxi_assign_time) = CURDATE() AND b.is_cancelled=0 AND b.admin_id != '76'";  
+            if($filter_by == 'total_booking_filter'){
+                $query5="SELECT count(b.id) `total_assign_bookings` from train_bookings `b` WHERE  b.is_deleted = 0 and DATE(b.taxivaxi_assign_time) BETWEEN '$from_date' AND '$to_date' AND b.is_cancelled=0 AND b.admin_id != '76'";  
+            }
+            $sql5=mysqli_query($this->db,$query5);
+            $rlt5=mysqli_fetch_array($sql5,MYSQLI_ASSOC);
+            $rltt['total_assign_bookings']=$rlt5;
+            
+            
+            // Total RM wise assign booking
+            $query1="SELECT COUNT(tb.id) AS total_bookings,ta.username `assigned_by_rm_name` FROM train_bookings `tb` INNER JOIN users `u` ON tb.user_id=u.id INNER JOIN taxivaxi_admins `ta` ON tb.last_assign_by=ta.id
+            WHERE  tb.is_deleted = 0 and DATE(tb.taxivaxi_assign_time) = CURDATE() AND tb.is_cancelled=0  AND tb.admin_id != '76' GROUP BY tb.last_assign_by";
+
+            if($filter_by == 'rm_wise_filter'){
+             $query1="SELECT COUNT(tb.id) AS total_bookings,ta.username `assigned_by_rm_name` FROM train_bookings `tb` INNER JOIN users `u` ON tb.user_id=u.id INNER JOIN taxivaxi_admins `ta` ON tb.last_assign_by=ta.id
+            WHERE  tb.is_deleted = 0 and DATE(tb.taxivaxi_assign_time) BETWEEN '$from_date' AND '$to_date' AND tb.is_cancelled=0 AND tb.admin_id != '76' GROUP BY tb.last_assign_by";
+            }
+
+            $sql1=mysqli_query($this->db,$query1);
+            while($rlt1=mysqli_fetch_array($sql1,MYSQLI_ASSOC)){
+                $rltt['rm_wise_assign_data'][]=$rlt1;
+            }
+
+            // Total Client wise asssing booking
+            $query2="SELECT * FROM (SELECT a.corporate_name,
+                    SUM(CASE WHEN b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi IN (0,1,5) AND (b.booking_status = 1 OR b.booking_status = 2 OR b.booking_status = 3) and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey AND b.is_cancelled=0 AND b.admin_id != '76' THEN 1 ELSE 0 END) AS total_pending_bookings,
+                    SUM(CASE WHEN DATE(b.taxivaxi_assign_time) = CURDATE() THEN 1 ELSE 0 END) AS total_assigned_bookings
+                        FROM train_bookings b
+                        INNER JOIN admins a ON b.admin_id = a.id
+                        WHERE  b.is_deleted = 0 and b.is_cancelled=0 AND b.admin_id != '76' GROUP BY a.corporate_name
+                    ) AS result
+                    WHERE total_pending_bookings > 0 OR total_assigned_bookings > 0";
+
+            if($filter_by == 'client_wise_filter'){
+             $query2="SELECT * FROM (SELECT a.corporate_name, 'NA' AS total_pending_bookings,
+                SUM(CASE WHEN DATE(b.taxivaxi_assign_time) between '$from_date' AND '$to_date' THEN 1 ELSE 0 END) AS total_assigned_bookings
+                FROM train_bookings b
+                INNER JOIN admins a ON b.admin_id = a.id
+                WHERE  b.is_deleted = 0 and b.is_cancelled=0 AND b.admin_id != '76' GROUP BY a.corporate_name
+            ) AS result
+            WHERE total_assigned_bookings > 0";
+            }
+
+            $sql2=mysqli_query($this->db,$query2);
+            while($rlt2=mysqli_fetch_array($sql2,MYSQLI_ASSOC)){
+                $rltt['client_wise_assign_data'][]=$rlt2;
+            }
+
+            // total tcs spoc wise assign booking
+            $query3="SELECT * FROM (SELECT a.corporate_name `client_name`,u.user_name `spoc_name`, SUM(CASE WHEN b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi IN (0,1,5) AND (b.booking_status = 1 OR b.booking_status = 2 OR b.booking_status = 3) and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey AND b.is_cancelled=0 AND b.admin_id != '76' THEN 1 ELSE 0 END) AS total_pending_bookings,
+                SUM(CASE WHEN DATE(b.taxivaxi_assign_time) = CURDATE() THEN 1 ELSE 0 END) AS total_assigned_bookings
+                    FROM train_bookings b
+                    INNER JOIN admins a ON b.admin_id = a.id
+                    INNER JOIN users `u` ON b.user_id=u.id
+                    WHERE  b.is_deleted = 0 and b.admin_id=1 AND b.is_cancelled=0 AND b.admin_id != '76' GROUP BY b.user_id
+                ) AS result
+                WHERE total_pending_bookings > 0 OR total_assigned_bookings > 0";
+
+            if($filter_by == 'spoc_wise_filter'){
+              $query3="SELECT * FROM (SELECT a.corporate_name `client_name`,u.user_name `spoc_name`, 'NA' AS total_pending_bookings,
+                SUM(CASE WHEN DATE(b.taxivaxi_assign_time) between '$from_date' AND '$to_date' THEN 1 ELSE 0 END) AS total_assigned_bookings
+                    FROM train_bookings b
+                    INNER JOIN admins a ON b.admin_id = a.id
+                    INNER JOIN users `u` ON b.user_id=u.id
+                    WHERE  b.is_deleted = 0 and b.admin_id=1 AND b.is_cancelled=0 AND b.admin_id != '76' GROUP BY b.user_id
+                ) AS result
+                WHERE total_pending_bookings > 0 OR total_assigned_bookings > 0";
+            }
+
+            $sql3=mysqli_query($this->db,$query3);
+            while($rlt3=mysqli_fetch_array($sql3,MYSQLI_ASSOC)){
+                $rltt['spoc_wise_assign_data'][]=$rlt3;
+            }
+
+            // total assign by data
+            $query4="SELECT COUNT(CASE WHEN b.date_of_journey > NOW() AND b.date_of_journey < NOW() + INTERVAL 12 HOUR THEN 1 ELSE NULL END) AS `Pending (<12 hour)`, COUNT(CASE 
+                        WHEN b.date_of_journey >= NOW() + INTERVAL 12 HOUR
+                            AND b.date_of_journey < NOW() + INTERVAL 24 HOUR 
+                        THEN 1 ELSE NULL 
+                    END) AS `Pending (12-24 hour)`,
+
+                    COUNT(CASE 
+                        WHEN b.date_of_journey >= NOW() + INTERVAL 24 HOUR
+                        THEN 1 ELSE NULL 
+                    END) AS `Pending (>24 hour)`
+
+                FROM train_bookings b
+                INNER JOIN admins a ON b.admin_id = a.id
+                WHERE  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi IN (0,1,5) AND (b.booking_status = 1 OR b.booking_status = 2 OR b.booking_status = 3) AND b.is_cancelled=0 AND b.admin_id != '76' ";
+
+            $sql4=mysqli_query($this->db,$query4);
+            $rlt4=mysqli_fetch_array($sql4,MYSQLI_ASSOC);
+            $rltt['TAT_wise_data'][]=$rlt4;
+            
+            // total non tcs spoc wise assign booking
+            $query6="SELECT * FROM (SELECT a.corporate_name `client_name`,u.user_name `spoc_name`, SUM(CASE WHEN b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi IN (0,1,5) AND (b.booking_status = 1 OR b.booking_status = 2 OR b.booking_status = 3) and DATE_SUB(NOW(), INTERVAL 24 HOUR) < b.date_of_journey AND b.is_cancelled=0 AND b.admin_id != '76' THEN 1 ELSE 0 END) AS total_pending_bookings,
+                SUM(CASE WHEN DATE(b.taxivaxi_assign_time) = CURDATE() THEN 1 ELSE 0 END) AS total_assigned_bookings
+                    FROM train_bookings b
+                    INNER JOIN admins a ON b.admin_id = a.id
+                    INNER JOIN users `u` ON b.user_id=u.id
+                    WHERE  b.is_deleted = 0 and b.admin_id!=1 AND b.is_cancelled=0 AND b.admin_id != '76' GROUP BY b.user_id
+                ) AS result
+                WHERE total_pending_bookings > 0 OR total_assigned_bookings > 0";
+
+            if($filter_by == 'non_tcs_spoc_wise_filter'){
+              $query6="SELECT * FROM (SELECT a.corporate_name `client_name`,u.user_name `spoc_name`,'NA' AS total_pending_bookings,
+                SUM(CASE WHEN DATE(b.taxivaxi_assign_time) between '$from_date' AND '$to_date' THEN 1 ELSE 0 END) AS total_assigned_bookings
+                    FROM train_bookings b
+                    INNER JOIN admins a ON b.admin_id = a.id
+                    INNER JOIN users `u` ON b.user_id=u.id
+                    WHERE  b.is_deleted = 0 and b.admin_id!=1 AND b.is_cancelled=0 AND b.admin_id != '76' GROUP BY b.user_id
+                ) AS result
+                WHERE total_assigned_bookings > 0";
+            }
+
+            $sql6=mysqli_query($this->db,$query6);
+            while($rlt6=mysqli_fetch_array($sql6,MYSQLI_ASSOC)){
+                $rltt['non_tcs_spoc_wise_assign_data'][]=$rlt6;
+            }
+            
+            $query7="SELECT COUNT(CASE WHEN b.date_of_journey >= NOW() AND TIMESTAMPDIFF(HOUR, b.auth_accept_time, CONCAT(b.date_of_journey)) < 12 THEN 1 
+                END) AS `Pending (<12 hour)`,
+
+                COUNT(CASE WHEN b.date_of_journey >= NOW() AND TIMESTAMPDIFF(HOUR, b.auth_accept_time, CONCAT(b.date_of_journey)) >= 12
+                        AND TIMESTAMPDIFF(HOUR, b.auth_accept_time, CONCAT(b.date_of_journey)) < 24 THEN 1 
+                END) AS `Pending (12-24 hour)`,
+
+                COUNT(CASE 
+                    WHEN b.date_of_journey >= NOW()
+                        AND TIMESTAMPDIFF(HOUR, b.auth_accept_time, CONCAT(b.date_of_journey)) >= 24
+                    THEN 1 
+                END) AS `Pending (>24 hour)`
+
+            FROM train_bookings b
+            INNER JOIN admins a ON b.admin_id = a.id
+            WHERE  b.is_deleted = 0 and b.status_spoc = 1 and b.status_employee = 1 and (b.status_auth1 = 1 OR b.status_auth2 = 1) and (b.status_auth1 != 2 OR b.status_auth2 != 2)  and b.status_auth_taxivaxi IN (0,1,5) AND (b.booking_status = 1 OR b.booking_status = 2 OR b.booking_status = 3) AND b.is_cancelled=0 AND b.admin_id != '76' ";
+            
+            
+            $sql7=mysqli_query($this->db,$query7);
+            $rlt7=mysqli_fetch_array($sql7,MYSQLI_ASSOC);
+            $rltt['TAT_wise_difference_data'][]=$rlt7;
+            
+            // Total RM wise Created booking
+            $query8="SELECT COUNT(tb.id) AS total_bookings,ta.username `created_by_rm_name` FROM train_bookings `tb` INNER JOIN users `u` ON tb.user_id=u.id INNER JOIN taxivaxi_admins `ta` ON tb.created_by=ta.id
+            WHERE  tb.is_deleted = 0 and DATE(tb.created) = CURDATE() AND tb.is_cancelled=0  AND tb.admin_id != '76' GROUP BY tb.created_by";
+
+            if($filter_by == 'rm_wise_created_filter'){
+            $query8="SELECT COUNT(tb.id) AS total_bookings,ta.username `created_by_rm_name` FROM train_bookings `tb` INNER JOIN users `u` ON tb.user_id=u.id INNER JOIN taxivaxi_admins `ta` ON tb.created_by=ta.id
+            WHERE  tb.is_deleted = 0 and DATE(tb.created) BETWEEN '$from_date' AND '$to_date' AND tb.is_cancelled=0 AND tb.admin_id != '76' GROUP BY tb.created_by";
+            }
+
+            $sql8=mysqli_query($this->db,$query8);
+            while($rlt8=mysqli_fetch_array($sql8,MYSQLI_ASSOC)){
+                $rltt['rm_wise_created_data'][]=$rlt8;
+            }
+            
+            // Total RM wise Booked booking
+            $query9="SELECT COUNT(tb.id) AS total_bookings,ta.username `booked_by_rm_name` FROM train_bookings `tb` INNER JOIN users `u` ON tb.user_id=u.id INNER JOIN taxivaxi_admins `ta` ON tb.booked_by=ta.id
+            WHERE  tb.is_deleted = 0 and DATE(tb.taxivaxi_assign_time) = CURDATE() AND tb.is_cancelled=0  AND tb.admin_id != '76' GROUP BY tb.last_assign_by";
+
+            if($filter_by == 'rm_wise_booked_filter'){
+            $query9="SELECT COUNT(tb.id) AS total_bookings,ta.username `booked_by_rm_name` FROM train_bookings `tb` INNER JOIN users `u` ON tb.user_id=u.id INNER JOIN taxivaxi_admins `ta` ON tb.booked_by=ta.id
+            WHERE  tb.is_deleted = 0 and DATE(tb.taxivaxi_assign_time) BETWEEN '$from_date' AND '$to_date' AND tb.is_cancelled=0 AND tb.admin_id != '76' GROUP BY tb.last_assign_by";
+            }
+
+            $sql9=mysqli_query($this->db,$query9);
+            while($rlt9=mysqli_fetch_array($sql9,MYSQLI_ASSOC)){
+                $rltt['rm_wise_booked_data'][]=$rlt9;
+            }
+            
+            
+            $result[]=$rltt;
+            $response = array('success' => "1", 'error' => '','data'=>$result);
+            $this->response($this->json($response), 200);
+
+        }catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    
+    private function getAllAdminInvoiceTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $month = $this->_request['month'];
+        $year = $this->_request['year'];
+        $startDate = $year . '-' . $month . '-01';
+        $endDate = date("Y-m-t", strtotime($startDate));
+        $endDate = $endDate." 23:59:59";
+        $status = $this->_request['status'];
+        $billing_date_basis = $this->_request['billing_date_basis'];
+        $is_filter = $this->_request['is_filter'];
+        $invoice_status = $this->_request['invoice_status'];
+        if (is_string($invoice_status)) {
+            if($invoice_status != 'all'){
+                $invoice_status = explode(',', $invoice_status);
+            }
+        }
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        
+        $from_date_formatted = date("Y-m-d 00:00:00", strtotime($from_date));
+        $to_date_formatted   = date("Y-m-d 00:00:00", strtotime($to_date));
+        
+        $people_id = $this->_request['people_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $ass_code = $this->_request['ass_code'];
+        
+        $assessment_codes_with_comma = '';
+        if ($ass_code) { // For invoice report
+            $assessment_codes_with_comma = "'" . implode("', '", $ass_code) . "'";
+        }
+        
+        $booking_id = $this->_request['booking_id'];
+
+        try {
+            /* $query = "SELECT b.*, g.zone_name, u.user_name, u.user_contact, i.created `invoice_created`, i.sub_total,i.spoc_accept_time, i.admin_accept_time, i.is_billed, i.status `invoice_status`, i.previous_status, i.is_auto_cleared_by_spoc, i.comment_client, i.rejected_by, i.spoc_reject_time, i.admin_reject_time, bills.bill_reference_no, bills.is_paid, bills.created_at `bill_date`, bills.payment_date
+              from train_bookings `b`
+              left join train_invoice `i` on b.invoice_id = i.id
+              left join bills on i.bill_id = bills.id
+              left join users `u` on b.user_id = u.id
+              left join subgroups `sg` on b.subgroup_id = sg.id
+              left join `groups` `g` on b.group_id = g.id
+              where b.admin_id = '$admin_id' order by b.date_of_journey desc"; */
+
+            $query = " SELECT 
+            g.group_name,g.zone_name,ga.name `approver2_name`,
+					sg.subgroup_name,sga.name `approver1_name`,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.is_auto_cleared_by_spoc, i.is_cancelled,
+					i.cancellation_charge, ob.tax_invoice_id,ob.reimbursement_invoice_id,
+					
+                        b.*, 
+                        g.zone_name, 
+                        u.user_name, 
+                        u.user_contact, 
+                        i.created AS `invoice_created`, 
+                        i.sub_total, 
+                        i.spoc_accept_time, 
+                        i.admin_accept_time, 
+                        i.is_billed, 
+                        i.status AS `invoice_status`, 
+                        i.previous_status, 
+                        i.is_auto_cleared_by_spoc, 
+                        i.comment_client, 
+                        i.rejected_by, 
+                        i.spoc_reject_time, 
+                        i.admin_reject_time, 
+                        bills.bill_reference_no, 
+                        bills.is_paid, 
+                        bills.created_at AS `bill_date`, 
+                        bills.payment_date,
+                        GROUP_CONCAT(DISTINCT CONCAT(p.people_name, ' (', p.people_contact, ')') ORDER BY p.people_name SEPARATOR ', ') AS passenger_details,
+                        AVG(tsf.rating) AS average_rating, 
+                    GROUP_CONCAT(
+                        CONCAT(
+                            CASE 
+                                WHEN tsf.user_type = 'employee' THEN pf.people_name
+                                ELSE uf.user_name
+                            END,
+                            ' (', 
+                            tsf.rating, ')'
+                        ) ORDER BY tsf.rating DESC SEPARATOR ','
+                    ) AS userf_name_with_ratings
+                    FROM 
+                        `train_bookings` AS `b`
+                        LEFT JOIN `train_invoice` AS `i` ON b.invoice_id = i.id 
+                        LEFT JOIN `bills` ON i.bill_id = bills.id
+                        LEFT JOIN `users` AS `u` ON b.user_id = u.id
+                        LEFT JOIN `subgroups` AS `sg` ON b.subgroup_id = sg.id
+                        LEFT join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+                        LEFT JOIN `groups` AS `g` ON b.group_id = g.id
+                        LEFT join group_authenticater `ga` on ga.id = g.authenticater_id
+                        LEFT JOIN people_train_bookings AS pb ON b.id = pb.booking_id
+                        LEFT JOIN people AS p ON pb.people_id = p.id
+                        left join train_services_feedback `tsf` on tsf.booking_id = b.id
+                        left join feedback_types `ft` on ft.id = tsf.issue_type
+                        left join feedback_details `fd` on fd.id = tsf.issue_detail
+                        left join users uf on uf.id = tsf.user_id AND tsf.user_type != 'employee'
+                        left join people pf on pf.id = tsf.user_id AND tsf.user_type = 'employee'
+                        left join bills_offline ob on ob.id = b.offline_bill_id 
+                    WHERE 
+                        b.admin_id = '$admin_id' ";
+                        
+                    if($is_filter ==1){
+                        	if($billing_date_basis=='service_date'){
+                                $query .= " AND b.date_of_journey BETWEEN '$from_date_formatted' AND '$to_date_formatted' ";
+                            }else{
+                                $query .= " AND b.booking_datetime BETWEEN '$from_date_formatted' AND '$to_date_formatted' ";
+                            }
+                      
+                        
+                        if (!empty($invoice_status)) {
+                            if($invoice_status != 'all'){
+                                $status_list = implode(',', $invoice_status);
+                                $query .= " AND i.status IN ($status_list) ";
+                            }else{
+                                $query .= " AND i.status IN (1,2,6,3,4,5,9,10) ";
+                            }
+                        }
+                        
+                        if($ass_code){
+                            $query .= " AND b.ass_code IN ($assessment_codes_with_comma)  ";
+                        }
+                        
+                        if($spoc_id){
+                            $query .= " AND b.user_id = $spoc_id ";
+                        }
+                        
+                        if($people_id){
+                            if($people_id){
+                                $query .= " AND EXISTS (
+                                    SELECT 1 
+                                    FROM people_train_bookings pb2 
+                                    WHERE pb2.booking_id = b.id 
+                                    AND pb2.people_id = $people_id
+                                ) ";
+                            }
+                        }
+                        
+                    }elseif($is_filter == 2){
+                        if($booking_id){
+                            $query .= " AND (b.id = '$booking_id' or b.reference_no = '$booking_id' ) ";
+                        }
+                        
+                        if($from_date){
+                        
+                        
+                        	if($billing_date_basis=='service_date'){
+                                $query .= " AND b.date_of_journey BETWEEN '$from_date_formatted' AND '$to_date_formatted' ";
+                            }else{
+                                $query .= " AND b.booking_datetime BETWEEN '$from_date_formatted' AND '$to_date_formatted' ";
+                            }
+                        }
+                      
+                        
+                        if (!empty($invoice_status)) {
+                            if($invoice_status != 'all'){
+                                $status_list = implode(',', $invoice_status);
+                                if($status_list){
+                                    $query .= " AND i.status IN ($status_list) ";
+                                }
+                            }else{
+                                $query .= " AND i.status IN (1,2,6,3,4,5,9,10) ";
+                            }
+                        }
+                        
+                        if($ass_code){
+                            $query .= " AND b.ass_code IN ($assessment_codes_with_comma)  ";
+                        }
+                        
+                        if($spoc_id){
+                            $query .= " AND b.user_id = $spoc_id ";
+                        }
+                        
+                        if($people_id){
+                            if($people_id){
+                                $query .= " AND EXISTS (
+                                    SELECT 1 
+                                    FROM people_train_bookings pb2 
+                                    WHERE pb2.booking_id = b.id 
+                                    AND pb2.people_id = $people_id
+                                ) ";
+                            }
+                        }
+                        
+					}else{
+					   	if($billing_date_basis=='service_date'){
+                            $query .= " AND b.date_of_journey BETWEEN '$startDate' AND '$endDate' ";
+                        }else{
+                            $query .= " AND b.booking_datetime BETWEEN '$startDate' AND '$endDate' ";
+                        }
+                          
+            
+					}
+            
+                   	
+                     
+                        // OR (b.is_invoice = 0 AND b.status_auth_taxivaxi != 2 AND b.status_spoc != 2 AND b.status_auth1 != 2 AND b.status_auth2 != 2) 
+                        
+                // if($status == '1'){
+                //     $query .= " and i.status NOT IN (1,2,3,6,8) ";
+                // }else{
+                //     $query .= " and i.status IN (1,2,3,6,7) ";
+                // }
+                
+                // if(!empty($user_id)){
+                //     $query .= " AND b.user_id='$user_id' ";
+                // }
+                
+                // if(!empty($people_id)){
+                //     $query .= " AND p.id='$people_id' ";
+                // }
+            
+                $query .= "GROUP BY b.id ";
+                if($billing_date_basis=='service_date'){
+                    $query .= "ORDER BY b.date_of_journey";
+                }else{
+                    $query .= "ORDER BY b.booking_datetime";
+                }
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                $result1 = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $status_auth_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_taxivaxi = $rlt['status_auth_taxivaxi'];
+                    $status_spoc = $rlt['status_spoc'];
+                    $status_employee = $rlt['status_employee'];
+                    $status_taxivaxi_color = 'blue';
+
+                    $status_auth1 = $rlt['status_auth1'];
+                    $status_auth2 = $rlt['status_auth2'];
+
+                    $status_company = '';
+                    $status_company_color = 'blue';
+
+                    $rlt['booking_type'] = '';
+
+                    if ($status_spoc == '2') {
+                        $status_company = 'Cancelled | SPOC';
+                        $status_company_color = 'red';
+                    }elseif ($status_employee == '2') {
+                        $status_company = 'Cancelled | Employee';
+                        $status_company_color = 'red';
+                    } elseif ($status_auth1 == '0' && $status_auth2 == '0') {
+                        $status_company = 'Pending | Approver';
+                        $status_company_color = 'orange';
+                    } elseif ($status_auth1 == '2' || $status_auth2 == '2') {
+                        $status_company = 'Rejected | Approver';
+                        $status_company_color = 'red';
+                    } else {
+                        $status_company = 'Approved';
+                        $status_company_color = 'green';
+                    }
+
+                    switch ($status_taxivaxi) {
+                        case '0': {
+                                $status_taxivaxi = 'Pending';
+                                $status_taxivaxi_color = 'orange';
+                                break;
+                            }
+                        case '1': {
+                                $status_taxivaxi = 'Accepted';
+                                $status_taxivaxi_color = 'blue';
+                                break;
+                            }
+                        case '2': {
+                                $status_taxivaxi = 'Rejected';
+                                $status_taxivaxi_color = 'red';
+                                break;
+                            }
+                        case '3': {
+                                $status_taxivaxi = 'Assigned';
+                                $status_taxivaxi_color = 'green';
+                                break;
+                            }
+                    }
+                    $date_of_journey = $rlt['date_of_journey'];
+                    if ($status_auth1 == '2' || $status_auth2 == '2' || $status_spoc == '2' || $status_employee == '2' || $status_auth_taxivaxi == '2') {
+                        $rlt['booking_type'] = 'rejected';
+                    } elseif ($rlt['is_invoice'] == '1') {
+                        switch ($rlt['invoice_status']) {
+                            case '1':
+                                $rlt['booking_type'] = 'unbilled';
+                                break;
+                            case '2':
+                                $rlt['booking_type'] = 'pending_admin_approval';
+                                break;
+                            case '3':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                            case '4':
+                                $rlt['booking_type'] = 'billed';
+                                break;
+                            case '5':
+                                $rlt['booking_type'] = 'paid';
+                                break;
+                            case '6':
+                                $rlt['booking_type'] = 'cleared_for_billing';
+                                break;
+                            case '7':
+                                $rlt['booking_type'] = 'pending_correction';
+                                break;
+                        }
+                    } elseif (time() < (strtotime($date_of_journey) + 86400)) {
+                        if ($status_taxivaxi == 'Assigned') {
+                            $rlt['booking_type'] = 'assigned';
+                        } else {
+                            $rlt['booking_type'] = 'unassigned';
+                        }
+                    } else {
+                        $rlt['booking_type'] = 'archived';
+                    }
+
+                    $rlt['status_company'] = $status_company;
+                    $rlt['status_company_color'] = $status_company_color;
+                    $rlt['status_taxivaxi'] = $status_taxivaxi;
+                    $rlt['status_taxivaxi_color'] = $status_taxivaxi_color;
+                    array_push($result, $rlt);
+                    
+                        $booking_datetime = $rlt['booking_datetime'];
+    
+                        $booking_date = explode(' ', $booking_datetime)[0];
+    
+                        $booking_time = explode(' ', $booking_datetime)[1];
+    
+                        $pickup_datetime = $rlt['date_of_journey'];
+    
+                        $pickup_date = explode(' ', $pickup_datetime)[0];
+    
+                        $pickup_time = explode(' ', $pickup_datetime)[1];
+
+                        // $rlt2['Booking ID'] = $rlt['reference_no'];
+                        
+                        if($admin_id == '1'){
+                            $rlt2['Booking ID'] = $rlt['reference_no'];
+                            $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                            $rlt2['Assessment City'] = $rlt['assessment_city'];
+                            $rlt2['Reason for Booking'] = $rlt['reason_of_booking'];
+                            $rlt2['Zone'] = $rlt['zone_name'];
+                            $rlt2['Group Name'] = $rlt['group_name'];
+                            $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                            $rlt2['SPOC Name'] = $rlt['user_name'];
+                            $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                            $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+        
+                            switch ($rlt['status_spoc']) {
+                                case '1': {
+                                        $rlt2['SPOC Status'] = 'Active';
+                                        break;
+                                    }
+                                case '2': {
+                                        $rlt2['SPOC Status'] = 'Cancelled';
+                                        break;
+                                    }
+                            }
+                        
+                            switch ($rlt['status_employee']) {
+                                case '1': {
+                                        $rlt2['Employee Status'] = 'Active';
+                                        break;
+                                    }
+                                case '2': {
+                                        $rlt2['Employee Status'] = 'Cancelled';
+                                        break;
+                                    }
+                            }
+        
+                            $rlt2['Approver Name'] = "";
+                            $rlt2['Approved Date'] = "";
+                            $rlt2['Approved Time'] = "";
+        
+                            if ($rlt['auth_accept_time']) {
+                                $rlt2['Approved Date'] = explode(' ', $rlt['auth_accept_time'])[0];
+                                $rlt2['Approved Time'] = explode(' ', $rlt['auth_accept_time'])[1];
+                            }
+        
+                            $rlt2['Approver Status'] = "";
+        
+                            if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0') {
+                                $rlt2['Approver Status'] = 'No Action';
+                            }
+                            if ($rlt['status_auth1'] == '1' || $rlt['status_auth2'] == '1') {
+                                $rlt2['Approver Status'] = 'Approved';
+                                if ($rlt['status_auth1'] == '1')
+                                    $rlt2['Approver Name'] = $rlt['approver1_name'];
+                                else
+                                    $rlt2['Approver Name'] = $rlt['approver2_name'];
+                            }
+                            if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2') {
+                                $rlt2['Approver Status'] = 'Cancelled';
+                            }
+        
+                            $rlt2['Pickup Location'] = $rlt['from_city'];
+                            $rlt2['Drop Location'] = $rlt['to_city'];
+    
+                            if ($rlt['pickup_datetime_taxivaxi']) {
+                                $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                                $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                            } else {
+                                $time_range = $rlt['time_range'];
+                                $journey_datetime = explode("::", $time_range)[1];
+                                $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                                $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                            }
+        
+        
+        
+                            /* $rlt2['SPOC Cancel Date'] = "";
+                              $rlt2['SPOC Cancel Time'] = "";
+        
+                              if($rlt['spoc_cancel_date'])
+                              {
+                              $rlt2['SPOC Cancel Date'] = explode(' ',$rlt['spoc_cancel_date'])[0];
+                              $rlt2['SPOC Cancel Time'] = explode(' ',$rlt['spoc_cancel_date'])[1];
+                              } */
+        
+                            $booking_id = $rlt['id'];
+                            $passenger_names = '';
+                            $sql3 = mysqli_query($this->db, "SELECT p.people_name,p.people_cid from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+    
+                            while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                                $passenger_names .= $rlt3['people_name'] . " (" . $rlt3['people_cid'] . ")" . ", ";
+                            }
+        
+                            $passenger_names = rtrim($passenger_names, ", ");
+                            $rlt2['Passengers'] = $passenger_names;
+        
+                            switch ($rlt['status_auth_taxivaxi']) {
+                                case '0': {
+                                        $rlt2['TaxiVaxi Status'] = 'No Action';
+                                        break;
+                                    }
+                                case '1': {
+                                        $rlt2['TaxiVaxi Status'] = 'Accepted';
+                                        break;
+                                    }
+                                case '2': {
+                                        $rlt2['TaxiVaxi Status'] = 'Rejected';
+                                        break;
+                                    }
+                                case '3': {
+                                        $rlt2['TaxiVaxi Status'] = 'Assigned';
+                                        break;
+                                    }
+                            }
+        
+                            $rlt2['Assign Date'] = "";
+                            $rlt2['Assign Time'] = "";
+    
+                            if ($rlt['taxivaxi_assign_time']) {
+                                $rlt2['Assign Date'] = explode(' ', $rlt['taxivaxi_assign_time'])[0];
+                                $rlt2['Assign Time'] = explode(' ', $rlt['taxivaxi_assign_time'])[1];
+                            }
+        
+                            $rlt2['Quota Used'] = $rlt['quota'];
+                            $rlt2['Coach Type Allocated'] = $rlt['coach_type_allocated'];
+                            $rlt2['PNR Number'] = $rlt['pnr_number'];
+                            $rlt2['Train Name'] = $rlt['train_name'];
+        
+                            $rlt2['Rejected By'] = "";
+                            $rlt2['Reject Reason'] = "";
+                            $rlt2['Reject Date'] = "";
+                            $rlt2['Reject Time'] = "";
+                            if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2') {
+                                $rlt2['Reject Date'] = explode(' ', $rlt['auth_reject_time'])[0];
+                                $rlt2['Reject Time'] = explode(' ', $rlt['auth_reject_time'])[1];
+        
+                                if ($rlt['status_auth1'] == '2')
+                                    $rlt2['Rejected By'] = $rlt['approver1_name'];
+                                else
+                                    $rlt2['Rejected By'] = $rlt['approver2_name'];
+        
+                                $rlt2['Reject Reason'] = $rlt['auth_reject_reason'];
+                            } elseif ($rlt['status_auth_taxivaxi'] == '2') {
+                                $rlt2['Rejected By'] = "TaxiVaxi";
+                                $rlt2['Reject Date'] = explode(' ', $rlt['taxivaxi_reject_time'])[0];
+                                $rlt2['Reject Time'] = explode(' ', $rlt['taxivaxi_reject_time'])[1];
+                                $rlt2['Reject Reason'] = $rlt['taxivaxi_comment'];
+                            }
+    
+                            $rlt2['Current Booking Status'] = '';
+        
+                            if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2' || $rlt['status_spoc'] == '2' || $rlt['status_employee'] == '2' || $rlt['status_auth_taxivaxi'] == '2')
+                                $rlt2['Current Booking Status'] = 'Cancelled';
+                            elseif ($rlt['status_auth_taxivaxi'] == '1')
+                                $rlt2['Current Booking Status'] = 'Accepted By TaxiVaxi';
+                            elseif ($rlt['status_auth_taxivaxi'] == '3')
+                                $rlt2['Current Booking Status'] = 'Assigned';
+                            elseif ($rlt['status_auth_taxivaxi'] == '0') {
+                                if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0')
+                                    $rlt2['Current Booking Status'] = 'Pending | Approver';
+                                else
+                                    $rlt2['Current Booking Status'] = 'Pending | TaxiVaxi';
+                            }
+        
+                            $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+                            $rlt2['Cancellation Charge'] = '0';
+                            if ($rlt['is_cancelled'] == '1')
+                                $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                            $rlt2['Transaction Charge'] = $rlt['surcharge'];
+                            $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                            $rlt2['Service Tax (On Mgmt. Fee @18%)'] = $rlt['taxivaxi_tax_charge'];
+                            $rlt2['Sub Total'] = $rlt['sub_total'];
+        
+                            $rlt2['Is Auto Approved'] = 'NA';
+                            if ($rlt['is_auto_cleared_by_spoc'] == '1')
+                                $rlt2['Is Auto Approved'] = 'Yes';
+                            elseif ($rlt['is_auto_cleared_by_spoc'] == '0')
+                                $rlt2['Is Auto Approved'] = 'No';
+        
+                            $rlt2['Bill ID'] = $rlt['bill_reference_no'];
+        
+                            array_push($result1, $rlt2);
+                        }else{
+                            $rlt2['Booking ID'] = '';
+        
+                            $rlt2['Billing Entity'] = '';
+        
+                            $rlt2['Booking Status'] = '';
+        
+                            $rlt2['Booking Date'] = '';
+        
+                            $rlt2['Project Code'] = '';
+                            
+                            $rlt2['Pickup City'] = '';
+                            
+                            $rlt2['Drop City'] = '';
+        
+                            $rlt2['SPOC Name'] = '';
+                            
+                            $rlt2['Passenger Names'] = '';
+                            
+                            $rlt2['Passenger Contacts'] = '';
+                            
+                            $rlt2['Bus Type Allocated'] = '';
+                            
+                            $rlt2['Journey Date'] = '';
+                            
+                            $rlt2['Journey Time'] = '';
+                            
+                            $rlt2['Ticket Price'] = '';
+                            
+                            $rlt2['Cancellation Charge'] = '';
+                            
+                            $rlt2['Transaction Charge'] = '';
+                            
+                            $rlt2['Management Fee'] = '';
+                            
+                            $rlt2['Service Tax (On Mgmt. Fee @18%)'] = '';
+                            
+                            $rlt2['Sub Total'] = '';
+                            
+                            $rlt2['Remark'] = '';
+                            
+                            
+                            
+                            $rlt2['Booking ID'] = mysqli_escape_string($this->db, $rlt['reference_no']);
+                            
+                            $rlt2['Billing Entity'] = mysqli_escape_string($this->db, $rlt['billing_entity']);
+                            
+                            if ($rlt['status_auth1'] == '2' || $rlt['status_auth2'] == '2' || $rlt['status_spoc'] == '2' || $rlt['status_employee'] == '2')
+                                $rlt2['Booking Status'] = 'Cancelled By Client';
+                            elseif($rlt['status_auth_taxivaxi'] == '2')
+                                $rlt2['Booking Status'] = 'Cancelled By Vendor';
+                            elseif ($rlt['status_auth_taxivaxi'] == '1')
+                                $rlt2['Booking Status'] = 'Accepted By Vendor';
+                            elseif ($rlt['status_auth_taxivaxi'] == '3')
+                                $rlt2['Booking Status'] = 'Assigned';
+                            elseif ($rlt['status_auth_taxivaxi'] == '0') {
+                                if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0')
+                                    $rlt2['Booking Status'] = 'Pending from Client';
+                                else
+                                    $rlt2['Booking Status'] = 'Pending from Vendor';
+                            }
+    
+                            
+        
+                            $rlt2['Booking Date'] = mysqli_escape_string($this->db, explode(' ', $rlt['booking_datetime'])[0]);
+                            
+                            $rlt2['Project Code'] = mysqli_escape_string($this->db, $rlt['assessment_code']);
+                            
+                            $rlt2['Pickup City'] = $rlt['from_city'];
+                            
+                            $rlt2['Drop City'] = $rlt['to_city'];
+                            
+                            $rlt2['SPOC Name'] = mysqli_escape_string($this->db, $rlt['user_name']);;
+                            
+                            $booking_id = $rlt['id'];
+        
+                            // $passenger_names = '';
+                            
+                            // $passenger_contact = '';
+        
+                            // $sql3 = mysqli_query($this->db, "SELECT p.people_name,p.people_contact from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+        
+                            // while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+        
+                            //     $passenger_names .= $rlt3['people_name'] . ", ";
+                                
+                            //     $passenger_contact .= $rlt3['people_contact'] . ", ";
+        
+                            // }
+        
+                            // $passenger_names = rtrim($passenger_names, ", ");
+                            
+                            // $passenger_contact = rtrim($passenger_contact, ", ");
+        
+                            // $rlt2['Passenger Names'] = mysqli_escape_string($this->db, $passenger_names);
+                            
+                            // $rlt2['Passenger Contacts'] = mysqli_escape_string($this->db, $passenger_contact);
+                            
+                            $passenger_names = '';
+                            $sql3 = mysqli_query($this->db, "SELECT p.people_name,p.people_cid from people_train_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+    
+                            while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                                $passenger_names .= $rlt3['people_name'] . " (" . $rlt3['people_cid'] . ")" . ", ";
+                            }
+        
+                            $passenger_names = rtrim($passenger_names, ", ");
+                            $rlt2['Passengers'] = $passenger_names;
+                            
+                            $rlt2['Bus Type Allocated'] = $rlt['bus_type_allocated'];
+                            
+                            if ($rlt['pickup_datetime_taxivaxi']) {
+                                $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                                $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                            } else {
+                                $time_range = $rlt['time_range'];
+                                $journey_datetime = explode("::", $time_range)[1];
+                                $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                                $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                            }
+                            
+                            
+                            $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+                            
+                            $rlt2['Cancellation Charge'] = '0';
+                            
+                            if ($rlt['is_cancelled'] == '1')
+                                $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                                
+                            $rlt2['Transaction Charge'] = $rlt['surcharge'];
+                            
+                            $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                            
+                            $rlt2['Service Tax (On Mgmt. Fee @18%)'] = $rlt['taxivaxi_tax_charge'];
+                            
+                            $rlt2['Sub Total'] = $rlt['sub_total'];
+                            
+                            $rlt2['Remark'] = '';
+                            
+                            $rlt2['Tax Invoice Id'] = $rlt['tax_invoice_id'];
+                            $rlt2['Reimbursement Invoice Id'] = $rlt['reimbursement_invoice_id'];
+                            
+                            array_push($result1, $rlt2);
+                        }
+                        // if(!empty($invoice_status)){
+                        //     if(in_array('all', $invoice_status)){
+                        //          array_push($result1, $rlt2);
+                        //     }else{
+                        //       if(in_array($rlt['invoice_status'], $invoice_status)) 
+                        //         array_push($result1, $rlt2); 
+                        //     }
+                        
+                        // }else{
+                        //     array_push($result1, $rlt2);
+                        // }
+                        
+                        // array_push($result1, $rlt2);
+                }
+                
+                if($is_filter==1){
+                    if(empty($result1)){
+                       $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                        $this->response($this->json($response), 200); 
+                    }
+                    $filter_data_csv = generateCSVResponse($admin_id,$result1,$startDate,$endDate,'train_invoice_data');
+                    $result = array('access_token' => $token_id,'InvoicesReport' => $filter_data_csv);
+                }else{
+                  $result = array('access_token' => $token_id, 'Bookings' => $result);
+                }
+                
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found', 'id' => $admin_id);
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function sendAsyncEmail($function_name,$to_email,$subject,$mail_body,$short_name,$from_email_id,$cc,$bcc,$file_path){
+         $cmd = "php /home/taxivaxi/public_html/corporate/public_html/api/background_email.php "
+                                    . escapeshellarg($function_name) . " "
+                                    . escapeshellarg($to_email) . " "
+                                    . escapeshellarg($subject) . " "
+                                    . escapeshellarg(base64_encode($mail_body)) . " "
+                                    . escapeshellarg($short_name) . " "
+                                    . escapeshellarg(base64_encode($from_email_id)) . " "
+                                    . escapeshellarg($cc) . " "
+                                    . escapeshellarg($bcc) . " "
+                                    . escapeshellarg($file_path);
+                                
+        shell_exec($cmd . " > /dev/null 2>/dev/null &");
+    }
+    
+    private function splitEmployeeTrainBooking()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $no_of_employee = $this->_request['no_of_employee'];
+        $employee_booking_ids = $this->_request['employee_booking_ids'];
+        $emp_ids = implode(',', $employee_booking_ids);
+        $no_of_seat = $no_of_employee - (sizeof($employee_booking_ids));
+        $no_of_seats_new = (sizeof($employee_booking_ids));
+        $new_pnr_no = $this->_request['pnr_no'];
+        
+        
+        try {
+            //Generate Invoice
+            $sql = mysqli_query($this->db, "SELECT a.corporate_code, b.reference_no,b.no_of_seats, b.reason_of_booking from train_bookings `b` INNER JOIN admins `a` ON b.admin_id = a.id where b.id = '$booking_id' LIMIT 1");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $corporate_code = $rlt['corporate_code'];
+            $reference_no = $rlt['reference_no'];
+            $old_no_of_seats = $rlt['no_of_seats'];
+            $current_reason_booking = $rlt['reason_of_booking'];
+            $no_of_seat = $no_of_employee - (sizeof($employee_booking_ids));
+            $no_of_seats_new = (sizeof($employee_booking_ids));
+            $reason_booking = "Splitted Booking of $reference_no";
+            
+            
+
+            $query = "INSERT into train_bookings (admin_id, group_id, subgroup_id,
+				user_id, from_city, to_city, time_range,date_of_journey, coach_type_priority_1, coach_type_priority_2, coach_type_priority_3, preferred_trains, boarding_point, no_of_seats,
+				assessment_code, reason_of_booking, booking_datetime, auth_accept_time, created, modified,	status_auth1, status_auth2,assessment_city, billing_entity, tr_no, taxivaxi_user_id,
+				booking_email,created_by,created_type,is_app_web,is_cotrav_taxivaxi,train_name,train_number,boarding_point_taxivaxi,pickup_datetime_taxivaxi,coach_number,account_used,pnr_number,coach_type_allocated,quota,
+				seat_number,is_assign,status_auth_taxivaxi,taxivaxi_assign_time,booked_by)
+            SELECT admin_id, group_id, subgroup_id,
+				user_id, from_city, to_city, time_range,date_of_journey, coach_type_priority_1, coach_type_priority_2, coach_type_priority_3, preferred_trains, boarding_point,  '$no_of_seats_new',
+				assessment_code, '$reason_booking', booking_datetime, auth_accept_time, created, modified,	status_auth1, status_auth2,assessment_city, billing_entity, tr_no, taxivaxi_user_id, 
+				booking_email,created_by,created_type,is_app_web,is_cotrav_taxivaxi,train_name,train_number,boarding_point_taxivaxi,pickup_datetime_taxivaxi,coach_number,account_used,pnr_number,coach_type_allocated,quota,
+				seat_number,is_assign,status_auth_taxivaxi,taxivaxi_assign_time,booked_by
+				FROM train_bookings WHERE id = '$booking_id'";
+            mysqli_query($this->db, $query);
+            
+            if (!mysqli_error($this->db)) {
+                
+                
+                
+                $new_booking_id = mysqli_insert_id($this->db);
+                $reference_no = "TV" . $corporate_code . "TRN" . $new_booking_id;
+                $updated_reason_booking = $current_reason_booking ." Splitted to ".$reference_no.".";
+                
+                mysqli_query($this->db, "UPDATE irctc_accounts set monthly_usage_count = monthly_usage_count + 1, booking_ids = CONCAT(booking_ids, '$booking_id',',') WHERE username = '$account_used' and booking_ids NOT LIKE '%$booking_id%'");
+                
+                $sql = mysqli_query($this->db, "select * from train_invoice where booking_id='$booking_id'");
+                
+                if (mysqli_num_rows($sql) > 0) {
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $total_ex_surcharge = $rlt['total_ex_surcharge'];
+                    $surcharge = $rlt['surcharge'];
+                    $total = $rlt['total'];
+                    $taxivaxi_charge = $rlt['taxivaxi_charge'];
+                    $taxivaxi_tax_rate = $rlt['taxivaxi_tax_rate'];
+                    $taxivaxi_tax_charge = $rlt['taxivaxi_tax_charge'];
+                    $mgmt_fee_igst_rate = $rlt['mgmt_fee_igst_rate'];
+                    $mgmt_fee_cgst_rate = $rlt['mgmt_fee_cgst_rate'];
+                    $mgmt_fee_sgst_rate = $rlt['mgmt_fee_sgst_rate'];
+                    $mgmt_fee_igst = $rlt['mgmt_fee_igst'];
+                    $mgmt_fee_cgst = $rlt['mgmt_fee_cgst'];
+                    $mgmt_fee_sgst = $rlt['mgmt_fee_sgst'];
+                    $sub_total = $rlt['sub_total'];
+                    $is_paid = $rlt['is_paid'];
+                    $status = $rlt['status'];
+                    $previous_status = $rlt['previous_status'];
+                    $total_ex_tax = $rlt['total_ex_tax'];
+                    
+                    $seats = $old_no_of_seats - $no_of_seats_new;
+                    $total_ex_surcharge1 = ($total_ex_surcharge / $old_no_of_seats) * $no_of_seats_new;
+                    $surcharge1 = ($surcharge / $old_no_of_seats) * $no_of_seats_new;
+                    $mgmt_fee_igst1 = ($mgmt_fee_igst / $old_no_of_seats) * $no_of_seats_new;
+                    $mgmt_fee_cgst1 = ($mgmt_fee_cgst / $old_no_of_seats) * $no_of_seats_new;
+                    $mgmt_fee_sgst1 = ($mgmt_fee_sgst / $old_no_of_seats) * $no_of_seats_new;
+                    $total1 = ($total / $old_no_of_seats) * $no_of_seats_new;
+                    $sqlt=mysqli_query($this->db,"SELECT a.is_train_mgmt_fee_per_booking,a.train_mgmt_fee,a.train_mgmt_fee_tatkal,tb.quota FROM `admins` `a` INNER JOIN train_bookings `tb` ON a.id=tb.admin_id WHERE tb.id= '$booking_id' LIMIT 1");
+                    if (mysqli_num_rows($sqlt) > 0) {
+                            $result_a = mysqli_fetch_array($sqlt, MYSQLI_ASSOC);
+                            $is_train_mgmt_fee_per_booking = $result_a['is_train_mgmt_fee_per_booking'];
+                            $quota = $result_a['quota'];
+                            if($quota=='Tatkal')
+                            $train_mgmt_fee=$result_a['train_mgmt_fee_tatkal'];
+                            else
+                            $train_mgmt_fee = $result_a['train_mgmt_fee'];
+                    }
+                    if($is_train_mgmt_fee_per_booking)
+                    $taxivaxi_charge1=$train_mgmt_fee;
+                    else
+                    $taxivaxi_charge1 = ($taxivaxi_charge / $old_no_of_seats) * $no_of_seats_new;
+                    $taxivaxi_tax_charge1 = ($taxivaxi_tax_charge / $old_no_of_seats) * $no_of_seats_new;
+                    $sub_total1 = ($sub_total / $old_no_of_seats) * $no_of_seats_new;
+                    $total_ex_tax1 = ($total_ex_tax / $old_no_of_seats) * $no_of_seats_new;
+                    
+    
+                    mysqli_query($this->db, "INSERT INTO train_invoice (booking_id, total_ex_surcharge, surcharge,
+							mgmt_fee_igst_rate,mgmt_fee_cgst_rate,mgmt_fee_sgst_rate,
+							mgmt_fee_igst,mgmt_fee_cgst,mgmt_fee_sgst,
+							total,taxivaxi_charge, taxivaxi_tax_rate, taxivaxi_tax_charge, sub_total,
+							is_paid, created, modified,
+							status, previous_status,total_ex_tax,modified_by
+                    ) VALUES (
+                        '$new_booking_id', '$total_ex_surcharge1', '$surcharge1',
+							'$mgmt_fee_igst_rate','$mgmt_fee_cgst_rate','$mgmt_fee_sgst_rate',
+							'$mgmt_fee_igst1','$mgmt_fee_cgst1','$mgmt_fee_sgst1',
+							'$total1', '$taxivaxi_charge1', '$taxivaxi_tax_rate', '$taxivaxi_tax_charge1', '$sub_total1',
+							'$is_paid', now(), now(),
+							'$status', '$previous_status','$total_ex_tax1','$admin_id'
+                    )");
+                    
+                    $new_invoice_id = mysqli_insert_id($this->db);
+                    
+                    
+                    $updated_total_ex_surcharge = ($total_ex_surcharge / $old_no_of_seats) * $no_of_seat;
+                    $updated_surcharge = ($surcharge / $old_no_of_seats) * $no_of_seat;
+                    $updated_total = ($total / $old_no_of_seats) * $no_of_seat;
+                    $sqlt=mysqli_query($this->db,"SELECT a.is_train_mgmt_fee_per_booking,a.train_mgmt_fee,a.train_mgmt_fee_tatkal,tb.quota FROM `admins` `a` INNER JOIN train_bookings `tb` ON a.id=tb.admin_id WHERE tb.id= '' LIMIT 1");
+                    if (mysqli_num_rows($sqlt) > 0) {
+                            $result_a = mysqli_fetch_array($sqlt, MYSQLI_ASSOC);
+                            $is_train_mgmt_fee_per_booking = $result_a['is_train_mgmt_fee_per_booking'];
+                            $quota = $result_a['quota'];
+                            if($quota=='Tatkal')
+                            $train_mgmt_fee=$result_a['train_mgmt_fee_tatkal'];
+                            else
+                            $train_mgmt_fee = $result_a['train_mgmt_fee'];
+                    }
+                    if($is_train_mgmt_fee_per_booking)
+                    $updated_taxivaxi_charge=$train_mgmt_fee;
+                    else
+                    $updated_taxivaxi_charge = ($taxivaxi_charge / $old_no_of_seats) * $no_of_seat;
+                    $updated_taxivaxi_tax_charge = ($taxivaxi_tax_charge / $old_no_of_seats) * $no_of_seat;
+                    $updated_mgmt_fee_igst= ($mgmt_fee_igst / $old_no_of_seats) * $no_of_seat;
+                    $updated_mgmt_fee_cgst = ($mgmt_fee_cgst / $old_no_of_seats) * $no_of_seat;
+                    $updated_mgmt_fee_sgst = ($mgmt_fee_sgst / $old_no_of_seats) * $no_of_seat;
+                    $updated_sub_total = ($sub_total / $old_no_of_seats) * $no_of_seat;
+                    $updated_total_ex_tax = ($total_ex_tax / $old_no_of_seats) * $no_of_seat;
+                    
+                    
+                    mysqli_query($this->db, "UPDATE train_invoice set total_ex_surcharge='$updated_total_ex_surcharge', surcharge='$updated_surcharge',
+                    total = '$updated_total',taxivaxi_charge='$updated_taxivaxi_charge',taxivaxi_tax_charge = '$updated_taxivaxi_tax_charge',mgmt_fee_igst = '$updated_mgmt_fee_igst',
+                    mgmt_fee_cgst = '$updated_mgmt_fee_cgst', mgmt_fee_sgst = '$updated_mgmt_fee_sgst', sub_total = '$updated_sub_total',
+                    total_ex_tax = '$updated_total_ex_tax',modified_by='$admin_id' WHERE booking_id = '$booking_id'");
+                    
+                    $query = "UPDATE train_bookings set is_invoice =1,invoice_id = '$new_invoice_id'  where id = '$new_booking_id'";
+                    mysqli_query($this->db, $query);
+                    
+                }
+                
+                
+
+
+                if (mysqli_error($this->db)) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => mysqli_error($this->db),
+                    );
+                    $this->response($this->json($response), 200);
+                }
+                $query = "UPDATE train_bookings set reference_no = '$reference_no' where id = '$new_booking_id'";
+                mysqli_query($this->db, $query);
+                $query1 = "SELECT people_id,seat_no,coach_no from people_train_bookings WHERE id IN($emp_ids)";
+                $sql_1 = mysqli_query($this->db, $query1);
+                $people_ids=array();
+                
+                // $success = array('success' => "1", "error" => "", "response" => $query1);
+                // $this->response($this->json($success), 200);    
+                    
+                while ($rlt_p1 = mysqli_fetch_array($sql_1, MYSQLI_ASSOC)) {
+                    $people_id = $rlt_p1['people_id'];
+                    $seat_no = $rlt_p1['seat_no'];
+                    $coach_no = $rlt_p1['coach_no'];
+                  
+                    array_push($people_ids,$people_id);
+                    mysqli_query($this->db, "INSERT INTO people_train_bookings(booking_id, people_id,seat_no,coach_no) VALUES ('$new_booking_id', '$people_id','$seat_no','$coach_no')");
+                    
+                    
+                }
+
+                
+
+                $passenger_name_contact_no_new = '';
+                $sql= mysqli_query($this->db, "SELECT p.people_name, p.people_contact FROM people_train_bookings `pb` INNER JOIN people `p` ON pb.people_id = p.id WHERE pb.booking_id = '$new_booking_id'");
+                if(mysqli_num_rows($sql) > 0)
+                {
+                    while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) 
+                    {
+                        $passenger_name_contact_no_new .= $rlt['people_name']. " (".$rlt['people_contact'].")<br>";
+                    }
+                    $passenger_name_contact_no_new = rtrim($passenger_name_contact_no_new,"<br>");
+                    // mysqli_query($this->db, "UPDATE train_bookings set passenger_details = '$passenger_name_contact_no_new' where id = '$new_booking_id'");
+                }
+                
+                
+                
+                $query1 = "DELETE from people_train_bookings WHERE id IN($emp_ids)";
+                $sql_1 = mysqli_query($this->db, $query1);
+                $passenger_name_contact_no = '';
+                $sql= mysqli_query($this->db, "SELECT p.people_name, p.people_contact FROM people_train_bookings `pb` INNER JOIN people `p` ON pb.people_id = p.id WHERE pb.booking_id = '$booking_id'");
+                if(mysqli_num_rows($sql) > 0)
+                {
+                    while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) 
+                    {
+                        $passenger_name_contact_no .= $rlt['people_name']. " (".$rlt['people_contact'].")<br>";
+                    }
+                    $passenger_name_contact_no = rtrim($passenger_name_contact_no,"<br>");
+                }
+                
+                
+                $query = "UPDATE train_bookings set no_of_seats = '$no_of_seat', reason_of_booking = '$updated_reason_booking'  where id = '$booking_id'";
+                
+                // $success = array('success' => "1", "error" => "", "response" => $query);
+                // $this->response($this->json($success), 200);
+                
+                mysqli_query($this->db, $query);
+                
+                $message = "Booking Splited Successfully. Your New Booking ID - $reference_no";
+                $result = array('access_token' => $token_id, 'message' => $message);
+                $success = array('success' => "1", "error" => "", "response" => $result, 'message' => $message);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage(),
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function getPeopleEmailsCsv($oes,$cotrav_service_email) {
+        $emails = [];
+        foreach ($oes as $oe) {
+            if (!empty($oe['people_email'])) {
+                $emails[] = $oe['people_email'];
+            }
+        }
+        return implode(',', $emails);
+    }
+
+    private function buildCcList($oes, $spoc_email, $cc_emails, $cotrav_service_email, $approver_emails) {
+    $emails = [];
+
+    if (!empty($oes)) {
+        $oe_emails = $this->getPeopleEmailsCsv($oes,$cotrav_service_email); 
+        if (!empty($oe_emails)) {
+            $emails = array_merge($emails, explode(',', $oe_emails));
+        }
+    }
+
+    if (!empty($spoc_email)) {
+        $emails[] = $spoc_email;
+    }
+
+    if (!empty($cc_emails)) {
+        $emails = array_merge($emails, explode(',', $cc_emails));
+    }
+
+    if (!empty($cotrav_service_email)) {
+        $emails[] = $cotrav_service_email;
+    }
+
+    if (!empty($approver_emails)) {
+        $emails = array_merge($emails, explode(',', $approver_emails));
+    }
+
+    $emails = array_filter(array_unique(array_map('trim', $emails)));
+
+    return implode(',', $emails);
+    }
+    
+    private function getEmailSendDetails($user_type, $admin_id, $oes, $booking_details, $service_type, $sms_sender_id, $has_auth_level,$cotrav_service_email,$event,$billing_entity)
+    {
+         
+        $emailSendDetails = array();
+        // Get is_email_send_to_spoc
+        if ($booking_details['no_of_seats'] == 1) {
+            $people_cid = $oes[0]['people_cid'];
+            if(empty($people_cid)){
+               $this->response($this->json(array('success' => "0", 'error' => 'People CID is empty')), 200);
+            }
+            $sql = mysqli_query($this->db, "select is_email_send_to_spoc from people where people_cid = '$people_cid' LIMIT 1");
+        } else {
+            $sql = mysqli_query($this->db, "select is_email_send_to_spoc from admins where id = '$admin_id' LIMIT 1");
+        }
+        
+        $sqlspoc = mysqli_query($this->db, "select has_only_spoc_notify_on_approval from admins where id = '$admin_id' LIMIT 1");
+        $rltspoc = mysqli_fetch_array($sqlspoc, MYSQLI_ASSOC);
+        $has_only_spoc_notify_on_approval = $rltspoc['has_only_spoc_notify_on_approval'];
+
+        $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $emailSendDetails['is_email_send_to_spoc'] = $rlt['is_email_send_to_spoc'];
+        $spoc_email = ($emailSendDetails['is_email_send_to_spoc'] == 1) ? $booking_details['email'] : '';
+        if($booking_details['approver1_email']!=$booking_details['approver2_email'])
+        $approver_emails = $booking_details['approver1_email']."," . $booking_details['approver2_email'];
+        else
+        $approver_emails = $booking_details['approver1_email'];
+        
+        $email_content_details = [];
+        if ($sms_sender_id == 'COTRAV') {
+            $email_content_details = $this->getEmailContentData($admin_id, $service_type,$billing_entity);
+        }
+            // Get TO and CC
+            if (in_array($user_type, ['Employee', 'Employee (online)'])) {
+                if ($has_auth_level == '1') {
+                    if($event=='Add-Booking'){
+                        $emailSendDetails['to'] = $approver_emails;
+                        $cc = $this->buildCcList($oes, $spoc_email, $email_content_details['cc_emails'], '','');
+                        $emailSendDetails['cc_email'] = $cc;
+
+                    }elseif($event=='Approved'){
+                        if($has_only_spoc_notify_on_approval == 1){
+                            $emailSendDetails['to'] = $spoc_email;
+                            $cc = $this->buildCcList('', '', $email_content_details['cc_emails'], $cotrav_service_email,'');
+                            $emailSendDetails['cc_email'] = $cc;
+                        }else{
+                            $emailSendDetails['to'] = $oes[0]['people_email'];
+                            $cc = $this->buildCcList('', $spoc_email, $email_content_details['cc_emails'], $cotrav_service_email,$approver_emails);
+                            $emailSendDetails['cc_email'] = $cc;
+                        }
+                    }elseif($event=='Assigned'){
+                        $emailSendDetails['to'] = $oes[0]['people_email'];
+                         $cc = $this->buildCcList('', $spoc_email, $email_content_details['cc_emails'], '','');
+                         $emailSendDetails['cc_email'] = $cc;
+                    }
+                }else {
+
+                    if($event=='Add-Booking'){
+                        $emailSendDetails['to'] = $oes[0]['people_email'];
+                        $cc = $this->buildCcList('', $spoc_email, $email_content_details['cc_emails'], $cotrav_service_email,'');
+                        $emailSendDetails['cc_email'] = $cc;
+                    }elseif($event=='Assigned'){
+                        $emailSendDetails['to'] = $oes[0]['people_email'];
+                         $cc = $this->buildCcList('', $spoc_email, $email_content_details['cc_emails'], '','');
+                        $emailSendDetails['cc_email'] = $cc;
+                    }
+                }
+            } else {
+                if ($has_auth_level == '1') {
+                    if($event=='Add-Booking'){
+                        $emailSendDetails['to'] = $approver_emails;
+                        $cc = $this->buildCcList($oes, $spoc_email, $email_content_details['cc_emails'], '','');
+                        $emailSendDetails['cc_email'] = $cc;
+                    }elseif($event=='Approved'){
+                        if($has_only_spoc_notify_on_approval == 1){
+                            $emailSendDetails['to'] = $booking_details['email'];
+                            $cc = $this->buildCcList('', '', $email_content_details['cc_emails'], $cotrav_service_email,'');
+                            $emailSendDetails['cc_email'] = $cc;
+                        }else{
+                            $emailSendDetails['to'] = $booking_details['email'];
+                            $cc = $this->buildCcList($oes, '', $email_content_details['cc_emails'], $cotrav_service_email,$approver_emails);
+                            $emailSendDetails['cc_email'] = $cc;
+                        }
+                    }elseif($event=='Assigned'){
+                        $emailSendDetails['to'] = $booking_details['email'];
+                         $cc = $this->buildCcList($oes, '', $email_content_details['cc_emails'], '','');
+                        $emailSendDetails['cc_email'] = $cc;
+                    }
+                }else {
+
+                    if($event=='Add-Booking'){
+                        $emailSendDetails['to'] = $booking_details['email'];
+                        $cc = $this->buildCcList($oes, '', $email_content_details['cc_emails'], $cotrav_service_email,'');
+                        $emailSendDetails['cc_email'] = $cc;
+                    }elseif($event=='Assigned'){
+                        $emailSendDetails['to'] = $booking_details['email'];
+                         $cc = $this->buildCcList($oes, '', $email_content_details['cc_emails'], '','');
+                        $emailSendDetails['cc_email'] = $cc;
+                    }
+                }
+            }
+        return $emailSendDetails;
+    }
+    
+    private function updateTrainBookingActionTodo() {
+        $token_id = isset($this->_request['access_token']) ? $this->_request['access_token'] : '';
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+        $status_booking_id = isset($this->_request['status_booking_id']) ? trim((string)$this->_request['status_booking_id']) : '';
+        $todo_flag_raw = isset($this->_request['is_action_to_be_taken']) ? trim((string)$this->_request['is_action_to_be_taken']) : '0';
+        $action_to_be_needed_text = isset($this->_request['action_to_be_taken_text']) ? trim((string)$this->_request['action_to_be_taken_text']) : '';
+        $todo_action_source_raw = isset($this->_request['todo_action_source']) ? strtolower(trim((string)$this->_request['todo_action_source'])) : '';
+        $todo_action_id_raw = isset($this->_request['todo_action_id']) ? trim((string)$this->_request['todo_action_id']) : '';
+                
+        $is_action_to_be_taken = ($todo_flag_raw === '1') ? '1' : '0';
+        $action_to_be_needed_text_db = ($is_action_to_be_taken === '1') ? mysqli_real_escape_string($this->db, $action_to_be_needed_text) : '';
+        $allowed_sources = array('phone', 'email', 'whatsapp', 'whatsapp_email');
+        $todo_action_source = in_array($todo_action_source_raw, $allowed_sources) ? $todo_action_source_raw : '';
+        if ($todo_action_source === 'whatsapp_email') {
+            $todo_action_source = 'whatsapp';
+        }
+
+        if ($status_booking_id === '' || !ctype_digit($status_booking_id)) {
+            $response = array('success' => "0", 'error' => 'Invalid booking id');
+            $this->response($this->json($response), 200);
+        }
+
+        if ($is_action_to_be_taken === '1' && $action_to_be_needed_text_db === '') {
+            $response = array('success' => "0", 'error' => 'Action required is mandatory');
+            $this->response($this->json($response), 200);
+        }
+
+        $todo_action_proof_name = '';
+        if ($is_action_to_be_taken === '1') {
+            if ($todo_action_source === '') {
+                $response = array('success' => "0", 'error' => 'Todo action source is mandatory');
+                $this->response($this->json($response), 200);
+            }
+            if (!isset($_FILES['todo_action_proof']) || !isset($_FILES['todo_action_proof']['tmp_name']) || $_FILES['todo_action_proof']['tmp_name'] === '') {
+                $response = array('success' => "0", 'error' => 'Proof is mandatory');
+                $this->response($this->json($response), 200);
+            }
+            if ((int)$_FILES['todo_action_proof']['error'] !== 0) {
+                $response = array('success' => "0", 'error' => 'Unable to upload proof');
+                $this->response($this->json($response), 200);
+            }
+
+            $fileName = $_FILES['todo_action_proof']['name'];
+            $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            if ($todo_action_source === 'phone') {
+                $allowed_ext = array('mp3', 'wav', 'm4a', 'ogg', 'aac', 'mp4');
+            } else {
+                $allowed_ext = array('pdf', 'jpg', 'jpeg', 'png', 'webp');
+            }
+            if (!in_array($ext, $allowed_ext)) {
+                $response = array('success' => "0", 'error' => 'Invalid proof format for selected source');
+                $this->response($this->json($response), 200);
+            }
+
+            $safeFileName = 'TRAIN_TODO_' . $status_booking_id . '_' . time() . '_' . mt_rand(1000, 9999) . '.' . $ext;
+            $serviceFolder = 'train';
+            $yearFolder = date('Y');
+            $monthFolder = date('m');
+            $dateFolder = date('d');
+            $s3Folder = 'todo_action_proof/' . $serviceFolder . '/' . $yearFolder . '/' . $monthFolder . '/' . $dateFolder . '/';
+            $s3Key = $s3Folder . $safeFileName;
+
+            if (!class_exists('Aws\\S3\\S3Client')) {
+                $autoloadPath = dirname(__DIR__, 3) . '/vendor/autoload.php';
+                if (file_exists($autoloadPath)) {
+                    require_once $autoloadPath;
+                }
+            }
+
+            if (!class_exists('Aws\\S3\\S3Client')) {
+                $response = array('success' => "0", 'error' => 'AWS SDK not available for upload');
+                $this->response($this->json($response), 200);
+            }
+
+            $bucket = 'aws-taxivaxi-bucket';
+            $region = defined('AMAZON_REGION') ? AMAZON_REGION : 'us-east-2';
+            $version = defined('AMAZON_VERSION') ? AMAZON_VERSION : '2006-03-01';
+            $key = defined('AMAZON_KEY') ? AMAZON_KEY : 'AKIAUKXYWKYTSIOD3CH4';
+            $secret = defined('AMAZON_SECRET') ? AMAZON_SECRET : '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';
+
+            try {
+                $s3Client = new Aws\S3\S3Client(array(
+                    'region' => $region,
+                    'version' => $version,
+                    'credentials' => array(
+                        'key' => $key,
+                        'secret' => $secret
+                    )
+                ));
+                $source = fopen($_FILES['todo_action_proof']['tmp_name'], 'rb');
+                $uploader = new Aws\S3\ObjectUploader($s3Client, $bucket, $s3Key, $source);
+                $s3UploadResult = $uploader->upload();
+            } catch (Exception $e) {
+                $response = array('success' => "0", 'error' => 'Failed to upload proof on S3');
+                $this->response($this->json($response), 200);
+            }
+
+            if (!isset($s3UploadResult['@metadata']['statusCode']) || (string)$s3UploadResult['@metadata']['statusCode'] !== '200' || empty($s3UploadResult['ObjectURL'])) {
+                $response = array('success' => "0", 'error' => 'Failed to upload proof on S3');
+                $this->response($this->json($response), 200);
+            }
+            $todo_action_proof_name = $s3UploadResult['ObjectURL'];
+        }
+
+        try {
+            $bookingIdInt = (int)$status_booking_id;
+            $todoSourceDb = mysqli_real_escape_string($this->db, $todo_action_source);
+            $todoProofDb  = mysqli_real_escape_string($this->db, $todo_action_proof_name);
+
+            if ($is_action_to_be_taken === '1') {
+                $insertSql = "INSERT INTO train_booking_todo_data
+                    (booking_id, todo_action_text, todo_action_taken_by, todo_action_taken_at, todo_action_complete_at, todo_action_source, todo_action_proof)
+                    VALUES
+                    ($bookingIdInt, '$action_to_be_needed_text_db', $admin_id, NOW(), '0000-00-00 00:00:00', '$todoSourceDb', '$todoProofDb')";
+                if (!mysqli_query($this->db, $insertSql)) {
+                    $response = array('success' => "0", 'error' => 'Unable to save todo action');
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $todoActionIdInt = (ctype_digit($todo_action_id_raw) && (int)$todo_action_id_raw > 0) ? (int)$todo_action_id_raw : 0;
+                if ($todoActionIdInt <= 0) {
+                    $response = array('success' => "0", 'error' => 'Invalid todo action id');
+                    $this->response($this->json($response), 200);
+                }
+                $completeSql = "UPDATE train_booking_todo_data SET todo_action_complete_at=NOW(),todo_action_complete_by=$admin_id WHERE id=$todoActionIdInt AND booking_id=$bookingIdInt";
+              
+                mysqli_query($this->db, $completeSql);
+            }
+
+            $message = ($is_action_to_be_taken === '1') ? 'Booking action marked Todo successfully' : 'Booking action marked complete successfully';
+            $response = array('success' => "1", 'error' => '', 'message' => $message);
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+        private function identifytraincancelrequester($token_id)
+    {
+        $token_id = mysqli_real_escape_string($this->db, trim((string)$token_id));
+        if ($token_id == '') {
+            return false;
+        }
+
+        $sql_people = mysqli_query($this->db, "SELECT pat.people_id, p.people_name, p.user_id, p.admin_id from people_access_tokens `pat` inner join people `p` on p.id = pat.people_id where pat.access_token = '$token_id' LIMIT 1");
+        if ($sql_people && mysqli_num_rows($sql_people) > 0) {
+            $row = mysqli_fetch_array($sql_people, MYSQLI_ASSOC);
+            return array('role' => 'employee', 'id' => intval($row['people_id']), 'name' => $row['people_name'], 'user_id' => intval($row['user_id']), 'admin_id' => intval($row['admin_id']));
+        }
+
+        $sql_spoc = mysqli_query($this->db, "SELECT uat.user_id, u.user_name, u.admin_id from users_access_tokens `uat` inner join users `u` on u.id = uat.user_id where uat.access_token = '$token_id' LIMIT 1");
+        if ($sql_spoc && mysqli_num_rows($sql_spoc) > 0) {
+            $row = mysqli_fetch_array($sql_spoc, MYSQLI_ASSOC);
+            return array('role' => 'spoc', 'id' => intval($row['user_id']), 'name' => $row['user_name'], 'admin_id' => intval($row['admin_id']));
+        }
+
+        $sql_admin = mysqli_query($this->db, "SELECT al.id, al.name, al.admin_id from admins_access_tokens `aat` inner join admin_logins `al` on al.id = aat.admin_id where aat.access_token = '$token_id' LIMIT 1");
+        if ($sql_admin && mysqli_num_rows($sql_admin) > 0) {
+            $row = mysqli_fetch_array($sql_admin, MYSQLI_ASSOC);
+            return array('role' => 'admin', 'id' => intval($row['id']), 'name' => $row['name'], 'admin_id' => intval($row['admin_id']));
+        }
+
+        $sql_taxivaxi = mysqli_query($this->db, "SELECT tat.taxivaxi_admin_id, ta.username from taxivaxi_admins_access_tokens `tat` inner join taxivaxi_admins `ta` on ta.id = tat.taxivaxi_admin_id where tat.access_token = '$token_id' LIMIT 1");
+        if ($sql_taxivaxi && mysqli_num_rows($sql_taxivaxi) > 0) {
+            $row = mysqli_fetch_array($sql_taxivaxi, MYSQLI_ASSOC);
+            return array('role' => 'taxivaxi', 'id' => intval($row['taxivaxi_admin_id']), 'name' => $row['username'], 'admin_id' => 0);
+        }
+
+        return false;
+    }
+
+    private function canraisetraincancelrequest($booking, $requester)
+    {
+        if ($requester['role'] == 'taxivaxi') {
+            return true;
+        }
+        if ($requester['role'] == 'employee') {
+            if (isset($requester['admin_id']) && intval($requester['admin_id']) != intval($booking['admin_id'])) {
+                return false;
+            }
+            $created_type = isset($booking['created_type']) ? strtolower(trim($booking['created_type'])) : '';
+            if (($created_type == 'employee' || $created_type == 'employee (online)') && intval($booking['created_by']) == intval($requester['id'])) {
+                return true;
+            }
+            $booking_id = intval($booking['id']);
+            $people_id = intval($requester['id']);
+            $sql_access = mysqli_query($this->db, "SELECT id from people_train_bookings where booking_id = '$booking_id' AND people_id = '$people_id' LIMIT 1");
+            return ($sql_access && mysqli_num_rows($sql_access) > 0);
+        }
+        if ($requester['role'] == 'spoc') {
+            return intval($booking['user_id']) == intval($requester['id']) || intval($booking['admin_id']) == intval($requester['admin_id']);
+        }
+        if ($requester['role'] == 'admin') {
+            return intval($booking['admin_id']) == intval($requester['admin_id']);
+        }
+        return false;
+    }
+
+    private function canceltrainbookingrequest()
+    {
+        $token_id = isset($this->_request['access_token']) ? $this->_request['access_token'] : '';
+        $booking_id = isset($this->_request['booking_id']) ? intval($this->_request['booking_id']) : 0;
+        $reason = isset($this->_request['reason']) ? trim($this->_request['reason']) : '';
+        $reason_db = mysqli_real_escape_string($this->db, $reason);
+
+        if ($booking_id <= 0) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Invalid booking ID.')), 200);
+        }
+
+        $requester = $this->identifytraincancelrequester($token_id);
+        if (!$requester) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Access Token Invalid')), 200);
+        }
+
+        $sql = mysqli_query($this->db, "SELECT b.*, a.corporate_name from train_bookings `b` left join admins `a` on a.id = b.admin_id where b.is_deleted = 0 AND b.id = '$booking_id' LIMIT 1");
+        if (!$sql || mysqli_num_rows($sql) == 0) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Booking not found.')), 200);
+        }
+        $booking = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+        if (!$this->canraisetraincancelrequest($booking, $requester)) {
+            $this->response($this->json(array('success' => "0", 'error' => 'You are not authorized to raise a cancellation request for this booking.')), 200);
+        }
+
+        if (isset($booking['is_cancelled']) && $booking['is_cancelled'] == '1') {
+            $this->response($this->json(array('success' => "0", 'error' => 'Booking is already cancelled.')), 200);
+        }
+
+        $request_created_at = date('Y-m-d H:i:s');
+        $is_existing_request = false;
+        $sql_dup = mysqli_query($this->db, "SELECT id, created_at from train_cancel_requests where booking_id = '$booking_id' AND request_status IN ('REQUESTED','PROCESSING') LIMIT 1");
+        if ($sql_dup && mysqli_num_rows($sql_dup) > 0) {
+            $existing_request = mysqli_fetch_array($sql_dup, MYSQLI_ASSOC);
+            $request_id = intval($existing_request['id']);
+            $request_created_at = !empty($existing_request['created_at']) ? $existing_request['created_at'] : $request_created_at;
+            $is_existing_request = true;
+            mysqli_query($this->db, "UPDATE train_cancel_requests SET reason = '$reason_db', updated_at = now() where id = '$request_id'");
+        } else {
+            $insert = mysqli_query($this->db, "INSERT INTO train_cancel_requests (booking_id, active_booking_id, requested_by, requested_by_role, request_status, reason, created_at, updated_at)
+                    VALUES ('$booking_id', '$booking_id', '".intval($requester['id'])."', '".$requester['role']."', 'REQUESTED', '$reason_db', now(), now())");
+            if (!$insert) {
+                if (mysqli_errno($this->db) == 1062) {
+                    $this->response($this->json(array('success' => "0", 'error' => 'Cancellation request has already been raised for this booking.')), 200);
+                }
+                $this->response($this->json(array('success' => "0", 'error' => 'Database failure while raising cancellation request.')), 200);
+            }
+            $request_id = mysqli_insert_id($this->db);
+        }
+
+        $sql_people = mysqli_query($this->db, "SELECT p.people_name, p.people_contact, p.people_email from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id' order by pb.id LIMIT 1");
+        $people = ($sql_people && mysqli_num_rows($sql_people) > 0) ? mysqli_fetch_array($sql_people, MYSQLI_ASSOC) : array();
+
+        $booking['cancel_request_time'] = $request_created_at;
+        $email_content_details = $this->getEmailContentData(0, 'Bus-Train');
+        $mail_body = trainCancellationRequestToTrainTeam($booking, $people, $requester, $reason, $request_id, $email_content_details);
+        $subject = "Train Cancellation Request - Booking #".$booking['reference_no'];
+        $train_cancel_to = "bus-train@cotrav.co";
+        $from_name = isset($email_content_details['short_name']) && trim($email_content_details['short_name']) != '' ? $email_content_details['short_name'] : 'Cotrav';
+        $from_email_id = isset($email_content_details['from_email_id']) && trim($email_content_details['from_email_id']) != '' ? $email_content_details['from_email_id'] : 'bus-train@cotrav.co';
+        $this->sendAsyncEmail("sendCotravCustomizeEmail", $train_cancel_to, $subject, $mail_body, $from_name, $from_email_id, "bus-train@cotrav.co", "", "");
+        mysqli_query($this->db, "UPDATE train_cancel_requests SET email_sent = 1, email_sent_at = now() where id = '$request_id'");
+
+        $whatsapp_sent_count = 0;
+        $whatsapp_failed_count = 0;
+        $journey_time = !empty($booking['pickup_datetime_taxivaxi']) ? date('d M Y | H:i', strtotime($booking['pickup_datetime_taxivaxi'])) : (!empty($booking['date_of_journey']) ? date('d M Y | H:i', strtotime($booking['date_of_journey'])) : 'NA');
+        $whatsapp_data = array(
+            isset($requester['name']) && trim($requester['name']) != '' ? $requester['name'] : 'Team',
+            date('d M Y | H:i', strtotime($request_created_at)),
+            $reason != '' ? $reason : 'NA',
+            isset($booking['reference_no']) ? $booking['reference_no'] : $booking_id,
+            isset($booking['corporate_name']) && trim($booking['corporate_name']) != '' ? $booking['corporate_name'] : 'NA',
+            isset($people['people_name']) && trim($people['people_name']) != '' ? $people['people_name'] : 'NA',
+            isset($booking['from_city']) ? $booking['from_city'] : 'NA',
+            isset($booking['to_city']) ? $booking['to_city'] : 'NA',
+            $journey_time,
+            isset($booking['train_name']) && trim($booking['train_name']) != '' ? $booking['train_name'] : 'NA',
+            isset($booking['train_number']) && trim($booking['train_number']) != '' ? $booking['train_number'] : 'NA',
+            isset($booking['coach_type_priority_1']) && trim($booking['coach_type_priority_1']) != '' ? $booking['coach_type_priority_1'] : 'NA'
+        );
+        $train_whatsapp_number_sources = array();
+        // Production: uncomment this block to send WhatsApp to all train team members.
+        // $sql_train_team = mysqli_query($this->db, "SELECT contact_no from taxivaxi_admins where has_train_booking_access = '1' and status=1 AND contact_no IS NOT NULL AND contact_no != ''");
+        // if ($sql_train_team) {
+        //     while ($train_team = mysqli_fetch_array($sql_train_team, MYSQLI_ASSOC)) {
+        //         $train_whatsapp_number_sources[] = $train_team['contact_no'];
+        //     }
+        // }
+
+        // Testing: comment this line when production train team block is enabled.
+        // $train_whatsapp_number_sources = array('8999463315');
+        // foreach ($train_whatsapp_number_sources as $contact_no) {
+        //     $contact_no = preg_replace('/\D+/', '', $contact_no);
+        //     if ($contact_no == '') {
+        //         continue;
+        //     }
+        //     if (strlen($contact_no) == 10) {
+        //         $contact_no = '91'.$contact_no;
+        //     }
+        //     $whatsapp_response = sendCheerioWhatsTXIVXIappMessageWithoutHeader($contact_no, 'train_cancellation_request', $whatsapp_data);
+        //     if (is_array($whatsapp_response) && !(isset($whatsapp_response['success']) && (string)$whatsapp_response['success'] === '0') && empty($whatsapp_response['error'])) {
+        //         $whatsapp_sent_count++;
+        //     } else {
+        //         $whatsapp_failed_count++;
+        //         error_log("Train cancellation WhatsApp failed booking_id=$booking_id request_id=$request_id contact=$contact_no response=".json_encode($whatsapp_response));
+        //     }
+        // }
+
+        $message = $is_existing_request ? 'Cancellation request already exists. Email notification queued successfully.' : 'Cancellation request raised and email notification queued successfully.';
+        $result = array('access_token' => $token_id, 'booking_id' => $booking_id, 'request_id' => $request_id, 'request_status' => 'REQUESTED', 'message' => $message, 'whatsapp_sent_count' => $whatsapp_sent_count, 'whatsapp_failed_count' => $whatsapp_failed_count);
+        $this->response($this->json(array('success' => "1", "error" => "", "response" => $result)), 200);
+    }
+
+    private function gettraincancellationrequests()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $page_no = isset($this->_request['page_no']) ? intval($this->_request['page_no']) : 1;
+        if ($page_no <= 0) {
+            $page_no = 1;
+        }
+        $limit_from = ($page_no - 1) * 10;
+        $next_limit_from = $page_no * 10;
+        $has_more_bookings = '0';
+
+        $where = " WHERE b.is_deleted = 0
+                AND IFNULL(b.is_cancelled, 0) != 1
+                AND IFNULL(b.status_spoc, '') != '2'
+                AND IFNULL(b.status_employee, '') != '2'
+                AND IFNULL(b.status_auth1, '') != '2'
+                AND IFNULL(b.status_auth2, '') != '2'
+                AND IFNULL(b.status_auth_taxivaxi, '') != '2' ";
+        if (!empty($this->_request['booking_id'])) {
+            $booking_id = mysqli_real_escape_string($this->db, trim($this->_request['booking_id']));
+            $where .= " AND (b.id = '$booking_id' OR b.reference_no LIKE '%$booking_id%') ";
+        }
+        if (!empty($this->_request['request_status'])) {
+            $request_status = mysqli_real_escape_string($this->db, trim($this->_request['request_status']));
+            $where .= " AND tcr.request_status = '$request_status' ";
+        }
+        if (!empty($this->_request['date_from'])) {
+            $date_from = mysqli_real_escape_string($this->db, trim($this->_request['date_from']));
+            $where .= " AND tcr.created_at >= '$date_from 00:00:00' ";
+        }
+        if (!empty($this->_request['date_to'])) {
+            $date_to = mysqli_real_escape_string($this->db, trim($this->_request['date_to']));
+            $where .= " AND tcr.created_at <= '$date_to 23:59:59' ";
+        }
+
+        $base_query = "SELECT tcr.id `request_id`, tcr.booking_id, tcr.request_status, tcr.reason, tcr.created_at `requested_at`, tcr.requested_by, tcr.requested_by_role,
+                    b.reference_no, b.booking_datetime, b.assessment_code, b.reason_of_booking, b.from_city, b.to_city, b.date_of_journey, b.pickup_datetime_taxivaxi,
+                    b.time_range, b.preferred_trains, b.train_number, b.train_name, b.pnr_number, b.coach_type_priority_1, b.coach_type_allocated, b.quota, b.no_of_seats,
+                    a.corporate_name, u.user_name `spoc_name`, u.user_contact `spoc_contact`,
+                    p.people_name `passenger_name`,
+                    (SELECT GROUP_CONCAT(DISTINCT CONCAT(p2.people_name, ' (', p2.people_contact, ')') ORDER BY p2.people_name SEPARATOR '<br>') from people_train_bookings `ptb2` inner join people `p2` on p2.id = ptb2.people_id where ptb2.booking_id = tcr.booking_id) `passenger_details`,
+                    CASE
+                        WHEN tcr.requested_by_role = 'employee' THEN rp.people_name
+                        WHEN tcr.requested_by_role = 'spoc' THEN ru.user_name
+                        WHEN tcr.requested_by_role = 'taxivaxi' THEN ta.username
+                        ELSE al.name
+                    END `requested_by_name`
+                from train_cancel_requests `tcr`
+                left join train_bookings `b` on b.id = tcr.booking_id
+                left join admins `a` on a.id = b.admin_id
+                left join users `u` on u.id = b.user_id
+                left join people_train_bookings `ptb` on ptb.booking_id = tcr.booking_id AND ptb.id = (SELECT ptb3.id from people_train_bookings `ptb3` where ptb3.booking_id = tcr.booking_id order by ptb3.id LIMIT 1)
+                left join people `p` on p.id = ptb.people_id
+                left join people `rp` on rp.id = tcr.requested_by AND tcr.requested_by_role = 'employee'
+                left join users `ru` on ru.id = tcr.requested_by AND tcr.requested_by_role = 'spoc'
+                left join admin_logins `al` on al.id = tcr.requested_by AND tcr.requested_by_role = 'admin'
+                left join taxivaxi_admins `ta` on ta.id = tcr.requested_by AND tcr.requested_by_role = 'taxivaxi'
+                $where";
+
+        $sql2 = mysqli_query($this->db, $base_query . " ORDER BY tcr.created_at DESC LIMIT $next_limit_from,10");
+        if ($sql2 && mysqli_num_rows($sql2) > 0) {
+            $has_more_bookings = '1';
+        }
+
+        $sql = mysqli_query($this->db, $base_query . " ORDER BY tcr.created_at DESC LIMIT $limit_from,10");
+        if (!$sql) {
+            $this->response($this->json(array('success' => "0", 'error' => mysqli_error($this->db))), 200);
+        }
+        if ($sql && mysqli_num_rows($sql) > 0) {
+            $result = array();
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                $rlt['requested_by_role_label'] = ucfirst($rlt['requested_by_role']);
+                $result[] = $rlt;
+            }
+            $result = array('access_token' => $token_id, 'has_more_bookings' => $has_more_bookings, 'CancellationRequests' => $result);
+            $this->response($this->json(array('success' => "1", "error" => "", "response" => $result)), 200);
+        }
+
+        $this->response($this->json(array('success' => "0", 'error' => 'No Result Found')), 200);
+    }
+    
+        private function isTrainReassignApprover($admin_id)
+    {
+        if ((int)$admin_id === 103) {
+            return true;
+        }
+
+        $admin_id = (int)$admin_id;
+        $sql = mysqli_query($this->db, "SELECT is_super_admin,is_train_hod FROM taxivaxi_admins WHERE id = '$admin_id' LIMIT 1");
+        if ($sql && mysqli_num_rows($sql) > 0) {
+            $row = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            return ((int)$row['is_super_admin'] === 1 || (int)$row['is_train_hod'] === 1);
+        }
+
+        return false;
+    }
+
+    private function hasApprovedTrainReassignRequest($booking_id, $admin_id)
+    {
+        $booking_id = (int)$booking_id;
+        $admin_id = (int)$admin_id;
+        $sql = mysqli_query($this->db, "SELECT id FROM train_reassign_requests
+            WHERE booking_id = '$booking_id'
+              AND requested_by = '$admin_id'
+              AND request_status = 'APPROVED'
+              AND used_at IS NULL
+            ORDER BY id DESC LIMIT 1");
+        return ($sql && mysqli_num_rows($sql) > 0);
+    }
+
+    private function markTrainReassignRequestUsed($booking_id, $admin_id)
+    {
+        $booking_id = (int)$booking_id;
+        $admin_id = (int)$admin_id;
+        mysqli_query($this->db, "UPDATE train_reassign_requests
+            SET used_at = now(), updated_at = now()
+            WHERE booking_id = '$booking_id'
+              AND requested_by = '$admin_id'
+              AND request_status = 'APPROVED'
+              AND used_at IS NULL
+            ORDER BY id DESC LIMIT 1");
+    }
+
+    private function createTrainReassignRequest()
+    {
+        $token_id = isset($this->_request['access_token']) ? $this->_request['access_token'] : '';
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = isset($this->_request['booking_id']) ? (int)$this->_request['booking_id'] : 0;
+        $reason = isset($this->_request['reason']) ? trim((string)$this->_request['reason']) : '';
+
+        if ($booking_id <= 0) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Invalid booking ID.')), 200);
+        }
+        if ($reason === '') {
+            $this->response($this->json(array('success' => "0", 'error' => 'Please enter reassign reason.')), 200);
+        }
+        if ($this->isTrainReassignApprover($auth_id)) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Approver can reassign booking directly.')), 200);
+        }
+
+        $booking_sql = mysqli_query($this->db, "SELECT id, reference_no, status_auth_taxivaxi FROM train_bookings WHERE id = '$booking_id' LIMIT 1");
+        if (!$booking_sql || mysqli_num_rows($booking_sql) == 0) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Train booking not found.')), 200);
+        }
+        $booking = mysqli_fetch_array($booking_sql, MYSQLI_ASSOC);
+        if ($booking['status_auth_taxivaxi'] != '3') {
+            $this->response($this->json(array('success' => "0", 'error' => 'Reassign request can be raised only for assigned train booking.')), 200);
+        }
+
+        $existing_sql = mysqli_query($this->db, "SELECT id, request_status FROM train_reassign_requests
+            WHERE booking_id = '$booking_id'
+              AND requested_by = '".(int)$auth_id."'
+              AND request_status IN ('PENDING','APPROVED')
+              AND used_at IS NULL
+            ORDER BY id DESC LIMIT 1");
+        if ($existing_sql && mysqli_num_rows($existing_sql) > 0) {
+            $existing = mysqli_fetch_array($existing_sql, MYSQLI_ASSOC);
+            $message = ($existing['request_status'] === 'APPROVED') ? 'Reassign request already approved. Assign button is enabled for you.' : 'Reassign request already pending for approval.';
+            $this->response($this->json(array(
+                'success' => "1",
+                'error' => "",
+                'response' => array('request_id' => $existing['id'], 'request_status' => $existing['request_status'], 'message' => $message)
+            )), 200);
+        }
+
+        $reason_db = mysqli_real_escape_string($this->db, $reason);
+        $insert = mysqli_query($this->db, "INSERT INTO train_reassign_requests
+            (booking_id, requested_by, requested_to, reason, request_status, created_at, updated_at)
+            VALUES ('$booking_id', '".(int)$auth_id."', 103, '$reason_db', 'PENDING', now(), now())");
+        if (!$insert) {
+            $this->response($this->json(array('success' => "0", 'error' => mysqli_error($this->db))), 200);
+        }
+
+        $request_id = mysqli_insert_id($this->db);
+        $tracking_status = mysqli_real_escape_string($this->db, "Reassign approval requested: ".$reason);
+        mysqli_query($this->db, "INSERT INTO train_booking_tracking_status (tracking_status,booking_id,user_id,status_date) VALUES ('$tracking_status','$booking_id','".(int)$auth_id."',NOW())");
+
+        $requester_name = 'Taxivaxi #'.(int)$auth_id;
+        $requester_sql = mysqli_query($this->db, "SELECT username FROM taxivaxi_admins WHERE id = '".(int)$auth_id."' LIMIT 1");
+        if ($requester_sql && mysqli_num_rows($requester_sql) > 0) {
+            $requester = mysqli_fetch_array($requester_sql, MYSQLI_ASSOC);
+            if (!empty($requester['username'])) {
+                $requester_name = $requester['username'];
+            }
+        }
+
+        $booking_details_sql = mysqli_query($this->db, "SELECT b.reference_no, b.booking_datetime, b.from_city, b.to_city, b.date_of_journey,
+                b.pickup_datetime_taxivaxi, b.train_name, b.train_number, b.coach_type_allocated, b.coach_type_priority_1, b.no_of_seats,
+                a.corporate_name, u.user_name `spoc_name`, u.user_contact `spoc_contact`,
+                GROUP_CONCAT(DISTINCT CONCAT(p.people_name, ' (', p.people_contact, ')') ORDER BY p.people_name SEPARATOR '<br>') `passenger_details`
+            FROM train_bookings `b`
+            LEFT JOIN admins `a` ON a.id = b.admin_id
+            LEFT JOIN users `u` ON u.id = b.user_id
+            LEFT JOIN people_train_bookings `ptb` ON ptb.booking_id = b.id
+            LEFT JOIN people `p` ON p.id = ptb.people_id
+            WHERE b.id = '$booking_id'
+            GROUP BY b.id
+            LIMIT 1");
+        if ($booking_details_sql && mysqli_num_rows($booking_details_sql) > 0) {
+            $booking = mysqli_fetch_array($booking_details_sql, MYSQLI_ASSOC);
+        }
+
+        $email_content_details = $this->getEmailContentData(0, 'Bus-Train');
+        $mail_body = trainReassignRequestToApprover($booking, array('name' => $requester_name), $reason, $request_id, $email_content_details);
+        $subject = (isset($booking['reference_no']) ? $booking['reference_no'] : $booking_id).' | Train Reassign Approval Request';
+        $this->sendAsyncEmail("sendCotravCustomizeEmail", 'parmod.yadav@cotrav.co', $subject, $mail_body, 'Cotrav', 'info@cotrav.co', "", "", "");
+
+        $this->response($this->json(array(
+            'success' => "1",
+            'error' => "",
+            'response' => array(
+                'request_id' => $request_id,
+                'request_status' => 'PENDING',
+                'message' => 'Train reassign request sent to Pramod sir for approval.'
+            )
+        )), 200);
+    }
+
+    private function approveTrainReassignRequest()
+    {
+        $token_id = isset($this->_request['access_token']) ? $this->_request['access_token'] : '';
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $request_id = isset($this->_request['request_id']) ? (int)$this->_request['request_id'] : 0;
+        $action_type = isset($this->_request['action_type']) ? strtolower(trim((string)$this->_request['action_type'])) : 'approve';
+
+        if (!$this->isTrainReassignApprover($auth_id)) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Only Pramod sir, super admin or train HOD can approve reassign request.')), 200);
+        }
+        if ($request_id <= 0 || !in_array($action_type, array('approve', 'reject'))) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Invalid reassign request.')), 200);
+        }
+
+        $sql = mysqli_query($this->db, "SELECT * FROM train_reassign_requests WHERE id = '$request_id' AND request_status = 'PENDING' LIMIT 1");
+        if (!$sql || mysqli_num_rows($sql) == 0) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Pending reassign request not found.')), 200);
+        }
+        $request = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $new_status = ($action_type === 'approve') ? 'APPROVED' : 'REJECTED';
+
+        $updated = mysqli_query($this->db, "UPDATE train_reassign_requests
+            SET request_status = '$new_status', approved_by = '".(int)$auth_id."', approved_at = now(), updated_at = now()
+            WHERE id = '$request_id'");
+        if (!$updated) {
+            $this->response($this->json(array('success' => "0", 'error' => mysqli_error($this->db))), 200);
+        }
+
+        $tracking_message = ($action_type === 'approve') ? 'Reassign request approved.' : 'Reassign request rejected.';
+        $tracking_status = mysqli_real_escape_string($this->db, $tracking_message);
+        mysqli_query($this->db, "INSERT INTO train_booking_tracking_status (tracking_status,booking_id,user_id,status_date) VALUES ('$tracking_status','".(int)$request['booking_id']."','".(int)$auth_id."',NOW())");
+
+        $message = ($action_type === 'approve') ? 'Reassign request approved. Assign button is enabled for requested user.' : 'Reassign request rejected.';
+        $this->response($this->json(array(
+            'success' => "1",
+            'error' => "",
+            'response' => array('request_id' => $request_id, 'request_status' => $new_status, 'message' => $message)
+        )), 200);
+    }
+
+    private function getTrainReassignRequests()
+    {
+        $token_id = isset($this->_request['access_token']) ? $this->_request['access_token'] : '';
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        if (!$this->isTrainReassignApprover($auth_id)) {
+            $this->response($this->json(array('success' => "0", 'error' => 'Only Pramod sir, super admin or train HOD can view reassign requests.')), 200);
+        }
+
+        $page_no = isset($this->_request['page_no']) ? (int)$this->_request['page_no'] : 1;
+        if ($page_no <= 0) {
+            $page_no = 1;
+        }
+        $limit_from = ($page_no - 1) * 20;
+        $next_limit_from = $page_no * 20;
+        $has_more_bookings = '0';
+
+        $where = " WHERE 1=1 ";
+        if (!empty($this->_request['booking_id'])) {
+            $booking_id = mysqli_real_escape_string($this->db, trim((string)$this->_request['booking_id']));
+            $where .= " AND (b.id = '$booking_id' OR b.reference_no LIKE '%$booking_id%') ";
+        }
+        if (isset($this->_request['request_status']) && trim((string)$this->_request['request_status']) !== '') {
+            $request_status = mysqli_real_escape_string($this->db, strtoupper(trim((string)$this->_request['request_status'])));
+            $where .= " AND trr.request_status = '$request_status' ";
+        } else {
+            $where .= " AND trr.request_status = 'PENDING' ";
+        }
+        if (!empty($this->_request['date_from'])) {
+            $date_from = mysqli_real_escape_string($this->db, trim((string)$this->_request['date_from']));
+            $where .= " AND trr.created_at >= '$date_from 00:00:00' ";
+        }
+        if (!empty($this->_request['date_to'])) {
+            $date_to = mysqli_real_escape_string($this->db, trim((string)$this->_request['date_to']));
+            $where .= " AND trr.created_at <= '$date_to 23:59:59' ";
+        }
+
+        $base_query = "SELECT trr.id `request_id`, trr.booking_id, trr.reason, trr.request_status, trr.created_at `requested_at`,
+                    trr.requested_by, trr.requested_to, trr.approved_by, trr.approved_at, trr.used_at,
+                    requester.username `requested_by_name`, requester.email `requested_by_email`,
+                    approver.username `approved_by_name`,
+                    b.reference_no, b.booking_datetime, b.assessment_code, b.reason_of_booking, b.from_city, b.to_city,
+                    b.date_of_journey, b.pickup_datetime_taxivaxi, b.train_name, b.train_number, b.coach_type_allocated,
+                    b.coach_type_priority_1, b.no_of_seats, b.status_auth_taxivaxi,
+                    a.corporate_name, u.user_name `spoc_name`, u.user_contact `spoc_contact`,
+                    GROUP_CONCAT(DISTINCT CONCAT(p.people_name, ' (', p.people_contact, ')') ORDER BY p.people_name SEPARATOR '<br>') `passenger_details`
+                FROM train_reassign_requests `trr`
+                LEFT JOIN train_bookings `b` ON b.id = trr.booking_id
+                LEFT JOIN admins `a` ON a.id = b.admin_id
+                LEFT JOIN users `u` ON u.id = b.user_id
+                LEFT JOIN people_train_bookings `ptb` ON ptb.booking_id = trr.booking_id
+                LEFT JOIN people `p` ON p.id = ptb.people_id
+                LEFT JOIN taxivaxi_admins `requester` ON requester.id = trr.requested_by
+                LEFT JOIN taxivaxi_admins `approver` ON approver.id = trr.approved_by
+                $where
+                GROUP BY trr.id";
+
+        $sql2 = mysqli_query($this->db, $base_query . " ORDER BY trr.created_at DESC LIMIT $next_limit_from,20");
+        if ($sql2 && mysqli_num_rows($sql2) > 0) {
+            $has_more_bookings = '1';
+        }
+
+        $sql = mysqli_query($this->db, $base_query . " ORDER BY trr.created_at DESC LIMIT $limit_from,20");
+        if (!$sql) {
+            $this->response($this->json(array('success' => "0", 'error' => mysqli_error($this->db))), 200);
+        }
+
+        $requests = array();
+        while ($row = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+            $requests[] = $row;
+        }
+
+        if (empty($requests)) {
+            $this->response($this->json(array('success' => "0", 'error' => 'No Result Found')), 200);
+        }
+
+        $this->response($this->json(array(
+            'success' => "1",
+            'error' => "",
+            'response' => array(
+                'access_token' => $token_id,
+                'has_more_bookings' => $has_more_bookings,
+                'ReassignRequests' => $requests
+            )
+        )), 200);
+    }
+
+    
+}
+
+// Initiiate Library
+$api = new TRAINS;
+$api->processApi();
+?>

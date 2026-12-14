@@ -1,0 +1,294 @@
+<?php if (isset($_COOKIE['success'])) {?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php }?>
+
+<?php
+$analyticsDataArray = json_decode($this->analytics_data, true);
+$analyticsData = array();
+
+if (isset($analyticsDataArray['data'])) {
+    $analyticsData = $analyticsDataArray['data'];
+}
+
+$companiesDataArray = json_decode($this->companies, true);
+$companiesData = $companiesDataArray['response']['Companies'];
+
+$citiesDataArray = json_decode($this->cities, true);
+$citiesData = $citiesDataArray['response']['Cities'];
+
+$hotelsDataArray = json_decode($this->hotels, true);
+$hotelsData = $hotelsDataArray['response']['Hotels'];
+
+?>
+
+<style>
+    .ui-autocomplete {
+    z-index: 1050; /* Adjust the value as needed */
+}
+
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.7);
+  z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+<?php echo $this->mess; ?>
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger" style="display:none;">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success" style="display:none">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Hotel Analytics(From April 2023)</div>
+
+    <div style="text-align:right; float: right;">
+    <a href="#" data-toggle="modal" data-target="#modalDownloadBusReport">
+      <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button>
+    </a>
+  </div>
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+            <form action="/taxivaxi/hotel-analytics" method="post" style="margin-bottom: -10px;">
+                    <div class="row" style="display:flex; justify-content:end;margin-top: 14px; margin-right: 31px;">
+                        <div class="col-md-2" style="width:250px;padding-right:1px;padding-top: 1px">
+                            <div class="form-group">
+                            <select class="form-control js-basic-multiple" name="city_id[]" id="city_id" multiple style="width: 100%; padding:7px; border:1px solid #ccc">
+                                <option value="">Select Company</option>
+                                <?php foreach($citiesData as $city) {
+                                    echo '<option value='.$city['id'].'>'.$city['name'].'</option>';
+                                } ?>
+                            </select>
+
+                            </div>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-success btn-sm" style="  width: 116px; padding: 3px; font-size: 16px;">Search</button>
+                        </div>
+                    </div>
+                </form>          
+
+                <div class="box-header">
+                    <h5 class="box-title" style="padding-top:0px"></h5>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>Hotel Id</th>
+                                <th>Hotel name</th>
+                                <th>City name</th>
+                                <th>Total Room Nights</th>
+                                <th>No of Bookings</th>
+                                <th>Avg per night price</th>
+                                <th>Avg single room price</th>
+                                <th>Avg double room price</th>
+                                <th>Paid by Taxivaxi(Excluding GST)</th>
+                                <th>Paid by Client(Excluding GST)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($analyticsData as $data) {?>
+                            <tr style="font-size:11px;" class="my_row" >
+
+                                <td><?php echo $data['id'] ?></td>
+
+                                <td><?php echo $data['hotel_name'] ?></td>
+
+                                <td><?php echo $data['city_name'] ?></td>
+
+                                <td><?php echo $data['total_nights'] ?></td>
+
+                                <td><?php echo $data['total_bookings'] ?></td>
+
+                                <td><?php echo number_format($data['avg_per_night_price'], 2, '.', ' '); ?></td>
+
+                                <td><?php echo number_format($data['single_room_price'], 2, '.', ' '); ?></td>
+
+                                <td><?php echo number_format($data['double_room_price'], 2, '.', ' '); ?></td>
+
+                                <td><?php echo $data['paid_by_taxivaxi'] ?></td>
+                                
+                                <td><?php echo $data['paid_by_client'] ?></td>
+
+                                <!-- <td><?php echo $data['margin_percentage'] ?></td> -->
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" role="dialog" id="modalDownloadBusReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="hotel_search_form" action="/hotel-download-report" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+                <option value="0" selected>Hotel</option>
+                <option value="1">City</option>
+                <option value="2">Client</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th id="from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="from_date" id="from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="to_date" id="to_date" placeholder="To Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th> Hotel </th>
+            <td>
+            <select class="form-control js-basic-single" name="hotel_id" id="hotel_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($hotelsData as $hotel) {
+                    echo '<option value='.$hotel['id'].'>'.$hotel['hotel_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+          
+          <tr>
+            <th id="download_to_date1"> City </th>
+            <td>
+            <select class="form-control js-basic-single" name="city_id" id="city_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($citiesData as $city) {
+                    echo '<option value='.$city['id'].'>'.$city['name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_status"> Client </th>
+            <td>
+            <select class="form-control js-basic-single" name="company_id" id="company_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($companiesData as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+        </table>
+        </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+<script>
+
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 100);
+    });
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    $('#to_date, #from_date').daterangepicker({
+		"singleDatePicker": true,
+		"timePicker": true,
+		"timePicker24Hour": true,
+		"defaultDate": new Date(),
+		locale:
+			{
+				format: 'YYYY-MM-DD HH:mm'
+			},
+	});  
+});
+</script>
+<script>
+  $(document).ready(function() {
+    $('#city_id').select2({
+      placeholder:'Select City',
+      allowClear:true,
+      width:'100%'
+    })  
+  })
+
+</script>
+
+
+

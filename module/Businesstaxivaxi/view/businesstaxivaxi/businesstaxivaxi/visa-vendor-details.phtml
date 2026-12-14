@@ -1,0 +1,420 @@
+<?php if (isset($_COOKIE['success'])) {?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php }?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+$bookingsCount = 0;
+$bookings = array();
+
+
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+
+} else {
+    $bookingsCount = 0;
+}
+// var_dump($bookings); die;
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+// var_dump($ratesData);
+if(isset($companiesData['response']))
+{
+    $companies = $companiesData['response']['Companies'];
+}
+
+?>
+<div class="modal fade" role="dialog" id="changeBankingStatusModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Change Banking Status</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form id="change_banking_status_form">
+                <div class="modal-body">
+                    <input type="hidden" id="banking_vendor_id" name="vendor_id">
+
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Status</th>
+                            <td>
+                                <select id="banking_status" name="banking_status" class="form-control" required>
+                                    <option value="">--Select Status--</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+<!-- Modal Download Hotel Report -->
+<div class="modal fade" id="vendorChargesModal" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title">
+                    Visa Vendor Charges 
+                        
+                    </span>
+                </h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <table class="table table-striped table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Sr No.</th>
+                            <th>Country</th>
+                            <th>Service Charges</th>
+                            <th>Remark</th>
+                            <th>Added By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendor_charges_body">
+                        <tr>
+                            <td colspan="4" class="text-center">No charges found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalDownloadVisaReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Documents Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="booking_download_form" action="/taxivaxi/document-vendor-visa-download/<?php echo $this->type; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="vendor_id" id="vendor_id">
+        
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+        <tr>
+            <td>Select Document</td>
+            <td><input type="file" name="upload_document" id="upload_document" accept=".pdf,.jpg,.jpeg,.png" required></td>
+        </tr>
+            
+
+        
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Vendors</div>
+     <br>
+    <div class="row" style="padding-top:10px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Vendor Name</th>
+                                <th>Email Id</th>
+                                <th>Phone No.</th>
+                                <th>Address</th>
+                                <th>Website</th>
+                        
+                                <th>Contact Name</th>
+                                <th>Contact Email</th>
+                                <th>Contact Phone</th>
+                                <th>Contact Whatsapp</th>
+                        
+                                <th>Bank Beneficiary</th>
+                                <th>Bank Account No</th>
+                                <th>Bank Name</th>
+                                <th>IFSC</th>
+                                <th>UPI ID</th>
+                                <th>PAN</th>
+                                <th>GST/TDS</th>
+                                <th>GST ID</th>
+                                <th>GST Entity</th>
+                                <th>GST Billing Address</th>
+                                <th>Bank Email</th>
+                                <th>QR Code</th>
+                                <th>PAN Copy</th>
+                                <th>GST Copy</th>
+                                <th>Cancelled Cheque</th>
+                        
+                                <th>Visa Vendor Charges</th>
+                        
+                                <th>Agreement Status</th>
+                                <th>Agreement Upload</th>
+                                <th>Extra Document</th>
+                                <th>Banking Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bookings as $booking) {?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <td><?php echo $booking['id']; ?></td>
+                                <td><?php echo $booking['vendor_name']; ?></td>
+                                <td><?php echo $booking['email']; ?></td>
+                                <td><?php echo $booking['phone_no']; ?></td>
+                                <td><?php echo $booking['address']; ?></td>
+                                <td>
+                                    <?php if (!empty($booking['website'])) { ?>
+                                        <a href="<?php echo $booking['website']; ?>" target="_blank"><?php echo $booking['website']; ?></a>
+                                    <?php } else { echo 'NA'; } ?>
+                                </td>
+                            
+                                <td><?php echo $booking['contact_name']; ?></td>
+                                <td><?php echo $booking['contact_email']; ?></td>
+                                <td><?php echo $booking['contact_phone_no']; ?></td>
+                                <td><?php echo $booking['contact_whatsapp_no']; ?></td>
+                            
+                                <td><?php echo $booking['bank_beneficiary_name']; ?></td>
+                                <td><?php echo $booking['bank_account_no']; ?></td>
+                                <td><?php echo $booking['bank_name']; ?></td>
+                                <td><?php echo $booking['bank_ifsc']; ?></td>
+                                <td><?php echo $booking['bank_upi_id']; ?></td>
+                                <td><?php echo $booking['bank_pan']; ?></td>
+                                <td><?php echo $booking['bank_gst_tds']; ?></td>
+                                <td><?php echo $booking['bank_gst_id']; ?></td>
+                                <td><?php echo $booking['bank_gst_entity']; ?></td>
+                                <td><?php echo $booking['bank_gst_billing_address']; ?></td>
+                                <td><?php echo $booking['bank_email']; ?></td>
+                                
+                                <td>
+                                    <?php if (!empty($booking['bank_qr_code'])) { ?>
+                                        <a href="<?php echo $booking['bank_qr_code']; ?>" target="_blank">Download QR Code</a>
+                                    <?php } else { echo 'NA'; } ?>
+                                </td>
+                                
+                                <td>
+                                    <?php if (!empty($booking['bank_pan_copy'])) { ?>
+                                        <a href="<?php echo $booking['bank_pan_copy']; ?>" target="_blank">Download PAN Copy</a>
+                                    <?php } else { echo 'NA'; } ?>
+                                </td>
+                                
+                                <td>
+                                    <?php if (!empty($booking['bank_gst_copy'])) { ?>
+                                        <a href="<?php echo $booking['bank_gst_copy']; ?>" target="_blank">Download GST Copy</a>
+                                    <?php } else { echo 'NA'; } ?>
+                                </td>
+                                
+                                <td>
+                                    <?php if (!empty($booking['bank_cancelled_cheque'])) { ?>
+                                        <a href="<?php echo $booking['bank_cancelled_cheque']; ?>" target="_blank">Download Cancelled Cheque</a>
+                                    <?php } else { echo 'NA'; } ?>
+                                </td>
+                            
+                                <td>
+                                    <button type="button"
+                                            class="btn btn-xs btn-info view-vendor-charges"
+                                            data-vendor_name="<?php echo htmlspecialchars($booking['vendor_name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                            data-charges='<?php echo htmlspecialchars(json_encode($booking['visa_charges']), ENT_QUOTES, "UTF-8"); ?>'>
+                                        View Charges
+                                    </button>
+                                </td>
+                            
+                                <td><?php echo $booking['status']; ?></td>
+                            
+                                <td>
+                                    <?php if (!empty($booking['aggrement'])) { ?>
+                                        <a href="<?php echo $booking['aggrement']; ?>" target="_blank">Download Agreement</a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                </td>
+                            
+                                <td>
+                                    <?php if (!empty($booking['upload_extra_document'])) { ?>
+                                        <a href="<?php echo $booking['upload_extra_document']; ?>" target="_blank">Download</a>
+                                    <?php } else { ?>
+                                        <span style="color:red;">Document Not Uploaded</span>
+                                    <?php } ?>
+                            
+                                    <br>
+                            
+                                    <a href="#" data-toggle="modal" class="getvendorid" id="<?php echo $booking['id']; ?>" data-target="#modalDownloadVisaReport">
+                                        <button style="font-size:10px;padding:4px 4px;" class="btn btn-success">
+                                            Upload document
+                                        </button>
+                                    </a>
+                                </td>
+                            
+                                <td>
+                                    <span>
+                                        <?php echo ($booking['banking_status'] == '1') ? 'Active' : 'Inactive'; ?>
+                                    </span>
+                                    <br>
+                                    <button type="button"
+                                            class="btn btn-xs btn-primary change-banking-status"
+                                            data-vendor_id="<?php echo $booking['id']; ?>"
+                                            data-status="<?php echo $booking['banking_status']; ?>">
+                                        Change
+                                    </button>
+                                </td>
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+    $('#download_to_date, #download_from_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": false,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+
+    $('.getvendorid').click(function () {
+        
+        var id = this.id;
+        $('#vendor_id').val(id);
+    });
+    
+    
+});
+
+$(document).on('click', '.view-vendor-charges', function () {
+    var vendorName = $(this).data('vendor_name');
+    var charges = $(this).attr('data-charges');
+
+    $('#vendor_charges_title').text(vendorName);
+    $('#vendor_charges_body').empty();
+
+    try {
+        charges = JSON.parse(charges);
+    } catch (e) {
+        charges = [];
+    }
+
+    if (!charges || charges.length === 0) {
+        $('#vendor_charges_body').html(`
+            <tr>
+                <td colspan="5" class="text-center">No charges found</td>
+            </tr>
+        `);
+    } else {
+        $.each(charges, function (index, item) {
+            $('#vendor_charges_body').append(`
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${item.country_id ? item.country_id : item.country_id}</td>
+                    <td>${item.service_charges}</td>
+                    <td>${item.remark ? item.remark : 'NA'}</td>
+                    <td>${item.added_by_name ? item.added_by_name : item.added_by}</td>
+                </tr>
+            `);
+        });
+    }
+
+    $('#vendorChargesModal').modal('show');
+});
+</script>
+
+<script>
+    $(document).on('click', '.change-banking-status', function () {
+    var vendorId = $(this).data('vendor_id');
+    var status = $(this).data('status');
+
+    $('#banking_vendor_id').val(vendorId);
+    $('#banking_status').val(status);
+
+    $('#changeBankingStatusModal').modal('show');
+});
+
+$('#change_banking_status_form').on('submit', function (e) {
+    e.preventDefault();
+
+    $.ajax({
+        url: '<?php echo API_VISA_MISC_URL; ?>changeVendorBankingStatus',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]; ?>',
+            vendor_id: $('#banking_vendor_id').val(),
+            banking_status: $('#banking_status').val()
+        },
+        success: function (response) {
+            if (response.success == '1') {
+                alert('Banking status updated successfully');
+                $('#changeBankingStatusModal').modal('hide');
+                location.reload();
+            } else {
+                alert(response.error || 'Status update failed');
+            }
+        },
+        error: function () {
+            alert('Ajax request failed');
+        }
+    });
+});
+</script>

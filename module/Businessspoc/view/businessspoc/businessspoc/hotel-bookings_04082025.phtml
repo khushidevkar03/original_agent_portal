@@ -1,0 +1,1024 @@
+<?php
+$bookings = json_decode($this->bookings, true);
+$bookingsData = array();
+
+//var_dump($bookings); die;
+if (isset($bookings['response'])) {
+    $bookingsCount = count($bookings['response']['Bookings']);
+    $bookingsData = $bookings['response']['Bookings'];
+} else {
+    $bookingsCount = 0;
+}
+
+$employeesData = json_decode($this->employees, true);
+$employees = array();
+if (isset($employeesData['response'])) {
+    $employees = $employeesData['response']['People'];
+}
+
+$employeesCount = count($employees);
+?>
+<!-- Start Hotel Page -->
+
+<div class="row rate-row"> 
+    <div class="head-rate-cont-1">
+<?php if (isset($_COOKIE['success'])) { ?>
+            <div class="success-alert-box">
+                <p><?php echo $_COOKIE['success'] ?></p>
+            </div>
+<?php } ?>
+<?php if (isset($_COOKIE['fail'])) { ?>
+            <div class="error-alert-box">
+                <p><?php echo $_COOKIE['fail'] ?></p>
+            </div>
+<?php } ?>
+        <h4><i class="fa fa-hotel" aria-hidden="true"></i> Hotel</h4>
+    </div>
+    <div class="row">
+        <div class="pull-right grp2-table-row">
+            <a href="/businessspoc/add-hotel-booking">
+                <button class="btn save_btn" style="margin-right: 13px">Add Hotel Booking</button>
+            </a>
+        </div>
+    </div>
+    <div class="head-rate-cont-2">
+
+        <div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#taxi-book" data-toggle="tab">Hotel Bookings</a>
+                </li>
+                <li class="tab2">
+                    <a href="#taxi-invoice" data-toggle="tab">Hotel Invoices</a>
+                </li>
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+
+        <div class="panel-body">
+            <div class="tab-content">
+                <div role="tabpanel" class="tab-pane active fade in" id="taxi-book">
+
+                    <ul class="nav nav-tabs sub-tabs" id="">
+                        <li class="active"><a href="#taxi-unassigned" role="tab" data-toggle="tab">Active Bookings:UnAssigned</a></li>
+                        <li><a href="#taxi-assigned" role="tab" data-toggle="tab">Active Bookings:Assigned</a></li>
+                        <li><a href="#taxi-archived" role="tab" data-toggle="tab">Archived Bookings</a></li>
+                        <li><a href="#taxi-reject" role="tab" data-toggle="tab">Cancelled / Rejected Bookings</a></li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div role="tabpanel" class="tab-pane fade in active" id="taxi-unassigned">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+                                        </div>
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+                                        </div>
+                                        <div class="col-xs-2">
+                                            <select name="date_type" id="date_type" class="form-control">
+                                                <option value="">--By--</option>
+                                                <option value="booking_date">Booking Date</option>
+                                                <option value="service_date">Service Date</option>
+                                            </select>
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-unassigned">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Occupancy</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Client Approval Status</th>
+                                        <th>TaxiVaxi Status</th>
+                                        <th>Employee(s) Details</th>
+                                        <th>Cancel Booking</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'unassigned') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['room_occupancy']; ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['room_type_name'] . "<br>" . $booking['room_type_name2']; ?></td>
+                                                <td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+                                                <td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+                                                <td><?php if ($booking['no_of_seats'] == '0' && strtotime($booking['arrival_datetime']) > time()) { ?><a href="#" class="add_employee_button" data-toggle="modal" data-target="#employee_add" id="<?php echo $booking['id']; ?>">Add Employee</a><?php
+                                    } else {
+                                        $passengers = $booking['Passengers'];
+                                        foreach ($passengers as $passenger) {
+                                            echo $passenger['people_name'] . "<br>";
+                                        }
+                                    }
+        ?></td>
+                                                <td id="td_cancel_<?php echo $booking['id']; ?>">
+                                                    <button type="button" class="btn btn-sm btn-danger btn_cancel" id="btn_cancel_<?php echo $booking['id']; ?>">Cancel</button>
+                                                </td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-assigned">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+                                        </div>
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+                                        </div>
+                                        <div class="col-xs-2">
+                                            <select name="date_type" id="date_type" class="form-control">
+                                                <option value="">--By--</option>
+                                                <option value="booking_date">Booking Date</option>
+                                                <option value="service_date">Service Date</option>
+                                            </select>
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-assigned">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Occupancy</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Employee(s) Details</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'assigned') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['room_occupancy']; ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td><?php if ($booking['no_of_seats'] == '0') { ?><a href="#" class="add_employee_button" data-toggle="modal" data-target="#employee_add" id="<?php echo $booking['id']; ?>">Add Employee</a><?php
+                                    } else {
+                                        $passengers = $booking['Passengers'];
+                                        foreach ($passengers as $passenger) {
+                                            echo $passenger['people_name'] . "<br>";
+                                        }
+                                    }
+        ?></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-archived">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+                                        </div>
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+                                        </div>
+                                        <div class="col-xs-2">
+                                            <select name="date_type" id="date_type" class="form-control">
+                                                <option value="">--By--</option>
+                                                <option value="booking_date">Booking Date</option>
+                                                <option value="service_date">Service Date</option>
+                                            </select>
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-archived">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Occupancy</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Client Approval Status</th>
+                                        <th>TaxiVaxi Status</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php
+                                    foreach ($bookingsData as $booking) {
+                                        if ($booking['booking_type'] == 'archived') {
+                                            ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['room_occupancy']; ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['room_type_name']; ?></td>
+                                                <td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+                                                <td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php }
+                                    } ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-reject">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+                                        </div>
+                                        <div class="col-xs-3">
+                                            <input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+                                        </div>
+                                        <div class="col-xs-2">
+                                            <select name="date_type" id="date_type" class="form-control">
+                                                <option value="">--By--</option>
+                                                <option value="booking_date">Booking Date</option>
+                                                <option value="service_date">Service Date</option>
+                                            </select>
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-reject">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Occupancy</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Company Status</th>
+                                        <th>TaxiVaxi Status</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php
+                                    foreach ($bookingsData as $booking) {
+                                        if ($booking['booking_type'] == 'rejected') {
+                                            ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['room_occupancy']; ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['room_type_name']; ?></td>
+                                                <td><span style="color: <?php echo $booking['status_company_color']; ?>"><?php echo $booking['status_company']; ?></span></td>
+                                                <td><span style="color: <?php echo $booking['status_taxivaxi_color']; ?>"><?php echo $booking['status_taxivaxi']; ?></span></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+                    </div>
+                </div><!-- End Tab Panel -->
+
+                <div role="tabpanel" class="tab-pane fade in" id="taxi-invoice">
+                    <ul class="nav nav-tabs sub-tabs" id="">
+                        <li class="active"><a href="#taxi-unbilled-invoice" role="tab" data-toggle="tab">Unbilled | Pending SPOC Approval</a></li>
+                        <li><a href="#taxi-clear-spoc" role="tab" data-toggle="tab">Unbilled | Pending Admin Approval</a></li>
+                        <li><a href="#taxi-bill-admin" role="tab" data-toggle="tab">Unbilled | Cleared for Billing</a></li>
+                        <li><a href="#taxi-correct-admin" role="tab" data-toggle="tab">Pending | Under Correction / Comments</a></li>
+                        <li><a href="#taxi-unpaid-bill" role="tab" data-toggle="tab">Billed | Unpaid</a></li>
+                        <li><a href="#taxi-paid-bill" role="tab" data-toggle="tab">Billed | Paid</a></li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div role="tabpanel" class="tab-pane fade in active" id="taxi-unbilled-invoice">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="1">
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-unbilled">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Invoice Date</th>
+                                        <th>Approve</th>
+                                        <th>Comment</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php foreach ($bookingsData as $booking) {
+                                    if ($booking['booking_type'] == 'unbilled') {
+                                        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?><?php if(!empty($booking['booking_invoice_status'])) { ?><span style="color:red;font-weight:bold"> (<?php echo $booking['booking_invoice_status']; ?>)</span><?php } ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['invoice_created'])); ?></td>
+                                                <td id="<?php echo $booking['invoice_id']; ?>" class="td_clear" style="cursor: pointer">Approve</td>
+                                                <td id="td_comment_<?php echo $booking['invoice_id']; ?>">
+                                                    <textarea id="txt_comment_<?php echo $booking['invoice_id']; ?>" class="form-control txt_comment"></textarea><br>
+                                                    <button type="button" class="btn btn-sm reject_btn btn_comment" id="btn_comment_<?php echo $booking['invoice_id']; ?>">Reject</button>
+                                                </td> 
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-clear-spoc">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="2">
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-pending-approval">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Invoice Date | Time</th>
+                                        <th>SPOC Clearance Date | Time</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'pending_admin_approval') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['invoice_created'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['spoc_accept_time'])); ?></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-bill-admin">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="6">
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-cleared-billing">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Invoice Date | Time</th>
+                                        <th>SPOC Clearance Date | Time</th>
+                                        <th>Admin Clearance Date | Time</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'cleared_for_billing') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['invoice_created'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['spoc_accept_time'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['admin_accept_time'])); ?></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-correct-admin">
+
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="3">
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <table class="table table-bordered" id="table-correction">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Invoice Date</th>
+                                        <th>Admin Comment</th>
+                                        <th>Correction Requested By</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'pending_correction') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['invoice_created'])); ?></td>
+                                                <td><?php echo $booking['comment_client']; ?></td>
+                                                <td><?php echo $booking['rejected_by']; ?></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-unpaid-bill">
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="4">
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+                            <table class="table table-bordered" id="table-billed">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>Bill ID | Date</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'billed') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['bill_reference_no'] . " | " . date('d M Y', strtotime($booking['bill_date'])); ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane fade in" id="taxi-paid-bill">
+                            <form action="/businessspoc/download/hotelbooking/report" method="post">
+                                <div class="row">
+                                    <div class="pull-right from-to-col">
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="is_invoice" id="is_invoice" value="1">
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <input type="hidden" class="form-control" name="invoice_status" id="invoice_status" value="5">
+                                        </div>
+                                        <input type="submit" class="btn save_btn" value="Download Booking Report">
+                                    </div>
+                                </div>
+                            </form>
+                            <table class="table table-bordered" id="table-paid">
+                                <thead>
+                                    <tr>
+                                        <th>Booking ID</th>
+                                        <th>Bill ID | Date</th>
+                                        <th>SPOC Name</th>
+                                        <th>Location</th>
+                                        <th>Booking date | Time</th>
+                                        <th>Check-In Date | Time</th>
+                                        <th>Check-Out Date | Time</th>
+                                        <th>Room Nights</th>
+                                        <th>Room Type</th>
+                                        <th>Payment Date</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+<?php
+foreach ($bookingsData as $booking) {
+    if ($booking['booking_type'] == 'paid') {
+        ?>
+                                            <tr>
+                                                <td><?php echo $booking['reference_no']; ?></td>
+                                                <td><?php echo $booking['bill_reference_no'] . " | " . date('d M Y', strtotime($booking['bill_date'])); ?></td>
+                                                <td><?php echo $booking['user_name']; ?></td>
+                                                <td><?php echo $booking['city']; ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['booking_date'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['arrival_datetime'])); ?></td>
+                                                <td><?php echo date('d M Y | H:i', strtotime($booking['dep_datetime'])); ?></td>
+                                                <td><?php echo $booking['days']; ?></td>
+                                                <td><?php echo $booking['assigned_room_type']; ?></td>
+                                                <td><?php echo date('d M Y', strtotime($booking['payment_date'])); ?></td>
+                                                <td class="detail-td">
+                                                    <a href="/businessspoc/view-hotel-booking/<?php echo $booking['id']; ?>">
+                                                        <i class="fa fa-info" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+    <?php }
+} ?>
+                                </tbody>
+                            </table>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- End Tab Content -->
+        </div>
+    </div><!-- End head-rate-cont-2 -->
+    <div class="modal fade" id="employee_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form method="post" action="/businessspoc/add-hotel-booking-employees">
+                <input type="hidden" id="admin_id" name="admin_id">
+                <input type="hidden" id="no_of_seats" name="no_of_seats">
+                <input type="hidden" id="booking_id" name="booking_id">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Employee</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Room Occupancy</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <select name="room_occupancy" id="room_occupancy" class="form-control" required>
+                                    <option value="1" selected>Single</option>
+                                    <option value="2">Double</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="div_employee_1" class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Employee 1</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <select name="employee_id_1" id="employee_id_1" data-rel="chosen" class="form-control" required>
+                                    <option selected value="">--Select--</option>
+                                    <?php foreach ($employees as $employee) { ?>
+                                        <option value="<?php echo $employee['id'] ?>"><?php echo $employee['people_name'] . "/" . $employee['people_cid']; ?></option>
+<?php } ?>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="div_employee_2" class="row form-group" style="display: none">
+                            <div class="col-xs-4">
+                                <label>Employee 2</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <select name="employee_id_2" id="employee_id_2" data-rel="chosen" class="form-control">
+                                    <option selected value="">--Select--</option>
+<?php foreach ($employees as $employee) { ?>
+                                        <option value="<?php echo $employee['id'] ?>"><?php echo $employee['people_name'] . "/" . $employee['people_cid']; ?></option>
+<?php } ?>
+                                </select>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_bill_entity">Save changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div><!-- End Hotel Page -->
+<script>
+    $(document).ready(function () {
+
+        /*$("a[data-toggle=\"tab\"]").on("shown.bs.tab", function (e) {
+         $($.fn.dataTable.tables(true)).DataTable()
+         .columns.adjust()
+         .responsive.recalc();
+         });*/
+
+        $('#table-unassigned').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-assigned').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-archived').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-reject').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-unbilled').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-pending-approval').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-cleared-billing').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-correction').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-billed').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table-paid').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+
+
+        $("#table-unassigned").on("click", ".btn_cancel", function () {
+            var btn_cancel_id = $(this).attr('id');
+            var txt = btn_cancel_id.split('_');
+            var booking_id = txt[2];
+            //alert(invoice_id);
+            var at = '<?php echo $_COOKIE["access_token_business_spoc"] ?>';
+            var cancelBooking = (function (at, invoice_id) {
+                jQuery.ajax({
+                    url: '/api/hotels/rejectSpocHotelBooking',
+                    type: 'post',
+                    data: {
+                        access_token: at,
+                        booking_id: booking_id
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.success == '0')
+                        {
+                            alert('Error');
+                        } else
+                        {
+                            $('#td_cancel_' + booking_id).html('<strong style="color: red">Cancelled</strong>');
+                        }
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            });
+            cancelBooking(at, booking_id);
+        });
+
+        $("#table-unbilled").on("click", ".td_clear", function () {
+            var invoice_id = parseInt($(this).attr('id'));
+            //alert(invoice_id);
+            var at = '<?php echo $_COOKIE["access_token_business_spoc"] ?>';
+            var approveInvoice = (function (at, invoice_id) {
+                jQuery.ajax({
+                    url: '/api/hotels/spocClearHotelInvoice',
+                    type: 'post',
+                    data: {
+                        access_token: at,
+                        invoice_id: invoice_id,
+                        accepted_by: 'Spoc'
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.success == '0')
+                        {
+                            alert('Error');
+                        } else
+                        {
+                            $('#' + invoice_id).html('<strong style="color: green">Approved</strong>');
+                            $('#td_comment_' + invoice_id).html('');
+                        }
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            });
+            approveInvoice(at, invoice_id);
+        });
+
+        $("#table-unbilled").on("click", ".btn_comment", function () {
+            var btn_comment_id = $(this).attr('id');
+            var txt = btn_comment_id.split('_');
+            var invoice_id = txt[2];
+
+            //alert(invoice_id);
+            var comment = $('#txt_comment_' + invoice_id).val();
+            if (comment == '')
+            {
+                alert("Please enter some comment in the box");
+                return false;
+            }
+            var at = '<?php echo $_COOKIE["access_token_business_spoc"] ?>';
+            var commentInvoice = (function (at, invoice_id, comment) {
+                jQuery.ajax({
+                    url: '/api/hotels/spocCommentHotelInvoice',
+                    type: 'post',
+                    data: {
+                        access_token: at,
+                        invoice_id: invoice_id,
+                        comment: comment,
+                        rejected_by: 'Spoc'
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.success == '0')
+                        {
+                            alert('Error');
+                        } else
+                        {
+                            $('#td_comment_' + invoice_id).html(comment);
+                        }
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            });
+            commentInvoice(at, invoice_id, comment);
+        });
+
+        $("#room_occupancy").change(function ()
+        {
+            var count = $("#room_occupancy").val();
+            var emp_count = parseInt('<?php echo $employeesCount; ?>');
+            if (count > emp_count)
+            {
+                alert('You do not have these many Employees.');
+                $('#room_occupancy').val(emp_count);
+                $('#room_occupancy').trigger("change");
+            } else
+            {
+                for (i = 1; i <= count; i++)
+                {
+                    //alert(i);
+                    $('#div_employee_' + i).css("display", "block");
+                    $('#employee_id_' + i).attr('required', true);
+                }
+                var j = parseInt(count) + 1;
+                for (j = j; j <= 2; j++)
+                {
+                    $('#div_employee_' + j).css("display", "none");
+                    $('#employee_id_' + j).attr('required', false);
+                }
+            }
+            $('#no_of_seats').val($('#room_occupancy').val());
+        });
+
+        $(document).on('click', '.add_employee_button', function ()
+        {
+            var booking_id = parseInt($(this).attr('id'));
+            $('#booking_id').val(booking_id);
+        });
+    });
+</script>

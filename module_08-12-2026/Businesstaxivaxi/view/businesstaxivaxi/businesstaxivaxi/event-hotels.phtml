@@ -1,0 +1,379 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+$hotelArray = json_decode($this->hotels, true);
+$hotels = array();
+if (isset($hotelArray['response'])) {
+    $hotels = $hotelArray['response']['Hotels'];
+}
+
+?>
+
+<style>
+.ui-autocomplete {
+    z-index: 1050;
+    /* Adjust the value as needed */
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+<?php echo $this->mess; ?>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger" style="display:none;">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success" style="display:none">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">All Hotels</div>
+    <div style="text-align:right; float: right;">
+        <!--<a href="/download/operators/detail"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Operators Detail</button></a>-->
+    </div>
+    <br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>City</th>
+                                <th>Hotel Name</th>
+                                <th>Hotel Code</th>
+                                <th>Hotel Phone</th>
+                                <th>Contact Name</th>
+                                <th>Contact Phone</th>
+                                <th>Account Details</th>
+                                <th>UPI QR Code</th>
+                                <th>Hotel Address</th>
+                                <th>Room Details</th>
+                                <th>Add Room Details</th>
+                                <!--<th>Room Price</th>-->
+                                <th>Edit/Delete</th>
+                               <th>View Guest</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($hotels as $hotel) {?>
+                            <tr style="font-size:11px;" class="my_row">
+
+                                <td><?php echo $hotel['id'] ?></td>
+
+                                <td><?php echo $hotel['city_name'] ?></td>
+
+                                <td><?php echo $hotel['hotel_name'] ?></td>
+                                
+                                <td><?php echo $hotel['hotel_code'] ?></td>
+
+                                <td><?php echo $hotel['hotel_contact'] ?></td>
+
+                                <td><?php echo $hotel['contact_name']; ?></td>
+
+                                <td><?php echo $hotel['contact_no'] ?></td>
+
+                                <td><?php echo $hotel['beneficiary_name'] . "<br>" . $hotel['beneficiary_account_no'] . "<br>" . $hotel['bank_name'] . "<br>" . $hotel['ifsc_code']; ?>
+                                </td>
+                                <td><img style="width: 120px" src="<?php echo $hotel['upi_qr_code'] ?>" /></td>
+                                <td><?php echo $hotel['hotel_address'] ?></td>
+                                <td><?php foreach ($hotel['roomDetails'] as $roomDetails) {
+                                    echo $roomDetails['category'] . " -  " . $roomDetails['no_of_rooms'] . "<br>";
+                                }
+                                    ?>
+                                </td>
+
+                                <td><button class="btn btn-primary addRoomsWithRoomNumberClass" id="addRoomBtn1"
+                                        data-id="<?php echo $hotel['id']; ?>"
+                                        data-name="<?php echo $hotel['hotel_name']; ?>" data-toggle="modal"
+                                        data-target="#modalAddRooms">Add Room</button></td>
+
+                                <td>
+                                   
+    <a href="/taxivaxi/edit-hotel/<?php echo $hotel['id']; ?>">Edit</a> 
+
+/ <a
+                                        id="delete_rate" href="#"
+                                        onclick="Confirm.render('Are you sure you want to delete this Hotel?', ' \/taxivaxi\/delete-hotel\/<?php echo $hotel['id']; ?>');">Delete</a>
+                                </td>
+                              <td><?php $l = $hotel['id']; ?>
+
+                                                            <a href="/businesstaxivaxi/viewHotelGuest/<?php echo $l ; ?>"
+                                                               >
+                                                              View Guest List
+                                                            </a>
+
+                                                        </td>
+
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+
+
+<div class="modal fade" role="dialog" id="modalAddRooms">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status text-center">Add Room Details</h4>
+                <h4 class="modal-title-status text-center" id="hotelName" style="font-weight:bold"></h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div enctype="multipart/form-data">
+                <input type="hidden" name="hotelId" id="hotelId">
+                <input type="hidden" name="room_type_ids" id="room_type_ids">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="">
+
+                        <tr>
+                            <th>Pricing Type</th>
+                            <td>
+                                <select name="pricing_type" id="pricing_type" class="form-control" required>
+                                    <option value="">Select Pricing Type</option>
+                                    <option value="1">Static</option>
+                                    <option value="2">Dynamic</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Room Type Name*</th>
+                            <td>
+                                <input type="text" class="form-control" name="room_type" id="room_type"
+                                    placeholder="Room Type Name" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Capacity*</th>
+                            <td>
+                                <input type="number" class="form-control" name="capacity" id="capacity"
+                                    placeholder="Capacity" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>No of Rooms*</th>
+                            <td>
+                                <input type="number" class="form-control" name="no_of_rooms" id="noOfRooms"
+                                    placeholder="No of Rooms" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Expected Price</th>
+                            <td>
+                                <input type="number" class="form-control" name="expected_price" id="expected_price"
+                                    placeholder="Expected Price">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Effective from*</th>
+                            <td>
+                                <input type="date" class="form-control datepickerfrom" name="effective_from"
+                                    id="effective_from" placeholder="Effective_from" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Effective till*</th>
+                            <td>
+                                <input type="date" class="form-control datepickerfrom" name="effective_till"
+                                    id="effective_till" placeholder="effective_till" required>
+                            </td>
+                        </tr>
+
+                    </table>
+                    <div class="text-center" id="errorMsg" style="color:red; font-weight:bold"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="add_room_details_btn">Add Room Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 100);
+    });
+
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+
+    $('#my_table').on('click', '.addRoomsWithRoomNumberClass', function() {
+        var id = $(this).data('id');
+        var hotelName = $(this).data('name');
+        $('#hotelId').val(id);
+
+        document.getElementById('hotelName').innerHTML = hotelName;
+        $('#modalAddRooms').modal('show');
+    });
+
+    $('#pricing_type').on('change', function() {
+        if ($('#pricing_type').val() == 1) {
+            $('#expected_price').attr('required', true);
+        } else {
+            $('#expected_price').attr('required', false);
+        }
+    });
+
+    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+    jQuery.ajax({
+        url: '<?php echo API_HOTEL_URL; ?>' + '/getRoomCategory',
+        type: 'post',
+        data: {
+            access_token: at,
+        },
+        dataType: 'json',
+        success: function(data) {
+            var room_type_category = [];
+            var room_type_id = [];
+            if (data.success === '1') {
+
+                for (var i = 0; i < data.response.data.length; i++) {
+                    if (data.response.data[i].category && data.response.data[i].id) {
+                        room_type_category.push(data.response.data[i].category);
+                        room_type_id.push(data.response.data[i].id);
+                    }
+                }
+
+                $("#room_type").autocomplete({
+                    source: room_type_category,
+                    select: function(event, ui) {
+                        var selectedIndex = room_type_category.indexOf(ui.item.value);
+                        var selectedRoomTypeId = room_type_id[selectedIndex];
+                        $("#room_type_ids").val(selectedRoomTypeId);
+
+                    }
+                });
+            } else {
+
+            }
+        },
+        error: function(data) {
+
+        }
+    });
+
+});
+</script>
+
+<script>
+$('#add_room_details_btn').click(function() {
+    if ($('#room_type').val() === '') {
+        $('#errorMsg').html('Please Enter Room Type.');
+    } else if ($('#capacity').val() === '') {
+        $('#errorMsg').html('Please Enter Room Capacity.');
+    } else if ($('#noOfRooms').val() === '') {
+        $('#errorMsg').html('Please Enter No of Room.');
+    } else if ($('#effective_from').val() === '') {
+        $('#errorMsg').html('Please Enter effective from date.');
+    } else if ($('#effective_till').val() === '') {
+        $('#errorMsg').html('Please Enter effective till date.');
+    } else {
+
+        $('#modalAddRooms').modal('hide');
+        $('.loader').show();
+
+        jQuery.ajax({
+            url: '<?php echo API_HOTEL_URL; ?>' + 'addHotelRoomDetails',
+            type: 'post',
+            data: {
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+                pricing_type: $('#pricing_type').val(),
+                hotel_id: $('#hotelId').val(),
+                room_type: $('#room_type').val(),
+                capacity: $('#capacity').val(),
+                no_of_rooms: $('#noOfRooms').val(),
+                room_type_ids: $('#room_type_ids').val(),
+                expected_price: $('#expected_price').val(),
+                effective_from: $('#effective_from').val(),
+                effective_till: $('#effective_till').val(),
+            },
+            dataType: 'json',
+            success: function(data) {
+                if (data.success == '1') {
+                    var successAlert = $('.alert-success');
+                    successAlert.find('strong').text('Room Details Added Successfully.');
+                    successAlert.show();
+                    location.reload();
+                } else {
+                    var dangerAlert = $('.alert-danger');
+                    dangerAlert.find('strong').text(
+                        'Something went wrong. Room Details not Added.');
+                    dangerAlert.show();
+                    location.reload();
+                }
+            },
+            error: function(data) {}
+        });
+    }
+});
+</script>

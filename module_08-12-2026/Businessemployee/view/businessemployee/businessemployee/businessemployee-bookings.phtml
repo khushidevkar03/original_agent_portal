@@ -1,0 +1,251 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+?>
+
+<?php echo $this->mess ;?>
+
+<div id="my_table">
+    <!-- <div style="float:left; width:300px; margin-left:500px;">
+        <a href="/download/employees"><button class="btn btn-success btn-block">Download All data as Excel Sheet</button></a>
+    </div> -->
+    
+    <div style="float:right; width:200px; margin-right:10px;">
+        <a href="/businessemployee/addBooking"><button class="btn btn-info btn-block" id="add_group_button">ADD New Booking</button></a>
+    </div>
+
+    <div class="row" style="padding-top:50px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    <div class="box-tools">
+                        <div class="input-group">
+                            <input type="text" name="table_search" class="form-control input-sm pull-right" style="width: 150px;" placeholder="Search">
+                            <div class="input-group-btn">
+                                <button class="btn btn-sm btn-default"><i class="fa fa-search"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-hover">
+                        <tbody>
+                            <tr style="width:100%; font-size:18px">
+                                <th style="width:5%" class="text-center">ID</th>
+                                <th style="width:10%; text-align:center" >Tour Type</th>
+                                <th style="width:20%; text-align:center" >Pickup Location</th>
+                                <th style="width:20%; text-align:center" >Pickup DateTime</th>
+                                <th style="width:10%; text-align:center" >Auth 1</th>
+                                <th style="width:10%; text-align:center" >Auth 2</th>
+                                <th style="width:10%; text-align:center" >Taxivaxi</th>
+                                <th style="width:5%; text-align:center" >Invoice</th>
+                                <th style="width:5%; text-align:center" >Details</th>
+                                <th style="width:5%; text-align:center" ></th>
+                            </tr>
+                            <?php for($i=0; $i<$bookingsCount; $i++){ ?>
+                            <tr style="font-size:15px; cursor:pointer" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                                <td><?php echo "TACT".$bookingsData['response']['Bookings'][$i]['id'] ?></td>
+                                <td style="text-align:center">
+                                    <?php if($bookingsData['response']['Bookings'][$i]['tour_type'] == '0'){ ?>
+                                        Radio
+                                    <?php }elseif ($bookingsData['response']['Bookings'][$i]['tour_type'] == '1') { ?>
+                                        Local
+                                    <?php }else{ ?>
+                                        Outstation
+                                    <?php }?>
+                                </td>
+                                <td style="text-align:center"><?php echo substr($bookingsData['response']['Bookings'][$i]['pickup_location'], 0, 20); ?></td>
+                                <td style="text-align:center"><?php echo date("d M Y - h:i a", strtotime($bookingsData['response']['Bookings'][$i]['pickup_datetime'])); ?></td>
+                                <td style="text-align:center">
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth1'] == '0'){ ?>
+                                        <p style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>Pending</p>
+                                    <?php }elseif ($bookingsData['response']['Bookings'][$i]['status_auth1'] == '1') { ?>
+                                        <p style="color:blue"><i class="fa fa-circle green" style="margin-right:5px"></i>Accepted</p>
+                                    <?php }else{ ?>
+                                        <p style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>Rejected</p>
+                                    <?php }?>
+                                </td>
+                                <td style="text-align:center">
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth2'] == '0'){ ?>
+                                        <p style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>Pending</p>
+                                    <?php }elseif ($bookingsData['response']['Bookings'][$i]['status_auth2'] == '1') { ?>
+                                        <p style="color:blue"><i class="fa fa-circle green" style="margin-right:5px"></i>Accepted</p>
+                                    <?php }else{ ?>
+                                        <p style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>Rejected</p>
+                                    <?php }?>
+                                </td>
+                                <td style="text-align:center">
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '0'){ ?>
+                                        <p style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>Pending</p>
+                                    <?php }elseif ($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '1') { ?>
+                                        <p style="color:blue"><i class="fa fa-circle green" style="margin-right:5px"></i>Accepted</p>
+                                    <?php }elseif ($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '2') { ?>
+                                        <p style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>Rejected</p>
+                                    <?php }else{?>
+                                        <p style="color:green"><i class="fa fa-circle green" style="margin-right:5px"></i>Assigned</p>
+                                    <?php }?>
+                                </td>
+
+                                <td class="right">
+                                    <?php if($bookingsData['response']['Bookings'][$i]['is_invoice'] == '1'){ ?>
+                                    <a id="viewinvoice_group_button" style="margin-left:23px;" class=" fa-trash" href="<?php if($bookingsData['response']['Bookings'][$i]['tour_type'] == '0'){
+                                        echo '/businessemployee/viewInvoiceRadio/'.$bookingsData['response']['Bookings'][$i]['invoice_id'];} else {
+                                            echo '/businessemployee/viewInvoiceOutstation/'.$bookingsData['response']['Bookings'][$i]['invoice_id']; }?>">
+                                        <i class="glyphicon glyphicon-list-alt icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+
+                                <td class="right">
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a id="viewbooking_group_button"  class="fa-trash" href="/businessemployee/viewBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+                                <td class="right">
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <?php if(($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '1' || $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '3') && $bookingsData['response']['Bookings'][$i]['is_invoice'] == '0' ) { ?>
+                                    <a id="delete_group_button" style="" class=" fa-trash" onclick="Confirm.render('Are you sure you want to delete this booking? The current cancellation shall have cancellation charges as per applicable terms.', ' \/employeebooking\/delete\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-trash icon-white"></i>
+                                    </a>
+                                    <?php } ?>
+                                    <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '1' && $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '3' && $bookingsData['response']['Bookings'][$i]['is_invoice'] == '0' ) { ?>
+                                    <a id="delete_group_button" style="" class=" fa-trash" onclick="Confirm.render('Delete this Booking?', ' \/employeebooking\/delete\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-trash icon-white"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $bookingsData['response']['Bookings'][$i]['is_invoice']; ?>">
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $('#add_group_form').hide();
+    $('#edit_group_form').hide();
+
+
+    $('a').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#add_group_button').click(function(){
+        $('#my_table').hide();
+        $('#edit_group_form').hide();
+
+        $('#group_name').val('');
+        $('#budget').val();
+        $('#auth_name').val();
+        $('#auth_email').val();
+        $('#auth_password').val();
+        $('#is_radio').attr('checked', false);
+        $('#is_outstation').attr('checked', false);
+        $('#add_group_form').show();
+    });
+
+    $('#cancel_group_button, #cancel_group_button2').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#r').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_radio_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_radio_extra').val('Yes');
+        }
+    });
+
+    $('#l').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_local_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_local_extra').val('Yes');
+        }
+    });
+
+    $('#o').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_outstation_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_outstation_extra').val('Yes');
+        }
+    });
+
+    $('.my_row').click(function(){
+    });
+    
+    //For Delete Button
+    /*$('.my_row').mouseover(function(){
+        //If accepted by taxivaxi cannot delete
+        if($(this).find('#status_auth_taxivaxi').val() != '1' && $(this).find('#status_auth_taxivaxi').val() != '3')
+        {
+            $(this).find('#delete_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#delete_group_button').hide();
+    });*/
+
+    //View Invoice Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#is_invoice').val() == '1')
+        {
+            $(this).find('#viewinvoice_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#viewinvoice_group_button').hide();
+    });*/
+    
+});
+</script>
+

@@ -1,0 +1,193 @@
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+    // var_dump($bookingData['response']['BookingDetail']['is_billable']);die;
+
+?>
+
+<div id="add_group_form">
+    <!-- form start -->
+    <form action="/taxivaxihotelbooking/reject/<?php echo $this->booking_id ?>" method="POST" enctype="multipart/form-data">
+            
+      <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Cancel Hotel Booking - <?php echo $bookingData['response']['BookingDetail']['reference_no']; ?></h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+            	<tr>
+            		<th>Reason for Cancellation</th>
+                    <td> 
+                        <div class="form-group" style="clear:left;">                    
+                            <textarea rows="4" cols="50" name="reason_cancel" id="reason_cancel" required><?php echo $bookingData['response']['BookingDetail']['taxivaxi_reject_reason']; ?></textarea>
+                            <!--<select id="reason_cancel" name="reason_cancel">
+                            	<option value="Hotels not available in any bucket">Hotels not available in any bucket</option>
+                            </select>-->
+                        </div>
+                    </td>
+            	</tr>
+            	<?php if($bookingData['response']['BookingDetail']['is_assign'] == '1') { ?>
+					
+            	<tr>
+                    <th>Ticket Price</th>
+                    <td> <div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="ticket_price" id="ticket_price" placeholder="Ticket Price" value="<?php echo $this->ticket_price ?>" step="0.01" required>
+                </div></td>
+                </tr>
+                <!-- <tr>
+                    <th>Cancelled By</th>
+                    <td> <div class="form-group" style="clear:left;">
+                                            
+                    <select id="cancelled_by" name="cancelled_by">
+                    	<option value="Spoc">Spoc</option>
+                    	<option value="Approver 1">Approver 1</option>
+                    	<option value="Approver 2">Approver 2</option>
+                    </select>
+                </div></td>
+                </tr> -->
+                <tr>
+                    <th>Cancellation Request Proof</th>
+                    <td> 
+                    	<div class="form-group" style="clear:left;">
+                             <input class="btn btn-default" id="cancel_request_proof" name="image" type="file">               
+                		</div>
+                	</td>
+                </tr>
+            	<!-- <tr>
+                    <th>Cancellation Rate (in %)</th>
+                    <td> <div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="cancellation_rate" id="cancellation_rate" placeholder="Cancellation Rate" step="0.01" value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['cancellation_rate']; ?>" required>
+                </div></td>
+                </tr> -->
+                <tr>
+                    <th>Cancellation Charge</th>
+                    <td> 
+                        <div class="form-group" style="clear:left;">                    
+                            <input type="number" class="form-control" name="cancellation_charge" id="cancellation_charge" placeholder="Cancellation Charge" step="0.01" value="<?php echo $bookingData['response']['BookingDetail']['cancellation_charge']; ?>" required>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Service Tax</th>
+                    <td> 
+                        <div class="form-group" style="clear:left;">        
+                        	<input type="hidden" name="tax_rate" id="tax_rate" value="15">          
+                            <input type="number" class="form-control" name="tax" id="tax" placeholder="Service Tax" value="<?php echo $bookingData['response']['BookingDetail']['service_tax']; ?>" step="0.01" required readonly>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Management Fee</th>
+                    <td><div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="taxivaxi_charge" id="taxivaxi_charge" placeholder="Management Fee" value="<?php echo $bookingData['response']['BookingDetail']['taxivaxi_charge']; ?>" step="0.01" required readonly>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Service Tax (Mgmt. Fee)</th>
+                    <td><div class="form-group" style="clear:left;">
+                    <input type="hidden" name="taxivaxi_tax_rate" id="taxivaxi_tax_rate" value="15">                          
+                    <input type="number" class="form-control" name="taxivaxi_tax_charge" id="taxivaxi_tax_charge" placeholder="Service Tax (Mgmt. Fee)" step="0.01" required readonly value="<?php echo $bookingData['response']['BookingDetail']['taxivaxi_tax_charge']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Cancellation paid by Taxivaxi</th>
+                    <td><div class="form-group" style="clear:left;">                         
+                    <input type="number" class="form-control" name="cancellation_paid_by_taxivaxi" id="cancellation_paid_by_taxivaxi" placeholder="Cancellation paid by Taxivaxi" step="0.01" required value="<?php echo $bookingData['response']['BookingDetail']['cancellation_paid_by_taxivaxi']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Sub Total</th>
+                    <td><div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="sub_total" id="sub_total" placeholder="Sub Total" step="0.01" required readonly value="<?php echo $bookingData['response']['BookingDetail']['sub_total']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Is Billable</th>
+                    <td>
+                        <div class="form-group" style="display: flex; align-items: center;">
+                            <input type="hidden" name="is_billable" value="1">
+                            <input type="checkbox" style="width:20px" class="form-control" name="is_billable" id="is_billable" 
+                                placeholder="Sub Total" step="0.01" required readonly value="1" <?php echo ($bookingData['response']['BookingDetail']['is_billable'] == '1') ? 'checked' : ''; ?> 
+                            >
+                        </div>
+                    </td>
+                </tr>
+                <?php } ?>
+            </table>
+        </div>
+    </div>
+
+         <div class="box-footer">
+            <button type="submit" id="btn_submit" class="btn btn-primary">Submit</button>
+            
+        </div>    
+       
+    </form>
+</div>
+
+<script>
+
+        $("#cancellation_charge").change(function()
+        {
+        	
+            var ticket_price = parseFloat($('#ticket_price').val()).toFixed(2);
+            //var cancellation_rate = parseFloat($('#cancellation_rate').val()).toFixed(2);
+            var tax_rate = parseFloat($('#tax_rate').val()).toFixed(2);
+           
+            //var cancellation_charge =  parseFloat((parseFloat(ticket_price)*parseFloat(cancellation_rate))/100).toFixed(2);
+            var cancellation_charge = parseFloat($('#cancellation_charge').val()).toFixed(2);
+            
+            var service_tax = parseFloat((parseFloat(cancellation_charge)*parseFloat(tax_rate))/100).toFixed(2);
+            var taxivaxi_charge = parseFloat($('#taxivaxi_charge').val()).toFixed(2);
+            var taxivaxi_tax_rate = parseFloat($('#taxivaxi_tax_rate').val()).toFixed(2);
+            var taxivaxi_tax_charge = parseFloat((parseFloat(taxivaxi_charge)*parseFloat(taxivaxi_tax_rate))/100).toFixed(2);
+            
+            $('#taxivaxi_tax_charge').val(taxivaxi_tax_charge);
+            $('#cancellation_charge').val(cancellation_charge);
+            $('#tax').val(service_tax);
+            var sub_total = parseFloat(parseFloat(cancellation_charge)+parseFloat(service_tax)+parseFloat(taxivaxi_charge)+parseFloat(taxivaxi_tax_charge)).toFixed(2);
+            $('#sub_total').val(sub_total);
+		    //$('#btn_submit').prop('disabled',false);
+           
+        });
+
+        document.getElementById('is_billable').addEventListener('change', function() {
+
+            var hiddenInput = document.querySelector('input[name="is_billable"][type="hidden"]');
+
+            if (this.checked) {
+                hiddenInput.value = "1";
+                var tax_rate = parseFloat($('#tax_rate').val()).toFixed(2);
+
+                //var cancellation_charge =  parseFloat((parseFloat(ticket_price)*parseFloat(cancellation_rate))/100).toFixed(2);
+                var cancellation_charge = parseFloat($('#cancellation_charge').val()).toFixed(2);
+            
+                var service_tax = '<?php echo $bookingData['response']['BookingDetail']['tax']; ?>';
+                var taxivaxi_charge = '<?php echo $bookingData['response']['BookingDetail']['taxivaxi_charge']; ?>';
+                var taxivaxi_tax_rate = parseFloat($('#taxivaxi_tax_rate').val()).toFixed(2);
+                var taxivaxi_tax_charge = '<?php echo $bookingData['response']['BookingDetail']['taxivaxi_tax_charge']; ?>';
+                $('#taxivaxi_tax_charge').val(taxivaxi_tax_charge);
+                $('#cancellation_charge').val(cancellation_charge);
+                $('#tax').val(service_tax);
+                $('#taxivaxi_charge').val(taxivaxi_charge);
+                var sub_total = '<?php echo $bookingData['response']['BookingDetail']['sub_total']; ?>';
+                $('#sub_total').val(sub_total);
+            } else {
+                $('#is_billable').val(0);
+                $('#cancellation_charge').val(0);
+                $('#cancellation_charge').trigger('change');
+                $('#taxivaxi_charge').val(0);
+                $('#tax').val(0);
+                $('#taxivaxi_tax_charge').val(0);
+                $('#sub_total').val(0);
+                hiddenInput.value = "0";
+            }
+            });
+</script>

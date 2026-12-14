@@ -1,0 +1,211 @@
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+    
+   	//var_dump($bookingData); die;
+    
+    $taxiModelsData = json_decode($this->taxi_models, true);
+    $taxiModelsCount = count($taxiModelsData['response']['TaxiModels']);
+    
+    $taxisData = json_decode($this->taxis, true);
+    if(isset($taxisData['response'])){
+        $taxisCount = count($taxisData['response']['Taxis']);
+       	$taxis = $taxisData['response']['Taxis'];
+        $taxiArr = array();
+        foreach($taxis as $taxi)
+        {
+			$Arr['value'] = $taxi['id'];
+			$Arr['label'] = $taxi['reg_no'];
+			$taxiArr[] = $Arr;
+		}
+    }
+    else{
+        $taxisCount = 0;
+    }
+   
+
+    $driversData = json_decode($this->drivers, true);
+    if(isset($driversData['response'])){
+        $driversCount = count($driversData['response']['Drivers']);
+        $drivers = $driversData['response']['Drivers'];
+        $driverArr = array();
+        foreach($drivers as $driver)
+        {
+			$Arr['value'] = $driver['id'];
+			$Arr['label'] = $driver['driver_name'];
+			$driverArr[] = $Arr;
+		}
+		//var_dump($driverArr); die;
+       
+    }
+    else{
+        $driversCount = 0;
+    }
+    
+?>
+
+<?php if(isset($_COOKIE['error'])) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['error'] ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+
+<?php 
+    //echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    //$bookingData = json_decode($this->booking, true);
+?>
+<section class="content" style="font-size: 12px">
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Booking Details: <?php echo $bookingData['response']['BookingDetail']['reference_no']; ?>
+                </h2>
+            </div>
+            <div class="box-body">
+            	<input type="hidden" name="booking_id" value="<?php echo $this->booking_id; ?>"/>
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Booking Reference No</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['reference_no']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Tour Type</th>
+                        <td><?php if($bookingData['response']['BookingDetail']['tour_type'] == '1') echo "Local"; elseif($bookingData['response']['BookingDetail']['tour_type'] == '2') echo "Outstation"; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Pickup City</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['pickup_city']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Drop City</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['drop_city_name']; ?></td>
+                    </tr>
+                     <tr>
+                        <th>Booking Date</th>
+                        <td><?php echo date("d M Y - h:i a", strtotime($bookingData['response']['BookingDetail']['operator_assign_time'])); ?></td>
+                    </tr>
+                    <tr>
+                        <th>Pickup Date</th>
+                         <td><?php echo date("d M Y - h:i a", strtotime($bookingData['response']['BookingDetail']['pickup_datetime'])); ?></td>
+                    </tr>
+                    
+                    <tr>
+                        <th>Taxi Type</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['taxi_type_name']; ?></td>
+                    </tr>
+                    
+                    <tr>
+                        <th>Package</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['package_name']; ?></td>
+                    </tr>
+					
+                    <tr>
+                        <th>Status</th>
+                        <td><?php if($bookingData['response']['BookingDetail']['status_operator'] == 'Pending'){ ?><span class="label label-warning">Pending</span>
+                            <?php }elseif ($bookingData['response']['BookingDetail']['status_operator'] == 'Accepted') { ?><span class="label label-primary">Accepted</span>
+                            <?php }elseif ($bookingData['response']['BookingDetail']['status_operator'] == 'Rejected') { ?><span class="label label-danger">Rejected</span>
+                            <?php }else{?><span class="label label-success">Assigned</span>
+                            <?php }?>
+                        </td>
+                    </tr>
+                    
+                </table>
+            </div>
+        </div>
+    </div>
+
+ <div class="col-md-4">
+
+    <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Taxi Details</h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+                <tr>
+                    <th>Taxi Registration Number</th>
+                    <td> 
+                    	<?php echo $bookingData['response']['BookingDetail']['reg_no']; ?>
+         
+                    </td>
+                </tr>
+                <tr>
+                    <th>Taxi Model</th>
+                    <td><?php echo $bookingData['response']['BookingDetail']['taxi_model_name']; ?></td>
+                </tr>
+                <tr>
+                    <th>Taxi Type</th>
+                    <td><?php echo $bookingData['response']['BookingDetail']['taxi_type_name']; ?></td>
+                </tr>
+                <tr>
+                    <th>Driver Name</th>
+                    <td><?php echo $bookingData['response']['BookingDetail']['driver_name']; ?></td>
+                </tr>
+                <tr>
+                    <th>Driver Contact</th>
+                    <td><?php echo $bookingData['response']['BookingDetail']['driver_contact']; ?></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    
+    
+</div>
+<div class="col-md-4">
+    <div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title">Passenger Details</h2>
+    </div>
+    <div class="box-body">
+    <table class="table table-striped table-bordered">
+    
+    <?php for($i=1; $i<=(int)$bookingData['response']['BookingDetail']['no_of_seats']; $i++){ ?>
+    <tr>
+        <th style="width:350px">Passenger <?php echo $i; ?> Employee Id</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_cid'] ?></td>
+    </tr>
+    <tr>
+        <th style="width:350px">Passenger <?php echo $i; ?> Name</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_name'] ?></td>
+    </tr>
+    <tr>
+        <th>Passenger <?php echo $i; ?> Contact Email</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_email'] ?></td>
+    </tr>
+    <tr>
+        <th>Passenger <?php echo $i; ?> Contact No</th>
+        <td><?php echo $bookingData['response']['BookingDetail']['People'][$i-1]['people_contact'] ?></td>
+    </tr>
+    <tr>
+        <th></th>
+        <th></th>
+    </tr>
+    <?php } ?>
+   
+    </table>
+    </div>
+    </div>
+    </div>
+<!--/span-->
+</div><!--/row-->
+
+
+    <?php echo $this->mess ;?>
+
+</section>
+

@@ -1,0 +1,477 @@
+<?php
+echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+$companyData = json_decode($this->company, true);
+
+$entitiesData = json_decode($this->billing_entities, true);
+$billing_entities = array();
+if (isset($entitiesData['response'])) {
+    $billing_entities = $entitiesData['response']['BillingEntities'];
+}
+
+
+$documentsData = json_decode($this->documents, true);
+$documents = array();
+if (isset($documentsData['response'])) {
+    $documents = $documentsData['response']['Documents'];
+}
+
+$seniorclientData = json_decode($this->senior_client, true);
+$seniorclient=$seniorclientData['data']['senior_client'];
+
+?>
+<?php if (isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php } ?>
+
+<style>
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+</style>
+
+
+<div class="loader" style="display:none">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div class="alert alert-success alert-dismissable" id="client_added_success" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    Senior client data added Successfully.
+</div>
+
+<div class="alert alert-success alert-dismissable" id="client_edit_success" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    Senior client data edited Successfully.
+</div>
+
+<div class="row" style="font-size: 11px">
+    <div class="col-md-12" style="text-align: center">
+        <h2 class="box-title" style="font-size: 16px; font-weight: bold;">Client Sales Rm Details</h2>
+        <hr>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h3 class="box-title" style="font-size: 14px; font-weight: bold;">General Information</h3>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Corporate Name</th>
+                                <td><?php echo $companyData['data']['corporate_name']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Corporate Code</th>
+                                <td><?php echo $companyData['data']['corporate_code']; ?></td>
+                            </tr>
+                            <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                            <tr>
+                                <th>Contact Name</th>
+                                <td><?php echo $companyData['data']['contact_name']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Contact No</th>
+                                <td><?php echo $companyData['data']['contact_no']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Contact Email / Username</th>
+                                <td><?php echo $companyData['data']['email']; ?></td>
+                            </tr>
+                            <?php } ?>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Billing Details</h3>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Has Billing Spoc Approval Level</th>
+                                <td>
+                                    <?php if ($companyData['data']['has_billing_spoc_auth_level'] == '1') echo "Yes"; else echo "No"; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Has Billing Admin Approval Level</th>
+                                <td>
+                                    <?php if ($companyData['response']['Company']['has_billing_admin_auth_level'] == '1') echo "Yes";
+                            else echo "No"; ?>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <div class="box-header">
+                        <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Company Documents</h3>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Document Name</th>
+                                <th>Download</th>
+                            </tr>
+                            <?php foreach ($documents as $document) { ?>
+                            <tr style="font-size:11px;" class="my_row">
+                                <td><?php echo $document['document_name'] ?></td>
+                                <td><a href="<?php echo $document['document'] ?>" target="_blank" download>Download</a>
+                                </td>
+                            </tr>
+                            <?php } ?>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title">Senior Management Details </h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_senior_client">
+                        <thead>
+                            <tr style="width:100%;">
+                                <th>Id</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Contact No</th>
+                                <th>Designation</th>
+                                <th>Remark</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <?php foreach($seniorclient as $seniorclients) { ?>
+                            <tr class="my_row">
+                                <td><?php echo $seniorclients['id']; ?></td>
+                                <td><?php echo $seniorclients['name']; ?></td>
+                                <td><?php echo $seniorclients['email']; ?></td>
+                                <td><?php echo $seniorclients['mobile']; ?></td>
+                                <td><?php echo $seniorclients['designation']; ?></td>
+                                <td><?php echo $seniorclients['remark']; ?></td>
+                                <td colspan="1"><a href="#" class="edit_client_senior_manager" data-toggle="modal"
+                                        data-target="#edit_client_senior_manager"
+                                        data-id="<?php echo $seniorclients['id']; ?>"
+                                        data-name="<?php echo $seniorclients['name']; ?>"
+                                        data-email="<?php echo $seniorclients['email']; ?>"
+                                        data-mobile="<?php echo $seniorclients['mobile']; ?>"
+                                        data-designation="<?php echo $seniorclients['designation']; ?>"
+                                        data-remark="<?php echo $seniorclients['remark']; ?>"><i
+                                            class="glyphicon glyphicon-pencil icon-green"></i>Edit</a></td>
+                            </tr>
+                            <?php } ?>
+                            <tr>
+                                <td colspan="7">
+                                    <a href="#"
+                                        class="btn btn-primary btn-xs pull-right add_client_senior_manager_button"
+                                        data-toggle="modal" data-target="#add_client_senior_manager"
+                                        id="<?php echo $seniorclients['client_id']; ?>"><i
+                                            class="glyphicon glyphicon-plus icon-green"></i>Add New Client Senior</a>
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="row" style="padding-top:30px">
+    <div class="col-md-6">
+        <div class="box">
+            <div class="box-header">
+                <h3 class="box-title">Billing Entity</h3>
+            </div>
+
+            <div class="box-body table-responsive no-padding">
+                <table class="table table-striped table-bordered datatable" id="table_voucher">
+                    <thead>
+                        <tr style="width:100%;">
+                            <th>Entity Name</th>
+                            <th>Contact Name</th>
+                            <th>Contact Phone</th>
+                            <th>Contact Email</th>
+                            <th>Address</th>
+                            <th>GSTIN</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($billing_entities as $billing_entity) { ?>
+                        <tr style="font-size:11px;" class="my_row">
+
+                            <td><?php echo $billing_entity['entity_name'] ?></td>
+
+                            <td><?php echo $billing_entity['contact_name'] ?></td>
+
+                            <td><?php echo $billing_entity['contact_no'] ?></td>
+
+                            <td><?php echo $billing_entity['contact_email'] ?></td>
+
+                            <td>
+                                <?php if ($billing_entity['address_1']) echo $billing_entity['address_1'] . ",<br>"; ?>
+                                <?php if ($billing_entity['address_2']) echo $billing_entity['address_2'] . ",<br>"; ?>
+                                <?php if ($billing_entity['address_3']) echo $billing_entity['address_3']; ?>
+                            </td>
+                            <td><?php echo $billing_entity['gst_id'] ?></td>
+                        </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="add_client_senior_manager" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="" id="add_senior_client_form">
+            <input type="hidden" id="company_id" name="company_id">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title-status text-center">Client Senior Management Details</h4>
+                    <h4 class="modal-title-status text-center" id="hotelName" style="font-weight:bold"></h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <table class="table table-striped table-bordered" id="">
+                            <tr>
+                                <th>Name of the Person</th>
+                                <td>
+                                    <input type="text" class="form-control" name="person_name" id="person_name"
+                                        placeholder="Person Name" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Email ID</th>
+                                <td>
+                                    <input type="email" class="form-control" name="email" id="email" placeholder="Email"
+                                        required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Mobile</th>
+                                <td>
+                                    <input type="text" class="form-control" name="mobile" id="mobile"
+                                        placeholder="Mobile" min-length=10 max-length=10 required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Designation</th>
+                                <td>
+                                    <input type="text" class="form-control" name="designation" id="designation"
+                                        placeholder="Designation" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Remarks</th>
+                                <td>
+                                    <input type="text" class="form-control" name="remark" id="remark"
+                                        placeholder="Remark" required>
+                                </td>
+                            </tr>
+                        </table>
+                        <div class="text-center" id="errorMsg" style="color:red; font-weight:bold"></div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="add_room_details_btn">Save</button>
+                    </div>
+                </div>
+        </form>
+    </div>
+</div>
+</div>
+
+<div class="modal fade" id="edit_client_senior_manager" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="" id="edit_senior_client_form">
+            <input type="hidden" id="senior_client_id" name="senior_client_id">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title-status text-center">Edit Client Senior Management Details</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Name of the Person</th>
+                            <td><input type="text" class="form-control" name="person_name" id="edit_person_name"
+                                    placeholder="Person Name" required></td>
+                        </tr>
+                        <tr>
+                            <th>Email ID</th>
+                            <td><input type="email" class="form-control" name="email" id="edit_email"
+                                    placeholder="Email" required></td>
+                        </tr>
+                        <tr>
+                            <th>Mobile</th>
+                            <td><input type="text" class="form-control" name="mobile" id="edit_mobile"
+                                    placeholder="Mobile" required></td>
+                        </tr>
+                        <tr>
+                            <th>Designation</th>
+                            <td><input type="text" class="form-control" name="designation" id="edit_designation"
+                                    placeholder="Designation" required></td>
+                        </tr>
+                        <tr>
+                            <th>Remarks</th>
+                            <td><input type="text" class="form-control" name="remark" id="edit_remark"
+                                    placeholder="Remark" required></td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<script>
+$(document).ready(function() {
+    $('#table_senior_client').on('click', '.add_client_senior_manager_button', function() {
+        var company_id = parseInt($(this).attr('id'));
+        $('#company_id').val(company_id);
+    });
+
+    var access_token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+    $('#add_senior_client_form').on('submit', function() {
+        $('.loader').fadeIn();
+        $.ajax({
+            type: "POST",
+            url: '<?php echo API_SALES_RM_URL ?>' + 'addClientSenior',
+            data: {
+                access_token: access_token,
+                company_id: $('#company_id').val(),
+                person_name: $('#person_name').val(),
+                email: $('#email').val(),
+                mobile: $('#mobile').val(),
+                designation: $('#designation').val(),
+                remark: $('#remark').val(),
+            },
+            dataType: "JSON",
+            success: function(data) {
+                $('.loader').fadeOut();
+                $('#add_client_senior_manager').hide();
+                setTimeout(function() {
+                    $('#client_added_success').show();
+                }, 5000);
+                location.reload();
+            },
+            error: function(data) {
+                $('.loader').fadeOut();
+            }
+        });
+    })
+});
+</script>
+
+<script>
+$(document).ready(function() {
+
+    $('#table_senior_client').on('click', '.edit_client_senior_manager', function() {
+        let senior_client_id = parseInt($(this).attr('data-id'));
+        let senior_client_name = $(this).attr('data-name');
+        let senior_client_email = $(this).attr('data-email');
+        let senior_client_mobile = $(this).attr('data-mobile');
+        let senior_client_designation = $(this).attr('data-designation');
+        let senior_client_remark = $(this).attr('data-remark');
+
+        $('#senior_client_id').val(senior_client_id);
+        $('#edit_person_name').val(senior_client_name);
+        $('#edit_email').val(senior_client_email);
+        $('#edit_mobile').val(senior_client_mobile);
+        $('#edit_designation').val(senior_client_designation);
+        $('#edit_remark').val(senior_client_remark);
+        $('#edit_client_senior_manager').modal('show');
+    });
+
+
+    var access_token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+    $('#edit_senior_client_form').on('submit', function() {
+        $('.loader').fadeIn();
+        $.ajax({
+            type: "POST",
+            url: '<?php echo API_SALES_RM_URL ?>' + 'editClientSenior',
+            data: {
+                access_token: access_token,
+                client_id: $('#senior_client_id').val(),
+                person_name: $('#edit_person_name').val(),
+                email: $('#edit_email').val(),
+                mobile: $('#edit_mobile').val(),
+                designation: $('#edit_designation').val(),
+                remark: $('#edit_remark').val(),
+            },
+            dataType: "JSON",
+            success: function(data) {
+                $('.loader').fadeOut();
+                $('#edit_client_senior_manager').hide();
+                setTimeout(function() {
+                    $('#client_edit_success').show();
+                }, 2000);
+                location.reload();
+            },
+            error: function(data) {
+                $('.loader').fadeOut();
+            }
+        });
+    })
+});
+</script>

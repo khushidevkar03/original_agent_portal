@@ -1,0 +1,176 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    $bookingsCount = 0;
+    
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response']))
+    {
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else
+    {
+        $bookingsCount = 0;
+    }
+    
+	
+?>
+<?php echo $this->mess ;?>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+    	<?php 
+    		switch($this->type)
+    		{
+				case '1': echo "All Flight Bookings"; break;
+				case '2': echo "Active Flight Bookings (Pending)"; break;
+				case '3': echo "Active Flight Bookings (Approved)"; break;
+				case '4': echo "Archived Flight Bookings"; break;
+				case '5': echo "Cancelled Flight Bookings"; break;
+			}
+        	
+        ?>
+    </div>
+     <!--<div style="text-align:right; float: right;">
+        <a href="/taxivaxi/download/unassigned/booking/report"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download</button></a>
+    </div> -->
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width: 100%; font-size:11px">
+                                <th>ID</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Booking DateTime</th>
+                                <th>Departure Date</th>
+                                <th>Seat Type</th>
+                                <th>Passenger Details</th>
+                                <th>Status</th>
+                                <th>Comment (SPOC)</th>
+                                <th>Price Range Requested (TaxiVaxi)</th>
+                                <th>Accept</th>
+                                <th>Reject</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){?>
+                            <tr style="font-size:11px;  <?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == '4') echo 'background-color: #b3ffff' ?>" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+								<?php 
+									$status_approver = $bookingsData['response']['Bookings'][$i]['status_approver']; 
+									$price_range = $bookingsData['response']['Bookings'][$i]['price_range']; 
+									$reason_high_price_approval = $bookingsData['response']['Bookings'][$i]['reason_high_price_approval']; 
+								?>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['reference_no']; ?></td>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['from_city'] ?></td>
+								<td><?php echo $bookingsData['response']['Bookings'][$i]['to_city'] ?></td>
+                                <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['booking_datetime'])); ?></td>
+
+                                <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['departure_date'])); ?></td>
+
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['seat_type']; ?></td>
+                                <td>
+                                	<?php echo $bookingsData['response']['Bookings'][$i]['People'][0]['people_name']. " (".$bookingsData['response']['Bookings'][$i]['People'][0]['people_contact'].")"; ?>
+                                </td>
+                                <td>
+                                    <?php echo $bookingsData['response']['Bookings'][$i]['status']; ?>
+                                </td>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['spoc_comment']; ?></td>
+                                
+                                <td>
+                                	<?php if($price_range) { ?>
+                                	<?php echo $price_range. "<br>(".$reason_high_price_approval.")"; ?>
+                                	<?php } ?>	
+                                </td>
+                                <td>
+                                    <!-- This is if approver has made some operations -->
+                                    <?php if(($bookingsData['response']['Bookings'][$i]['status_approver'] == '0') || ($bookingsData['response']['Bookings'][$i]['status_approver'] == '4')){?>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; 
+                                    	$dialog_text = 'Accept this Booking?';
+                                    	$booking_status = '1';
+                                    	if($bookingsData['response']['Bookings'][$i]['status_approver'] == '4') 
+                                    	{
+											$booking_status = '4';
+                                    		$dialog_text = 'Accept Request from TaxiVaxi?';
+										}
+                                    		
+                                    ?>
+                                    <a id="accept_group_button" style="cursor: pointer" class="acc fa-trash" onclick="Confirm.render('<?php echo $dialog_text; ?>', ' \/flightbooking\/accept\/<?php echo $l ?>\/<?php echo $booking_status; ?>');">
+                                        <i class="glyphicon glyphicon-ok icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+
+                                <td>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                   
+                                    <?php if($this->type == '2' &&  $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '1' && $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] != '3' && $bookingsData['response']['Bookings'][$i]['is_invoice'] == '0' && $bookingsData['response']['Bookings'][$i]['status_spoc'] != '2' ) { ?>
+                                    <a id="reject_group_button" style="cursor: pointer;" class=" fa-trash" onclick="Confirm.render('Are you sure you want to reject this booking?', ' \/flightbooking\/rejectreason\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-remove icon-green"></i>
+                                    </a>
+                                    <?php } ?>
+                                </td>
+                                <td>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a id="viewbooking_group_button"  class="fa-trash" href="/flightapprover/viewFlightBooking/<?php echo $l ; ?>">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+	/*var bookingsData = <?php echo json_encode($bookingsArr); ?>;
+	bookingsData = JSON.stringify(bookingsData);
+	$('#table_booking').DataTable({
+        'paging': true,
+        'sort': true,
+        "processing": true,
+        "serverSide": true,
+        "ajax": '/json_array.txt',
+        "dataType": 'json',
+        "stateSave": true,
+        "scrollX" : true
+    });*/
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true,
+        "scrollCollapse" : true
+    });
+
+});
+</script>
+

@@ -1,0 +1,289 @@
+<?php
+if (!function_exists('formatIndianAmount')) {
+    function formatIndianAmount($amount)
+    {
+        $amount = (float) $amount;
+        $sign = $amount < 0 ? '-' : '';
+        list($integer, $decimal) = explode('.', number_format(abs($amount), 2, '.', ''));
+
+        if (strlen($integer) > 3) {
+            $lastThree = substr($integer, -3);
+            $remaining = substr($integer, 0, -3);
+            $remaining = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $remaining);
+            $integer = $remaining . ',' . $lastThree;
+        }
+
+        return $sign . $integer . '.' . $decimal;
+    }
+}
+
+$bookingData = json_decode($this->bookings, true);
+$bookings = array();
+$bill = array();
+$error = '';
+
+if (is_array($bookingData) && isset($bookingData['success']) && $bookingData['success'] == '1') {
+    $bookings = isset($bookingData['response']['Bookings']) ? $bookingData['response']['Bookings'] : array();
+    $bill = isset($bookingData['response']['Bill']) ? $bookingData['response']['Bill'] : array();
+} else {
+    $error = is_array($bookingData) && !empty($bookingData['error'])
+        ? $bookingData['error']
+        : 'Unable to load the bookings.';
+}
+
+$invoiceNumber = !empty($bill['tax_invoice_id'])
+    ? $bill['tax_invoice_id']
+    : (isset($bill['bill_reference_no']) ? $bill['bill_reference_no'] : '');
+$totalAmount = 0;
+$serviceCounts = array();
+foreach ($bookings as $bookingTotalRow) {
+    $totalAmount += (float) $bookingTotalRow['booking_amount'];
+    $serviceNameForTotal = isset($bookingTotalRow['service_name'])
+        ? $bookingTotalRow['service_name'] : 'Other';
+    if (!isset($serviceCounts[$serviceNameForTotal])) {
+        $serviceCounts[$serviceNameForTotal] = 0;
+    }
+    $serviceCounts[$serviceNameForTotal]++;
+}
+$bookingCount = count($bookings);
+$averageBookingAmount = $bookingCount > 0 ? $totalAmount / $bookingCount : 0;
+$serviceTypeCount = count($serviceCounts);
+$billAmount = isset($bill['bill_amount']) ? (float) $bill['bill_amount'] : 0;
+$amountDifference = $billAmount - $totalAmount;
+$serviceRoutes = array(
+    'Taxi' => 'view-booking-businesstaxivaxi',
+    'Bus' => 'view-bus-booking-businesstaxivaxi',
+    'Train' => 'view-train-booking-businesstaxivaxi',
+    'Flight' => 'view-flight-booking-businesstaxivaxi',
+    'Hotel' => 'view-hotel-booking-businesstaxivaxi'
+);
+$serviceLabels = array(
+    'Taxi' => 'service-type-taxi',
+    'Bus' => 'service-type-bus',
+    'Train' => 'service-type-train',
+    'Flight' => 'service-type-flight',
+    'Hotel' => 'service-type-hotel'
+);
+$fromReconciliation = isset($this->source) && $this->source === 'reconciliation';
+if ($fromReconciliation) {
+    $backUrl = $this->url('businesstaxivaxi-client-ledger-reconciliation') . '?' . http_build_query(array(
+        'run_id' => (int) $this->reconciliation_run_id,
+        'from_date' => $this->from_date,
+        'to_date' => $this->to_date,
+        'client_id' => $this->client_id,
+        'billing_entity_id' => $this->billing_entity_id
+    ));
+} else {
+    $backUrl = $this->url('businesstaxivaxi-client-ledger-bills') . '?' . http_build_query(array(
+        'client_id' => $this->client_id,
+        'billing_entity_id' => $this->billing_entity_id,
+        'amount_type' => $this->amount_type,
+        'from_date' => $this->from_date,
+        'to_date' => $this->to_date,
+        'return_client_id' => (int) $this->return_client_id,
+        'return_billing_entity_id' => (int) $this->return_billing_entity_id,
+        'return_outstanding_only' => $this->return_outstanding_only ? 1 : 0
+    ));
+}
+?>
+
+<div class="row rate-row">
+    <div class="head-rate-cont-1">
+        <h4><i class="fa fa-list" aria-hidden="true"></i> Bill Bookings</h4>
+    </div>
+
+    <div class="head-rate-cont-2">
+        <div class="panel-heading">
+            <a href="<?php echo htmlspecialchars($backUrl, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-default ledger-back-button">
+                <i class="fa fa-arrow-left"></i>
+                <?php echo $fromReconciliation ? 'Back to Reconciliation' : 'Back to Bills'; ?>
+            </a>
+        </div>
+
+        <div class="panel-body">
+            <p>
+                <strong>Client:</strong>
+                <?php echo htmlspecialchars(isset($bill['corporate_name']) ? $bill['corporate_name'] : '', ENT_QUOTES, 'UTF-8'); ?><br>
+                <strong>Invoice/Bill Reference:</strong>
+                <?php echo htmlspecialchars($invoiceNumber, ENT_QUOTES, 'UTF-8'); ?>
+            </p>
+
+            <?php if ($error) { ?>
+                <div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php } ?>
+
+            <div class="row ledger-booking-summary-row">
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-booking-summary-column">
+                    <div class="ledger-booking-summary-card booking-summary-count">
+                        <span class="summary-label">Total Bookings</span>
+                        <span class="summary-value"><?php echo $bookingCount; ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-booking-summary-column">
+                    <div class="ledger-booking-summary-card booking-summary-total">
+                        <span class="summary-label">Linked Invoice Subtotal</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totalAmount); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-booking-summary-column">
+                    <div class="ledger-booking-summary-card booking-summary-bill">
+                        <span class="summary-label">Bill Amount</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($billAmount); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-booking-summary-column">
+                    <div class="ledger-booking-summary-card booking-summary-variance">
+                        <span class="summary-label">Amount Difference</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($amountDifference); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-booking-summary-column">
+                    <div class="ledger-booking-summary-card booking-summary-average">
+                        <span class="summary-label">Average Invoice Subtotal</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($averageBookingAmount); ?></span>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4 col-xs-12 ledger-booking-summary-column">
+                    <div class="ledger-booking-summary-card booking-summary-services">
+                        <span class="summary-label">Service Types</span>
+                        <span class="summary-value"><?php echo $serviceTypeCount; ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <table class="table table-bordered table-striped" id="ledger_bookings">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Service</th>
+                        <th>Booking ID</th>
+                        <th>Reference No.</th>
+                        <th>Linked Bill ID(s)</th>
+                        <th>Booking Date</th>
+                        <th>Service Date</th>
+                        <th>Route/Hotel</th>
+                        <th class="text-right">Invoice Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($bookings as $index => $booking) { ?>
+                        <?php
+                        $serviceName = $booking['service_name'];
+                        $serviceLabel = isset($serviceLabels[$serviceName])
+                            ? $serviceLabels[$serviceName]
+                            : 'service-type-default';
+                        $bookingUrl = isset($serviceRoutes[$serviceName])
+                            ? $this->url(
+                                $serviceRoutes[$serviceName],
+                                array('booking_id' => $booking['booking_id'])
+                            )
+                            : '';
+                        ?>
+                        <tr>
+                            <td><?php echo $index + 1; ?></td>
+                            <td>
+                                <span class="label service-type-badge <?php echo $serviceLabel; ?>">
+                                    <?php echo htmlspecialchars($serviceName, ENT_QUOTES, 'UTF-8'); ?>
+                                </span>
+                            </td>
+                            <td><?php echo (int) $booking['booking_id']; ?></td>
+                            <td>
+                                <?php if ($bookingUrl && !empty($booking['reference_no'])) { ?>
+                                    <a href="<?php echo htmlspecialchars($bookingUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo htmlspecialchars($booking['reference_no'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo htmlspecialchars($booking['reference_no'], ENT_QUOTES, 'UTF-8'); ?>
+                                <?php } ?>
+                            </td>
+                            <td><?php echo htmlspecialchars($booking['offline_bill_id'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td>
+                                <?php echo $booking['booking_date']
+                                    ? date('d/m/Y H:i', strtotime($booking['booking_date']))
+                                    : ''; ?>
+                            </td>
+                            <td>
+                                <?php echo $booking['service_date']
+                                    ? date('d/m/Y H:i', strtotime($booking['service_date']))
+                                    : ''; ?>
+                            </td>
+                            <td><?php echo htmlspecialchars($booking['itinerary'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td class="text-right"><?php echo formatIndianAmount($booking['booking_amount']); ?></td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="8" class="text-right">Total Linked Invoice Subtotal</th>
+                        <th class="text-right"><?php echo formatIndianAmount($totalAmount); ?></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .ledger-booking-summary-row { margin: 0 -6px 14px; }
+    .ledger-booking-summary-column { padding: 0 6px; }
+    .ledger-booking-summary-card {
+        min-height: 76px;
+        padding: 12px 14px;
+        background: #fff;
+        border: 1px solid #e2e7eb;
+        border-radius: 3px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .ledger-booking-summary-card .summary-label {
+        display: block;
+        margin-bottom: 5px;
+        color: #7f8c8d;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: .2px;
+        text-transform: uppercase;
+    }
+    .ledger-booking-summary-card .summary-value {
+        display: block;
+        color: #2c3e50;
+        font-size: 17px;
+        font-weight: 600;
+    }
+    .booking-summary-count { border-top: 3px solid #3c8dbc; }
+    .booking-summary-total { border-top: 3px solid #00a65a; }
+    .booking-summary-bill { border-top: 3px solid #3c8dbc; }
+    .booking-summary-variance { border-top: 3px solid #dd4b39; }
+    .booking-summary-average { border-top: 3px solid #f39c12; }
+    .booking-summary-services { border-top: 3px solid #605ca8; }
+    #ledger_bookings td { vertical-align: middle; }
+    #ledger_bookings .service-type-badge {
+        display: inline-block;
+        min-width: 54px;
+        padding: 5px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .2px;
+        text-align: center;
+    }
+    #ledger_bookings .service-type-taxi { background-color: #00a65a; color: #fff; }
+    #ledger_bookings .service-type-bus { background-color: #f39c12; color: #fff; }
+    #ledger_bookings .service-type-train { background-color: #3c8dbc; color: #fff; }
+    #ledger_bookings .service-type-flight { background-color: #605ca8; color: #fff; }
+    #ledger_bookings .service-type-hotel { background-color: #dd4b39; color: #fff; }
+    #ledger_bookings .service-type-default { background-color: #777; color: #fff; }
+    @media (max-width: 767px) {
+        .ledger-booking-summary-column { margin-bottom: 8px; }
+    }
+</style>
+
+<script>
+$(document).ready(function() {
+    $('#ledger_bookings').DataTable({
+        paging: true,
+        ordering: true,
+        order: [[1, 'asc'], [6, 'asc']],
+        stateSave: false
+    });
+});
+</script>

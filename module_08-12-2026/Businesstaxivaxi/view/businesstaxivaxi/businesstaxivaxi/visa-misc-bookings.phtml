@@ -1,0 +1,213 @@
+<?php if (isset($_COOKIE['success'])) {?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php }?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+$bookingsCount = 0;
+$bookings = array();
+
+//var_dump($bookingsData); die;
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+
+} else {
+    $bookingsCount = 0;
+}
+
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+// var_dump($ratesData);
+if(isset($companiesData['response']))
+{
+    $companies = $companiesData['response']['Companies'];
+}
+
+?>
+
+<!-- Modal Download Hotel Report -->
+
+<div class="modal fade" role="dialog" id="modalDownloadVisaReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="booking_download_form" action="/taxivaxi/download-visa-misc-report/<?php echo $this->type; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+                <option value="">--Select--</option>
+                <option value="0" selected>Booking Date</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+            </td>
+          </tr>
+          <tr>
+            <th id=""> Select Company </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_company_id" id="booking_company_id" style="width:100%">
+                <option value="all">All</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th> Usage Type </th>
+            <td>
+                <select class="form-control js-basic-single" name="usage_type" id="usage_type" style="width:100%">
+                    <option value="all">All</option>
+                    <option value="Visa Services">Visa Services</option>
+                    <option value="Travel Insurance">Travel Insurance</option>
+                    <option value="Others">Others</option>
+              </select>
+            </td>
+          </tr>
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Visa & Miscellaneous Bookings</div>
+     <div style="text-align:right; float: right; margin-bottom: 30px;">
+        <a href="#" data-toggle="modal" data-target="#modalDownloadVisaReport"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Booking Report</button></a>
+    </div> 
+    <br>
+    <div class="row" style="padding-top:10px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Booking Date</th>
+                                <th>Booking Email</th>
+                                <th>BTA Code</th>
+                                <th>Assessment Code</th>
+                                <th>Usage Type</th>
+                                <th>Resident Country</th>
+                                <th>Visa Country</th>
+                                <th>Purpose of Travel</th>
+                                <th>SPOC Details</th>
+                                <th>Passenger Details</th>
+                                <th>Created By</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bookings as $booking) {?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <td><?php echo $booking['reference_no'] . ' (' . $booking['corporate_name'] . ')' ?></td>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['booking_datetime'])); ?></td>
+                                <td>
+                                    <?php if($booking['booking_email']) { ?><a href="<?php echo $booking['booking_email'] ?>" target="_blank" download="">Download</a><?php } else { echo "";} ?>                              
+                                </td>
+                                <td><?php echo $booking['tr_no'] ?></td>
+                                <td><?php echo $booking['assessment_code'] ?></td>
+                                <td><?php echo $booking['usage_type'] ?></td>
+                                <td><?php echo $booking['resident_country'] ?></td>
+								<td><?php echo $booking['visa_country'] ?></td>
+                                <td><?php echo $booking['purpose_of_travel'] ?></td>
+								<td>
+                                	<?php echo $booking['spoc_name'] . " (" . $booking['spoc_contact'] . ")"; ?>
+                                </td>
+                                <td>
+                                	<?php
+                                        $oes = $booking['People'];
+                                        foreach ($oes as $oe) {
+                                            echo $oe['employee_name'] . " (" . $oe['employee_contact'] . ")<br>";
+                                        }
+                                    ?>
+                                </td>
+                                
+                                <td><?php echo $booking['created_by_name'] ?></td>
+                                <td><?php echo $booking['status'] ?></td>
+                                <td><?php echo $booking['remarks'] ?></td>
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+    $('#download_to_date, #download_from_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": false,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+});
+</script>

@@ -1,0 +1,409 @@
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places&sensor=false&key=AIzaSyDhNKv2nSAgOoF7-O2zfQrgvYxSy4PDT2c"></script>
+
+<?php
+$statesData = json_decode($this->states, true);
+$citiesData = json_decode($this->cities, true);
+$pagination = isset($this->pagination) ? $this->pagination : array();
+$formData = isset($this->formData) && is_array($this->formData) ? $this->formData : array();
+$search = isset($this->search) ? trim((string) $this->search) : '';
+$isEdit = !empty($this->isEdit);
+$resetFormAfterSuccess = !empty($this->mess) && empty($this->err);
+
+$states = array();
+$cities = array();
+
+if (isset($statesData['response']['states'])) {
+    $states = $statesData['response']['states'];
+} elseif (isset($statesData['response']['States'])) {
+    $states = $statesData['response']['States'];
+}
+
+if (isset($citiesData['response']['Cities'])) {
+    $cities = $citiesData['response']['Cities'];
+}
+$currentPage = !empty($pagination['page_no']) ? (int) $pagination['page_no'] : 1;
+$totalPages = !empty($pagination['total_pages']) ? (int) $pagination['total_pages'] : 1;
+$totalRecords = !empty($pagination['total_records']) ? (int) $pagination['total_records'] : count($cities);
+$perPage = !empty($pagination['per_page']) ? (int) $pagination['per_page'] : count($cities);
+
+$postedGoogleLocation = $resetFormAfterSuccess ? '' : (!empty($formData['google_location']) ? htmlspecialchars($formData['google_location']) : '');
+$postedGoogleSelected = $resetFormAfterSuccess ? '0' : (($isEdit || (!empty($formData['city_name']) && !empty($formData['state_name']) && !empty($formData['country_name']))) ? '1' : '0');
+$postedCityId = !empty($formData['city_id']) ? (int) $formData['city_id'] : 0;
+$postedStateName = $resetFormAfterSuccess ? '' : (!empty($formData['state_name']) ? htmlspecialchars($formData['state_name']) : '');
+$postedCountryName = $resetFormAfterSuccess ? '' : (!empty($formData['country_name']) ? htmlspecialchars($formData['country_name']) : '');
+$postedCityName = $resetFormAfterSuccess ? '' : (!empty($formData['city_name']) ? htmlspecialchars($formData['city_name']) : '');
+$postedTboCityCode = $resetFormAfterSuccess ? '' : (!empty($formData['tbo_city_code']) ? htmlspecialchars($formData['tbo_city_code']) : '');
+$editModalOpen = $isEdit ? 'true' : 'false';
+?>
+
+<?php if ($this->err) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-ban"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $this->err; ?>
+    </div>
+<?php } ?>
+
+<?php if ($this->mess) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $this->mess; ?>
+    </div>
+<?php } ?>
+
+<style>
+.cities-search-bar {
+    padding: 14px 18px 12px 18px;
+}
+
+#cities-page-loader {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.92);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+#cities-page-loader.hidden {
+    display: none;
+}
+
+.cities-loader-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid #d9e8f3;
+    border-top: 4px solid #3c8dbc;
+    border-radius: 50%;
+    animation: cities-spin 0.8s linear infinite;
+}
+
+.cities-loader-text {
+    margin-top: 12px;
+    color: #3c4b5a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+@keyframes cities-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+</style>
+
+<div id="cities-page-loader">
+    <div class="cities-loader-spinner"></div>
+    <div class="cities-loader-text">Loading cities...</div>
+</div>
+
+<div class="modal fade" id="editCityModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/taxivaxi/cities?page_no=<?php echo $currentPage; ?><?php echo $search !== '' ? '&search=' . urlencode($search) : ''; ?>" id="edit_city_form">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                    <h4 class="modal-title">Edit City</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="form_type" value="edit_city">
+                    <input type="hidden" name="city_id" id="edit_city_id" value="<?php echo $postedCityId; ?>">
+                    <input type="hidden" name="google_city_selected" value="1">
+                    <input type="hidden" name="state_name" id="edit_state_name" value="<?php echo $postedStateName; ?>">
+                    <input type="hidden" name="country_name" id="edit_country_name" value="<?php echo $postedCountryName; ?>">
+
+                    <div class="form-group">
+                        <label for="edit_google_location">Google City</label>
+                        <input type="text" name="google_location" id="edit_google_location" class="form-control" value="<?php echo $postedGoogleLocation; ?>" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_city_name">City Name</label>
+                        <input type="text" name="city_name" id="edit_city_name" class="form-control" value="<?php echo $postedCityName; ?>" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_state_name_display">State Name</label>
+                        <input type="text" id="edit_state_name_display" class="form-control" value="<?php echo $postedStateName; ?>" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_country_name_display">Country</label>
+                        <input type="text" id="edit_country_name_display" class="form-control" value="<?php echo $postedCountryName; ?>" readonly>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="edit_tbo_city_code">TBO City Code</label>
+                        <input type="text" name="tbo_city_code" id="edit_tbo_city_code" class="form-control" value="<?php echo $postedTboCityCode; ?>" placeholder="Enter TBO city code">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update City</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<section class="content" style="font-size: 12px;">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Cities</div>
+    <div class="row" style="margin-top: 15px;">
+        <div class="col-md-4">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"><?php echo $isEdit ? 'Edit City' : 'Add New City'; ?></h3>
+                </div>
+                <div class="box-body">
+                    <form method="post" action="/taxivaxi/cities" id="add_city_form">
+                        <table class="table table-striped table-bordered">
+                            <input type="hidden" name="form_type" value="add_city">
+                            <input type="hidden" name="city_id" id="city_id" value="<?php echo $postedCityId; ?>">
+                            <tr>
+                                <th>Google City</th>
+                                <td>
+                                    <input type="text" name="google_location" id="google_location" class="form-control" placeholder="Search and select city from Google" value="<?php echo $postedGoogleLocation; ?>" <?php echo $isEdit ? 'readonly' : 'required'; ?>>
+                                    <input type="hidden" name="google_city_selected" id="google_city_selected" value="<?php echo $postedGoogleSelected; ?>">
+                                    <input type="hidden" name="state_name" id="state_name" value="<?php echo $postedStateName; ?>">
+                                    <input type="hidden" name="country_name" id="country_name" value="<?php echo $postedCountryName; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>City Name</th>
+                                <td>
+                                    <input type="text" name="city_name" id="city_name" class="form-control" placeholder="City auto-filled from Google city selection" value="<?php echo $postedCityName; ?>" readonly required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>State Name</th>
+                                <td>
+                                    <input type="text" id="state_name_display" class="form-control" placeholder="State auto-filled from location" value="<?php echo $postedStateName; ?>" readonly>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Country</th>
+                                <td>
+                                    <input type="text" id="country_name_display" class="form-control" placeholder="Country auto-filled from location" value="<?php echo $postedCountryName; ?>" readonly>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>TBO City Code</th>
+                                <td>
+                                    <input type="text" name="tbo_city_code" id="tbo_city_code" class="form-control" placeholder="Enter TBO city code" value="<?php echo $postedTboCityCode; ?>">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="text-align:center;">
+                                    <button type="submit" class="btn btn-primary"><?php echo $isEdit ? 'Update City' : 'Add City'; ?></button>
+                                    <?php if ($isEdit) { ?>
+                                        <a href="/taxivaxi/cities?page_no=<?php echo $currentPage; ?><?php echo $search !== '' ? '&search=' . urlencode($search) : ''; ?>" class="btn btn-default">Cancel Edit</a>
+                                    <?php } ?>
+                                </td>
+                            </tr>
+                        </table>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title">All Cities</h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <form method="get" action="/taxivaxi/cities" id="cities_search_form" style="padding: 12px 15px 12px 15px; display:flex; justify-content:flex-end; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <input type="text" name="search" class="form-control" placeholder="Search in all cities" value="<?php echo htmlspecialchars($search); ?>" style="max-width:260px;">
+                        <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                        <?php if ($search !== '') { ?>
+                            <a href="/taxivaxi/cities" class="btn btn-default btn-sm">Clear</a>
+                        <?php } ?>
+                    </form>
+                    <table class="table table-striped table-bordered" id="table_cities">
+                        <thead>
+                            <tr style="font-size:11px">
+                                <th>ID</th>
+                                <th>City Name</th>
+                                <th>City Code</th>
+                                <th>State</th>
+                                <th>Country</th>
+                                <th>TBO City Code</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($cities as $city) { ?>
+                                <tr style="font-size:11px;">
+                                    <td><?php echo $city['id']; ?></td>
+                                    <td><?php echo $city['name']; ?></td>
+                                    <td><?php echo $city['city_code']; ?></td>
+                                    <td><?php echo $city['state_name']; ?></td>
+                                    <td><?php echo $city['country_name']; ?></td>
+                                    <td><?php echo $city['tbo_city_code']; ?></td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            class="btn btn-xs btn-primary open-edit-city-modal"
+                                            data-city-id="<?php echo (int) $city['id']; ?>"
+                                            data-google-location="<?php echo htmlspecialchars($city['name'] . ', ' . $city['state_name'] . ', ' . $city['country_name'], ENT_QUOTES); ?>"
+                                            data-city-name="<?php echo htmlspecialchars($city['name'], ENT_QUOTES); ?>"
+                                            data-state-name="<?php echo htmlspecialchars($city['state_name'], ENT_QUOTES); ?>"
+                                            data-country-name="<?php echo htmlspecialchars($city['country_name'], ENT_QUOTES); ?>"
+                                            data-tbo-city-code="<?php echo htmlspecialchars($city['tbo_city_code'], ENT_QUOTES); ?>"
+                                        >Edit</button>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                            <?php if (empty($cities)) { ?>
+                                <tr style="font-size:11px;">
+                                    <td colspan="7" style="text-align:center;">No cities found.</td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                    <div style="padding: 12px 15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div style="font-size:12px; color:#666;">
+                            <?php echo 'Showing page ' . $currentPage . ' of ' . max(1, $totalPages) . ' | Total records: ' . $totalRecords; ?>
+                        </div>
+                        <div>
+                            <?php if ($currentPage > 1) { ?>
+                                <a href="/taxivaxi/cities?page_no=<?php echo $currentPage - 1; ?><?php echo $search !== '' ? '&search=' . urlencode($search) : ''; ?>" class="btn btn-default btn-sm">Previous</a>
+                            <?php } ?>
+                            <?php if ($currentPage < $totalPages) { ?>
+                                <a href="/taxivaxi/cities?page_no=<?php echo $currentPage + 1; ?><?php echo $search !== '' ? '&search=' . urlencode($search) : ''; ?>" class="btn btn-primary btn-sm">Next</a>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+$(document).ready(function() {
+    var isEditMode = <?php echo $isEdit ? 'true' : 'false'; ?>;
+    var editModalOpen = <?php echo $editModalOpen; ?>;
+
+    $('#table_cities').DataTable({
+        paging: false,
+        info: false,
+        searching: false,
+        ordering: true,
+        order: [],
+        autoWidth: false,
+        language: {
+            emptyTable: 'No cities found.'
+        }
+    });
+
+    $('#cities-page-loader').addClass('hidden');
+
+    initGoogleLocationAutocomplete();
+
+    $('#google_location').on('input', function() {
+        if (isEditMode) {
+            return;
+        }
+        $('#google_city_selected').val('0');
+        $('#city_name').val('');
+        $('#state_name').val('');
+        $('#country_name').val('');
+        $('#state_name_display').val('');
+        $('#country_name_display').val('');
+    });
+
+    $('#city_name').on('input', function() {
+        if (isEditMode) {
+            return;
+        }
+        $('#google_city_selected').val('0');
+        $('#state_name').val('');
+        $('#country_name').val('');
+        $('#state_name_display').val('');
+        $('#country_name_display').val('');
+    });
+
+    $('#add_city_form').on('submit', function(e) {
+        if (isEditMode) {
+            return;
+        }
+        if ($('#google_city_selected').val() !== '1') {
+            e.preventDefault();
+            alert('Please select a city from Google autocomplete.');
+            $('#google_location').focus();
+        }
+    });
+
+    $('.open-edit-city-modal').on('click', function() {
+        var button = $(this);
+        $('#edit_city_id').val(button.data('city-id'));
+        $('#edit_google_location').val(button.data('google-location'));
+        $('#edit_city_name').val(button.data('city-name'));
+        $('#edit_state_name').val(button.data('state-name'));
+        $('#edit_country_name').val(button.data('country-name'));
+        $('#edit_state_name_display').val(button.data('state-name'));
+        $('#edit_country_name_display').val(button.data('country-name'));
+        $('#edit_tbo_city_code').val(button.data('tbo-city-code'));
+        $('#editCityModal').modal('show');
+    });
+
+    if (editModalOpen) {
+        $('#editCityModal').modal('show');
+    }
+});
+
+$(window).on('load', function() {
+    $('#cities-page-loader').addClass('hidden');
+});
+
+function initGoogleLocationAutocomplete() {
+    if (typeof google === 'undefined' || !google.maps || !google.maps.places) {
+        return;
+    }
+
+    var input = document.getElementById('google_location');
+    if (!input) {
+        return;
+    }
+
+    var autocomplete = new google.maps.places.Autocomplete(input, {
+        types: ['(cities)']
+    });
+
+    autocomplete.addListener('place_changed', function () {
+        var place = autocomplete.getPlace();
+        var city = '';
+        var state = '';
+        var country = '';
+
+        if (!place.address_components) {
+            return;
+        }
+
+        place.address_components.forEach(function(component) {
+            if (component.types.indexOf('locality') !== -1) {
+                city = component.long_name;
+            }
+            if (!city && component.types.indexOf('administrative_area_level_2') !== -1) {
+                city = component.long_name;
+            }
+            if (component.types.indexOf('administrative_area_level_1') !== -1) {
+                state = component.long_name;
+            }
+            if (component.types.indexOf('country') !== -1) {
+                country = component.long_name;
+            }
+        });
+
+        if (country && country.toLowerCase() !== 'india') {
+            state = country;
+        }
+
+        $('#google_location').val(place.formatted_address || input.value);
+        $('#city_name').val(city);
+        $('#state_name').val(state);
+        $('#country_name').val(country);
+        $('#state_name_display').val(state);
+        $('#country_name_display').val(country);
+        $('#google_city_selected').val(city && state && country ? '1' : '0');
+    });
+}
+</script>

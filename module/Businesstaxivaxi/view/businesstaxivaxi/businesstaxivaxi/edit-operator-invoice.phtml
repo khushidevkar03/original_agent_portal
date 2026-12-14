@@ -1,0 +1,631 @@
+<?php 
+
+    // var_dump($this->booking);
+    $invoiceData = json_decode($this->invoice, true);
+    $tour_type = $invoiceData['response']['Invoice']['tour_type'];
+    
+    $ratesData = json_decode($this->rates, true);
+    $ratesCount = count($ratesData['response']['Rates']);
+    
+    $citiesData = json_decode($this->cities, true);
+    //var_dump($citiesData);
+    $citiesCount = count($citiesData['response']['Cities']);
+
+    $taxitypesData = json_decode($this->taxi_types, true);
+    $taxitypesCount = count($taxitypesData['response']['TaxiTypes']);
+    
+?>
+
+<?php if($this->err != "") { ?>
+
+        <div class="box-content alerts" style="width:200px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->err ?></strong>
+                </div>
+            </div>
+    <?php } ?>
+<br>
+<?php if($this->mess != "") { ?>
+
+        <div class="box-content alerts" style="width:400px; margin-left:435px;">
+                <div class="alert alert-success">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->mess ?></strong>
+                </div>
+            </div>
+    <?php } ?>
+<form action="/taxivaxi/edit-operator-invoice/<?php echo $invoiceData['response']['Invoice']['booking_id'] ?>" method="POST">
+<div class="row" style="font-size:12px">
+	<h3 style="text-align: center">Edit Invoice : <a href="/businesstaxivaxi/viewBooking/<?php echo $invoiceData['response']['Invoice']['booking_id'] ?>"><?php echo $invoiceData['response']['Invoice']['reference_no'] ?></a></h3>
+	<div class="col-md-3">
+		<div class="box">
+            <div class="box-header" data-original-title="" style="text-align: center">
+                <h4 style="font-weight: bold">City, Taxi Type and Package</h4>
+            </div>
+            <div class="box-body">
+            		<input name="booking_id" value="<?php echo $this->booking_id; ?>" type="hidden">
+                    <input name="operator_id" id="operator_id" value="<?php echo $invoiceData['response']['Invoice']['operator_id']; ?>" type="hidden">
+                    <input name="tour_type_id" id="tour_type_id" value="<?php echo $invoiceData['response']['Invoice']['tour_type']; ?>" type="hidden">
+                    <input name="city_id" id="city_id" value="<?php echo $invoiceData['response']['Invoice']['city_id']; ?>" type="hidden"> 
+                    <input name="taxi_type_id" id="taxi_type_id" value="<?php echo $invoiceData['response']['Invoice']['taxi_type_id']; ?>" type="hidden"> 
+                    
+                    <input name="rate_id" id="rate_id" type="hidden">   
+                    <input name="night_rate" id="night_rate" type="hidden"> 
+                    <input name="package_base_rate" id="package_base_rate" type="hidden"> 
+                    <input name="package_allowed_kms" id="package_allowed_kms" type="hidden">    
+                    
+                    <input name="invoice_id" value="<?php echo $invoiceData['response']['Invoice']['id']; ?>" type="hidden">
+                    
+                    <table class="table table-striped table-bordered">
+                    	<tr>
+		                    <th>Operator Name</th>
+		                    <td> 
+		                        <div class="form-group">
+		                               
+		                                <input class="form-control" type="text" readonly name="operator_name" id="operator_name" value="<?php echo $invoiceData['response']['Invoice']['operator_name'] ?>" />
+		                        </div>
+		                    </td>
+	                	</tr>
+	                    <tr>
+		                    <th>Select City</th>
+		                    <td> 
+		                        <div class="form-group">
+		                               <!-- <select name="city_id" id="city_id" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+		                                        <option value="">Select City</option>
+		                                        <?php for($x=0; $x<$citiesCount; $x++){ ?>
+		                                                            <option value="<?php echo $citiesData['response']['Cities'][$x]['id'] ?>" <?php if($invoiceData['response']['Invoice']['city_id'] == $citiesData['response']['Cities'][$x]['id']) echo 'selected'; ?>><?php echo $citiesData['response']['Cities'][$x]['name'] ?></option>
+		                                                          <?php } ?>
+		                                </select>-->
+		                                <input class="form-control" type="text" readonly name="city_id" id="city_id" value="<?php echo $invoiceData['response']['Invoice']['city_name'] ?>" />
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Select Taxi Type</th>
+		                    <td> 
+		                    	<div class="form-group">
+		                                <!--<select name="taxi_type_id" id="taxi_type_id" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+		                                        <option value="">Select Taxi Type</option>
+		                                        <?php for($x=0; $x<$taxitypesCount; $x++){ ?>
+		                                                            <option value="<?php echo $taxitypesData['response']['TaxiTypes'][$x]['id'] ?>" <?php if($invoiceData['response']['Invoice']['taxi_type_id'] == $taxitypesData['response']['TaxiTypes'][$x]['id']) echo 'selected'; ?>><?php echo $taxitypesData['response']['TaxiTypes'][$x]['name'] ?></option>
+		                                                          <?php } ?>
+		                                </select>-->
+		                                <input class="form-control" type="text" readonly name="taxi_type_id" id="taxi_type_id" value="<?php echo $invoiceData['response']['Invoice']['taxi_type'] ?>" />
+		                        </div>
+		                    </td>
+		                </tr>
+	                	<tr>
+		                    <th>Select Package</th>
+		                    <td> 
+		                        <select id="package_name" name="package_name" class="form-control">
+                    				<?php if($invoiceData['response']['Invoice']['tour_type'] == '1') { ?>
+                    				<option value="4 Hrs/ 40 Km" <?php if($invoiceData['response']['Invoice']['operator_package'] == '4 Hrs/ 40 Km') echo 'selected'; ?>>4 Hrs/ 40 Km</option>
+                    				<option value="8 Hrs/ 80 Km" <?php if($invoiceData['response']['Invoice']['operator_package'] == '8 Hrs/ 80 Km') echo 'selected'; ?>>8 Hrs/ 80 Km</option>
+                    				<option value="12 Hrs/ 125 Km" <?php if($invoiceData['response']['Invoice']['operator_package'] == '12 Hrs/ 125 Km') echo 'selected'; ?>>12 Hrs/ 125 Km</option>
+                    				<option value="Airport Transfer" <?php if($invoiceData['response']['Invoice']['operator_package'] == 'Airport Transfer') echo 'selected'; ?>>Airport Transfer</option>
+                    				<option value="Pick and Drop" <?php if($invoiceData['response']['Invoice']['operator_package'] == 'Pick and Drop') echo 'selected'; ?>>Pick and Drop</option>
+                    				<?php } ?>
+                    				<?php if($invoiceData['response']['Invoice']['tour_type'] == '2') { ?>
+										<option value="Outstation" selected>Outstation</option>
+									<?php } ?>
+                    			</select>
+		                    </td>
+	                	</tr>
+                    </table>
+                
+            </div>
+        </div>
+	</div>
+	<div class="col-md-3">
+		<div class="box">
+            <div class="box-header" data-original-title="" style="text-align: center">
+                <h4 style="font-weight: bold">Pickup and Drop Time</h4>
+            </div>
+            <div class="box-body">
+                    
+                    <table class="table table-striped table-bordered">
+	                	<tr>
+		                    <th>Pickup Date</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="pickup_date" name="pickup_date" type="date" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['pickup_date'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Pickup Time</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="pickup_time" name="pickup_time" type="time" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['pickup_time'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Drop Date</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="drop_date" name="drop_date" type="date" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['drop_date'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Drop Time</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="drop_time" name="drop_time" type="time" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['drop_time'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<?php if($tour_type == '1') { ?>
+	                	<tr>
+		                    <th>Hours Done</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="hours_done" name="hours_done" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['hours_done'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Allowed Hours</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="allowed_hrs" name="allowed_hrs" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['allowed_hrs'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Extra Hours</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="extra_hours" name="extra_hours" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['extra_hours'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Extra Hour Rate</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="hour_rate" name="hour_rate" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['hour_rate'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<?php } else{ ?>
+	                	<tr>
+		                    <th>Days Done</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="days_done" name="days_done" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['days_done'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<?php } ?>
+                    </table>
+                
+            </div>
+        </div>
+	</div>
+    <div class="col-md-3">
+        <div class="box">
+            <div class="box-header" data-original-title="" style="text-align: center">
+                <h4 style="font-weight: bold">Pickup and Drop Detail</h4>
+            </div>
+            <div class="box-body">
+                    
+                    <table class="table table-striped table-bordered">
+	                	
+	                    <tr>
+		                    <th>Start Km</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="start_km" name="start_km" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['start_km'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>End Km</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="end_km" name="end_km" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['end_km'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Kms Done</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="kms_done" name="kms_done" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['kms_done'] ?>"/>
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Allowed Kms</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="allowed_kms" name="allowed_kms" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['allowed_kms'] ?>" readonly />
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Extra Kms</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="extra_kms" name="extra_kms" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['extra_kms'] ?>" readonly />
+		                        </div>
+		                    </td>
+	                	</tr>
+	                	<tr>
+		                    <th>Extra Km Rate</th>
+		                    <td> 
+		                        <div class="form-group">
+		                                <input id="km_rate" name="km_rate" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['km_rate'] ?>" readonly />
+		                        </div>
+		                    </td>
+	                	</tr>
+                    </table>
+                
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+    	<div class="box">
+	    	<div class="box-header" data-original-title="" style="text-align: center">
+	                <h4 style="font-weight: bold">Amounts</h4>
+	        </div>
+	        <div class="box-body">
+	        	<table class="table table-striped table-bordered">
+	        		<tr>
+	                    <th>Base rate</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="base_rate" name="base_rate" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['base_rate'] ?>" readonly required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Extra Kms Charge</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="extra_kms_charge" name="extra_kms_charge" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['extra_kms_charge'] ?>" readonly required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Extra Hours Charge</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="extra_hours_charge" name="extra_hours_charge" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['extra_hours_charge'] ?>" required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Driver Allowance</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="driver" name="driver" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['driver'] ?>" readonly required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Total Excluding Tax</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="total_ex_tax" name="total_ex_tax" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['total_ex_tax'] ?>" readonly required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Service Tax Rate</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="tax_rate" name="tax_rate" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['tax_rate'] ?>" required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Service Tax Amount</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="tax" name="tax" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['tax'] ?>" readonly required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Others (Parking, etc.)</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="extras" name="extras" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['extras'] ?>" required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	                <tr>
+	                    <th>Sub Total</th>
+	                    <td> 
+	                        <div class="form-group">
+	                                <input id="sub_total" name="sub_total" type="number" class="form-control" value="<?php echo $invoiceData['response']['Invoice']['sub_total'] ?>" required step="0.01" />
+	                        </div>
+	                    </td>
+	                </tr>
+	        	</table>
+	        </div>
+        </div>
+    </div>
+
+</div><!--/row-->
+<div class="row">
+	<div class="col-md-4"></div>
+	<div class="col-md-4" style="text-align: center"><button type="submit" class="btn btn-primary btn-lg">Edit Invoice</button></div>
+	<div class="col-md-4"></div>
+</div>	
+	                   
+</form>
+
+
+    <script>
+    
+
+    $(document).ready(function() {
+    	
+    	var operator_id = $('#operator_id').val();
+    	var package_name = $('#package_name').val();
+    	var city_id = $('#city_id').val();
+    	var tour_type_id = $('#tour_type_id').val();
+    	var taxi_type_id = $('#taxi_type_id').val();
+    	var access_token = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+    	
+    	/*alert('Package Name: '+ package_name);
+    	alert('Operator ID: ' + operator_id);
+    	alert('City ID: ' + city_id);
+    	alert('Tour Type: ' + tour_type_id);
+    	alert('Taxi Type: ' + taxi_type_id);*/
+    	
+    	if(tour_type_id == 1)
+    	{
+			$('#tr_hours_done').css('display','table-row');
+			$('#tr_allowed_hrs').css('display','table-row');
+			$('#tr_extra_hours').css('display','table-row');
+			$('#tr_hour_rate').css('display','table-row');
+			$('#tr_extra_hours_charge').css('display','table-row');
+			
+			$('#tr_days_done').css('display','none');
+		}
+		if(tour_type_id == 2)
+		{
+			$('#tr_hours_done').css('display','none');
+			$('#tr_extra_hours').css('display','none');
+			$('#tr_extra_hours_charge').css('display','none');
+			$('#tr_allowed_hrs').css('display','none');
+			$('#tr_hour_rate').css('display','none');
+			
+			$('#tr_days_done').css('display','table-row');
+		}
+		
+		function changeData()
+		{
+			var pickup_date = $('#pickup_date').val();
+            var pickup_time = $('#pickup_time').val();
+
+            var drop_date = $('#drop_date').val();
+            var drop_time = $('#drop_time').val();
+            
+            
+            
+            
+            var hours_done = parseFloat($('#hours_done').val()).toFixed(2);
+
+            var start_km = parseFloat($('#start_km').val()).toFixed(2);
+            var end_km = parseFloat($('#end_km').val()).toFixed(2);
+            var kms_done = parseFloat($('#kms_done').val()).toFixed(2);
+
+            var allowed_kms = parseFloat($('#allowed_kms').val()).toFixed(2);
+            var allowed_hours = parseFloat($('#allowed_hrs').val()).toFixed(2);
+            /*var extra_kms = parseFloat($('#extra_kms').val()).toFixed(2);
+            var extra_hours = parseFloat($('#extra_hours').val()).toFixed(2);*/
+
+            var km_rate = parseFloat($('#km_rate').val()).toFixed(2);
+            var hour_rate = parseFloat($('#hour_rate').val()).toFixed(2);
+            var extra_kms_charge = parseFloat($('#extra_kms_charge').val()).toFixed(2);
+            var extra_hours_charge = parseFloat($('#extra_hours_charge').val()).toFixed(2);
+
+            var extras = parseFloat($('#extras').val()).toFixed(2);
+            var driver = parseFloat($('#driver').val()).toFixed(2);
+            var base_rate = parseFloat($('#base_rate').val()).toFixed(2);
+            var total_ex_tax = parseFloat($('#total_ex_tax').val()).toFixed(2);
+
+            var tax_rate = parseFloat($('#tax_rate').val()).toFixed(2);
+            var tax = parseFloat($('#tax').val()).toFixed(2);
+
+            var sub_total = parseFloat($('#sub_total').val()).toFixed(2);
+            
+
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+            //alert(pickup_date.split("-")[0]);
+
+            pickup_obj = new Date(pickup_date.split("-")[0], pickup_date.split("-")[1]-1, pickup_date.split("-")[2],
+                pickup_time.split(":")[0], pickup_time.split(":")[1], '00');
+
+            drop_obj = new Date(drop_date.split("-")[0], drop_date.split("-")[1]-1, drop_date.split("-")[2],
+                drop_time.split(":")[0], drop_time.split(":")[1], drop_time.split(":")[2]);
+
+            if(drop_date && drop_time)
+            {
+            	var tour_type = parseInt($('#tour_type_id').val());
+            	
+            	pStr = pickup_date+" "+pickup_time;
+                
+                p = new Date(pStr);
+                var p_hours = p.getHours();
+                
+               
+                dStr = drop_date+" "+drop_time;
+                
+                d = new Date(dStr);
+                var d_hours = d.getHours();  
+                
+            	if(tour_type == 1)
+            	{
+					
+                    if((p_hours < 6 || p_hours >= 22) || (d_hours < 6 || d_hours >= 22))
+                    {
+                        var night_rate = '<?php echo $invoiceData["response"]["Invoice"]["night_rate"]?>';
+                        $('#driver').val(night_rate);
+                    }  
+                    else
+                    {
+                        $('#driver').val('0');
+                    }
+                    
+                    hours_done = Math.ceil(Math.abs(d-p)/36e5);
+                   // alert(allowed_hours);
+                    $('#hours_done').val(hours_done);
+                    if(hours_done - allowed_hours > 0)
+                    {
+                        extra_hours = parseFloat(hours_done - allowed_hours).toFixed(2);
+                        $('#extra_hours').val(extra_hours);
+                    }
+                    else
+                    {
+                        extra_hours = 0;
+                        $('#extra_hours').val(0);
+                    }
+
+                    extra_hours_charge = parseFloat(hour_rate*extra_hours).toFixed(2);
+                    $('#extra_hours_charge').val(extra_hours_charge);
+                }
+                else
+                {
+					days_done = Math.ceil(Math.abs(d-p)/(1000 * 3600 * 24));
+					$('#days_done').val(days_done);
+					
+					var night_rate = '<?php echo $invoiceData["response"]["Invoice"]["night_rate"]?>';
+                    driver = night_rate * days_done;
+                    $('#driver').val(driver);
+                    
+                    //Base Fare
+                    var base_rate_one_day = '<?php echo $invoiceData["response"]["Invoice"]["base_rate"]?>';
+                    base_rate = base_rate_one_day * days_done;
+                    $('#base_rate').val(base_rate);
+                    
+                    //Allowed Km
+                    var allowed_km_one_day = '<?php echo $invoiceData["response"]["Invoice"]["allowed_kms"]?>';
+                    allowed_kms = allowed_km_one_day * days_done;
+                    $('#allowed_kms').val(allowed_kms);
+				}
+                
+            }
+            
+
+            if((start_km==0 && end_km)||(start_km > 0 && end_km))
+            {
+                kms_done = parseFloat(Math.abs(end_km-start_km)).toFixed(2);
+
+                
+                $('#kms_done').val(kms_done);
+                if(kms_done - allowed_kms > 0)
+                {
+                    extra_kms = parseFloat(kms_done - allowed_kms).toFixed(2);
+                    $('#extra_kms').val(extra_kms);
+                }
+                else
+                {
+                    extra_kms = 0;
+                    $('#extra_kms').val(0);
+                }
+
+                extra_kms_charge = parseFloat(km_rate*extra_kms).toFixed(2);
+                $('#extra_kms_charge').val(extra_kms_charge);
+            }
+
+            if(!isNaN(parseInt(base_rate))&&!isNaN(parseInt(extra_kms_charge))&&!isNaN(parseInt(extra_hours_charge))&&!isNaN(parseInt(driver)))
+            {
+                total_ex_tax = parseFloat(parseFloat(base_rate)+parseFloat(extra_kms_charge)+parseFloat(extra_hours_charge)+parseFloat(driver));
+                $('#total_ex_tax').val(total_ex_tax);
+            }
+
+            if(!isNaN(parseInt(tax_rate))&&!isNaN(parseInt(total_ex_tax)))
+            {
+                tax = parseFloat((parseFloat(tax_rate)*parseFloat(total_ex_tax))/100).toFixed(2);
+                $('#tax').val(tax);
+            }
+            if(!isNaN(parseFloat(extras)))
+            {
+                sub_total = parseFloat(parseFloat(total_ex_tax)+parseFloat(tax)+parseFloat(extras)).toFixed(2);
+                $('#sub_total').val(sub_total);
+            }
+		}
+    	var getPackage = (function(access_token, city_id, taxi_type_id, operator_id,package_name){
+        jQuery.ajax({
+                    url: '<?php echo API_BASE_URL ?>' + 'getOperatorPackage',
+                    type: 'post',
+                    data: {
+                        access_token: access_token,
+                        city_id: city_id,
+                        taxi_type_id: taxi_type_id,
+                        operator_id : operator_id,
+                        package_name : package_name,
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if(data.success == '0')
+                        {
+                        	alert(data.error);
+                        	$('#package_name').val('<?php echo $invoiceData["response"]["Invoice"]["operator_package"]; ?>');
+                            //alert('Rates for the selected package not entered');
+                        }
+                        else
+                        {
+                            
+                            var Rate = data.response.Rate;
+                            $('#rate_id').val(Rate['id']);
+                            $('#allowed_kms').val(Rate['kms']);
+                            $('#package_allowed_kms').val(Rate['kms']);
+                            $('#allowed_hrs').val(Rate['hours']);
+                            //alert($('#allowed_hrs').val());
+                            $('#km_rate').val(Rate['km_rate']);
+                            $('#hour_rate').val(Rate['hour_rate']);
+                            $('#base_rate').val(Rate['base_rate']);
+                            $('#package_base_rate').val(Rate['base_rate']);
+                            $('#night_rate').val(Rate['night_rate']);
+                            
+                        	changeData();
+                        }
+                    },
+                    error: function(data)
+                    {
+                    }
+                });
+      });
+      
+    getPackage(access_token, city_id, taxi_type_id, operator_id,package_name);
+      
+  
+    		 
+    
+    $("#drop_date,#drop_time,#pickup_date,#pickup_time,#start_km,#end_km,#extras,#tax_rate,#package_name").change(function()
+                {
+                	var city_id=$('#city_id').val();
+					var taxi_type_id=$('#taxi_type_id').val();
+					var package_name = $('#package_name').val();
+					var operator_id = $('#operator_id').val();
+					var tour_type_id = $('#tour_type_id').val();
+					
+					/*alert('Package Name: '+ package_name);
+				    	alert('Operator ID: ' + operator_id);
+				    	alert('City ID: ' + city_id);
+				    	alert('Tour Type: ' + tour_type_id);
+				    	alert('Taxi Type: ' + taxi_type_id);*/
+					
+					
+					if(package_name)
+					{
+						getPackage(access_token, city_id, taxi_type_id, operator_id, package_name);
+						
+					}
+					
+                    changeData();
+
+
+                });
+
+	});
+    </script>

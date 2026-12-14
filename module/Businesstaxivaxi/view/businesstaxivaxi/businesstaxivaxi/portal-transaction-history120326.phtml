@@ -1,0 +1,332 @@
+<style>
+.required {
+    content: " *";
+    color: red;
+    font-weight: bold;
+}
+
+.checkbox-inline {
+    display: inline-block;
+    margin-right: 15px;
+}
+
+#bus_table th {
+    white-space: nowrap;
+}
+
+#bus_table th,
+#bus_table td {
+    vertical-align: middle;
+    font-size: 14px;
+    padding: 8px 10px;
+}
+</style>
+
+<?php if(isset($_COOKIE['fail'])): ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-times"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['fail'] ?>
+</div>
+<?php endif; ?>
+
+<?php if(isset($_COOKIE['success'])): ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['success'] ?>
+</div>
+<?php endif; ?>
+
+<div id="my_table">
+
+<div style="display:flex; justify-content:center; margin-bottom:40px;">
+<b style="font-size:18px;">
+Portal Transaction 
+<?= isset($transactions[0]['portal_name']) ? ucfirst(strtolower(htmlspecialchars($transactions[0]['portal_name']))) : '' ?>
+</b>
+</div>
+
+<div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+
+<div>
+<select id="transactionTypeFilter" class="form-control form-control-sm">
+<option value="">All</option>
+<option value="credit">Credit</option>
+<option value="debit">Debit</option>
+</select>
+</div>
+
+<div>
+From <input type="date" id="fromDate">
+To <input type="date" id="toDate">
+<button id="btnSearchTransactions" class="btn btn-primary btn-sm">Search</button>
+</div>
+
+<div>
+<button id="downloadExcel" class="btn btn-primary btn-sm">Download Excel</button>
+</div>
+
+</div>
+
+<div class="box">
+<div class="box-body table-responsive">
+
+<table class="table table-bordered" id="bus_table">
+
+<thead>
+<tr>
+<th>#</th>
+<th>Transaction Type</th>
+<th>Wallet Option</th>
+<th>Transaction Amount</th>
+<th>Wallet Balance Before</th>
+<th>Wallet Balance After</th>
+<th>Transaction Date</th>
+<th>Remarks</th>
+<th>Other Comment</th>
+<th>Download Receipt</th>
+<th>Booking ID</th>
+</tr>
+</thead>
+
+<tbody>
+
+<?php foreach ($transactions as $i => $t) : 
+$type = strtolower($t['transaction_type']);
+$amountColor = ($type === 'credit') ? 'green' : 'red';
+?>
+
+<tr>
+<td><?= $i+1 ?></td>
+<td><?= ucfirst($type) ?></td>
+
+<td><?= !empty($t['wallet_option']) ? htmlspecialchars($t['wallet_option']) : '-' ?></td>
+
+<td style="color:<?= $amountColor ?>;font-weight:bold;">
+<?= number_format((float)$t['amount'],2) ?>
+</td>
+
+<td><?= number_format((float)$t['balance_before'],2) ?></td>
+
+<td><?= number_format((float)$t['balance_after'],2) ?></td>
+
+<td>
+<?php
+if(!empty($t['payment_date'])){
+    echo date('d-m-Y',strtotime($t['payment_date']));
+}else{
+    echo date('d-m-Y H:i:s',strtotime($t['transaction_date']));
+}
+?>
+</td>
+
+<td><?= htmlspecialchars($t['remarks']) ?></td>
+
+<td><?= !empty($t['other_comment']) ? htmlspecialchars($t['other_comment']) : '-' ?></td>
+
+<td>
+<?php if (!empty($t['receipt'])) : ?>
+<a href="<?= htmlspecialchars($t['receipt']) ?>" class="btn btn-sm btn-outline-primary" download target="_blank">
+<i class="fa fa-download"></i>
+</a>
+<?php else : ?>
+<span class="text-muted">No Receipt</span>
+<?php endif; ?>
+</td>
+
+<td><?= htmlspecialchars($t['booking_id']) ?></td>
+
+</tr>
+
+<?php endforeach; ?>
+
+</tbody>
+</table>
+
+</div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<script>
+
+$(document).ready(function(){
+
+var table = $('#bus_table').DataTable({
+pageLength:15,
+lengthMenu:[10,15,25,50],
+stateSave:true
+});
+
+/* TRANSACTION TYPE FILTER */
+$('#transactionTypeFilter').on('change',function(){
+
+var selected=$(this).val();
+
+if(selected){
+table.column(1).search('^'+selected+'$',true,false).draw();
+}else{
+table.column(1).search('').draw();
+}
+
+});
+
+/* DATE SEARCH */
+$('#btnSearchTransactions').on('click',function(){
+
+var portalId=<?= json_encode($portal_id) ?>;
+var fromDate=$('#fromDate').val();
+var toDate=$('#toDate').val();
+var typeFilter=$('#transactionTypeFilter').val();
+
+if(!fromDate || !toDate){
+
+Swal.fire({
+icon:'warning',
+title:'Missing Dates',
+text:'Please select both From and To dates'
+});
+
+return;
+
+}
+
+$.ajax({
+
+url:'<?= API_PORTAL_MANAGEMENT_URL ?>gettransactionhistoryDateWise',
+type:'POST',
+
+data:{
+portal_id:portalId,
+from_date:fromDate,
+to_date:toDate,
+transaction_type:typeFilter,
+access_token:'<?= $_SESSION["access_token_business_taxivaxi"] ?>'
+},
+
+dataType:'json',
+
+success:function(res){
+
+table.clear();
+
+if(res.success=="1" && res.response.transaction_history.length>0){
+
+res.response.transaction_history.forEach(function(t,i){
+
+var displayDate = t.payment_date ? t.payment_date : t.transaction_date;
+
+table.row.add([
+
+i+1,
+t.transaction_type,
+t.wallet_option ? t.wallet_option : '-',
+parseFloat(t.amount).toFixed(2),
+parseFloat(t.balance_before).toFixed(2),
+parseFloat(t.balance_after).toFixed(2),
+displayDate,
+t.remarks ? t.remarks : '-',
+t.other_comment ? t.other_comment : '-',
+
+t.receipt
+? '<a href="'+t.receipt+'" class="btn btn-sm btn-outline-primary" download target="_blank"><i class="fa fa-download"></i></a>'
+: '<span class="text-muted">No Receipt</span>',
+
+t.transaction_type.toLowerCase()=='debit' ? t.booking_id : ''
+
+]);
+
+});
+
+}else{
+
+Swal.fire({
+icon:'info',
+title:'No Transactions Found'
+});
+
+}
+
+table.draw();
+
+}
+
+});
+
+});
+
+/* EXCEL DOWNLOAD */
+$('#downloadExcel').on('click',function(){
+
+var dataTable = $('#bus_table').DataTable();
+var rowsData = dataTable.rows({search:'applied'}).data().toArray();
+var ws_data = [];
+
+ws_data.push([
+"#",
+"Type",
+"Wallet Option",
+"Amount",
+"Balance Before",
+"Balance After",
+"Transaction Date",
+"Remarks",
+"Other Comment",
+"Booking ID"
+]);
+
+rowsData.forEach(function(row,index){
+
+var amount = parseFloat(String(row[3]).replace(/,/g,''));
+var balanceBefore = parseFloat(String(row[4]).replace(/,/g,''));
+var balanceAfter = parseFloat(String(row[5]).replace(/,/g,''));
+
+ws_data.push([
+index+1,
+row[1],
+row[2],
+amount,
+balanceBefore,
+balanceAfter,
+row[6],
+row[7],
+row[8],
+row[10]
+]);
+
+});
+
+var wb = XLSX.utils.book_new();
+var ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+XLSX.utils.book_append_sheet(wb,ws,"Transactions");
+
+XLSX.writeFile(wb,"Transaction_History.xlsx");
+
+});
+
+}); // ✅ fixed closing bracket
+
+</script>
+
+<script>
+
+const fromDateInput=document.getElementById("fromDate");
+const toDateInput=document.getElementById("toDate");
+
+fromDateInput.addEventListener("change",function(){
+
+const fromDate=this.value;
+toDateInput.setAttribute("min",fromDate);
+
+if(toDateInput.value && toDateInput.value<fromDate){
+toDateInput.value="";
+}
+
+});
+
+</script>

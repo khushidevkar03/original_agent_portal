@@ -1,0 +1,158 @@
+<style>
+.nav-tabs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-bottom: none !important; /* removes hr line */
+}
+.nav-tabs .nav-link {
+    font-weight: bold;
+    color: #333;
+}
+.nav-tabs .nav-link.active {
+    background: #007bff !important;
+    color: #fff !important;
+}
+.table-responsive {
+    margin-top: 10px;
+}
+.sort-input {
+    width: 80px !important;
+    text-align: center;
+    margin: auto;
+}
+</style>
+<?php
+if(isset($_COOKIE['fail'])) {
+?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-times"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+if(isset($_COOKIE['success'])) {
+?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php 
+$corporateName = isset($this->company['corporate_name']) 
+    ? $this->company['corporate_name'] 
+    : 'Not Available';
+?>
+
+<div class="row text-center mb-3">
+    <div class="col-md-12">
+        <h2 class="box-title" style="font-size: 16px; font-weight: bold;">
+            View Management Fee - <?php echo $corporateName; ?>
+        </h2>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" id="serviceTabs" role="tablist">
+    <li class="nav-item"><a class="nav-link active" data-service="Taxi" data-toggle="tab" href="#tabContent">Taxi</a></li>
+      <li class="nav-item">
+        <a class="nav-link" data-service="Radio" data-toggle="tab" href="#tabContent">Radio</a>
+    </li>
+    <li class="nav-item"><a class="nav-link" data-service="Bus" data-toggle="tab" href="#tabContent">Bus</a></li>
+    <li class="nav-item"><a class="nav-link" data-service="Train" data-toggle="tab" href="#tabContent">Train</a></li>
+    <li class="nav-item"><a class="nav-link" data-service="Hotel" data-toggle="tab" href="#tabContent">Hotel</a></li>
+    <li class="nav-item"><a class="nav-link" data-service="Flight" data-toggle="tab" href="#tabContent">Flight</a></li>
+   
+    <li class="nav-item">
+        <a class="nav-link" data-service="Meal" data-toggle="tab" href="#tabContent">Meal</a>
+    </li>
+</ul>
+
+ <a href="/taxivaxi/view-managment-fee/<?php echo $company['id']; ?>">View Services</a>
+
+<div id="fields_container" class="mb-4 text-center" style="margin-top:10px;">
+    <div class="text-center text-muted">Please select a service tab above.</div>
+</div>
+
+<script>
+$(document).ready(function() {
+    var client_id = "<?php echo $this->admin_id; ?>";
+    var token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+    var currentService = "Taxi";
+
+    function loadSubServices(service){
+        var container = $("#fields_container");
+        container.html('<div class="text-center text-muted">Loading sub services...</div>');
+
+        $.ajax({
+            url: '<?php echo API_COMPANY_URL ?>getsubservicetype',
+            type: 'POST',
+            data: { access_token: token, client_id: client_id, service_type: service },
+            success: function(res){
+                var data = (typeof res==="string") ? JSON.parse(res) : res;
+                if(data.success == "1" && data.response.Company && data.response.Company.length > 0){
+                    var rows = '';
+                    $.each(data.response.Company, function(i,s){
+                        rows += '<tr>'+
+                                    '<td>'+s.sub_service_name+'<input type="hidden" name="sub_service_type[]" value="'+s.id+'"></td>'+
+                                    '<td><select name="is_mgmt_fee_per_booking[]" class="form-control">'+
+                                        '<option value="1">Yes</option><option value="0">No</option>'+
+                                    '</select></td>'+
+                                    '<td><input type="number" step="0.01" min="0" name="mgmt_fee[]" class="form-control" required></td>'+
+                                    '<td><input type="date" name="valid_from[]" class="form-control valid_from" required></td>'+
+                                    '<td><input type="date" name="valid_to[]" class="form-control valid_to" required></td>'+
+                                '</tr>';
+                    });
+
+                    var html = '<form method="post" action="/postManagementFee" enctype="multipart/form-data" id="managementfee_form">';
+                    html += '<input type="hidden" name="service_type" value="'+service+'">';
+                    html += '<input type="hidden" name="client_id" value="'+client_id+'">';
+                    html += '<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">';
+                    html += '<div class="table-responsive">';
+                    html += '<table class="table table-bordered table-sm text-center">';
+                    html += '<thead><tr><th>Sub Service Type</th><th>Per Booking</th><th>Management Fee</th><th>Valid From</th><th>Valid To</th></tr></thead>';
+                    html += '<tbody>'+rows+'</tbody></table>';
+                    html += '<button type="submit" class="btn btn-success btn-md">Submit</button>';
+                    html += '</div></form>';
+
+                    container.html(html);
+
+                    // --- Apply Date Restrictions ---
+                    var today = new Date().toISOString().split("T")[0];
+                    $(".valid_from").attr("min", today);
+
+                    // When user selects valid_from, restrict valid_to
+                    $(document).on("change", ".valid_from", function(){
+                        var fromDate = $(this).val();
+                        var toInput = $(this).closest("tr").find(".valid_to");
+                        toInput.attr("min", fromDate);
+                    });
+                    // --------------------------------
+                } else {
+                    container.html('<div class="text-center text-warning">No sub services available for this service.</div>');
+                }
+            },
+            error: function(){
+                container.html('<div class="text-center text-danger">Error loading sub services.</div>');
+            }
+        });
+    }
+
+    // Tab click
+    $(".nav-tabs .nav-link").on("click", function(e){
+        e.preventDefault();
+        $(".nav-tabs .nav-link").removeClass("active");
+        $(this).addClass("active");
+
+        currentService = $(this).data("service");
+        loadSubServices(currentService);
+    });
+
+    // Load default tab
+    $(".nav-tabs .nav-link.active").trigger("click");
+});
+</script>
+

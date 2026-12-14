@@ -1,0 +1,342 @@
+<style>
+.required {
+    content: " *";
+    color: red;
+    font-weight: bold;
+}
+
+.checkbox-inline {
+    display: inline-block;
+    margin-right: 15px;
+}
+
+.text-success {
+    color: green;
+}
+
+.text-danger {
+    color: red;
+}
+</style>
+
+<?php if(isset($_COOKIE['fail'])): ?>
+
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-times"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['fail'] ?>
+</div>
+<?php endif; ?>
+
+<?php if(isset($_COOKIE['success'])): ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['success'] ?>
+</div>
+<?php endif; ?>
+
+<div id="my_table">
+
+    <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 20px; position: relative;">
+        <div style="flex: 1; text-align: center; font-weight: bold; font-size: 18px;">
+            All App License
+        </div>
+
+    </div>
+
+    <div style="position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+
+
+
+        <div style="position: absolute; right: 0;">
+            <a href="#" class="btn btn-primary" data-toggle="modal" data-target="#addPortalModal">
+                Add License
+            </a>
+        </div>
+    </div>
+</div>
+
+
+<div class="tab-content">
+
+
+    <div class="tab-pane active" id="bus_portal">
+        <div class="box" style="padding:15px;">
+            <div class="box-body table-responsive no-padding" style="overflow-x:auto; width:100%;">
+                <table class="table table-bordered portal-table" id="bus_table">
+                    <thead>
+                        <tr>
+                            <th style="white-space:nowrap;">Sr No</th>
+                            <th style="white-space:nowrap;">App Name</th>
+
+                            <th style="white-space:nowrap;">App URL</th>
+
+                            <th style="white-space:nowrap;">License Expiry Date</th>
+                            <th style="white-space:nowrap;">Responsible Person</th>
+                            <th style="white-space:nowrap;">Status</th>
+                            <th style="white-space:nowrap;">Created At</th>
+                            <th style="white-space:nowrap;">Action</th>
+
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <?php $sr = 1; foreach ($busPortals as $portal): ?>
+                        <tr>
+                            <td><?= $sr++ ?></td>
+                            <td><?= htmlspecialchars($portal['app_name']) ?></td>
+
+
+                            <td>
+                                <?php if (!empty($portal['app_url'])): ?>
+                                <a href="<?= htmlspecialchars($portal['app_url']) ?>" target="_blank"
+                                    rel="noopener noreferrer">
+                                    <?= htmlspecialchars($portal['app_url']) ?>
+                                </a>
+                                <?php else: ?>
+                                NA
+                                <?php endif; ?>
+                            </td>
+
+
+
+                            <td><?= htmlspecialchars($portal['license_expiry_date']) ?></td>
+                            <td>
+                                <?= !empty($portal['responsible_person']) 
+                                ? htmlspecialchars($portal['responsible_person']) 
+                                : 'NA' ?>
+                            </td>
+
+
+                            <td>
+                                <?php if ($portal['status'] == 1): ?>
+                                <span class="label label-success">Active</span>
+                                <?php else: ?>
+                                <span class="label label-danger">Inactive</span>
+                                <?php endif; ?>
+                            </td>
+
+                            <td><?= $portal['created_at'] ?></td>
+
+                            <td style="white-space: nowrap;">
+                                <button class="btn btn-primary btn-sm edit-portal-btn" data-id="<?= $portal['id'] ?>"
+                                    data-name="<?= htmlspecialchars($portal['app_name']) ?>"
+                                    data-app_url="<?= htmlspecialchars($portal['app_url']) ?>"
+                                    data-license_expiry_date="<?= htmlspecialchars($portal['license_expiry_date']) ?>"
+                                    data-taxivaxi_user="<?= htmlspecialchars($portal['responsible_user']) ?>"
+                                    data-status="<?= $portal['status'] ?>">
+                                    Edit
+                                </button>
+
+
+
+
+
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<div class="modal fade" id="addPortalModal" tabindex="-1" role="dialog" aria-labelledby="addPortalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="/taxivaxi/add-app-license" enctype="multipart/form-data">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPortalLabel">Add New License</h5>
+                    <button style="margin-top:-30px;" type="button" class="close" data-dismiss="modal"
+                        aria-label="Close">
+                        <span>&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="portal_name">App Name <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" name="portal_name" id="portal_name" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="app_url">App URL <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input required type="url" name="app_url" id="app_url" class="form-control"
+                                placeholder="https://example.com">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="license_expiry_date">License Expiry Date <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input required type="date" name="license_expiry_date" id="license_expiry_date"
+                                class="form-control">
+                        </div>
+                    </div>
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="responsible_person">Responsible Person <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <select required id="taxivaxi_user" name="taxivaxi_user" class="form-control">
+                                <option value="">Select TaxiVaxi User</option>
+                                <?php 
+                                                if (isset($taxivaxi_users['response']['taxivaxi_users']) && is_array($taxivaxi_users['response']['taxivaxi_users'])) {
+                                                    foreach ($taxivaxi_users['response']['taxivaxi_users'] as $user) {
+                                                        echo '<option value="' . htmlspecialchars($user['id']) . '">' . htmlspecialchars($user['username']) . '</option>';
+                                                    }
+                                                }
+                                                ?>
+                            </select>
+                        </div>
+                    </div>
+
+
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- Edit Portal Modal -->
+<div class="modal fade" id="editPortalModal">
+    <div class="modal-dialog">
+
+        <form method="post" action="/taxivaxi/edit-app-license" enctype="multipart/form-data">
+
+            <input type="hidden" name="portal_id" id="edit_portal_id">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit App License</h5>
+                    <button style="margin-top:-30px;" type="button" class="close" data-dismiss="modal"
+                        aria-label="Close">
+                        <span>&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+                    <!-- App Name -->
+                    <div class="form-group row">
+                        <label class="col-xs-4">App Name <span class="required">*</span></label>
+                        <div class="col-xs-6">
+                            <input required type="text" readonly id="edit_portal_name" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- App URL -->
+                    <div class="form-group row">
+                        <label class="col-xs-4">App URL <span class="required">*</span></label>
+                        <div class="col-xs-6">
+                            <input required type="text" name="app_url" id="edit_app_url" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- Expiry -->
+                    <div class="form-group row">
+                        <label class="col-xs-4">License Expiry <span class="required">*</span></label>
+                        <div class="col-xs-6">
+                            <input required type="date" name="license_expiry_date" id="edit_license_expiry_date"
+                                class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- Responsible -->
+                    <div class="form-group row">
+                        <label class="col-xs-4">Responsible Person <span class="required">*</span></label>
+                        <div class="col-xs-6">
+                            <select required id="edit_taxivaxi_user" name="taxivaxi_user" class="form-control">
+                                <option value="">Select User</option>
+                                <?php foreach ($taxivaxi_users['response']['taxivaxi_users'] as $u): ?>
+                                <option value="<?= $u['id'] ?>"><?= $u['username'] ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- STATUS -->
+                    <div class="form-group row">
+                        <label class="col-xs-4">Status</label>
+                        <div class="col-xs-6">
+                            <select name="status" id="edit_status" class="form-control">
+                                <option value="1">Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Update</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $('#bus_table').DataTable({
+        paging: true,
+        searching: true,
+        ordering: true,
+        stateSave: true,
+        pageLength: 15,
+        lengthMenu: [10, 15, 25, 50]
+    });
+
+    $('#addPortalModal').on('hidden.bs.modal', function() {
+        $(this).find('form')[0].reset();
+    });
+});
+
+
+
+</script>
+
+<script>
+$(document).on('click', '.edit-portal-btn', function() {
+
+    const btn = $(this);
+
+    $('#edit_portal_id').val(btn.data('id'));
+    $('#edit_portal_name').val(btn.data('name'));
+    $('#edit_app_url').val(btn.data('app_url'));
+    $('#edit_license_expiry_date').val(btn.data('license_expiry_date'));
+    $('#edit_taxivaxi_user').val(btn.data('taxivaxi_user'));
+    $('#edit_status').val(btn.data('status'));
+
+    $('#editPortalModal').modal('show');
+});
+</script>

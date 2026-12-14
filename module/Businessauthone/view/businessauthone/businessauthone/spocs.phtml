@@ -1,0 +1,378 @@
+
+<?php
+    $spocsData = json_decode($this->employees, true);
+    $spocs = array();
+    if(isset($spocsData['response']))
+    {
+        $spocs = $spocsData['response']['Employees'];
+    }
+    
+    $subgroupsData = json_decode($this->subgroups, true);
+    $subgroups = array();
+    if(isset($subgroupsData['response']))
+    {
+        $subgroups = $subgroupsData['response']['Subgroups'];
+    }
+    
+    $acquirespocData = json_decode($this->acquirespoc, true);
+    $acquirespocs;
+    if(isset($acquirespocData['response']))
+    {
+        $acquirespocs = $acquirespocData['response']['Dspocs'];
+    }
+?>
+
+<!-- Start SPOC Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<?php if(isset($_COOKIE['success'])) { ?>
+		<div class="success-alert-box">
+			<p><?php echo $_COOKIE['success'] ?></p>
+		</div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		<div class="error-alert-box">
+			<p><?php echo $_COOKIE['fail'] ?></p>
+		</div>
+		<?php } ?>
+		<h4><i class="fa fa-user" aria-hidden="true"></i> SPOC</h4>
+	</div>
+
+	<div class="head-rate-cont-2">
+
+		<ul class="nav nav-tabs" role="tablist">
+			<li role="presentation" class="active">
+				<a href="#group_table" aria-controls="acode_table" role="tab" data-toggle="tab">Table</a>
+			</li>
+			<li role="presentation">
+				<a href="#group_add-user" aria-controls="group_add-user" role="tab" data-toggle="tab">Add new User</a>
+			</li>
+		</ul>
+		<div class="tab-content">
+			<div role="tabpanel" class="tab-pane active" id="group_table">
+				<div class="row">
+					<div class="pull-right">
+						<a href="/businessauthone/download/spocs">
+						
+							<span><i class="fa fa-download" aria-hidden="true" style="padding-right:5px;"></i></span>
+							Download User List</a>	
+					</div>
+				</div>
+		
+				<table class="table table-bordered" id="table-data">
+					<thead>
+						<tr>
+							<th>Employee ID</th>
+							<th>User Name</th>
+							<th>User Email</th>
+							<th>User Mobile</th>
+							<th>Sub Group name</th>
+							<th>Group name</th>
+							<th>Status</th>
+							<th>Edit</th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach($spocs as $spoc) { ?>
+						<tr>
+							<td><?php echo $spoc['user_cid'] ?></td>
+							<td><?php echo $spoc['user_name'] ?></td>
+							<td><?php echo $spoc['email'] ?></td>
+							<td><?php echo $spoc['user_contact'] ?></td>
+							<td><?php echo $spoc['subgroup_name'] ?></td>
+							<td><?php echo $spoc['group_name'] ?></td>
+							<td><?php if ($spoc['status'] == '1') echo '<strong style="color:green">Active</strong>'; else echo '<strong style="color:red">Deactive</strong>'; ?></td>
+							<td class="edit-col">
+								<a href="/businessauthone/view-spoc-details/<?php echo $spoc['id']; ?>" id="<?php echo $spoc['id']; ?>">
+									<i class="fa fa-pencil" aria-hidden="true"></i>
+								</a>
+							</td>
+						</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div><!-- End Tab Panel -->
+
+			<div role="tabpanel" class="tab-pane" id="group_add-user">
+				<form class="group-form" method="post" action="/businessauthone/postAddSpoc">
+                                    <input type="hidden" name="tour_types[]" value="is_frro">
+                                    <input type="hidden" name="has_auth_level" value="1">
+                                    <input type="hidden" name="user_type" value="cauthone">
+                                    <input type="hidden" name="subgroup_id" value="<?php echo $_COOKIE['subgroup_id_business_authone']; ?>">
+                                    
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="user_cid">Employee ID<span class="required">*</span>
+							</label>
+							<div class="col-xs-7">
+								<input id="user_cid" class="form-control" data-validate-length-range="6" data-validate-words="1" name="user_cid" required="required" type="text" placeholder="Employee ID">
+							</div>
+    					</div>
+    					<div class="item form-group">
+							<label class="control-label col-xs-2" for="user_name">Name<span class="required">*</span>
+							</label>
+							<div class="col-xs-7">
+								<input id="user_name" class="form-control" data-validate-length-range="6" data-validate-words="1" name="user_name" required="required" type="text" placeholder="Name">
+							</div>
+    					</div>
+    					<div class="item form-group">
+							<label class="control-label col-xs-2" for="user_contact">Contact No.<span class="required">*</span>
+							</label>
+							<div class="col-xs-7">
+								<input id="user_contact" class="form-control" data-validate-length-range="6" data-validate-words="1" name="user_contact" required="required" type="text" placeholder="Contact Number">
+							</div>
+    					</div>
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="email">Email<span class="required">*</span>
+							</label>
+							<div class="col-xs-7">
+								<input id="email" class="form-control" data-validate-length-range="6" data-validate-words="1" name="email" required="required" type="text" placeholder="Email">
+							</div>
+    					</div>
+                                            
+                                            <div class="item form-group">
+							<label class="control-label col-xs-2" for="spoc_status">Status<span class="required">*</span>
+							</label>
+							<div class="col-xs-7">
+								<select name="status" id="status" data-rel="chosen">
+		                            <option value="1">Active</option>
+		                            <option value="0">Deactive</option>
+		                        </select>
+							</div>
+    					</div>
+                                        </div>
+                                    
+                                    
+    					
+					
+						
+						
+					<div class="row btn-row">
+						<div class="col-xs-12 text-center">
+							<input type="submit" class="btn save_btn" value="Add User" name="">
+						</div>
+					</div>	
+				</form>			
+			</div><!-- End Tab Panel -->
+		</div><!-- End Tab Content -->
+	</div><!-- End head-rate-cont-2 -->
+
+	<!-- Edit SPOC Page Modal -->
+	<div class="modal fade" id="spoc-modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<form method="post" action="/admin/edit-spoc">
+	  		<input type="hidden" id="edit_user_id" name="user_id">
+		    	<div class="modal-content">
+		      		<div class="modal-header">
+		        		<h5 class="modal-title" id="exampleModalLabel">Edit SPOC</h5>
+				        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+				          	<span aria-hidden="true">&times;</span>
+				        </button>
+		      		</div>
+			      	<div class="modal-body">
+			      		<div class="row form-group">
+			      			<div class="col-xs-4">
+				      			<label>SPOC ID</label>
+				      		</div>
+				      		<div class="col-xs-6">
+				      			<input type="text" class="form-control" name="user_cid" id="edit_user_cid">
+				      		</div>
+			      		</div>
+			      		<div class="row form-group">
+			      			<div class="col-xs-4">
+				      			<label>SPOC name</label>
+				      		</div>
+				      		<div class="col-xs-6">
+				      			<input type="text" class="form-control" name="user_name" id="edit_user_name">
+				      		</div>
+			      		</div>
+			      		<div class="row form-group">
+			      			<div class="col-xs-4">
+				      			<label>SPOC Contact Number</label>
+				      		</div>
+				      		<div class="col-xs-6">
+				      			<input type="text" class="form-control" name="user_contact" id="edit_user_contact">
+				      		</div>
+			      		</div>
+			      		<div class="row form-group">
+			      			<div class="col-xs-4">
+				      			<label>SPOC Email</label>
+				      		</div>
+				      		<div class="col-xs-6">
+				      			<input type="text" class="form-control" name="user_email" id="edit_user_email">
+				      		</div>
+			      		</div>
+	
+			      		<div class="row form-group">
+			      			<div class="col-xs-4">
+				      			<label>Status</label>
+				      		</div>
+				      		<div class="col-xs-6">
+				      			<select class="form-control" name="status" id="edit_status">
+				      				<option value="1">Activate</option>
+				      				<option value="0">Deactivate</option>
+				      			</select>
+				      		</div>
+			      		</div>
+			      		<div class="row form-group">
+			      			<div class="col-xs-4">
+				      			<label>Service type</label>
+				      		</div>
+				      		<div class="col-xs-6">
+				      			<?php if($spoc['admin_id'] != "71") { ?>
+				      			<span>
+				      				<input type="checkbox" id="edit_is_radio" name="tour_types[]" value="is_radio">
+									<label for="edit-radio-chk">Radio</label>&nbsp;
+				      			</span>
+				      			<span>
+				      				<input type="checkbox" id="edit_is_local" name="tour_types[]" value="is_local">
+									<label for="edit-local-chk">Local</label>&nbsp;
+				      			</span>
+								<span>
+									<input type="checkbox" id="edit_is_outstation" name="tour_types[]" value="is_outstation">
+									<label for="edit-out-chk">Outstation</label>&nbsp;
+								</span>
+								<span>
+									<input type="checkbox" id="edit_is_bus" name="tour_types[]" value="is_bus">
+									<label for="edit-bus-chk">Bus</label>&nbsp;
+								</span>
+								<span>
+									<input type="checkbox" id="edit_is_train" name="tour_types[]" value="is_train">
+									<label for="edit-train-chk">Train</label>&nbsp;
+								</span>
+								<span>
+									<input type="checkbox" id="edit_is_hotel" name="tour_types[]" value="is_hotel">
+									<label for="edit-train-chk">Hotel</label>&nbsp;
+								</span>
+								<span>
+									<input type="checkbox" id="edit_is_flight" name="tour_types[]" value="is_flight">
+									<label for="edit-flight-chk">Flight</label>&nbsp;
+								</span>
+								<span>
+									<input type="checkbox" id="edit_is_meal" name="tour_types[]" value="is_meal">
+									<label for="edit-meal-chk">Meal</label>&nbsp;
+								</span>
+								<span>
+									<input type="checkbox" id="edit_is_frro" name="tour_types[]" value="is_frro">
+									<label for="edit-frro-chk">FRRO</label>&nbsp;
+								</span>
+								<?php } else { ?>
+								<span>
+									<input type="checkbox" id="edit_is_frro" name="tour_types[]" value="is_frro" checked="true">
+									<label for="edit-frro-chk">FRRO</label>&nbsp;
+								</span>
+								<?php } ?>
+				      		</div>
+			      		</div>
+			      	</div>
+			      	<div class="modal-footer">
+			        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+			        	<button type="submit" class="btn save_btn">Save changes</button>
+			      	</div>
+		    	</div>
+		    </form>
+	  	</div>
+	</div>
+	<!-- End SPOC Page Modal -->
+
+</div><!-- End SPOC Group -->
+
+<script>
+	
+	//Edit SPOC
+	$('.edit_spoc_button').click(function(){
+        var pi = parseInt($(this).attr('id'));
+        //alert(pi);
+        global_spoc_id = pi;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/viewSpoc',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            spoc_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such SPOC found. Please select another');
+                            }
+                            else
+                            {
+                                $('#edit_user_id').val('');
+                                $('#edit_user_cid').val('');
+                                $('#edit_user_name').val('');
+                                $('#edit_user_email').val('');
+                                $('#edit_user_contact').val('');
+                                $('#edit_is_active').val('');
+                
+                                var People = data.response.Employee;
+
+                                global_spoc_user_id = People.user_id;
+                                
+                                $('#edit_user_id').val(People.id);
+                                $('#edit_user_cid').val(People.user_cid);
+                                $('#edit_user_name').val(People.user_name);
+                                $('#edit_user_contact').val(People.user_contact);
+                                $('#edit_user_email').val(People.email);
+                                $('#edit_status').val(People.status);
+
+                        
+                                $("#edit_status option").each(function()
+                                {
+                                    // Add $(this).val() to your list
+                                    if($(this).val() == People.status)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                    
+                                });
+                                
+                                if(People.is_radio == '1')
+                                	$('#edit_is_radio').attr('checked',true);
+                                else
+                         			$('#edit_is_radio').attr('checked',false);
+                                if(People.is_local == '1')
+                                	$('#edit_is_local').attr('checked',true);
+                                else
+                                	$('#edit_is_local').attr('checked',false);
+                                if(People.is_outstation == '1')
+                                	$('#edit_is_outstation').attr('checked',true);
+                                else
+                                	$('#edit_is_outstation').attr('checked',false);
+                                if(People.is_bus == '1')
+                                	$('#edit_is_bus').attr('checked',true);
+                                else
+                                	$('#edit_is_bus').attr('checked',false);
+                                if(People.is_train == '1')
+                                	$('#edit_is_train').attr('checked',true);
+                                else
+                                	$('#edit_is_train').attr('checked',false);
+                                if(People.is_hotel == '1')
+                                	$('#edit_is_hotel').attr('checked',true);
+                               	else
+                               		$('#edit_is_hotel').attr('checked',false);
+                                if(People.is_flight == '1')
+                                	$('#edit_is_flight').attr('checked',true);
+                                else
+                                	$('#edit_is_flight').attr('checked',false);
+                                if(People.is_meal == '1')
+                                	$('#edit_is_meal').attr('checked',true);
+                                else
+                                	$('#edit_is_meal').attr('checked',false);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+        //$('#employee-modal_edit').addClass("in");
+        // $('#add_group_form').hide();
+        // $('#edit_group_form').show(); 
+    });
+</script>

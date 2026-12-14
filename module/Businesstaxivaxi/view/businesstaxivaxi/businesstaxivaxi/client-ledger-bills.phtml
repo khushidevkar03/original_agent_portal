@@ -1,0 +1,388 @@
+<?php
+if (!function_exists('formatIndianAmount')) {
+    function formatIndianAmount($amount)
+    {
+        $amount = (float) $amount;
+        $sign = $amount < 0 ? '-' : '';
+        list($integer, $decimal) = explode('.', number_format(abs($amount), 2, '.', ''));
+
+        if (strlen($integer) > 3) {
+            $lastThree = substr($integer, -3);
+            $remaining = substr($integer, 0, -3);
+            $remaining = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $remaining);
+            $integer = $remaining . ',' . $lastThree;
+        }
+
+        return $sign . $integer . '.' . $decimal;
+    }
+}
+
+$billData = json_decode($this->bills, true);
+$bills = array();
+$clientName = '';
+$entityName = '';
+$error = '';
+
+if (is_array($billData) && isset($billData['success']) && $billData['success'] == '1') {
+    $bills = isset($billData['response']['Bills']) ? $billData['response']['Bills'] : array();
+    $clientName = isset($billData['response']['client_name']) ? $billData['response']['client_name'] : '';
+    $entityName = isset($billData['response']['entity_name']) ? $billData['response']['entity_name'] : '';
+} else {
+    $error = is_array($billData) && !empty($billData['error'])
+        ? $billData['error']
+        : 'Unable to load the ledger bills.';
+}
+
+$amountTypeLabels = array(
+    'billed' => 'Billed',
+    'unbilled' => 'Unbilled',
+    'unverified' => 'Unverified',
+    'verified' => 'Verified',
+    'paid' => 'Paid',
+    'tds' => 'TDS'
+);
+$amountTypeLabel = isset($amountTypeLabels[$this->amount_type])
+    ? $amountTypeLabels[$this->amount_type]
+    : '';
+$totalAmount = 0;
+foreach ($bills as $billTotalRow) {
+    if ($this->amount_type === 'paid') {
+        $totalAmount += (float) $billTotalRow['payment_amount_received'];
+    } elseif ($this->amount_type === 'tds') {
+        $totalAmount += (float) $billTotalRow['payment_tds'];
+    } else {
+        $totalAmount += (float) $billTotalRow['bill_amount'];
+    }
+}
+$amountTypeClasses = array(
+    'billed' => 'ledger-bills-billed',
+    'unbilled' => 'ledger-bills-unbilled',
+    'unverified' => 'ledger-bills-unbilled',
+    'verified' => 'ledger-bills-unbilled',
+    'paid' => 'ledger-bills-paid',
+    'tds' => 'ledger-bills-tds'
+);
+$amountTypeClass = isset($amountTypeClasses[$this->amount_type])
+    ? $amountTypeClasses[$this->amount_type] : 'ledger-bills-billed';
+$backUrl = $this->url('businesstaxivaxi-client-ledger') . '?' . http_build_query(array(
+    'from_date' => $this->from_date,
+    'to_date' => $this->to_date,
+    'client_id' => (int) $this->return_client_id,
+    'billing_entity_id' => (int) $this->return_billing_entity_id,
+    'outstanding_only' => $this->return_outstanding_only ? 1 : 0
+));
+?>
+
+<style>
+.ledger-bills-toolbar {
+    margin: 12px 15px 0;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #e1e6ea;
+    border-radius: 4px;
+}
+.ledger-bills-toolbar .btn { margin-right: 4px; }
+.ledger-bills-context {
+    margin-bottom: 14px;
+    padding: 13px 15px;
+    background: #f8fafc;
+    border: 1px solid #dce4ea;
+    border-left: 4px solid #3c8dbc;
+    border-radius: 3px;
+}
+.ledger-bills-context h5 {
+    margin: 0 0 7px;
+    color: #2c3e50;
+    font-size: 15px;
+    font-weight: 600;
+}
+.ledger-bills-context .context-item {
+    display: inline-block;
+    margin: 3px 24px 0 0;
+    color: #667784;
+    font-size: 12px;
+}
+.ledger-bills-context .context-item i { width: 15px; color: #8495a5; }
+.ledger-bills-summary { margin: 0 -6px 14px; }
+.ledger-summary-column { padding: 0 6px; }
+.ledger-summary-card {
+    min-height: 72px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid #e2e7eb;
+    border-radius: 3px;
+}
+.ledger-summary-card .summary-label {
+    display: block;
+    margin-bottom: 4px;
+    color: #7f8c8d;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+.ledger-summary-card .summary-value {
+    color: #2c3e50;
+    font-size: 18px;
+    font-weight: 600;
+}
+.ledger-summary-card.ledger-bills-billed { border-top: 3px solid #00a65a; }
+.ledger-summary-card.ledger-bills-unbilled { border-top: 3px solid #f39c12; }
+.ledger-summary-card.ledger-bills-paid { border-top: 3px solid #00c0ef; }
+.ledger-summary-card.ledger-bills-tds { border-top: 3px solid #605ca8; }
+.ledger-bills-records { border-top: 3px solid #3c8dbc; }
+.ledger-bills-period { border-top: 3px solid #7f8c8d; }
+#ledger_bills { white-space: nowrap; }
+#ledger_bills thead th { vertical-align: middle; }
+#ledger_bills tbody td { vertical-align: middle; }
+#ledger_bills tbody .bill-amount { background: #eef9f3; font-weight: 600; }
+#ledger_bills tbody .payment-amount { background: #edfaff; font-weight: 600; }
+#ledger_bills tbody .tds-amount { background: #f3f1fa; font-weight: 600; }
+#ledger_bills tbody a { font-weight: 600; text-decoration: underline; }
+#ledger_bills tfoot th { background: #f3f6f8; color: #34495e; }
+.ledger-status {
+    display: inline-block;
+    min-width: 82px;
+    padding: 4px 7px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+}
+.ledger-status-billed { background: #00a65a; }
+.ledger-status-unbilled { background: #f39c12; }
+.ledger-status-paid { background: #00c0ef; }
+.ledger-status-tds { background: #605ca8; }
+.ledger-empty-state {
+    padding: 28px !important;
+    color: #7f8c8d;
+    text-align: center;
+}
+@media (max-width: 767px) {
+    .ledger-bills-toolbar { margin: 10px 5px 0; }
+    .ledger-bills-toolbar .pull-right { float: none !important; display: block; margin-top: 8px; }
+    .ledger-summary-column { margin-bottom: 8px; }
+    .ledger-bills-context .context-item { display: block; }
+}
+@media print {
+    .ledger-bills-toolbar,
+    #ledger_bills_wrapper .dataTables_length,
+    #ledger_bills_wrapper .dataTables_filter,
+    #ledger_bills_wrapper .dataTables_info,
+    #ledger_bills_wrapper .dataTables_paginate { display: none !important; }
+}
+</style>
+
+<div class="row rate-row">
+    <div class="head-rate-cont-1">
+        <h4><i class="fa fa-file-text-o" aria-hidden="true"></i> <?php echo $amountTypeLabel; ?> Bills</h4>
+    </div>
+
+    <div class="head-rate-cont-2">
+        <div class="ledger-bills-toolbar clearfix">
+            <a href="<?php echo htmlspecialchars($backUrl, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-default ledger-back-button">
+                <i class="fa fa-arrow-left"></i> Back to Client Ledger
+            </a>
+            <span class="pull-right">
+                <button type="button" class="btn btn-default btn-sm" id="export_bills_csv">
+                    <i class="fa fa-download"></i> Export CSV
+                </button>
+                <button type="button" class="btn btn-default btn-sm" onclick="window.print();">
+                    <i class="fa fa-print"></i> Print
+                </button>
+            </span>
+        </div>
+
+        <div class="panel-body">
+            <?php if ($error) { ?>
+                <div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php } ?>
+
+            <div class="ledger-bills-context">
+                <h5><i class="fa fa-building-o"></i> <?php echo htmlspecialchars($clientName, ENT_QUOTES, 'UTF-8'); ?></h5>
+                <span class="context-item"><i class="fa fa-sitemap"></i> <?php echo htmlspecialchars($entityName, ENT_QUOTES, 'UTF-8'); ?></span>
+                <span class="context-item"><i class="fa fa-calendar"></i>
+                    <?php echo htmlspecialchars($this->from_date, ENT_QUOTES, 'UTF-8'); ?> to
+                    <?php echo htmlspecialchars($this->to_date, ENT_QUOTES, 'UTF-8'); ?>
+                </span>
+                <span class="context-item"><i class="fa fa-filter"></i> <?php echo $amountTypeLabel; ?> transactions</span>
+            </div>
+
+            <div class="row ledger-bills-summary">
+                <div class="col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card <?php echo $amountTypeClass; ?>">
+                        <span class="summary-label">Total <?php echo $amountTypeLabel; ?> Amount</span>
+                        <span class="summary-value"><i class="fa fa-inr"></i> <?php echo formatIndianAmount($totalAmount); ?></span>
+                    </div>
+                </div>
+                <div class="col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-bills-records">
+                        <span class="summary-label">Records</span>
+                        <span class="summary-value"><?php echo count($bills); ?></span>
+                    </div>
+                </div>
+                <div class="col-sm-4 col-xs-12 ledger-summary-column">
+                    <div class="ledger-summary-card ledger-bills-period">
+                        <span class="summary-label">Reporting Period</span>
+                        <span class="summary-value" style="font-size: 14px;">
+                            <?php echo htmlspecialchars($this->from_date, ENT_QUOTES, 'UTF-8'); ?> —
+                            <?php echo htmlspecialchars($this->to_date, ENT_QUOTES, 'UTF-8'); ?>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+            <table class="table table-bordered table-striped table-condensed" id="ledger_bills">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Bill ID</th>
+                        <th>Tax Invoice ID</th>
+                        <th>Bill Reference No.</th>
+                        <th><?php echo in_array($this->amount_type, array('unbilled', 'unverified', 'verified'), true)
+                            ? 'Created At' : 'Bill Generated At'; ?></th>
+                        <th>Payment Date</th>
+                        <th>Payment Reference</th>
+                        <th>Status</th>
+                        <th class="text-right">Bill Amount</th>
+                        <th class="text-right">Payment Received</th>
+                        <th class="text-right">TDS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($bills as $index => $bill) { ?>
+                        <?php
+                        $bookingUrl = $this->url('businesstaxivaxi-client-ledger-bookings') . '?'
+                            . http_build_query(array(
+                                'bill_id' => $bill['id'],
+                                'client_id' => $this->client_id,
+                                'billing_entity_id' => $this->billing_entity_id,
+                                'amount_type' => $this->amount_type,
+                                'from_date' => $this->from_date,
+                                'to_date' => $this->to_date,
+                                'return_client_id' => (int) $this->return_client_id,
+                                'return_billing_entity_id' => (int) $this->return_billing_entity_id,
+                                'return_outstanding_only' => $this->return_outstanding_only ? 1 : 0
+                            ));
+                        ?>
+                        <tr>
+                            <td><?php echo $index + 1; ?></td>
+                            <td><?php echo (int) $bill['id']; ?></td>
+                            <td>
+                                <?php if (!in_array($this->amount_type, array('unbilled', 'unverified', 'verified'), true)
+                                    && !empty($bill['tax_invoice_id'])) { ?>
+                                    <a href="<?php echo htmlspecialchars($bookingUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo htmlspecialchars($bill['tax_invoice_id'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo htmlspecialchars($bill['tax_invoice_id'], ENT_QUOTES, 'UTF-8'); ?>
+                                <?php } ?>
+                            </td>
+                            <td>
+                                <?php if ((in_array($this->amount_type, array('unbilled', 'unverified', 'verified'), true)
+                                        || empty($bill['tax_invoice_id']))
+                                    && !empty($bill['bill_reference_no'])) { ?>
+                                    <a href="<?php echo htmlspecialchars($bookingUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?php echo htmlspecialchars($bill['bill_reference_no'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </a>
+                                <?php } else { ?>
+                                    <?php echo htmlspecialchars($bill['bill_reference_no'], ENT_QUOTES, 'UTF-8'); ?>
+                                <?php } ?>
+                            </td>
+                            <td>
+                                <?php echo !empty($bill['ledger_date'])
+                                    ? date('d/m/Y H:i', strtotime($bill['ledger_date']))
+                                    : ''; ?>
+                            </td>
+                            <td>
+                                <?php echo !empty($bill['payment_date'])
+                                    ? date('d/m/Y', strtotime($bill['payment_date'])) : ''; ?>
+                            </td>
+                            <td><?php echo htmlspecialchars($bill['payment_reference_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td>
+                                <?php
+                                if ($this->amount_type === 'paid' || $this->amount_type === 'tds') {
+                                    $statusText = $this->amount_type === 'paid' ? 'Payment Received' : 'TDS Deducted';
+                                    $statusClass = $this->amount_type === 'paid' ? 'ledger-status-paid' : 'ledger-status-tds';
+                                } else {
+                                    $statusText = isset($amountTypeLabels[$this->amount_type])
+                                        ? $amountTypeLabels[$this->amount_type] : 'Unbilled';
+                                    $statusClass = $this->amount_type === 'billed' ? 'ledger-status-billed' : 'ledger-status-unbilled';
+                                }
+                                ?>
+                                <span class="ledger-status <?php echo $statusClass; ?>"><?php echo $statusText; ?></span>
+                            </td>
+                            <td class="text-right bill-amount"><?php echo formatIndianAmount($bill['bill_amount']); ?></td>
+                            <td class="text-right payment-amount"><?php echo formatIndianAmount($bill['payment_amount_received']); ?></td>
+                            <td class="text-right tds-amount"><?php echo formatIndianAmount($bill['payment_tds']); ?></td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="8" class="text-right">Total <?php echo $amountTypeLabel; ?> Amount</th>
+                        <?php if ($this->amount_type === 'paid') { ?>
+                            <th></th>
+                            <th class="text-right"><?php echo formatIndianAmount($totalAmount); ?></th>
+                            <th></th>
+                        <?php } elseif ($this->amount_type === 'tds') { ?>
+                            <th></th>
+                            <th></th>
+                            <th class="text-right"><?php echo formatIndianAmount($totalAmount); ?></th>
+                        <?php } else { ?>
+                            <th class="text-right"><?php echo formatIndianAmount($totalAmount); ?></th>
+                            <th></th>
+                            <th></th>
+                        <?php } ?>
+                    </tr>
+                </tfoot>
+            </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    var billsTable = $('#ledger_bills').DataTable({
+        paging: true,
+        ordering: true,
+        order: [[<?php echo in_array($this->amount_type, array('paid', 'tds'), true) ? 5 : 4; ?>, 'asc']],
+        pageLength: 25,
+        stateSave: false,
+        language: {
+            emptyTable: 'No <?php echo strtolower($amountTypeLabel); ?> records found for this period.',
+            search: '',
+            searchPlaceholder: 'Search bills...'
+        }
+    });
+
+    $('#export_bills_csv').on('click', function() {
+        var rows = [];
+        var appendRow = function(row) {
+            var columns = [];
+            $(row).find('th,td').each(function() {
+                var value = $.trim($(this).text()).replace(/\s+/g, ' ');
+                columns.push('"' + value.replace(/"/g, '""') + '"');
+            });
+            if (columns.length) {
+                rows.push(columns.join(','));
+            }
+        };
+        $('#ledger_bills thead tr').each(function() { appendRow(this); });
+        billsTable.rows({search: 'applied', order: 'applied'}).every(function() {
+            appendRow(this.node());
+        });
+        $('#ledger_bills tfoot tr').each(function() { appendRow(this); });
+        var blob = new Blob([rows.join('\n')], {type: 'text/csv;charset=utf-8;'});
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'client-ledger-<?php echo htmlspecialchars($this->amount_type, ENT_QUOTES, 'UTF-8'); ?>-<?php echo date('Ymd'); ?>.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    });
+});
+</script>

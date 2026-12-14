@@ -1,0 +1,2554 @@
+<?php
+$isSuperAdmin = isset($_SESSION['is_super_admin']) && $_SESSION['is_super_admin'] == '1';
+$isOperationAgent = (isset($_SESSION['is_operation_agent']) && $_SESSION['is_operation_agent'] == '1') || $isSuperAdmin;
+$canViewOperationAnalytics = ($isOperationAgent || $isSuperAdmin);
+$canViewDetailedAnalytics = $isSuperAdmin;
+
+$booking = array();
+$year = (new DateTime())->format("Y");
+if (!$isOperationAgent && !empty($this->details)) {
+    $bookingsData = json_decode($this->details, true);
+    if (!empty($bookingsData['response']['TotalBookings']) && is_array($bookingsData['response']['TotalBookings'])) {
+        $booking = $bookingsData['response']['TotalBookings'];
+    }
+}
+$bookingDefaults = array(
+    'un_taxi_booking_count' => 0,
+    'un_bus_booking_count' => 0,
+    'un_train_booking_count' => 0,
+    'active_train_booking_count_general' => 0,
+    'active_train_booking_count_tatkal' => 0,
+    'active_train_booking_count_notbooked' => 0,
+    'un_hotel_booking_count' => 0,
+    'un_flight_booking_count' => 0,
+    'taxi_booking_created' => 0,
+    'train_booking_created' => 0,
+    'hotel_booking_created' => 0,
+    'flight_booking_created' => 0,
+    'taxi_booking_accepted' => 0,
+    'bus_booking_accepted' => 0,
+    'train_booking_accepted' => 0,
+    'hotel_booking_accepted' => 0,
+    'flight_booking_accepted' => 0,
+    'taxi_booking_assigned' => 0,
+    'bus_booking_assigned' => 0,
+    'train_booking_assigned' => 0,
+    'hotel_booking_assigned' => 0,
+    'flight_booking_assigned' => 0
+);
+$booking = array_merge($bookingDefaults, $booking);
+
+$oaDashboard = array();
+if ($isOperationAgent && $this->oa_dashboard) {
+    $oaData = json_decode($this->oa_dashboard, true);
+    if (!empty($oaData['response']['dashboard'])) {
+        $oaDashboard = $oaData['response']['dashboard'];
+    }
+}
+
+$pendingOperatorAccountApprovals = array(
+    'count' => 0,
+    'items' => array(),
+);
+if (!empty($this->pending_operator_account_approvals) && is_array($this->pending_operator_account_approvals)) {
+    $pendingOperatorAccountApprovals = $this->pending_operator_account_approvals;
+}
+$ssoHeaders = array();
+if (!empty($_SESSION['sso_debug_headers']) && is_array($_SESSION['sso_debug_headers'])) {
+    $ssoHeaders = $_SESSION['sso_debug_headers'];
+}
+
+$serviceEmailPending = array(
+    'taxi' => array('booking_email_pending' => 0, 'cancellation_email_pending' => 0),
+    'bus' => array('booking_email_pending' => 0, 'cancellation_email_pending' => 0),
+    'train' => array('booking_email_pending' => 0, 'cancellation_email_pending' => 0),
+    'flight' => array('booking_email_pending' => 0, 'cancellation_email_pending' => 0),
+    'hotel' => array('booking_email_pending' => 0, 'cancellation_email_pending' => 0),
+);
+if (!empty($oaDashboard['email_pending']) && is_array($oaDashboard['email_pending'])) {
+    foreach (array('taxi', 'bus', 'train', 'flight', 'hotel') as $svc) {
+        if (!empty($oaDashboard['email_pending'][$svc]) && is_array($oaDashboard['email_pending'][$svc])) {
+            $serviceEmailPending[$svc]['booking_email_pending'] = (int)($oaDashboard['email_pending'][$svc]['booking_email_pending'] ?? 0);
+            $serviceEmailPending[$svc]['cancellation_email_pending'] = (int)($oaDashboard['email_pending'][$svc]['cancellation_email_pending'] ?? 0);
+        }
+    }
+}
+?>
+
+<style>
+.attractive-form {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.custom-select {
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f2f2f2;
+    color: #333;
+    font-size: 12px;
+    width: 120px;
+}
+
+.oa-service-card {
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid #d1d5db;
+    background: #f8fafc;
+}
+.oa-service-card .oa-count {
+    font-size: 36px;
+    font-weight: bold;
+    line-height: 1;
+}
+.oa-service-card .oa-label {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-top: 4px;
+}
+.oa-card-taxi   { background: #FFC107; }
+.oa-card-bus    { background: #2E7D32; }
+.oa-card-train  { background: #EF6C00; }
+.oa-card-flight { background: #1E88E5; }
+.oa-card-hotel  { background: #6A1B9A; }
+
+/* Prevent duplicate sort arrows when multiple DataTables CSS styles are present */
+table.dataTable thead .sorting,
+table.dataTable thead .sorting_asc,
+table.dataTable thead .sorting_desc {
+    background-image: none !important;
+}
+/* Stat card hover */
+.oa-stat-card { transition: box-shadow .15s, transform .15s; }
+.oa-stat-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.12); transform: translateY(-2px); }
+/* Responsive: stack on very small screens */
+@media (max-width: 480px) {
+    .oa-stat-col { width: 50% !important; }
+}
+
+.oa-email-pending-loader {
+    border: 1px solid #e0e0e0;
+    border-top: 3px solid #f39c12;
+    border-radius: 6px;
+    background: #fff;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #666;
+    font-size: 13px;
+}
+
+.oa-detailed-service-card {
+    border: 1px solid #e6e6e6;
+    border-radius: 6px;
+    padding: 10px;
+    background: #fff;
+}
+
+.oa-detailed-service-title {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #34495e;
+}
+
+.oa-detailed-service-card .table {
+    margin-bottom: 0;
+}
+
+.oa-detailed-service-card .table > thead > tr > th {
+    background: #f7f9fc;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.oa-detailed-service-card .table > tbody > tr > td {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Compact DataTable pagination in OA dashboard */
+#oa-client-assigned-table_wrapper,
+#oa-service-client-pending-table_wrapper,
+#operations-analytics-table_wrapper {
+    overflow: visible;
+}
+
+#oa-client-assigned-table_wrapper .row:last-child,
+#oa-service-client-pending-table_wrapper .row:last-child,
+#operations-analytics-table_wrapper .row:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+    margin: 4px 0 0 0;
+}
+
+#oa-client-assigned-table_wrapper .row:last-child > .col-sm-5,
+#oa-service-client-pending-table_wrapper .row:last-child > .col-sm-5,
+#operations-analytics-table_wrapper .row:last-child > .col-sm-5 {
+    flex: 1 1 auto !important;
+    min-width: 0;
+    text-align: left;
+}
+
+#oa-client-assigned-table_wrapper .row:last-child > .col-sm-7,
+#oa-service-client-pending-table_wrapper .row:last-child > .col-sm-7,
+#operations-analytics-table_wrapper .row:last-child > .col-sm-7 {
+    flex: 0 0 auto !important;
+    margin-left: auto;
+    text-align: right;
+}
+
+#oa-client-assigned-table_wrapper .row:last-child > [class*="col-"],
+#oa-service-client-pending-table_wrapper .row:last-child > [class*="col-"],
+#operations-analytics-table_wrapper .row:last-child > [class*="col-"] {
+    float: none !important;
+    width: auto !important;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+#oa-client-assigned-table_wrapper .dataTables_info,
+#oa-service-client-pending-table_wrapper .dataTables_info,
+#operations-analytics-table_wrapper .dataTables_info {
+    float: none;
+    white-space: nowrap;
+    padding-top: 0;
+    color: #333;
+    text-align: left;
+}
+
+#oa-client-assigned-table_wrapper .dataTables_paginate,
+#oa-service-client-pending-table_wrapper .dataTables_paginate,
+#operations-analytics-table_wrapper .dataTables_paginate {
+    float: none;
+    margin-top: 0;
+    white-space: nowrap;
+    text-align: right;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+#oa-client-assigned-table_wrapper .pagination > li > a,
+#oa-client-assigned-table_wrapper .pagination > li > span,
+#oa-service-client-pending-table_wrapper .pagination > li > a,
+#oa-service-client-pending-table_wrapper .pagination > li > span,
+#operations-analytics-table_wrapper .pagination > li > a,
+#operations-analytics-table_wrapper .pagination > li > span {
+    border: 0 !important;
+    background: transparent !important;
+    color: #555 !important;
+    border-radius: 0 !important;
+    min-width: auto !important;
+    padding: 4px 6px !important;
+    box-shadow: none !important;
+}
+
+#oa-client-assigned-table_wrapper .pagination,
+#oa-service-client-pending-table_wrapper .pagination,
+#operations-analytics-table_wrapper .pagination {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0 !important;
+    flex-wrap: nowrap;
+    margin: 0;
+    white-space: nowrap;
+}
+
+#oa-client-assigned-table_wrapper .pagination > li,
+#oa-service-client-pending-table_wrapper .pagination > li,
+#operations-analytics-table_wrapper .pagination > li {
+    margin: 0 !important;
+}
+
+#oa-client-assigned-table_wrapper .pagination > li.active > a,
+#oa-client-assigned-table_wrapper .pagination > li.active > span,
+#oa-service-client-pending-table_wrapper .pagination > li.active > a,
+#oa-service-client-pending-table_wrapper .pagination > li.active > span,
+#operations-analytics-table_wrapper .pagination > li.active > a,
+#operations-analytics-table_wrapper .pagination > li.active > span {
+    border: 1px solid #bfc3c7 !important;
+    background: #f3f4f6 !important;
+    border-radius: 3px !important;
+    color: #333 !important;
+    min-width: 26px !important;
+    text-align: center !important;
+    padding: 3px 6px !important;
+}
+
+#oa-client-assigned-table_wrapper .pagination > li.disabled > a,
+#oa-client-assigned-table_wrapper .pagination > li.disabled > span,
+#oa-service-client-pending-table_wrapper .pagination > li.disabled > a,
+#oa-service-client-pending-table_wrapper .pagination > li.disabled > span,
+#operations-analytics-table_wrapper .pagination > li.disabled > a,
+#operations-analytics-table_wrapper .pagination > li.disabled > span {
+    color: #9aa0a6 !important;
+}
+
+#oa-client-assigned-table_wrapper .dataTables_info,
+#oa-service-client-pending-table_wrapper .dataTables_info,
+#operations-analytics-table_wrapper .dataTables_info {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#oa-client-assigned-table_wrapper .dataTables_paginate .pagination > li > a,
+#oa-client-assigned-table_wrapper .dataTables_paginate .pagination > li > span,
+#oa-service-client-pending-table_wrapper .dataTables_paginate .pagination > li > a,
+#oa-service-client-pending-table_wrapper .dataTables_paginate .pagination > li > span,
+#operations-analytics-table_wrapper .dataTables_paginate .pagination > li > a,
+#operations-analytics-table_wrapper .dataTables_paginate .pagination > li > span {
+    padding: 3px 5px !important;
+    margin: 0 !important;
+}
+
+/* Remove DataTables default paginate_button padding */
+#oa-client-assigned-table_wrapper .dataTables_paginate .paginate_button,
+#oa-service-client-pending-table_wrapper .dataTables_paginate .paginate_button,
+#operations-analytics-table_wrapper .dataTables_paginate .paginate_button,
+#oa-detailed-analytics-container .dataTables_paginate .paginate_button {
+    padding: 0 !important;
+    margin-left: 0 !important;
+}
+
+/* Tight pagination spacing for detailed analytics tables */
+#oa-detailed-analytics-container .dataTables_wrapper .row:last-child {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+    margin: 6px 0 0 0;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .row:last-child > .col-sm-5 {
+    order: 1;
+    flex: 1 1 auto !important;
+    min-width: 0;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .row:last-child > .col-sm-7 {
+    order: 2;
+    flex: 0 0 auto !important;
+    margin-left: auto;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .row:last-child > [class*="col-"] {
+    float: none !important;
+    width: auto !important;
+    max-width: none;
+    flex: 0 0 auto;
+    padding-left: 0;
+    padding-right: 0;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .dataTables_info {
+    float: none !important;
+    white-space: nowrap;
+    text-align: left;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .dataTables_paginate {
+    float: none !important;
+    white-space: nowrap;
+    text-align: right;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .pagination {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0 !important;
+    margin: 0;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .pagination > li {
+    margin: 0 !important;
+}
+#oa-detailed-analytics-container .dataTables_wrapper .pagination > li > a,
+#oa-detailed-analytics-container .dataTables_wrapper .pagination > li > span {
+    padding: 3px 5px !important;
+}
+
+@media (max-width: 768px) {
+    #oa-detailed-analytics-container .dataTables_wrapper .row:last-child {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    #oa-detailed-analytics-container .dataTables_wrapper .row:last-child > .col-sm-5,
+    #oa-detailed-analytics-container .dataTables_wrapper .row:last-child > .col-sm-7 {
+        margin-left: 0;
+    }
+    #oa-detailed-analytics-container .dataTables_wrapper .row:last-child > [class*="col-"] {
+        width: 100% !important;
+        flex: 0 0 100%;
+    }
+    #oa-detailed-analytics-container .dataTables_wrapper .dataTables_info,
+    #oa-detailed-analytics-container .dataTables_wrapper .dataTables_paginate {
+        text-align: center;
+    }
+}
+</style>
+
+<?php if (!empty($ssoHeaders)): ?>
+<div class="row" style="padding-left:20px; padding-right:20px; margin-bottom:16px;">
+    <div class="col-xs-12">
+        <div style="background:#e8f4ff; border:1px solid #9ec5fe; border-left:5px solid #0d6efd; border-radius:6px; padding:14px 16px;">
+            <div style="font-size:16px; font-weight:700; color:#084298; margin-bottom:8px;">SSO Received Headers</div>
+            <div><strong>Authorization:</strong> <?php echo htmlspecialchars($ssoHeaders['authorization'] ?? ''); ?></div>
+            <div><strong>Content-Type:</strong> <?php echo htmlspecialchars($ssoHeaders['content_type'] ?? ''); ?></div>
+            <div><strong>X-Correlation-Id:</strong> <?php echo htmlspecialchars($ssoHeaders['x_correlation_id'] ?? ''); ?></div>
+            <div><strong>Received At:</strong> <?php echo htmlspecialchars($ssoHeaders['received_at'] ?? ''); ?></div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if (!empty($_SESSION['operator_full_access']) && $_SESSION['operator_full_access'] == '1' && !empty($pendingOperatorAccountApprovals['count'])): ?>
+<div class="row" style="padding-left:20px; padding-right:20px; margin-bottom:16px;">
+    <div class="col-xs-12">
+        <div style="background:#fff8e1; border:1px solid #f0c36d; border-left:5px solid #f39c12; border-radius:6px; padding:16px 18px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                <div>
+                    <div style="font-size:20px; font-weight:700; color:#8a5a00; margin-bottom:4px;">
+                        Pending bank account approvals: <?php echo (int) $pendingOperatorAccountApprovals['count']; ?>
+                    </div>
+                    <div style="color:#7a6a43; font-size:13px;">
+                        Operator account add/edit requests are pending for approval. Recent requests are shown below.
+                    </div>
+                </div>
+                <div>
+                    <button type="button" id="toggle-pending-operator-accounts" class="btn btn-warning btn-sm">View Pending Account</button>
+                </div>
+            </div>
+
+            <?php if (!empty($pendingOperatorAccountApprovals['items'])): ?>
+            <div id="pending-operator-account-approvals-wrapper" style="margin-top:14px; overflow-x:auto; display:none;">
+                <table id="pending-operator-account-approvals-table" class="table table-bordered table-striped" style="margin-bottom:0; background:#fff;">
+                    <thead>
+                        <tr>
+                            <th>Operator</th>
+                            <th>Request</th>
+                            <th>Bank Details</th>
+                            <th>Raised By</th>
+                            <th>Raised On</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($pendingOperatorAccountApprovals['items'] as $approval): ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($approval['operator_name'] ?: 'NA'); ?></td>
+                            <td><?php echo htmlspecialchars(!empty($approval['action']) ? $approval['action'] : 'Edit'); ?></td>
+                            <td>
+                                <?php echo htmlspecialchars($approval['beneficiary_name'] ?: 'NA'); ?><br>
+                                <?php echo htmlspecialchars($approval['beneficiary_account_no'] ?: 'NA'); ?><br>
+                                <?php echo htmlspecialchars($approval['bank_name'] ?: 'NA'); ?><br>
+                                <?php echo htmlspecialchars($approval['ifsc_code'] ?: 'NA'); ?>
+                            </td>
+                            <td><?php echo htmlspecialchars($approval['edited_by_name'] ?: 'NA'); ?></td>
+                            <td><?php echo !empty($approval['created']) ? date('d M Y h:i A', strtotime($approval['created'])) : 'NA'; ?></td>
+                            <td>
+                                <?php if (!empty($approval['operator_id'])): ?>
+                                <a href="/taxivaxi/view-operator/<?php echo (int) $approval['operator_id']; ?>" class="btn btn-primary btn-xs" target="_blank">Review</a>
+                                <?php else: ?>
+                                NA
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if ($isOperationAgent): ?>
+<!-- DataTables CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap.min.css">
+
+<!-- ===== OPERATION AGENT DASHBOARD ===== -->
+<div class="row" style="padding-left:20px; padding-right:20px;">
+
+    <div class="col-xs-12">
+        <h3 style="font-weight:bold; margin-bottom:16px;">Bookings Dashboard</h3>
+    </div>
+
+    <!-- Summary Stat Cards -->
+    <?php
+    $hasServiceAccess = function ($sessionKey) use ($isSuperAdmin) {
+        if ($isSuperAdmin) return true;
+        $raw = strtolower(trim((string)($_SESSION[$sessionKey] ?? '')));
+        return in_array($raw, array('1', 'true', 'yes', 'on'), true);
+    };
+    $serviceAccessMap = array(
+        'taxi'   => $hasServiceAccess('has_taxi_booking_access'),
+        'bus'    => $hasServiceAccess('has_bus_booking_access'),
+        'train'  => $hasServiceAccess('has_train_booking_access'),
+        'flight' => $hasServiceAccess('has_flight_booking_access'),
+        'hotel'  => $hasServiceAccess('has_hotel_booking_access'),
+    );
+    $hasServiceAccessStrict = function ($sessionKey) {
+        $raw = strtolower(trim((string)($_SESSION[$sessionKey] ?? '')));
+        return in_array($raw, array('1', 'true', 'yes', 'on'), true);
+    };
+    $serviceAccessMapStrict = array(
+        'taxi'   => $hasServiceAccessStrict('has_taxi_booking_access'),
+        'bus'    => $hasServiceAccessStrict('has_bus_booking_access'),
+        'train'  => $hasServiceAccessStrict('has_train_booking_access'),
+        'flight' => $hasServiceAccessStrict('has_flight_booking_access'),
+        'hotel'  => $hasServiceAccessStrict('has_hotel_booking_access'),
+    );
+    $serviceConfig = array(
+        'taxi'   => array('label' => 'Taxi',       'url' => '/taxivaxi/taxi-bookings/1',              'assigned_url' => '/taxivaxi/taxi-bookings/2'),
+        'bus'    => array('label' => 'Bus',        'url' => '/businesstaxivaxi/busbookings',           'assigned_url' => '/businesstaxivaxi/busbookingsassigned'),
+        'train'  => array('label' => 'Train',      'url' => '/businesstaxivaxi/train-bookings',        'assigned_url' => '/businesstaxivaxi/train-bookings/2'),
+        'flight' => array('label' => 'Flight',     'url' => '/businesstaxivaxi/flight-bookings',       'assigned_url' => '/businesstaxivaxi/flight-bookings/2'),
+        'hotel'  => array('label' => 'Hotel', 'url' => '/businesstaxivaxi/hotel-bookings',        'assigned_url' => '/businesstaxivaxi/hotel-bookings/2'),
+    );
+    $accessTotalPending       = 0;
+    $accessTotalAssignedToday = 0;
+    $accessibleServices = array();
+    foreach ($serviceConfig as $svc => $info) {
+        if (empty($serviceAccessMap[$svc])) continue;
+        $accessTotalPending       += (int)($oaDashboard[$svc]['count'] ?? 0);
+        $accessTotalAssignedToday += (int)($oaDashboard[$svc]['assigned_today'] ?? 0);
+        $accessibleServices[] = $svc;
+    }
+    // Column width: distribute evenly for service cards + 1 total card
+    $cardCount   = count($accessibleServices) + 1; // +1 for Total
+    $colClass    = $cardCount <= 3 ? 'col-sm-4' : ($cardCount <= 4 ? 'col-sm-3' : ($cardCount <= 6 ? 'col-sm-2' : 'col-sm-2'));
+    ?>
+    <div class="col-xs-12" style="margin-bottom:18px;">
+        <div class="row" style="margin:0 -6px;">
+            <?php foreach ($serviceConfig as $svc => $info):
+                if (empty($serviceAccessMap[$svc])) continue;
+                $pending  = (int)($oaDashboard[$svc]['count'] ?? 0);
+                $assigned = (int)($oaDashboard[$svc]['assigned_today'] ?? 0);
+            ?>
+            <div class="<?php echo $colClass; ?> col-xs-6" style="padding:6px;">
+                <div class="oa-stat-card" style="background:#fff; border:1px solid #e0e0e0; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid <?php echo $pending > 0 ? '#e74c3c' : '#bdc3c7'; ?>;">
+                    <div style="font-size:11px; color:#777; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">
+                        <i class="fa <?php echo $info['icon'] ?? ''; ?>" style="margin-right:4px;"></i><?php echo $info['label']; ?>
+                    </div>
+                    <div style="display:flex; justify-content:space-around; align-items:flex-start; gap:4px;">
+                        <!-- Pending -->
+                        <div style="flex:1; border-right:1px solid #f0f0f0; padding-right:4px;">
+                            <div style="font-size:22px; font-weight:bold; line-height:1; margin-bottom:3px;">
+                                <?php if ($pending > 0): ?>
+                                <a href="<?php echo $info['url']; ?>" style="color:#e74c3c; text-decoration:none;"><?php echo number_format($pending); ?></a>
+                                <?php else: ?>
+                                <span style="color:#bdc3c7;">0</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="font-size:9px; color:#aaa; text-transform:uppercase; letter-spacing:.4px;">Pending</div>
+                        </div>
+                        <!-- Assigned Today -->
+                        <div style="flex:1; padding-left:4px;">
+                            <div style="font-size:22px; font-weight:bold; line-height:1; margin-bottom:3px;">
+                                <?php if ($assigned > 0): ?>
+                                <a href="<?php echo $info['assigned_url']; ?>" style="color:#27ae60; text-decoration:none;"><?php echo number_format($assigned); ?></a>
+                                <?php else: ?>
+                                <span style="color:#bdc3c7;">0</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="font-size:9px; color:#aaa; text-transform:uppercase; letter-spacing:.4px;">Assigned</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+
+            <!-- Total Card -->
+            <!--<div class="<?php echo $colClass; ?> col-xs-6" style="padding:6px;">-->
+            <!--    <div class="oa-stat-card" style="background:#2c3e50; border:1px solid #2c3e50; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid #34495e; color:#fff;">-->
+            <!--        <div style="font-size:11px; color:#bdc3c7; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">-->
+            <!--            <i class="fa fa-list" style="margin-right:4px;"></i>Total-->
+            <!--        </div>-->
+            <!--        <div style="display:flex; justify-content:space-around; align-items:flex-start; gap:4px;">-->
+                        <!-- Total Pending -->
+            <!--            <div style="flex:1; border-right:1px solid #3d5166; padding-right:4px;">-->
+            <!--                <div style="font-size:22px; font-weight:bold; line-height:1; margin-bottom:3px; color:#e74c3c;">-->
+            <!--                    <?php echo number_format($accessTotalPending); ?>-->
+            <!--                </div>-->
+            <!--                <div style="font-size:9px; color:#bdc3c7; text-transform:uppercase; letter-spacing:.4px;">Pending</div>-->
+            <!--            </div>-->
+                        <!-- Total Assigned Today -->
+            <!--            <div style="flex:1; padding-left:4px;">-->
+            <!--                <div style="font-size:22px; font-weight:bold; line-height:1; margin-bottom:3px; color:<?php echo $accessTotalAssignedToday > 0 ? '#2ecc71' : '#bdc3c7'; ?>;">-->
+            <!--                    <?php echo number_format($accessTotalAssignedToday); ?>-->
+            <!--                </div>-->
+            <!--                <div style="font-size:9px; color:#bdc3c7; text-transform:uppercase; letter-spacing:.4px;">Assigned</div>-->
+            <!--            </div>-->
+            <!--        </div>-->
+            <!--    </div>-->
+            <!--</div>-->
+        </div>
+    </div>
+
+    <?php
+    $emailPendingFilterFrom = date('Y-m-01');
+    $emailPendingFilterTo = date('Y-m-d');
+    ?>
+    <div class="col-xs-12" style="margin-bottom:18px;">
+        <div class="box box-default" style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; background:#fff;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                <div style="font-size:13px; font-weight:700; color:#555;">Email Pending Summary</div>
+                <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+                    <div>
+                        <label style="display:block; font-size:11px; color:#777; margin-bottom:3px;">From</label>
+                        <input type="date" id="oa-email-pending-from" class="form-control input-sm" value="<?php echo htmlspecialchars($emailPendingFilterFrom); ?>" style="width:150px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; color:#777; margin-bottom:3px;">To</label>
+                        <input type="date" id="oa-email-pending-to" class="form-control input-sm" value="<?php echo htmlspecialchars($emailPendingFilterTo); ?>" style="width:150px;">
+                    </div>
+                    <button type="button" id="oa-email-pending-apply" class="btn btn-primary btn-sm">Apply</button>
+                    <button type="button" id="oa-email-pending-reset" class="btn btn-default btn-sm">Reset</button>
+                </div>
+            </div>
+        <div class="row" style="margin:0 -6px;">
+            <?php
+            $serviceEmailCards = array(
+                'taxi' => array('label' => 'Taxi', 'accent' => '#f39c12', 'booking' => '#e67e22', 'cancel' => '#c0392b'),
+                'bus' => array('label' => 'Bus', 'accent' => '#3b82f6', 'booking' => '#3b82f6', 'cancel' => '#c62828'),
+                'train' => array('label' => 'Train', 'accent' => '#6366f1', 'booking' => '#6366f1', 'cancel' => '#b71c1c'),
+                'flight' => array('label' => 'Flight', 'accent' => '#22c55e', 'booking' => '#22c55e', 'cancel' => '#c62828'),
+                'hotel' => array('label' => 'Hotel', 'accent' => '#a855f7', 'booking' => '#a855f7', 'cancel' => '#ad1457'),
+            );
+            foreach ($serviceEmailCards as $svc => $meta):
+                if (empty($serviceAccessMapStrict[$svc])) continue;
+                $bookingPending = (int)($serviceEmailPending[$svc]['booking_email_pending'] ?? 0);
+                $cancelPending = (int)($serviceEmailPending[$svc]['cancellation_email_pending'] ?? 0);
+            ?>
+            <div class="col-md-2 col-sm-4 col-xs-6" style="padding:4px;">
+                <div class="oa-stat-card" style="background:#fff; border:1px solid #e0e0e0; border-radius:6px; padding:8px 8px; border-top:3px solid <?php echo htmlspecialchars($meta['accent']); ?>;">
+                    <div style="font-size:11px; color:#666; font-weight:700; text-transform:uppercase; letter-spacing:.3px; margin-bottom:6px; text-align:center;">
+                        <?php echo htmlspecialchars($meta['label']); ?>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:6px;">
+                        <div style="flex:1; border-right:1px solid #f0f0f0; padding-right:4px; text-align:center;">
+                            <div style="font-size:9px; color:#888; text-transform:uppercase;">Booking Email</div>
+                            <div style="font-size:20px; font-weight:bold; line-height:1.2;">
+                                <a href="/businesstaxivaxi/email-pending/<?php echo $svc; ?>/booking" style="color:<?php echo htmlspecialchars($meta['booking']); ?>; text-decoration:none;" title="Open <?php echo htmlspecialchars($meta['label']); ?> pending booking emails"><span id="oa-email-pending-<?php echo $svc; ?>-booking"><?php echo number_format($bookingPending); ?></span></a>
+                            </div>
+                        </div>
+                        <div style="flex:1; padding-left:4px; text-align:center;">
+                            <div style="font-size:9px; color:#888; text-transform:uppercase;">Cancellation Email</div>
+                            <div style="font-size:20px; font-weight:bold; line-height:1.2;">
+                                <a href="/businesstaxivaxi/email-pending/<?php echo $svc; ?>/cancellation" style="color:<?php echo htmlspecialchars($meta['cancel']); ?>; text-decoration:none;" title="Open <?php echo htmlspecialchars($meta['label']); ?> pending cancellation emails"><span id="oa-email-pending-<?php echo $svc; ?>-cancel"><?php echo number_format($cancelPending); ?></span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        </div>
+    </div>
+
+    <!-- Two tables side by side -->
+    <div class="col-xs-12" style="margin-bottom:20px;">
+        <div class="row">
+
+            <!-- Left: Service-wise Client Pending Booking Details -->
+            <div class="col-md-6 col-xs-12">
+                <div class="box box-default">
+                    <div class="box-header with-border">
+                        <h3 class="box-title" style="font-size:14px; font-weight:bold;">Client-wise Pending Booking Details</h3>
+                    </div>
+                    <div class="box-body" style="overflow-x:auto;">
+                        <?php
+                        $serviceClientPendingRows = array();
+                        if (!empty($oaDashboard['service_client_pending']) && is_array($oaDashboard['service_client_pending'])) {
+                            foreach ($oaDashboard['service_client_pending'] as $scpRow) {
+                                $serviceRaw = strtolower(trim((string)($scpRow['service'] ?? '')));
+                                if ($serviceRaw === 'cab') $serviceRaw = 'taxi';
+                                if ($serviceRaw === 'air' || $serviceRaw === 'airline') $serviceRaw = 'flight';
+                                if (!empty($serviceAccessMapStrict[$serviceRaw])) {
+                                    $serviceClientPendingRows[] = $scpRow;
+                                }
+                            }
+                        }
+                        ?>
+                        <?php if (!empty($serviceClientPendingRows)): ?>
+                        <table id="oa-service-client-pending-table" class="table table-striped table-bordered" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Service</th>
+                                    <th>Client Name</th>
+                                    <th>Pending Bookings</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($serviceClientPendingRows as $i => $scp): ?>
+                                <tr>
+                                    <td><?php echo $i + 1; ?></td>
+                                    <td><?php echo htmlspecialchars($scp['service'] ?? '-'); ?></td>
+                                    <td><?php echo htmlspecialchars($scp['client_name'] ?? '-'); ?></td>
+                                    <td><?php echo (int)($scp['pending_count'] ?? 0); ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                        <?php else: ?>
+                        <p style="color:#888; margin:0;">No pending client bookings found.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Client-wise Booking Assigned by Me (service-wise) -->
+            <?php
+            $assignedServiceLabels = array(
+                'taxi'   => 'Taxi',
+                'bus'    => 'Bus',
+                'train'  => 'Train',
+                'flight' => 'Flight',
+                'hotel'  => 'Hotel',
+            );
+            $allAssignedRows = array();
+            $todayStr = date('Y-m-d');
+            foreach ($assignedServiceLabels as $svc => $svcLabel) {
+                if (empty($serviceAccessMap[$svc])) continue;
+                if (empty($oaDashboard[$svc]['client_assigned'])) continue;
+                foreach ($oaDashboard[$svc]['client_assigned'] as $ca) {
+                    $assignedDateRaw = (string)($ca['assigned_date'] ?? $ca['assigned_datetime'] ?? $ca['updated'] ?? $ca['created'] ?? '');
+                    if ($assignedDateRaw === '') {
+                        continue;
+                    }
+                    $assignedTs = strtotime($assignedDateRaw);
+                    if (!$assignedTs || date('Y-m-d', $assignedTs) !== $todayStr) {
+                        continue;
+                    }
+                    $ca['_service'] = $svcLabel;
+                    $allAssignedRows[] = $ca;
+                }
+            }
+            ?>
+            <div class="col-md-6 col-xs-12">
+                <div class="box box-success">
+                    <div class="box-header with-border" style="padding:10px 15px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; width:100%;">
+                            <div style="flex:1; min-width:0;">
+                                <h3 class="box-title" style="font-size:14px; font-weight:bold; margin:-15px; float:none;">Client-wise Booking Assigned Details</h3>
+                                <div id="oa-assigned-date-range" style="font-size:11px; color:#888; margin-top:2px;">Today's</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; white-space:nowrap;">
+                                <label style="margin:0; font-size:12px; font-weight:normal;">From:</label>
+                                <input type="date" id="oa-assigned-from" class="form-control input-sm" value="<?php echo $todayStr; ?>" style="width:120px;">
+                                <label style="margin:0; font-size:12px; font-weight:normal;">To:</label>
+                                <input type="date" id="oa-assigned-to" class="form-control input-sm" value="<?php echo $todayStr; ?>" style="width:120px;">
+                                <button id="oa-assigned-filter-btn" class="btn btn-xs btn-primary" style="padding:6px">Apply</button>
+                                
+                              <!---  <button id="oa-assigned-download-csv-btn" class="btn btn-xs btn-success" style="padding:6px;" title="Download assigned bookings report"><i class="fa fa-download"></i> Download Report</button>  --->
+                            </div>
+                        </div>
+                        <div id="oa-assigned-download-service-panel" style="display:none; margin-top:10px; text-align:right;">
+                            <div style="display:inline-flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid #d2d6de; border-radius:4px; background:#fafafa;">
+                                <label style="margin:0; font-size:12px; font-weight:normal;">Select service for download:</label>
+                                <select id="oa-assigned-download-service" class="form-control input-sm" style="width:120px;">
+                                    <?php if (!empty($serviceAccessMapStrict['taxi'])): ?><option value="taxi">Taxi</option><?php endif; ?>
+                                    <?php if (!empty($serviceAccessMapStrict['bus'])): ?><option value="bus">Bus</option><?php endif; ?>
+                                    <?php if (!empty($serviceAccessMapStrict['train'])): ?><option value="train">Train</option><?php endif; ?>
+                                    <?php if (!empty($serviceAccessMapStrict['flight'])): ?><option value="flight">Flight</option><?php endif; ?>
+                                    <?php if (!empty($serviceAccessMapStrict['hotel'])): ?><option value="hotel">Hotel</option><?php endif; ?>
+                                </select>
+                                <button id="oa-assigned-download-confirm-btn" class="btn btn-xs btn-success" style="padding:6px;"><i class="fa fa-check"></i> Generate</button>
+                                <button id="oa-assigned-download-cancel-btn" class="btn btn-xs btn-default" style="padding:6px;">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    <?php
+                    $serviceDetailUrls = array(
+                        'Taxi'   => '/businesstaxivaxi/viewBooking/',
+                        'Bus'    => '/businesstaxivaxi/viewBusBooking/',
+                        'Train'  => '/businesstaxivaxi/viewTrainBooking/',
+                        'Flight' => '/businesstaxivaxi/viewFlightBooking/',
+                        'Hotel'  => '/businesstaxivaxi/viewHotelBooking/',
+                    );
+                    ?>
+                    <div style="position:relative;">
+                        <div id="oa-assigned-loader" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.8); z-index:10; text-align:center; padding-top:40px;">
+                            <i class="fa fa-spinner fa-spin fa-2x" style="color:#3c8dbc;"></i>
+                            <div style="margin-top:8px; font-size:13px; color:#555;">Loading...</div>
+                        </div>
+                        <div class="box-body" style="overflow-x:auto;">
+                        <table id="oa-client-assigned-table" class="table table-striped table-bordered" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Client Name</th>
+                                    <th>Booking ID</th>
+                                    <th>Booking Date &amp; Time</th>
+                                    <th>Assigned Date &amp; Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (!empty($allAssignedRows)): ?>
+                                <?php foreach ($allAssignedRows as $ca):
+                                    $svcLabel = $ca['_service'] ?? '';
+                                    $detailUrl = ($serviceDetailUrls[$svcLabel] ?? '') . ($ca['booking_id'] ?? '');
+                                    $refNo = $ca['reference_no'] ?? ($ca['booking_id'] ?? '-');
+                                ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($svcLabel); ?></td>
+                                    <td><?php echo htmlspecialchars($ca['client_name'] ?? '-'); ?></td>
+                                    <td><?php if (!empty($ca['booking_id']) && !empty($serviceDetailUrls[$svcLabel])): ?>
+                                        <a href="<?php echo $detailUrl; ?>" target="_blank"><?php echo htmlspecialchars($refNo); ?></a>
+                                        <?php else: echo htmlspecialchars($refNo); endif; ?></td>
+                                    <td><?php echo htmlspecialchars(preg_replace('/(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})\.\d+/', '$1', $ca['booking_date'] ?? '-')); ?></td>
+                                    <td><?php echo !empty($ca['assigned_date']) ? htmlspecialchars(preg_replace('/(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})\.\d+/', '$1', $ca['assigned_date'])) : '-'; ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                                <?php else: ?>
+                                <tr><td colspan="5" style="text-align:center; color:#888;">No bookings assigned today.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Operations Analytics -->
+    <?php if ($canViewOperationAnalytics): ?>
+    <?php
+    $currentUserId = (string)($_SESSION['taxivaxi_user_id'] ?? '');
+    $currentUsername = (string)($_SESSION['taxivaxi_username'] ?? '');
+    $analyticsRawRows = array();
+    $analyticsContainer = array();
+    if (!empty($oaDashboard['operation_analytics']) && is_array($oaDashboard['operation_analytics'])) {
+        $analyticsContainer = $oaDashboard['operation_analytics'];
+    } elseif (!empty($oaDashboard['operations_analytics']) && is_array($oaDashboard['operations_analytics'])) {
+        $analyticsContainer = $oaDashboard['operations_analytics'];
+    } elseif (!empty($oaDashboard['agent_analytics']) && is_array($oaDashboard['agent_analytics'])) {
+        $analyticsContainer = $oaDashboard['agent_analytics'];
+    }
+    if (!empty($analyticsContainer['agents']) && is_array($analyticsContainer['agents'])) {
+        $analyticsRawRows = $analyticsContainer['agents'];
+    } elseif (!empty($analyticsContainer['rows']) && is_array($analyticsContainer['rows'])) {
+        $analyticsRawRows = $analyticsContainer['rows'];
+    } elseif (!empty($analyticsContainer[0]) && is_array($analyticsContainer[0])) {
+        $analyticsRawRows = $analyticsContainer;
+    }
+
+    $serviceWiseRows = array();
+    $assignedTodayOverallFromServiceCards = 0;
+    $assignedMonthOverallFromServiceCards = 0;
+    $todayDate = date('Y-m-d');
+    $currentMonth = date('Y-m');
+    $serviceOrderForAnalytics = array('taxi', 'bus', 'train', 'flight', 'hotel');
+    $serviceLossBookings = array('taxi' => 0, 'bus' => 0, 'train' => 0, 'flight' => 0, 'hotel' => 0);
+    foreach (array('taxi', 'bus', 'train', 'flight', 'hotel') as $svcCountCard) {
+        if (empty($serviceAccessMap[$svcCountCard])) continue;
+        $assignedTodayOverallFromServiceCards += (int)($oaDashboard[$svcCountCard]['assigned_today'] ?? 0);
+        $assignedMonthOverallFromServiceCards += (int)($oaDashboard[$svcCountCard]['assigned_month'] ?? 0);
+    }
+    foreach ($serviceOrderForAnalytics as $svcForAssignedCount) {
+        if (empty($serviceAccessMap[$svcForAssignedCount])) continue;
+        if (empty($oaDashboard[$svcForAssignedCount]['client_assigned']) || !is_array($oaDashboard[$svcForAssignedCount]['client_assigned'])) continue;
+        foreach ($oaDashboard[$svcForAssignedCount]['client_assigned'] as $assignedRow) {
+            $clientPrice = (float)($assignedRow['client_price'] ?? $assignedRow['total'] ?? 0);
+            $paidByTaxivaxi = (float)($assignedRow['paid_by_taxivaxi'] ?? $assignedRow['operator_total'] ?? 0);
+            if ($paidByTaxivaxi > $clientPrice) {
+                $serviceLossBookings[$svcForAssignedCount]++;
+            }
+        }
+    }
+    foreach ($serviceOrderForAnalytics as $svcForAnalyticsRow) {
+        if (empty($serviceAccessMap[$svcForAnalyticsRow])) continue;
+        $serviceMonthCount = (int)($oaDashboard[$svcForAnalyticsRow]['assigned_month'] ?? 0);
+        $serviceWiseRows[] = array(
+            'service' => ucfirst($svcForAnalyticsRow),
+            'bookings_month' => $serviceMonthCount,
+            'loss_bookings' => (int)($oaDashboard[$svcForAnalyticsRow]['loss_bookings'] ?? $serviceLossBookings[$svcForAnalyticsRow] ?? 0),
+            'total_loss' => (float)($oaDashboard[$svcForAnalyticsRow]['loss_amount'] ?? $oaDashboard[$svcForAnalyticsRow]['total_loss'] ?? 0),
+            'total_profit' => (float)($oaDashboard[$svcForAnalyticsRow]['total_profit'] ?? 0),
+            'profit_per_booking' => ($serviceMonthCount > 0 ? ((float)($oaDashboard[$svcForAnalyticsRow]['total_profit'] ?? 0) / $serviceMonthCount) : 0.0),
+            'missing_user_mobile_email' => (int)($oaDashboard[$svcForAnalyticsRow]['missing_user_mobile_email'] ?? 0),
+            'missing_passport_pan' => (int)($oaDashboard[$svcForAnalyticsRow]['missing_passport_pan'] ?? 0),
+        );
+    }
+    $serviceWiseMonthTotal = 0;
+    $serviceWiseLossTotal = 0;
+    $serviceWiseTotalLossAmount = 0.0;
+    $serviceWiseTotalProfitAmount = 0.0;
+    $serviceWiseMissingUserTotal = 0;
+    $serviceWiseMissingPassportPanTotal = 0;
+    foreach ($serviceWiseRows as $serviceWiseRow) {
+        $serviceWiseMonthTotal += (int)$serviceWiseRow['bookings_month'];
+        $serviceWiseLossTotal += (int)$serviceWiseRow['loss_bookings'];
+        $serviceWiseTotalLossAmount += (float)($serviceWiseRow['total_loss'] ?? 0);
+        $serviceWiseTotalProfitAmount += (float)($serviceWiseRow['total_profit'] ?? 0);
+        $serviceWiseMissingUserTotal += (int)($serviceWiseRow['missing_user_mobile_email'] ?? 0);
+        $serviceWiseMissingPassportPanTotal += (int)($serviceWiseRow['missing_passport_pan'] ?? 0);
+    }
+    $serviceWiseProfitPerBookingTotal = ($serviceWiseMonthTotal > 0 ? ($serviceWiseTotalProfitAmount / $serviceWiseMonthTotal) : 0.0);
+    ?>
+   
+    <div id="oa-operations-analytics-section" class="col-xs-12" style="margin-bottom:18px;">
+        <div class="box box-primary">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size:15px; font-weight:bold;">
+                    Operations Analytics
+                  
+                </h3>
+            </div>
+            <div class="box-body" style="overflow-x:auto;">
+                <table id="operations-analytics-table" class="table table-bordered table-striped" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Bookings This Month</th>
+                            <th>Escalations</th>
+                            <th>Loss Bookings</th>
+                            <th>Total Loss</th>
+                            <th>User Mobile/Email Missing</th>
+                            <th>Passport/PAN Missing (Intl Hotel/Flight)</th>
+                            <th>Profit/Booking</th>
+                            <th>Total Profit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($serviceWiseRows as $row): ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($row['service']); ?></td>
+                            <td><?php echo number_format((int)$row['bookings_month']); ?></td>
+                            <td>NA</td>
+                            <td><?php echo number_format((int)($row['loss_bookings'] ?? 0)); ?></td>
+                            <td><?php echo number_format((float)($row['total_loss'] ?? 0), 2, '.', ''); ?></td>
+                            <td><?php echo number_format((int)($row['missing_user_mobile_email'] ?? 0)); ?></td>
+                            <td><?php echo number_format((int)($row['missing_passport_pan'] ?? 0)); ?></td>
+                            <td><?php echo number_format((float)($row['profit_per_booking'] ?? 0), 2, '.', ''); ?></td>
+                            <td><?php echo number_format((float)($row['total_profit'] ?? 0), 2, '.', ''); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <?php if ($canViewDetailedAnalytics): ?>
+    <div id="oa-detailed-analytics-section" class="col-xs-12" style="margin-bottom:18px;">
+        <div class="box box-default">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size:15px; font-weight:bold;">
+                    Service Wise Detailed Analytics
+                    <small style="margin-left:8px; color:#777;">Agent-wise monthly assigned, loss bookings and loss amount</small>
+                </h3>
+            </div>
+            <div class="box-body">
+                <div id="oa-detailed-analytics-container" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+ 
+    <?php endif; ?>
+    <?php endif; ?>
+
+</div>
+
+<!-- DataTables JS (initialise all OA tables) -->
+<script defer src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script defer src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap.min.js"></script>
+<script>
+var oaAssignedDT = null;
+var oaOperationsDT = null;
+var pendingOperatorAccountsDT = null;
+var oaAssignedApiUrl = '<?php echo TAXIVAXI_OA_DASHBOARD; ?>';
+var oaEmailPendingApiUrl = oaAssignedApiUrl;
+var oaDetailedAnalyticsApiUrl = '<?php echo API_BASE_URL; ?>getOperationAgentServiceDetailedAnalytics';
+var oaAssignedToken  = '<?php echo htmlspecialchars($_SESSION['access_token_business_taxivaxi'] ?? ''); ?>';
+var oaDashboardPrefetch = <?php echo json_encode($oaDashboard, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var oaCanLoadDetailedAnalytics = <?php echo $canViewDetailedAnalytics ? 'true' : 'false'; ?>;
+var oaCurrentUserId = '<?php echo htmlspecialchars((string)($_SESSION['taxivaxi_user_id'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>';
+var oaCurrentUsername = '<?php echo htmlspecialchars((string)($_SESSION['taxivaxi_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>';
+var oaServiceAccess = <?php echo json_encode(array(
+    'taxi' => !empty($serviceAccessMapStrict['taxi']),
+    'bus' => !empty($serviceAccessMapStrict['bus']),
+    'train' => !empty($serviceAccessMapStrict['train']),
+    'flight' => !empty($serviceAccessMapStrict['flight']),
+    'hotel' => !empty($serviceAccessMapStrict['hotel']),
+), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var oaDataTableConfig = { pageLength: 10, order: [[4,'desc']], responsive: false, deferRender: true, autoWidth: false };
+var oaServiceOrder = ['taxi', 'bus', 'train', 'flight', 'hotel'];
+var oaServiceLabels = { taxi: 'Taxi', bus: 'Bus', train: 'Train', flight: 'Flight', hotel: 'Hotel' };
+
+function getAllowedServicesCsv() {
+    var allowed = [];
+    $.each(oaServiceOrder, function(_, svc) {
+        if (oaServiceAccess[svc]) allowed.push(svc);
+    });
+    return allowed.join(',');
+}
+
+function escHtml(str) {
+    return $('<div>').text(str == null ? '' : String(str)).html();
+}
+
+function formatLocalYMD(dateObj) {
+    var d = dateObj instanceof Date ? dateObj : new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+
+function trimDt(val) {
+    var s = String(val || '').trim();
+    // strip microseconds: "2026-05-30 12:54:00.000000" → "2026-05-30 12:54:00"
+    return s.replace(/(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})\.\d+/, '$1');
+}
+
+function extractYmdFromDateTime(rawValue) {
+    var raw = String(rawValue || '').trim();
+    if (!raw) return '';
+    var m = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+        return m[1] + '-' + m[2] + '-' + m[3];
+    }
+    var dt = new Date(raw);
+    if (!isNaN(dt.getTime())) {
+        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    }
+    return '';
+}
+
+function computeServiceWiseRowsFromDashboard(dashboard) {
+    var rows = [];
+    var order = ['taxi', 'bus', 'train', 'flight', 'hotel'];
+    var lossByService = { taxi: 0, bus: 0, train: 0, flight: 0, hotel: 0 };
+    var derivedByService = {
+        taxi: { total_loss: 0, total_profit: 0, missing_user_mobile_email: 0 },
+        bus: { total_loss: 0, total_profit: 0, missing_user_mobile_email: 0 },
+        train: { total_loss: 0, total_profit: 0, missing_user_mobile_email: 0 },
+        flight: { total_loss: 0, total_profit: 0, missing_user_mobile_email: 0 },
+        hotel: { total_loss: 0, total_profit: 0, missing_user_mobile_email: 0 }
+    };
+    var summaryByService = {
+        taxi: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        bus: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        train: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        flight: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        hotel: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 }
+    };
+    var summaryRows = [];
+    var summaryByServiceAll = {
+        taxi: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        bus: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        train: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        flight: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        hotel: { assigned_count: 0, loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 }
+    };
+    var matchedAgentSummaryCount = 0;
+
+    if (dashboard && Array.isArray(dashboard.service_assigned_by_summary)) {
+        summaryRows = dashboard.service_assigned_by_summary;
+    } else if (dashboard && dashboard.operation_analytics && Array.isArray(dashboard.operation_analytics.rows)) {
+        summaryRows = dashboard.operation_analytics.rows;
+    } else if (dashboard && dashboard.operations_analytics && Array.isArray(dashboard.operations_analytics.rows)) {
+        summaryRows = dashboard.operations_analytics.rows;
+    }
+
+    $.each(summaryRows, function(_, row) {
+        if (!row) return;
+        var svc = normalizeServiceKey(row.service || row.service_name || row.service_type || row.booking_service || '');
+        if (summaryByServiceAll[svc]) {
+            summaryByServiceAll[svc].assigned_count += parseInt(row.assigned_count || row.monthly_assigned_count || row.bookings_month || row.bookings || 0, 10) || 0;
+            summaryByServiceAll[svc].loss_bookings += parseInt(row.loss_bookings || row.total_loss_bookings || 0, 10) || 0;
+            summaryByServiceAll[svc].total_loss += toFloatSafe(row.total_loss, row.loss_amount, row.total_loss_amount, row.assigned_loss);
+            summaryByServiceAll[svc].total_profit += toFloatSafe(row.total_profit, row.profit, row.profit_amount, row.total_profit_amount, row.assigned_profit);
+            summaryByServiceAll[svc].missing_user_mobile_email += parseInt(row.missing_user_mobile_email || row.user_mobile_email_missing || 0, 10) || 0;
+            summaryByServiceAll[svc].missing_passport_pan += parseInt(row.missing_passport_pan || row.passport_pan_missing || 0, 10) || 0;
+        }
+
+        var rowId = String(row.agent_id || row.assigned_by_id || row.taxivaxi_user_id || row.user_id || '').trim();
+        var rowName = String(row.agent_name || row.assigned_by || row.assigned_by_name || row.name || '').trim().toLowerCase();
+        var currId = String(oaCurrentUserId || '').trim();
+        var currName = String(oaCurrentUsername || '').trim().toLowerCase();
+        var isSameAgent = false;
+        if (currId && rowId) {
+            isSameAgent = (rowId === currId);
+        } else if (currName && rowName) {
+            isSameAgent = (rowName === currName);
+        }
+        if (!isSameAgent) return;
+
+        if (!summaryByService[svc]) return;
+        matchedAgentSummaryCount++;
+        summaryByService[svc].assigned_count += parseInt(row.assigned_count || row.monthly_assigned_count || row.bookings_month || row.bookings || 0, 10) || 0;
+        summaryByService[svc].loss_bookings += parseInt(row.loss_bookings || row.total_loss_bookings || 0, 10) || 0;
+        summaryByService[svc].total_loss += toFloatSafe(row.total_loss, row.loss_amount, row.total_loss_amount, row.assigned_loss);
+        summaryByService[svc].total_profit += toFloatSafe(row.total_profit, row.profit, row.profit_amount, row.total_profit_amount, row.assigned_profit);
+        summaryByService[svc].missing_user_mobile_email += parseInt(row.missing_user_mobile_email || row.user_mobile_email_missing || 0, 10) || 0;
+        summaryByService[svc].missing_passport_pan += parseInt(row.missing_passport_pan || row.passport_pan_missing || 0, 10) || 0;
+    });
+
+    $.each(order, function(_, svc) {
+        if (!oaServiceAccess[svc]) return;
+        var assigned = (dashboard && dashboard[svc] && Array.isArray(dashboard[svc].client_assigned)) ? dashboard[svc].client_assigned : [];
+        $.each(assigned, function(__, r) {
+            var cp = toFloatSafe(r.client_price, r.total);
+            var pb = toFloatSafe(r.paid_by_taxivaxi, r.operator_total);
+            if (pb > cp) {
+                lossByService[svc]++;
+                derivedByService[svc].total_loss += (pb - cp);
+            } else if (cp > pb) {
+                derivedByService[svc].total_profit += (cp - pb);
+            }
+
+            var em = String(r.user_email || r.email || r.spoc_email || '').trim();
+            var mb = String(r.user_mobile || r.contact || r.spoc_contact || r.phone || '').trim();
+            if (!em || !mb) derivedByService[svc].missing_user_mobile_email++;
+        });
+    });
+
+    $.each(order, function(_, svc) {
+        if (!oaServiceAccess[svc]) return;
+        var hasMatchedSummary = matchedAgentSummaryCount > 0;
+        var summarySource = hasMatchedSummary ? summaryByService[svc] : summaryByServiceAll[svc];
+        var monthCount = hasMatchedSummary
+            ? (parseInt(summarySource.assigned_count || 0, 10) || 0)
+            : (parseInt((dashboard && dashboard[svc] ? dashboard[svc].assigned_month : 0) || 0, 10));
+        var svcTotalProfit = toFloatSafe(dashboard && dashboard[svc] ? dashboard[svc].total_profit : 0);
+        var svcTotalLoss = toFloatSafe(dashboard && dashboard[svc] ? dashboard[svc].loss_amount : 0, dashboard && dashboard[svc] ? dashboard[svc].total_loss : 0);
+        var svcLossBookings = parseInt((dashboard && dashboard[svc] ? dashboard[svc].loss_bookings : 0) || 0, 10);
+        var svcMissingUser = parseInt((dashboard && dashboard[svc] ? dashboard[svc].missing_user_mobile_email : 0) || 0, 10);
+        var svcMissingPan = parseInt((dashboard && dashboard[svc] ? dashboard[svc].missing_passport_pan : 0) || 0, 10);
+
+        if (svcTotalProfit === 0 && summarySource.total_profit !== 0) svcTotalProfit = summarySource.total_profit;
+        if (svcTotalLoss === 0 && summarySource.total_loss !== 0) svcTotalLoss = summarySource.total_loss;
+        if (svcLossBookings === 0 && summarySource.loss_bookings !== 0) svcLossBookings = summarySource.loss_bookings;
+        if (svcMissingUser === 0 && summarySource.missing_user_mobile_email !== 0) svcMissingUser = summarySource.missing_user_mobile_email;
+        if (svcMissingPan === 0 && summarySource.missing_passport_pan !== 0) svcMissingPan = summarySource.missing_passport_pan;
+
+        if (svcLossBookings === 0 && lossByService[svc] > 0) svcLossBookings = lossByService[svc];
+        if (svcTotalLoss === 0 && derivedByService[svc].total_loss !== 0) svcTotalLoss = derivedByService[svc].total_loss;
+        if (svcTotalProfit === 0 && derivedByService[svc].total_profit !== 0) svcTotalProfit = derivedByService[svc].total_profit;
+        if (svcMissingUser === 0 && derivedByService[svc].missing_user_mobile_email !== 0) svcMissingUser = derivedByService[svc].missing_user_mobile_email;
+
+        rows.push({
+            service: oaServiceLabels[svc] || svc,
+            bookings_month: monthCount,
+            loss_bookings: svcLossBookings,
+            total_loss: svcTotalLoss,
+            total_profit: svcTotalProfit,
+            profit_per_booking: monthCount > 0 ? (svcTotalProfit / monthCount) : 0,
+            missing_user_mobile_email: svcMissingUser,
+            missing_passport_pan: svcMissingPan
+        });
+    });
+
+    return rows;
+}
+
+function renderOperationsAnalyticsTableFromRows(serviceWiseRows) {
+    var $table = $('#operations-analytics-table');
+    if (!$table.length) return;
+
+    var totals = {
+        bookings_month: 0,
+        loss_bookings: 0,
+        total_loss: 0,
+        total_profit: 0,
+        missing_user_mobile_email: 0,
+        missing_passport_pan: 0
+    };
+    var html = '';
+
+    $.each(serviceWiseRows || [], function(_, row) {
+        totals.bookings_month += parseInt(row.bookings_month || 0, 10) || 0;
+        totals.loss_bookings += parseInt(row.loss_bookings || 0, 10) || 0;
+        totals.total_loss += toFloatSafe(row.total_loss);
+        totals.total_profit += toFloatSafe(row.total_profit);
+        totals.missing_user_mobile_email += parseInt(row.missing_user_mobile_email || 0, 10) || 0;
+        totals.missing_passport_pan += parseInt(row.missing_passport_pan || 0, 10) || 0;
+
+        html += '<tr>' +
+            '<td>' + escHtml(row.service || '-') + '</td>' +
+            '<td>' + escHtml((parseInt(row.bookings_month || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+            '<td>NA</td>' +
+            '<td>' + escHtml((parseInt(row.loss_bookings || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+            '<td>' + escHtml(toFloatSafe(row.total_loss).toFixed(2)) + '</td>' +
+            '<td>' + escHtml((parseInt(row.missing_user_mobile_email || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+            '<td>' + escHtml((parseInt(row.missing_passport_pan || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+            '<td>' + escHtml((toFloatSafe(row.profit_per_booking)).toFixed(2)) + '</td>' +
+            '<td>' + escHtml((toFloatSafe(row.total_profit)).toFixed(2)) + '</td>' +
+        '</tr>';
+    });
+
+    if (oaOperationsDT) { oaOperationsDT.destroy(); oaOperationsDT = null; }
+    $table.find('tbody').html(html);
+    oaOperationsDT = $table.DataTable({ pageLength: 10, order: [[1,'desc']], responsive: false, deferRender: true, autoWidth: false });
+}
+
+function isOperationsFinancialAllZero() {
+    var $table = $('#operations-analytics-table');
+    if (!$table.length) return false;
+    var allZero = true;
+    $table.find('tbody tr').each(function() {
+        var $tds = $(this).find('td');
+        if ($tds.length < 9) return;
+        var lossBookings = parseInt(String($tds.eq(3).text() || '0').replace(/,/g, ''), 10) || 0;
+        var totalLoss = toFloatSafe($tds.eq(4).text());
+        var totalProfit = toFloatSafe($tds.eq(8).text());
+        if (lossBookings !== 0 || totalLoss !== 0 || totalProfit !== 0) {
+            allZero = false;
+            return false;
+        }
+    });
+    return allZero;
+}
+
+function loadOperationsAnalyticsSummary(onDone) {
+    if (!oaAssignedApiUrl) return;
+    $.ajax({
+        url: oaAssignedApiUrl,
+        type: 'post',
+        timeout: 45000,
+        data: { access_token: oaAssignedToken, force_financial_enrichment: 1, allowed_services: getAllowedServicesCsv() },
+        success: function(response) {
+            if (!response || response.success != '1' || !response.response || !response.response.dashboard) return;
+            renderOperationsAnalyticsTableFromRows(computeServiceWiseRowsFromDashboard(response.response.dashboard));
+        },
+        complete: function() {
+            if (typeof onDone === 'function') onDone();
+        }
+    });
+}
+
+function patchOperationsFinancialsFromDetailed(grouped) {
+    var $table = $('#operations-analytics-table');
+    if (!$table.length || !grouped) return;
+
+    var totals = {
+        taxi: { loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        bus: { loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        train: { loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        flight: { loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 },
+        hotel: { loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 }
+    };
+
+    $.each(oaServiceOrder, function(_, svc) {
+        var rows = Array.isArray(grouped[svc]) ? grouped[svc] : [];
+        $.each(rows, function(__, row) {
+            totals[svc].loss_bookings += parseInt(row.loss_bookings || 0, 10) || 0;
+            totals[svc].total_loss += toFloatSafe(row.total_loss, row.loss_amount);
+            totals[svc].total_profit += toFloatSafe(row.total_profit, row.profit);
+            totals[svc].missing_user_mobile_email += parseInt(row.missing_user_mobile_email || 0, 10) || 0;
+            totals[svc].missing_passport_pan += parseInt(row.missing_passport_pan || 0, 10) || 0;
+        });
+    });
+
+    var grand = { loss_bookings: 0, total_loss: 0, total_profit: 0, missing_user_mobile_email: 0, missing_passport_pan: 0 };
+    $.each(oaServiceOrder, function(_, svc) {
+        grand.loss_bookings += totals[svc].loss_bookings;
+        grand.total_loss += totals[svc].total_loss;
+        grand.total_profit += totals[svc].total_profit;
+        grand.missing_user_mobile_email += totals[svc].missing_user_mobile_email;
+        grand.missing_passport_pan += totals[svc].missing_passport_pan;
+    });
+
+    $table.find('tbody tr').each(function() {
+        var $tds = $(this).find('td');
+        if ($tds.length < 9) return;
+        var serviceName = String($tds.eq(0).text() || '').trim().toLowerCase();
+        var svc = serviceName === 'total' ? 'total' : normalizeServiceKey(serviceName);
+        var m = svc === 'total' ? grand : totals[svc];
+        if (!m) return;
+
+        var bookingsMonth = parseInt(String($tds.eq(1).text() || '0').replace(/,/g, ''), 10) || 0;
+        var ppb = bookingsMonth > 0 ? (m.total_profit / bookingsMonth) : 0;
+        $tds.eq(3).text((m.loss_bookings || 0).toLocaleString('en-IN'));
+        $tds.eq(4).text((m.total_loss || 0).toFixed(2));
+        $tds.eq(5).text((m.missing_user_mobile_email || 0).toLocaleString('en-IN'));
+        $tds.eq(6).text((m.missing_passport_pan || 0).toLocaleString('en-IN'));
+        $tds.eq(7).text((ppb || 0).toFixed(2));
+        $tds.eq(8).text((m.total_profit || 0).toFixed(2));
+    });
+}
+
+function loadOperationsFinancialsFromDetailedApi() {
+    // Intentionally no-op: Operations Analytics must remain independent from
+    // Service Wise Detailed Analytics data flow.
+}
+
+function initOaAssignedTable() {
+    enforceAssignedTableDateFilter();
+    var hasRows = $('#oa-client-assigned-table tbody tr td').length > 0 &&
+                  $('#oa-client-assigned-table tbody tr td:first').attr('colspan') !== '5';
+    if (hasRows) {
+        oaAssignedDT = $('#oa-client-assigned-table').DataTable(oaDataTableConfig);
+    }
+    // No real data rows: skip DataTable init. A colspan placeholder row causes
+    // DataTable to fail on `order:[[4,'desc']]` (column 4 doesn't exist), which
+    // throws a JS error and prevents the filter button click handler from being bound.
+    // renderOaAssignedRows() will init DataTable once real data arrives via AJAX.
+}
+
+function enforceAssignedTableDateFilter() {
+    var fromDate = $('#oa-assigned-from').val();
+    var toDate = $('#oa-assigned-to').val();
+    if (!fromDate || !toDate) return;
+
+    var $tbody = $('#oa-client-assigned-table tbody');
+    if (!$tbody.length) return;
+
+    var kept = 0;
+    $tbody.find('tr').each(function() {
+        var $tr = $(this);
+        var $cells = $tr.find('td');
+        if (!$cells.length) return;
+        if ($cells.length === 1 && String($cells.eq(0).attr('colspan') || '') === '5') return;
+
+        var assignedText = $.trim($cells.eq(4).text());
+        var assignedYmd = extractYmdFromDateTime(assignedText);
+        if (!assignedYmd || assignedYmd < fromDate || assignedYmd > toDate) {
+            $tr.remove();
+            return;
+        }
+        kept++;
+    });
+
+    if (kept === 0) {
+        $tbody.html('<tr><td colspan="5" style="text-align:center; color:#888;">No bookings assigned in this date range.</td></tr>');
+    }
+}
+
+var oaServiceDetailUrls = {
+    'Taxi':   '/businesstaxivaxi/viewBooking/',
+    'Bus':    '/businesstaxivaxi/viewBusBooking/',
+    'Train':  '/businesstaxivaxi/viewTrainBooking/',
+    'Flight': '/businesstaxivaxi/viewFlightBooking/',
+    'Hotel':  '/businesstaxivaxi/viewHotelBooking/'
+};
+
+function renderOaAssignedRows(rows) {
+    var fromDate = $('#oa-assigned-from').val();
+    var toDate = $('#oa-assigned-to').val();
+    var filteredRows = [];
+    $.each(rows || [], function(i, r) {
+        var assignedDateRaw = r.assigned_date || r.assigned_datetime || r.updated || r.created || '';
+        var assignedYmd = extractYmdFromDateTime(assignedDateRaw);
+        if (fromDate && toDate && assignedYmd) {
+            if (assignedYmd < fromDate || assignedYmd > toDate) return;
+        } else if (fromDate && toDate && !assignedYmd) {
+            return;
+        }
+        filteredRows.push(r);
+    });
+
+    var tbody = $('#oa-client-assigned-table tbody');
+    if (oaAssignedDT) { oaAssignedDT.destroy(); oaAssignedDT = null; }
+    tbody.empty();
+    if (filteredRows.length === 0) {
+        tbody.append('<tr><td colspan="5" style="text-align:center; color:#888;">No bookings assigned in this date range.</td></tr>');
+    } else {
+        var html = '';
+        $.each(filteredRows, function(i, r) {
+            var refDisplay = r.reference_no || '-';
+            var refCell;
+            if (r.booking_id && oaServiceDetailUrls[r._service]) {
+                refCell = '<a href="' + oaServiceDetailUrls[r._service] + escHtml(r.booking_id) + '" target="_blank">' + escHtml(refDisplay) + '</a>';
+            } else {
+                refCell = escHtml(refDisplay);
+            }
+            html += '<tr>' +
+                '<td>' + escHtml(r._service)     + '</td>' +
+                '<td>' + escHtml(r.client_name)  + '</td>' +
+                '<td>' + refCell                 + '</td>' +
+                '<td>' + escHtml(trimDt(r.booking_date))  + '</td>' +
+                '<td>' + escHtml(trimDt(r.assigned_date)) + '</td>' +
+            '</tr>';
+        });
+        tbody.html(html);
+        enforceAssignedTableDateFilter();
+        oaAssignedDT = $('#oa-client-assigned-table').DataTable(oaDataTableConfig);
+    }
+}
+
+function renderEmailPendingCards(emailPending) {
+    var services = ['taxi', 'bus', 'train', 'flight', 'hotel'];
+    $.each(services, function(_, svc) {
+        var booking = 0;
+        var cancel = 0;
+        if (emailPending && emailPending[svc]) {
+            booking = parseInt(emailPending[svc].booking_email_pending || 0, 10);
+            cancel = parseInt(emailPending[svc].cancellation_email_pending || 0, 10);
+        }
+        $('#oa-email-pending-' + svc + '-booking').text(isNaN(booking) ? 0 : booking.toLocaleString('en-IN'));
+        $('#oa-email-pending-' + svc + '-cancel').text(isNaN(cancel) ? 0 : cancel.toLocaleString('en-IN'));
+    });
+}
+
+function normalizeApiResponse(response) {
+    if (response && typeof response === 'string') {
+        try {
+            return JSON.parse(response);
+        } catch (e) {
+            return null;
+        }
+    }
+    return response || null;
+}
+
+function loadEmailPendingSummary(fromDate, toDate) {
+    if (!oaEmailPendingApiUrl) return;
+    var payload = { access_token: oaAssignedToken, include_email_pending_details: 1, skip_financial_enrichment: 1, allowed_services: getAllowedServicesCsv() };
+    if (fromDate && toDate) {
+        payload.from_date = fromDate;
+        payload.to_date = toDate;
+    } else {
+        var now = new Date();
+        payload.from_date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), "01"].join("-");
+        payload.to_date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    }
+    $.ajax({
+        url: oaEmailPendingApiUrl,
+        type: 'post',
+        timeout: 15000,
+        data: payload,
+        success: function(response) {
+            console.log(response)
+            var parsed = normalizeApiResponse(response);
+            if (parsed && parsed.success == '1' && parsed.response && parsed.response.email_pending) {
+                renderEmailPendingCards(parsed.response.email_pending);
+                return;
+            }
+            if (parsed && parsed.error) {
+                alert(parsed.error);
+            }
+        },
+        error: function() {
+            // Keep dashboard usable even if email summary endpoint is temporarily unavailable.
+        }
+    });
+}
+
+function renderDetailedAnalyticsTables(groupedData) {
+    var html = '';
+
+    for (var i = 0; i < oaServiceOrder.length; i += 2) {
+        html += '<div class="row">';
+        for (var j = i; j < i + 2 && j < oaServiceOrder.length; j++) {
+            var svc = oaServiceOrder[j];
+            var label = oaServiceLabels[svc];
+            var rows = (groupedData && groupedData[svc] && groupedData[svc].length) ? groupedData[svc] : [];
+
+            html += '<div class="col-lg-6 col-md-12 col-xs-12" style="margin-bottom:14px;">';
+            html += '<div class="oa-detailed-service-card">';
+            html += '<h4 class="oa-detailed-service-title">' + escHtml(label) + ' - Assigned By Wise (This Month)</h4>';
+            html += '<div style="overflow-x:auto;">';
+            html += '<table class="table table-bordered table-striped oa-service-agent-monthly-table" style="width:100%;">';
+            html += '<thead><tr><th>Assigned By</th><th>Monthly Assigned Count</th><th>Escalations</th><th>Loss Bookings</th><th>Total Loss</th><th>User Mobile/Email Missing</th><th>Passport/PAN Missing (Intl Hotel/Flight)</th><th>Profit/Booking</th><th>Total Profit</th></tr></thead><tbody>';
+
+            if (rows.length) {
+                $.each(rows, function(_, row) {
+                    var assignedCount = parseInt(row.assigned_count || 0, 10);
+                    var totalProfit = parseFloat(row.total_profit || 0);
+                    var profitPerBooking = assignedCount > 0 ? (totalProfit / assignedCount) : 0;
+
+                    html += '<tr>' +
+                        '<td>' + escHtml(row.agent_name || 'Unknown') + '</td>' +
+                        '<td>' + escHtml((assignedCount || 0).toLocaleString('en-IN')) + '</td>' +
+                        '<td>NA</td>' +
+                        '<td>' + escHtml((parseInt(row.loss_bookings || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+                        '<td>' + escHtml((parseFloat(row.total_loss || 0) || 0).toFixed(2)) + '</td>' +
+                        '<td>' + escHtml((parseInt(row.missing_user_mobile_email || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+                        '<td>' + escHtml((parseInt(row.missing_passport_pan || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+                        '<td>' + escHtml(profitPerBooking.toFixed(2)) + '</td>' +
+                        '<td>' + escHtml(totalProfit.toFixed(2)) + '</td>' +
+                    '</tr>';
+                });
+            } else {
+                html += '<tr><td colspan="9" style="text-align:center; color:#888;">No monthly assignment data found.</td></tr>';
+            }
+
+            html += '</tbody></table></div></div></div>';
+        }
+        html += '</div>';
+    }
+
+    $('#oa-detailed-analytics-container').html(html);
+    $('#oa-detailed-analytics-container .oa-service-agent-monthly-table').each(function() {
+        var $tbl = $(this);
+        if ($tbl.find('tbody tr td[colspan]').length === 0) {
+            $tbl.DataTable({ pageLength: 10, order: [[1,'desc']], responsive: false, deferRender: true, autoWidth: false });
+        }
+    });
+}
+
+function renderDetailedAnalyticsShell() {
+    var html = '';
+    for (var i = 0; i < oaServiceOrder.length; i += 2) {
+        html += '<div class="row">';
+        for (var j = i; j < i + 2 && j < oaServiceOrder.length; j++) {
+            var svc = oaServiceOrder[j];
+            html += '<div class="col-lg-6 col-md-12 col-xs-12" style="margin-bottom:14px;">';
+            html += '<div class="oa-detailed-service-card" id="oa-detailed-card-' + svc + '">';
+            html += '<h4 class="oa-detailed-service-title">' + escHtml(oaServiceLabels[svc]) + ' - Assigned By Wise (This Month)</h4>';
+            html += '<div class="oa-service-loading" style="padding:8px 0; color:#777;">Loading ' + escHtml(oaServiceLabels[svc]) + '...</div>';
+            html += '</div></div>';
+        }
+        html += '</div>';
+    }
+    $('#oa-detailed-analytics-container').html(html).show();
+}
+
+function renderSingleServiceDetailedTable(svc, rows) {
+    var label = oaServiceLabels[svc] || svc;
+    var cardId = '#oa-detailed-card-' + svc;
+    if (!$(cardId).length) return;
+
+    var html = '';
+    html += '<h4 class="oa-detailed-service-title">' + escHtml(label) + ' - Assigned By Wise (This Month)</h4>';
+    html += '<div style="overflow-x:auto;">';
+    html += '<table class="table table-bordered table-striped oa-service-agent-monthly-table" id="oa-service-agent-monthly-table-' + svc + '" style="width:100%;">';
+    html += '<thead><tr><th>Assigned By</th><th>Monthly Assigned Count</th><th>Escalations</th><th>Loss Bookings</th><th>Total Loss</th><th>User Mobile/Email Missing</th><th>Passport/PAN Missing (Intl Hotel/Flight)</th><th>Profit/Booking</th><th>Total Profit</th></tr></thead><tbody>';
+
+    if (rows && rows.length) {
+        $.each(rows, function(_, row) {
+            var assignedCount = parseInt(row.assigned_count || 0, 10);
+            var totalProfit = parseFloat(row.total_profit || 0);
+            var profitPerBooking = assignedCount > 0 ? (totalProfit / assignedCount) : 0;
+            html += '<tr>' +
+                '<td>' + escHtml(row.agent_name || 'Unknown') + '</td>' +
+                '<td>' + escHtml((assignedCount || 0).toLocaleString('en-IN')) + '</td>' +
+                '<td>NA</td>' +
+                '<td>' + escHtml((parseInt(row.loss_bookings || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+                '<td>' + escHtml((parseFloat(row.total_loss || 0) || 0).toFixed(2)) + '</td>' +
+                '<td>' + escHtml((parseInt(row.missing_user_mobile_email || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+                '<td>' + escHtml((parseInt(row.missing_passport_pan || 0, 10) || 0).toLocaleString('en-IN')) + '</td>' +
+                '<td>' + escHtml(profitPerBooking.toFixed(2)) + '</td>' +
+                '<td>' + escHtml(totalProfit.toFixed(2)) + '</td>' +
+            '</tr>';
+        });
+    } else {
+        html += '<tr><td colspan="9" style="text-align:center; color:#888;">No monthly assignment data found.</td></tr>';
+    }
+    html += '</tbody></table></div>';
+
+    $(cardId).html(html);
+    var $tbl = $('#oa-service-agent-monthly-table-' + svc);
+    if ($tbl.length && $tbl.find('tbody tr td[colspan]').length === 0) {
+        $tbl.DataTable({ pageLength: 10, order: [[1,'desc']], responsive: false, deferRender: true, autoWidth: false });
+    }
+}
+
+function normalizeServiceKey(serviceName) {
+    var svc = String(serviceName || '').toLowerCase().trim();
+    if (svc === 'cab') svc = 'taxi';
+    if (svc === 'air' || svc === 'airline') svc = 'flight';
+    return svc;
+}
+
+function toFloatSafe() {
+    for (var i = 0; i < arguments.length; i++) {
+        var v = arguments[i];
+        if (v === undefined || v === null || v === '') continue;
+        var n = parseFloat(String(v).replace(/,/g, ''));
+        if (!isNaN(n)) return n;
+    }
+    return 0;
+}
+
+function normalizeDetailedAnalyticsGrouped(raw) {
+    var grouped = { taxi: [], bus: [], train: [], flight: [], hotel: [] };
+    if (!raw) return grouped;
+
+    var buckets = ['taxi', 'bus', 'train', 'flight', 'hotel'];
+    var hasBucketShape = false;
+    $.each(buckets, function(_, svc) {
+        if (Array.isArray(raw[svc])) {
+            hasBucketShape = true;
+            $.each(raw[svc], function(_, row) {
+                if (!row) return;
+                grouped[svc].push({
+                    agent_id: String(row.agent_id || row.assigned_by_id || row.taxivaxi_user_id || row.user_id || ''),
+                    agent_name: row.agent_name || row.assigned_by || row.assigned_by_name || row.name || 'Unknown',
+                    assigned_count: parseInt(row.assigned_count || row.monthly_assigned_count || row.bookings_month || row.bookings || 0, 10),
+                    loss_bookings: parseInt(row.loss_bookings || row.total_loss_bookings || 0, 10),
+                    total_loss: toFloatSafe(row.total_loss, row.loss_amount, row.total_loss_amount, row.assigned_loss),
+                    missing_user_mobile_email: parseInt(row.missing_user_mobile_email || row.user_mobile_email_missing || 0, 10),
+                    missing_passport_pan: parseInt(row.missing_passport_pan || row.passport_pan_missing || 0, 10),
+                    total_profit: toFloatSafe(row.total_profit, row.profit, row.profit_amount, row.total_profit_amount, row.assigned_profit)
+                });
+            });
+        }
+    });
+    if (hasBucketShape) return grouped;
+
+    var flat = [];
+    if (Array.isArray(raw)) { flat = raw; }
+    else if (Array.isArray(raw.rows)) { flat = raw.rows; }
+    else if (Array.isArray(raw.data)) { flat = raw.data; }
+    else if (Array.isArray(raw.agents)) { flat = raw.agents; }
+    else if (Array.isArray(raw.service_assigned_by_summary)) { flat = raw.service_assigned_by_summary; }
+
+    $.each(flat, function(_, row) {
+        if (!row) return;
+        var svc = normalizeServiceKey(row.service || row.service_type || row.service_name || row.booking_service || '');
+        if (!grouped.hasOwnProperty(svc)) return;
+        grouped[svc].push({
+            agent_id: String(row.agent_id || row.assigned_by_id || row.taxivaxi_user_id || row.user_id || ''),
+            agent_name: row.agent_name || row.assigned_by || row.assigned_by_name || row.name || 'Unknown',
+            assigned_count: parseInt(row.assigned_count || row.monthly_assigned_count || row.bookings_month || row.bookings || 0, 10),
+            loss_bookings: parseInt(row.loss_bookings || row.total_loss_bookings || 0, 10),
+            total_loss: toFloatSafe(row.total_loss, row.loss_amount, row.total_loss_amount, row.assigned_loss),
+            missing_user_mobile_email: parseInt(row.missing_user_mobile_email || row.user_mobile_email_missing || 0, 10),
+            missing_passport_pan: parseInt(row.missing_passport_pan || row.passport_pan_missing || 0, 10),
+            total_profit: toFloatSafe(row.total_profit, row.profit, row.profit_amount, row.total_profit_amount, row.assigned_profit)
+        });
+    });
+
+    return grouped;
+}
+
+function buildDetailedAnalyticsFromDashboard(dashboard) {
+    var grouped = { taxi: [], bus: [], train: [], flight: [], hotel: [] };
+    if (!dashboard || typeof dashboard !== 'object') return grouped;
+
+    var summary = Array.isArray(dashboard.service_assigned_by_summary) ? dashboard.service_assigned_by_summary : [];
+    if (summary.length) {
+        $.each(summary, function(_, row) {
+            if (!row) return;
+            var svc = normalizeServiceKey(row.service || row.service_name || row.service_type);
+            if (!grouped.hasOwnProperty(svc)) return;
+            grouped[svc].push({
+                agent_id: String(row.agent_id || row.assigned_by_id || row.taxivaxi_user_id || row.user_id || ''),
+                agent_name: row.agent_name || 'Unknown',
+                assigned_count: parseInt(row.assigned_count || 0, 10),
+                loss_bookings: parseInt(row.loss_bookings || 0, 10),
+                total_loss: parseFloat(row.total_loss || 0),
+                missing_user_mobile_email: parseInt(row.missing_user_mobile_email || 0, 10),
+                missing_passport_pan: parseInt(row.missing_passport_pan || 0, 10),
+                total_profit: parseFloat(row.total_profit || 0)
+            });
+        });
+        return grouped;
+    }
+
+    var currentMonth = new Date().toISOString().slice(0, 7);
+    $.each(['taxi', 'bus', 'train', 'flight', 'hotel'], function(_, svc) {
+        var svcRows = dashboard[svc] && Array.isArray(dashboard[svc].client_assigned) ? dashboard[svc].client_assigned : [];
+        var byAgent = {};
+        $.each(svcRows, function(_, r) {
+            if (!r) return;
+            var dateRaw = r.assigned_date || r.assigned_datetime || r.created || r.booking_date || '';
+            if (dateRaw) {
+                var dt = new Date(dateRaw);
+                if (!isNaN(dt.getTime())) {
+                    var ym = dt.toISOString().slice(0, 7);
+                    if (ym !== currentMonth) return;
+                }
+            }
+            var agentName = (r.assigned_by_name || r.assigned_by || r.agent_name || r.assigned_to_name || r.updated_by_name || 'Unknown').trim();
+            if (!agentName) agentName = 'Unknown';
+            var agentId = (r.assigned_by_id || r.taxivaxi_user_id || r.agent_id || r.assigned_to_id || '').toString();
+            var key = agentId ? agentId : agentName.toLowerCase();
+            if (!byAgent[key]) {
+                byAgent[key] = { agent_name: agentName, assigned_count: 0, loss_bookings: 0, total_loss: 0, missing_user_mobile_email: 0, missing_passport_pan: 0, total_profit: 0 };
+            }
+            byAgent[key].assigned_count++;
+            var cp = parseFloat(String(r.client_price || r.total || 0).replace(/,/g, '')) || 0;
+            var pb = parseFloat(String(r.paid_by_taxivaxi || r.operator_total || 0).replace(/,/g, '')) || 0;
+            if (pb > cp) { byAgent[key].loss_bookings++; byAgent[key].total_loss += (pb - cp); }
+            else { byAgent[key].total_profit += (cp - pb); }
+            var em = String(r.user_email || r.email || r.spoc_email || '').trim();
+            var mb = String(r.user_mobile || r.contact || r.spoc_contact || r.phone || '').trim();
+            if (!em || !mb) byAgent[key].missing_user_mobile_email++;
+        });
+        grouped[svc] = Object.keys(byAgent).map(function(k){
+            byAgent[k].agent_id = String(k || '');
+            return byAgent[k];
+        });
+    });
+
+    return grouped;
+}
+
+function hasAnyNonZeroFinancial(grouped) {
+    var hasNonZero = false;
+    $.each(['taxi', 'bus', 'train', 'flight', 'hotel'], function(_, svc) {
+        var rows = Array.isArray(grouped && grouped[svc]) ? grouped[svc] : [];
+        $.each(rows, function(__, row) {
+            var tl = toFloatSafe(row.total_loss, row.loss_amount);
+            var tp = toFloatSafe(row.total_profit, row.profit);
+            var lb = parseInt(row.loss_bookings || 0, 10) || 0;
+            if (tl !== 0 || tp !== 0 || lb !== 0) { hasNonZero = true; return false; }
+        });
+        if (hasNonZero) return false;
+    });
+    return hasNonZero;
+}
+
+function loadDetailedAnalytics() {
+    if (!oaCanLoadDetailedAnalytics) return;
+    if (!$('#oa-detailed-analytics-container').length) return;
+    var serviceQueue = oaServiceOrder.slice(0);
+    var mergedGrouped = { taxi: [], bus: [], train: [], flight: [], hotel: [] };
+    var dashboardGrouped = buildDetailedAnalyticsFromDashboard(oaDashboardPrefetch);
+    renderDetailedAnalyticsShell();
+    $('#oa-detailed-analytics-container').show();
+
+    function mergeServiceGrouped(partial) {
+        if (!partial) return;
+        $.each(oaServiceOrder, function(_, svc) {
+            if (Array.isArray(partial[svc]) && partial[svc].length) {
+                mergedGrouped[svc] = partial[svc];
+            }
+        });
+    }
+
+    function renderFinal() {
+        var hasAny = false;
+        $.each(oaServiceOrder, function(_, svc) {
+            if (mergedGrouped[svc] && mergedGrouped[svc].length) { hasAny = true; return false; }
+        });
+        var finalGrouped = hasAny ? mergedGrouped : dashboardGrouped;
+        if (hasAny && !hasAnyNonZeroFinancial(finalGrouped) && hasAnyNonZeroFinancial(dashboardGrouped)) {
+            finalGrouped = dashboardGrouped;
+        }
+        renderDetailedAnalyticsTables(finalGrouped);
+        $('#oa-detailed-analytics-container').show();
+    }
+
+    function fetchByService(index) {
+        if (index >= serviceQueue.length) {
+            renderFinal();
+            return;
+        }
+        var svc = serviceQueue[index];
+        $.ajax({
+            url: oaDetailedAnalyticsApiUrl,
+            type: 'post',
+            dataType: 'json',
+            timeout: 120000,
+            data: { access_token: oaAssignedToken, service: svc },
+            success: function(response) {
+                if (response && response.success == '1' && response.response && response.response.service_detailed_analytics) {
+                    mergeServiceGrouped(normalizeDetailedAnalyticsGrouped(response.response.service_detailed_analytics));
+                    renderSingleServiceDetailedTable(svc, mergedGrouped[svc] || []);
+                    $('#oa-detailed-analytics-container').show();
+                }
+            },
+            complete: function() {
+                fetchByService(index + 1);
+            }
+        });
+    }
+    $.ajax({
+        url: oaDetailedAnalyticsApiUrl,
+        type: 'post',
+        dataType: 'json',
+        timeout: 120000,
+        data: { access_token: oaAssignedToken },
+        success: function(response) {
+            if (response && response.success == '1' && response.response && response.response.service_detailed_analytics) {
+                var grouped = normalizeDetailedAnalyticsGrouped(response.response.service_detailed_analytics);
+                renderDetailedAnalyticsTables(grouped);
+                $('#oa-detailed-analytics-container').show();
+                return;
+            }
+            fetchByService(0);
+        },
+        error: function() {
+            fetchByService(0);
+        }
+    });
+}
+
+var oaReportApiUrl = '<?php echo API_REPORT_URL; ?>getOperationAgentAssignedReport';
+
+function downloadOaAssignedReport(service) {
+    var fromDate = $('#oa-assigned-from').val();
+    var toDate   = $('#oa-assigned-to').val();
+    if (!fromDate || !toDate) { alert('Please select both From and To dates.'); return; }
+    if (fromDate > toDate)    { alert('From date cannot be after To date.'); return; }
+    if (!service)             { alert('Please select service for download.'); return; }
+
+    var $btn = $('#oa-assigned-download-csv-btn');
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Generating...');
+    $('#oa-assigned-download-confirm-btn').prop('disabled', true);
+
+    var $msg = $('#oa-assigned-report-msg');
+    if (!$msg.length) {
+        $('<div id="oa-assigned-report-msg" style="margin-top:8px;"></div>').insertAfter($btn.closest('.box-header'));
+    }
+    $('#oa-assigned-report-msg').html(
+        '<div class="alert alert-info" style="margin:8px 15px 0; padding:8px 12px; font-size:12px;">' +
+        '<i class="fa fa-spinner fa-spin"></i> Your report is being generated. Download will start automatically.' +
+        '</div>'
+    );
+
+    $.ajax({
+        url:  oaReportApiUrl,
+        type: 'POST',
+        data: { access_token: oaAssignedToken, from_date: fromDate, to_date: toDate, service: service },
+        success: function(response) {
+            var res = (typeof response === 'string') ? JSON.parse(response) : response;
+            if (res && res.success == '1') {
+                $('#oa-assigned-report-msg').html(
+                    '<div class="alert alert-success" style="margin:8px 15px 0; padding:8px 12px; font-size:12px;">' +
+                    '<i class="fa fa-check"></i> ' + escHtml(res.message || 'Report generated. Download started.') +
+                    '</div>'
+                );
+                if (res.file_url) {
+                    var downloadLink = document.createElement('a');
+                    downloadLink.href = res.file_url;
+                    downloadLink.download = '';
+                    downloadLink.style.display = 'none';
+                    document.body.appendChild(downloadLink);
+                    downloadLink.click();
+                    document.body.removeChild(downloadLink);
+                }
+            } else {
+                $('#oa-assigned-report-msg').html(
+                    '<div class="alert alert-warning" style="margin:8px 15px 0; padding:8px 12px; font-size:12px;">' +
+                    '<i class="fa fa-exclamation-triangle"></i> ' + escHtml((res && res.message) || 'No bookings found for the selected range.') +
+                    '</div>'
+                );
+            }
+        },
+        error: function() {
+            $('#oa-assigned-report-msg').html(
+                '<div class="alert alert-danger" style="margin:8px 15px 0; padding:8px 12px; font-size:12px;">' +
+                '<i class="fa fa-times"></i> Request failed. Please try again.' +
+                '</div>'
+            );
+        },
+        complete: function() {
+            $btn.prop('disabled', false).html('<i class="fa fa-download"></i> Download Report');
+            $('#oa-assigned-download-confirm-btn').prop('disabled', false);
+            $('#oa-assigned-download-service-panel').hide();
+            setTimeout(function() { $('#oa-assigned-report-msg').fadeOut(400, function() { $(this).remove(); }); }, 8000);
+        }
+    });
+}
+
+function showOaAssignedDownloadOptions() {
+    var $service = $('#oa-assigned-download-service');
+    if (!$service.length || !$service.find('option').length) {
+        alert('No service access available for download.');
+        return;
+    }
+    $('#oa-assigned-download-service-panel').slideToggle(150);
+}
+
+$(document).ready(function() {
+    $('#toggle-pending-operator-accounts').on('click', function() {
+        var $wrapper = $('#pending-operator-account-approvals-wrapper');
+        if (!$wrapper.length) {
+            return;
+        }
+
+        $wrapper.slideToggle(200);
+
+        if ($.fn.DataTable && !pendingOperatorAccountsDT && $('#pending-operator-account-approvals-table').length) {
+            pendingOperatorAccountsDT = $('#pending-operator-account-approvals-table').DataTable({
+                pageLength: 10,
+                order: [[4, 'desc']],
+                responsive: false,
+                deferRender: true,
+                autoWidth: false
+            });
+        }
+    });
+
+    // Init tables
+    if ($('#operations-analytics-table tbody tr').length > 0) {
+        oaOperationsDT = $('#operations-analytics-table').DataTable({ pageLength: 10, order: [[1,'desc']], responsive: false, deferRender: true, autoWidth: false });
+    }
+    if ($('#oa-service-client-pending-table tbody tr').length > 0) {
+        $('#oa-service-client-pending-table').DataTable({ pageLength: 10, order: [[3,'desc']], responsive: false, deferRender: true, autoWidth: false });
+    }
+    initOaAssignedTable();
+
+    // Load async data
+    loadEmailPendingSummary();
+    loadOperationsAnalyticsSummary();
+    if (oaCanLoadDetailedAnalytics) {
+        loadDetailedAnalytics();
+    }
+
+    // Date range filter
+    $('#oa-assigned-filter-btn').on('click', function() {
+        var fromDate = $('#oa-assigned-from').val();
+        var toDate   = $('#oa-assigned-to').val();
+        if (!fromDate || !toDate) { alert('Please select both From and To dates.'); return; }
+        if (fromDate > toDate)    { alert('From date cannot be after To date.'); return; }
+
+        $('#oa-assigned-loader').show();
+        $.ajax({
+            url:  oaAssignedApiUrl,
+            type: 'post',
+            data: { access_token: oaAssignedToken, from_date: fromDate, to_date: toDate, skip_financial_enrichment: 1, allowed_services: getAllowedServicesCsv() },
+            success: function(response) {
+                $('#oa-assigned-loader').hide();
+                if (!response || response.success != '1') {
+                    alert('Error fetching data: ' + (response ? response.error : 'Unknown error'));
+                    return;
+                }
+                var dashboard = response.response.dashboard;
+                var serviceOrder = ['taxi','bus','train','flight','hotel'];
+                var serviceLabels = { taxi:'Taxi', bus:'Bus', train:'Train', flight:'Flight', hotel:'Hotel' };
+                var rows = [];
+                $.each(serviceOrder, function(i, svc) {
+                    if (dashboard[svc] && dashboard[svc].client_assigned) {
+                        $.each(dashboard[svc].client_assigned, function(j, ca) {
+                            var assignedDateRaw = ca.assigned_date || ca.assigned_datetime || ca.updated || ca.created || '';
+                            var assignedYmd = extractYmdFromDateTime(assignedDateRaw);
+                            if (!assignedYmd || assignedYmd < fromDate || assignedYmd > toDate) {
+                                return;
+                            }
+                            rows.push({
+                                _service:      serviceLabels[svc],
+                                client_name:   ca.client_name   || '-',
+                                reference_no:  ca.reference_no  || ca.booking_id || '-',
+                                booking_id:    ca.booking_id    || '',
+                                booking_date:  ca.booking_date  || '-',
+                                assigned_date: ca.assigned_date || ca.assigned_datetime || '-'
+                            });
+                        });
+                    }
+                });
+                renderOaAssignedRows(rows);
+                // Update subtitle: show "Today's" if both dates are today, else show date range
+                var today = formatLocalYMD(new Date());
+                if (fromDate === today && toDate === today) {
+                    $('#oa-assigned-date-range').text("(Today's)");
+                } else {
+                    var fmtFrom = fromDate.split('-').reverse().join('-');
+                    var fmtTo   = toDate.split('-').reverse().join('-');
+                    $('#oa-assigned-date-range').text('(' + fmtFrom + ' to ' + fmtTo + ')');
+                }
+            },
+            error: function() {
+                $('#oa-assigned-loader').hide();
+                alert('Request failed. Please try again.');
+            }
+        });
+    });
+
+    $(document).on('click', '#oa-email-pending-apply', function(e) {
+        e.preventDefault();
+        var fromDate = $('#oa-email-pending-from').val();
+        var toDate = $('#oa-email-pending-to').val();
+        if (!fromDate || !toDate) { alert('Please select both From and To dates.'); return; }
+        if (fromDate > toDate) { alert('From date cannot be after To date.'); return; }
+        loadEmailPendingSummary(fromDate, toDate);
+    });
+
+    $(document).on('click', '#oa-email-pending-reset', function(e) {
+        e.preventDefault();
+        var now = new Date();
+        var from = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), "01"].join("-");
+        var to = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+        $('#oa-email-pending-from').val(from);
+        $('#oa-email-pending-to').val(to);
+        loadEmailPendingSummary(from, to);
+    });
+
+    $('#oa-assigned-download-csv-btn').on('click', function(e) {
+        e.preventDefault();
+        showOaAssignedDownloadOptions();
+    });
+
+    $('#oa-assigned-download-confirm-btn').on('click', function(e) {
+        e.preventDefault();
+        downloadOaAssignedReport($('#oa-assigned-download-service').val());
+    });
+
+    $('#oa-assigned-download-cancel-btn').on('click', function(e) {
+        e.preventDefault();
+        $('#oa-assigned-download-service-panel').slideUp(150);
+    });
+});
+</script>
+
+<?php else: ?>
+<!-- ===== EXISTING PIE CHART DASHBOARD ===== -->
+<div class="row" style="padding-left:20px">
+<div class="col-md-2 col-xs-12" >
+<div class="row">
+            <div class="box box-warning">
+                <div class="box-header with-border" style="padding-bottom:0px">
+                    <h2 class="box-title" style="font-size: 14px; font-weight: bold"> Unassigned Taxi Bookings</h2>
+                </div>
+                <div class="box-body" style="font-size:14px;padding-top:0;">
+                <?php echo $booking['un_taxi_booking_count']; ?>
+                </div>
+            </div>
+      </div>
+
+        <div class="row">
+            <div class="box box-warning">
+                <div class="box-header with-border" style="padding-bottom:0px">
+                    <h2 class="box-title" style="font-size: 14px; font-weight: bold">Unassigned Bus Bookings</h2>
+                </div>
+                <div class="box-body" style="font-size:14px;padding-top:0;">
+                <?php echo $booking['un_bus_booking_count']; ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="box box-warning">
+                <div class="box-header with-border" style="padding-bottom:0px">
+                    <h2 class="box-title" style="font-size: 14px; font-weight: bold">Unassigned Train Bookings</h2>
+                </div>
+                <div class="box-body" style="font-size:14px;padding-top:0;">
+                <?php echo $booking['un_train_booking_count'] . " <span style='font-size: 14px'>(" . $booking['active_train_booking_count_general'] . " - General, " . $booking['active_train_booking_count_tatkal'] . " - Tatkal, " . $booking['active_train_booking_count_notbooked'] . " - Not Booked)</span>"; ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="box box-warning">
+                <div class="box-header with-border" style="padding-bottom:0px">
+                    <h2 class="box-title" style="font-size: 14px; font-weight: bold">Unassigned Hotel Bookings</h2>
+                </div>
+                <div class="box-body" style="font-size:14px;padding-top:0;">
+                <?php echo $booking['un_hotel_booking_count']; ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="box box-warning">
+                <div class="box-header with-border" style="padding-bottom:0px">
+                    <h2 class="box-title" style="font-size: 14px; font-weight: bold">Unassigned Flight Bookings</h2>
+                </div>
+                <div class="box-body" style="font-size:14px;padding-top:0;">
+                <?php echo $booking['un_flight_booking_count']; ?>
+                </div>
+            </div>
+        </div>
+
+</div>
+<div class="col-md-10">
+    <div class="row" style="display:flex;justify-content:end; margin-bottom:10px">
+        <div class="col-md-10 col-sm-12 col-xs-12" style=""><p id="year_id" style="text-align:center; font-weight: bold; font-size: 20px;"> Performance Overview(<?php echo $year ?>-<?php echo $year+1 ?>)</p>
+    </div>
+    <div class="col-md-2" >
+        <form class="attractive-form" >
+                      <select id="ddlYears" name="year" class="custom-select years" style="width:100px; margin-right:2px" onchange="getYearlyBookingDetails(this)">
+                      <option value="" Disabled selected>Year</option>
+                      <option value="all_data">All Data</option>
+                      </select>
+                      <select id="monthNo" name="monthNo" class="custom-select Month_No" placeholder="Select Month" style="width:110px" onchange="searchMonthlyBookingDetails(this)">
+                              <option value="" disabled selected> Month</option>
+                              <option value="4">April</option>
+                              <option value="5">May</option>
+                              <option value="6">June</option>
+                              <option value="7">July</option>
+                              <option value="8">August</option>
+                              <option value="9">September</option>
+                              <option value="10">October</option>
+                              <option value="11">November</option>
+                              <option value="12">December</option>
+                              <option value="1">January</option>
+                              <option value="2">February</option>
+                              <option value="3">March</option>
+                      </select>
+                    </form>
+        </div>
+</div>
+<div class="row">
+    <div class="col-md-4 col-sm-6 col-xs-12" >
+        <div class="box collapsed-box" style="border-top:none">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Bookings Created</h3>
+            </div>
+            <div class="box-body">
+                <div id="piechart1" style="width: 100%; height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-sm-6 col-xs-12">
+        <div class="box collapsed-box" style="border-top:none">
+            <div class="box-header with-border" style="margin-bottom:0px;">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Bookings Accepted</h3>
+            </div>
+            <div class="box-body">
+                <div id="piechart2" style="width: 100%; height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-sm-6 col-xs-12">
+        <div class="box collapsed-box" style="border-top:none">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Bookings Assigned</h3>
+            </div>
+            <div class="box-body">
+                <div id="piechart3" style="width: 100%; height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+
+</div>
+<?php endif; ?>
+
+
+<hr>
+<div class="row">
+    <div class="col-md-3">
+        <div class="box box-warning">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Search Taxi Bookings</h3>
+                <div class="box-tools pull-right">
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
+                </div>
+            </div>
+            <div class="box-body">
+                <form action="/taxivaxi/taxi-booking/search/result" method="post">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Booking ID</th>
+                            <td><input class="form-control" type="text" id="booking_id" name="booking_id" placeholder="Booking ID" /></td>
+                        </tr>
+                        <tr>
+                            <th>Pickup Location</th>
+                            <td><input class="form-control" type="text" id="pickup_location" name="pickup_location" placeholder="Pickup Location" /></td>
+                        </tr>
+
+                        <tr>
+                            <th>Pickup Date</th>
+                            <td><input class="form-control" type="date" id="pickup_date" name="pickup_date" placeholder="Pickup Date" /></td>
+                        </tr>
+                        <tr>
+                            <th>SPOC Name</th>
+                            <td><input id="spoc_name" name="spoc_name" placeholder="SPOC Name" class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <th>Operator Name</th>
+                            <td><input id="operator_name" name="operator_name" placeholder="Operator Name" class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <th>CRN No.</th>
+                            <td><input id="crn_no" name="crn_no" placeholder="CRN No." class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="text-align: center"><input type="submit" value="Search"/></td>
+                        </tr>
+                    </table>
+
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="box box-warning">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Search Bus Bookings</h3>
+                <div class="box-tools pull-right">
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
+                </div>
+            </div>
+            <div class="box-body">
+                <form action="/taxivaxi/bus-booking/search/result" method="post">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Booking ID</th>
+                            <td><input class="form-control" type="text" id="booking_id" name="booking_id" placeholder="Booking ID" /></td>
+                        </tr>
+                        <tr>
+                            <th>PNR No.</th>
+                            <td><input class="form-control" type="text" id="pnr_no" name="pnr_no" placeholder="PNR No."/></td>
+                        </tr>
+                        <tr>
+							<th>Ticket No.</th>
+							<td><input class="form-control" type="text" id="ticket_no" name="ticket_no" placeholder="Ticket No."/></td>
+						</tr>
+                        <tr>
+                            <th>Project Code</th>
+                            <td>
+                                <input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Project/BTA Code"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>City</th>
+                            <td>
+                                <input class="form-control" type="text" id="city" name="city" placeholder="City"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Journey Date</th>
+                            <td><input class="form-control" type="date" id="pickup_date" name="pickup_date" placeholder="Journey Date" /></td>
+                        </tr>
+                        <tr>
+                            <th>SPOC Name</th>
+                            <td><input id="spoc_name" name="spoc_name" placeholder="SPOC Name" class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="text-align: center"><input type="submit" value="Search"/></td>
+                        </tr>
+                    </table>
+
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="box box-warning collapsed-box">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Search Train Bookings</h3>
+                <div class="box-tools pull-right">
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
+                </div>
+            </div>
+            <div class="box-body">
+                <form action="/taxivaxi/train-booking/search/result" method="post">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Booking ID</th>
+                            <td><input class="form-control" type="text" id="booking_id" name="booking_id" placeholder="Booking ID" /></td>
+                        </tr>
+                        <tr>
+                            <th>PNR No.</th>
+                            <td><input class="form-control" type="text" id="pnr_no" name="pnr_no" placeholder="PNR No."/></td>
+                        </tr>
+                        <tr>
+                            <th>Project Code</th>
+                            <td>
+                                <input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Project/BTA Code"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>City</th>
+                            <td>
+                                <input class="form-control" type="text" id="city" name="city" placeholder="City"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Journey Date</th>
+                            <td><input class="form-control" type="date" id="pickup_date" name="pickup_date" placeholder="Journey Date" /></td>
+                        </tr>
+                        <tr>
+                            <th>SPOC Name</th>
+                            <td><input id="spoc_name" name="spoc_name" placeholder="SPOC Name" class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="text-align: center"><input type="submit" value="Search"/></td>
+                        </tr>
+                    </table>
+
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="box box-warning collapsed-box">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Search Hotel Bookings</h3>
+                <div class="box-tools pull-right">
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
+                </div>
+            </div>
+            <div class="box-body">
+                <form action="/taxivaxi/hotel-booking/search/result" method="post">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Booking ID</th>
+                            <td><input class="form-control" type="text" id="booking_id" name="booking_id" placeholder="Booking ID" /></td>
+                        </tr>
+                        <tr>
+                            <th>Project Code</th>
+                            <td>
+                                <input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Project/BTA Code"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Voucher No.</th>
+                            <td>
+                                <input class="form-control" type="text" id="voucher_no" name="voucher_no" placeholder="Voucher #/Agent Booking ID"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Hotel Name</th>
+                            <td><input class="form-control" type="text" id="hotel_name" name="hotel_name" placeholder="Hotel Name"/></td>
+                        </tr>
+                        <tr>
+                            <th>City</th>
+                            <td>
+                                <input class="form-control" type="text" id="city" name="city" placeholder="City"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Check-IN Date</th>
+                            <td><input class="form-control" type="date" id="checkin_date" name="checkin_date" placeholder="Check-IN Date" /></td>
+                        </tr>
+                        <tr>
+                            <th>SPOC Name</th>
+                            <td><input id="spoc_name" name="spoc_name" placeholder="SPOC Name" class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="text-align: center"><input type="submit" value="Search"/></td>
+                        </tr>
+                    </table>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-3">
+        <div class="box box-warning collapsed-box">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size: 14px; font-weight: bold">Search Flight Bookings</h3>
+                <div class="box-tools pull-right">
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
+                </div>
+            </div>
+            <div class="box-body">
+                <form action="/taxivaxi/flight-booking/search/result" method="post">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Booking ID</th>
+                            <td><input class="form-control" type="text" id="booking_id" name="booking_id" placeholder="Booking ID" /></td>
+                        </tr>
+                        <tr>
+                            <th>PNR No. / Ticket No.</th>
+                            <td><input class="form-control" type="text" id="pnr_no" name="pnr_no" placeholder="PNR No. / Ticket No."/></td>
+                        </tr>
+                        <tr>
+                            <th>Project Code</th>
+                            <td>
+                                <input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Project/BTA Code"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>City (Arrival/Departure)</th>
+                            <td>
+                                <input class="form-control" type="text" id="city" name="city" placeholder="City"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Journey Date</th>
+                            <td><input class="form-control" type="date" id="pickup_date" name="pickup_date" placeholder="Journey Date" /></td>
+                        </tr>
+                        <tr>
+                            <th>Passenger Name</th>
+                            <td>
+                                <input class="form-control" type="text" id="passenger_name" name="passenger_name" placeholder="Passenger Name"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>SPOC Name</th>
+                            <td><input id="spoc_name" name="spoc_name" placeholder="SPOC Name" class="form-control" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="text-align: center"><input type="submit" value="Search"/></td>
+                        </tr>
+                    </table>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xs-12 connectedSortable">
+<?php echo $this->m; ?>
+    </div>
+</div>
+
+<script>
+    $(function ()
+    {
+        $(".js-basic-single").select2();
+    });
+</script>
+
+<?php if (!$isOperationAgent): ?>
+<!-- ===== EXISTING PIE CHART SCRIPTS ===== -->
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script>
+    var analyticsAccessToken = '<?php echo htmlspecialchars($_SESSION['access_token_business_taxivaxi'] ?? '', ENT_QUOTES, 'UTF-8'); ?>';
+    var analyticsBaseUrl = '<?php echo API_ANALYTICS_URL; ?>';
+    var currentFiscalYear = <?php echo (int)$year; ?>;
+    var chartOptions = {
+        width: '100%',
+        height: 300,
+        chartArea: { left: '10%', top: '5%', height: '100%', width: '100%' },
+        legend: { position: 'right', alignment: 'top', textStyle: { fontSize: 12 } },
+        colors: ['#FFD700', '#008000', '#0000FF', '#FFA500', '#87CEEB']
+    };
+    var chartInstances = null;
+
+    function toNumber(value) {
+        var n = parseInt(value, 10);
+        return isNaN(n) ? 0 : n;
+    }
+
+    function buildPieData(title, rows) {
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'Title');
+        data.addColumn('number', title);
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i][1] > 0) {
+                data.addRow(rows[i]);
+            }
+        }
+        if (data.getNumberOfRows() === 0) {
+            data.addRow(['No Data', 1]);
+        }
+        return data;
+    }
+
+    function drawDashboardCharts(totalBookingsData) {
+        var total = totalBookingsData || {};
+        var createdRows = [
+            ['Taxi', toNumber(total.taxi_booking_created)],
+            ['Train', toNumber(total.train_booking_created)],
+            ['Hotel', toNumber(total.hotel_booking_created)],
+            ['Flight', toNumber(total.flight_booking_created)]
+        ];
+        var acceptedRows = [
+            ['Taxi', toNumber(total.taxi_booking_accepted)],
+            ['Bus', toNumber(total.bus_booking_accepted)],
+            ['Train', toNumber(total.train_booking_accepted)],
+            ['Hotel', toNumber(total.hotel_booking_accepted)],
+            ['Flight', toNumber(total.flight_booking_accepted)]
+        ];
+        var assignedRows = [
+            ['Taxi', toNumber(total.taxi_booking_assigned)],
+            ['Bus', toNumber(total.bus_booking_assigned)],
+            ['Train', toNumber(total.train_booking_assigned)],
+            ['Hotel', toNumber(total.hotel_booking_assigned)],
+            ['Flight', toNumber(total.flight_booking_assigned)]
+        ];
+
+        if (!chartInstances) {
+            chartInstances = {
+                created: new google.visualization.PieChart(document.getElementById('piechart1')),
+                accepted: new google.visualization.PieChart(document.getElementById('piechart2')),
+                assigned: new google.visualization.PieChart(document.getElementById('piechart3'))
+            };
+        }
+
+        chartInstances.created.draw(buildPieData('Created Booking', createdRows), chartOptions);
+        chartInstances.accepted.draw(buildPieData('Accepted Booking', acceptedRows), chartOptions);
+        chartInstances.assigned.draw(buildPieData('Assigned Booking', assignedRows), chartOptions);
+    }
+
+    function setYearTitle(text) {
+        $('#year_id').text(text);
+    }
+
+    function populateYearsDropdown(dropDownElement) {
+        if (!dropDownElement) return;
+        var currentYear = new Date().getFullYear();
+        var fragment = document.createDocumentFragment();
+        for (var i = 2020; i <= currentYear; i++) {
+            var option = document.createElement('option');
+            option.textContent = i;
+            option.value = i;
+            if (i === currentYear) option.selected = true;
+            fragment.appendChild(option);
+        }
+        dropDownElement.appendChild(fragment);
+    }
+
+    function fetchAndRenderBookings(url, payload, titleText) {
+        $('.loader').show();
+        $.ajax({
+            url: url,
+            type: 'post',
+            data: payload,
+            success: function(response) {
+                $('.loader').hide();
+                if (!response || !response.response || !response.response.TotalBookings) {
+                    location.reload();
+                    return;
+                }
+                setYearTitle(titleText);
+                drawDashboardCharts(response.response.TotalBookings);
+            },
+            error: function() {
+                $('.loader').hide();
+                location.reload();
+            }
+        });
+    }
+
+    function searchMonthlyBookingDetails(month) {
+        if (window.event) window.event.preventDefault();
+        var selectedMonth = month.value;
+        var ddlYears = document.getElementById('ddlYears');
+        var selectedYear = ddlYears && ddlYears.value !== '' && ddlYears.value !== 'all_data' ? ddlYears.value : currentFiscalYear;
+        var monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        var selectedMonthName = monthNames[selectedMonth - 1] || '';
+        fetchAndRenderBookings(
+            analyticsBaseUrl + 'getAdminYearlyBookingDetails',
+            { access_token: analyticsAccessToken, month: selectedMonth, year: selectedYear },
+            'Total Bookings (' + selectedMonthName + ' ' + selectedYear + ')'
+        );
+    }
+
+    function getYearlyBookingDetails(year) {
+        if (window.event) window.event.preventDefault();
+        $('#monthNo').val('');
+        var selectedYearValue = year.value;
+        var isAllData = selectedYearValue === 'all_data';
+        var selectedYear = isAllData ? selectedYearValue : (parseInt(selectedYearValue, 10) || currentFiscalYear);
+        var nextYear = isAllData ? '' : ('-' + (selectedYear + 1));
+        var url = analyticsBaseUrl + (isAllData ? 'taxivaxiAdminBookings' : 'getAdminYearlyBookingDetails');
+
+        fetchAndRenderBookings(
+            url,
+            { access_token: analyticsAccessToken, year: selectedYear, month: 0 },
+            'Total Bookings (' + (isAllData ? 'All Data' : (selectedYear + nextYear)) + ')'
+        );
+    }
+
+    google.charts.load('current', { packages: ['corechart'] });
+    google.charts.setOnLoadCallback(function() {
+        populateYearsDropdown(document.getElementById('ddlYears'));
+        drawDashboardCharts(<?php echo json_encode($booking, JSON_NUMERIC_CHECK); ?>);
+    });
+</script>
+<?php endif; ?>

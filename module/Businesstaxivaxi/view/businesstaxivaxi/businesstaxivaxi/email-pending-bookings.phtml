@@ -1,0 +1,554 @@
+<?php
+$service = strtolower((string)($this->service ?? ''));
+$serviceLabel = (string)($this->service_label ?? ucfirst($service));
+$emailType = strtolower((string)($this->email_type ?? 'booking'));
+$bookings = is_array($this->bookings ?? null) ? $this->bookings : array();
+$viewBase = (string)($this->view_base ?? '');
+$fromDate = (string)($this->from_date ?? '');
+$toDate = (string)($this->to_date ?? '');
+$defaultFromDate = (string)($this->default_from_date ?? '');
+$defaultToDate = (string)($this->default_to_date ?? '');
+$isDefaultRangeFallbackApplied = !empty($this->is_default_range_fallback_applied);
+$isRowLimitApplied = !empty($this->is_row_limit_applied);
+$rowLimit = (int)($this->row_limit ?? 0);
+$showCancelledBy = ($emailType === 'cancellation');
+$tripTypeHeader = ($service === 'bus') ? 'Bus Type' : (($service === 'train') ? 'Coach Type' : (($service === 'flight') ? 'Trip Type' : 'Tour Type'));
+$pickupHeader = ($service === 'flight') ? 'Departure' : 'Pickup / From';
+$dropHeader = ($service === 'flight') ? 'Arrival' : 'Drop / To';
+
+$title = $serviceLabel . ' - Pending ' . ($emailType === 'cancellation' ? 'Cancellation Email' : 'Booking Email');
+$titleWithRange = $title . ' (' . $defaultFromDate . ' to ' . $defaultToDate . ')';
+
+function epb_first_non_empty($row, $keys, $default = 'NA')
+{
+    foreach ($keys as $k) {
+        if (isset($row[$k])) {
+            $v = trim((string)$row[$k]);
+            if ($v !== '') {
+                return $v;
+            }
+        }
+    }
+    return $default;
+}
+?>
+
+<div class="row" style="padding:20px;">
+    <div class="col-xs-12">
+        <div class="box box-default">
+            <div class="box-header with-border">
+                <h3 class="box-title" style="font-size:16px; font-weight:700;"><?php echo htmlspecialchars($titleWithRange); ?></h3>
+                
+                <?php if ($isDefaultRangeFallbackApplied): ?>
+                <div style="font-size:12px; color:#b35c00; margin-top:6px;">
+                    No records found for the selected date range.
+                </div>
+                <?php endif; ?>
+                <?php if ($isRowLimitApplied && $rowLimit > 0): ?>
+                <div style="font-size:12px; color:#b35c00; margin-top:6px;">
+                    Showing first <?php echo (int)$rowLimit; ?> records only. Please apply date range filter to narrow down data.
+                </div>
+                <?php endif; ?>
+                <form method="get" action="" style="margin-top:10px; display:flex; align-items:flex-end; justify-content:flex-end; gap:10px; flex-wrap:wrap; width:100%;">
+                    <div>
+                        <label style="font-size:12px; margin-bottom:4px; display:block;">From Date</label>
+                        <input type="date" name="from_date" value="<?php echo htmlspecialchars($fromDate); ?>" class="form-control input-sm" style="min-width:170px;">
+                    </div>
+                    <div>
+                        <label style="font-size:12px; margin-bottom:4px; display:block;">To Date</label>
+                        <input type="date" name="to_date" value="<?php echo htmlspecialchars($toDate); ?>" class="form-control input-sm" style="min-width:170px;">
+                    </div>
+                    <div style="padding-bottom:1px;">
+                        <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+                        <a href="?" class="btn btn-default btn-sm">Reset</a>
+                    </div>
+                  
+                </form>
+            </div>
+            <div class="box-body" style="overflow-x:auto;">
+                <table id="email-pending-bookings-table" class="table table-striped table-bordered" style="width:100%;">
+                    <thead>
+                        <?php if ($service === 'flight'): ?>
+                        <tr>
+                            <th>#</th>
+                            <th>ID</th>
+                            <th>Booking Date</th>
+                            <th>Assessment Code</th>
+                            <th>Booking Reason</th>
+                            <th>From City</th>
+                            <th>To City</th>
+                            <th>Trip Type</th>
+                            <th>Departure Date</th>
+                            <th>Return Date</th>
+                            <th>Usage Type</th>
+                            <th>Seat Type</th>
+                            <th>Airline Name</th>
+                            <th>Flight No.</th>
+                            <th>SPOC Details</th>
+                            <th>Passenger Details</th>
+                            <th>No. Of Seats</th>
+                            <th>Assigned By</th>
+                            <?php if ($showCancelledBy): ?>
+                            <th>Cancelled By</th>
+                            <?php endif; ?>
+                        </tr>
+                        <?php elseif ($service === 'train'): ?>
+                        <tr>
+                            <th>#</th>
+                            <th>ID</th>
+                            <th>From City</th>
+                            <th>To City</th>
+                            <th>Assessment Code</th>
+                            <th>No. Of Seats</th>
+                            <th>Booking DateTime</th>
+                            <th>Journey DateTime</th>
+                            <th>Coach Type Requested</th>
+                            <th>SPOC Details</th>
+                            <th>Passenger Details</th>
+                            <th>Taxivaxi Status</th>
+                            <th>Assigned By</th>
+                            <?php if ($showCancelledBy): ?>
+                            <th>Cancelled By</th>
+                            <?php endif; ?>
+                        </tr>
+                        <?php elseif ($service === 'hotel'): ?>
+                        <tr>
+                            <th>#</th>
+                            <th>ID</th>
+                            <th>City/Area</th>
+                            <th>Previously Booked Hotel Details</th>
+                            <th>Nearby Location</th>
+                            <th>Hotel Name</th>
+                            <th>Booking DateTime</th>
+                            <th>TBA Update Date / Status</th>
+                            <th>Assessment Code</th>
+                            <th>Check-In Date</th>
+                            <th>Check-Out Date</th>
+                            <th>Nights</th>
+                            <th>Room Occupancy</th>
+                            <th>SPOC Details</th>
+                            <th>RM Details</th>
+                            <th>Passenger Details</th>
+                            <th>Status</th>
+                            <th>Room Type Assigned</th>
+                            <th>Portal Used</th>
+                            <th>Assigned By</th>
+                            <?php if ($showCancelledBy): ?>
+                            <th>Cancelled By</th>
+                            <?php endif; ?>
+                        </tr>
+                        <?php elseif ($service === 'bus'): ?>
+                        <tr>
+                            <th>#</th>
+                            <th>ID</th>
+                            <th>Pickup City</th>
+                            <th>Drop City</th>
+                            <th>Booking DateTime</th>
+                            <th>Boarding Point</th>
+                            <th>Date of Journey</th>
+                            <th>Bus Type Requested (Assigned)</th>
+                            <th>SPOC Details</th>
+                            <th>Employee Details</th>
+                            <th>Assigned By</th>
+                            <?php if ($showCancelledBy): ?>
+                            <th>Cancelled By</th>
+                            <?php endif; ?>
+                        </tr>
+                        <?php elseif ($service === 'taxi'): ?>
+                        <tr>
+                            <th>#</th>
+                            <th>ID</th>
+                            <th>City</th>
+                            <th>Booking DateTime</th>
+                            <th>Pickup DateTime</th>
+                            <th>Pickup Location</th>
+                            <th>Drop Location</th>
+                            <th>Tour Type (Requested Taxi)</th>
+                            <th>Operator Details</th>
+                            <th>Taxi/Driver Assign</th>
+                            <th>SPOC Details</th>
+                            <th>Passenger Details</th>
+                            <th>Approved By</th>
+                            <?php if ($showCancelledBy): ?>
+                            <th>Cancelled By</th>
+                            <?php endif; ?>
+                        </tr>
+                        <?php else: ?>
+                        <tr>
+                            <th>#</th>
+                            <th>Booking ID</th>
+                            <th>Reference</th>
+                            <th>Client</th>
+                            <th>Project Code</th>
+                            <th>Booking Date</th>
+                            <th>Journey</th>
+                            <th><?php echo htmlspecialchars($tripTypeHeader); ?></th>
+                            <th><?php echo htmlspecialchars($pickupHeader); ?></th>
+                            <th><?php echo htmlspecialchars($dropHeader); ?></th>
+                            <th>Assigned By</th>
+                            <?php if ($showCancelledBy): ?>
+                            <th>Cancelled By</th>
+                            <?php endif; ?>
+                        </tr>
+                        <?php endif; ?>
+                    </thead>
+                    <tbody>
+                    <?php if (!empty($bookings)): ?>
+                        <?php foreach ($bookings as $idx => $row): ?>
+                            <?php
+                            $id = (int)($row['id'] ?? 0);
+                            $viewUrl = ($id > 0 && $viewBase !== '') ? ($viewBase . $id) : '';
+                            ?>
+                            <?php if ($service === 'flight'): ?>
+                            <?php
+                            $fRef = trim((string)($row['reference_no'] ?? ''));
+                            $fClient = trim((string)($row['client_name'] ?? ''));
+                            $fIdLabel = ($fRef !== '' ? $fRef : ($id > 0 ? (string)$id : '-')) . ($fClient !== '' ? ' (' . $fClient . ')' : '');
+                            $fBookingDate = !empty($row['booking_date']) ? date('d M Y | H:i', strtotime($row['booking_date'])) : '-';
+                            $fAssessment = trim((string)($row['assessment_code'] ?? '-'));
+                            $fReason = trim((string)($row['reason_of_booking'] ?? '-'));
+                            $fFromCity = trim((string)($row['from_city'] ?? '-'));
+                            $fToCity = trim((string)($row['to_city'] ?? '-'));
+                            $fTripType = trim((string)($row['trip_type'] ?? '-'));
+                            $fDepDate = !empty($row['departure_date']) ? date('d M Y', strtotime($row['departure_date'])) : '-';
+                            $fRetDate = ($fTripType === 'Round Trip' && !empty($row['return_date'])) ? date('d M Y', strtotime($row['return_date'])) : 'NA';
+                            $fUsageType = trim((string)($row['usage_type'] ?? '-'));
+                            $fSeatType = trim((string)($row['seat_type'] ?? '-'));
+                            $fAirline = trim((string)($row['flight_name'] ?? '-'));
+                            $fFlightNo = trim((string)($row['flight_number'] ?? '-'));
+                            $fSpocName = trim((string)($row['spoc_name'] ?? ''));
+                            $fSpocContact = trim((string)($row['spoc_contact'] ?? ''));
+                            $fSpoc = $fSpocName !== '' && $fSpocName !== '-' ? $fSpocName . ($fSpocContact !== '' && $fSpocContact !== '-' ? ' (' . $fSpocContact . ')' : '') : '-';
+                            $fPassengers = trim((string)($row['passenger_details'] ?? '-'));
+                            $fSeats = trim((string)($row['no_of_seats'] ?? '-'));
+                            $fAssignedBy = epb_first_non_empty($row, array('assign_by_name', 'assigned_by_name', 'accepted_by_name', 'booked_by_name', 'mark_booked_by_name'), '-');
+                            $fCancelledBy = trim((string)($row['cancelled_by_name'] ?? '-'));
+                            ?>
+                            <tr>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><?php if ($viewUrl !== ''): ?><a href="<?php echo htmlspecialchars($viewUrl); ?>" target="_blank"><?php echo htmlspecialchars($fIdLabel); ?></a><?php else: ?><?php echo htmlspecialchars($fIdLabel); ?><?php endif; ?></td>
+                                <td><?php echo htmlspecialchars($fBookingDate); ?></td>
+                                <td><?php echo htmlspecialchars($fAssessment !== '' ? $fAssessment : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fReason !== '' ? $fReason : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fFromCity !== '' ? $fFromCity : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fToCity !== '' ? $fToCity : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fTripType !== '' ? $fTripType : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fDepDate); ?></td>
+                                <td><?php echo htmlspecialchars($fRetDate); ?></td>
+                                <td><?php echo htmlspecialchars($fUsageType !== '' ? $fUsageType : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fSeatType !== '' ? $fSeatType : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fAirline !== '' ? $fAirline : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fFlightNo !== '' ? $fFlightNo : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fSpoc); ?></td>
+                                <td><?php echo htmlspecialchars($fPassengers !== '' ? $fPassengers : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fSeats !== '' ? $fSeats : '-'); ?></td>
+                                <td><?php echo htmlspecialchars($fAssignedBy); ?></td>
+                                <?php if ($showCancelledBy): ?>
+                                <td><?php echo htmlspecialchars($fCancelledBy !== '' ? $fCancelledBy : '-'); ?></td>
+                                <?php endif; ?>
+                            </tr>
+                            <?php elseif ($service === 'train'): ?>
+                            <?php
+                            $tRef = trim((string)($row['reference_no'] ?? ''));
+                            $tClient = trim((string)($row['corporate_name'] ?? ($row['client_name'] ?? '')));
+                            $tIdLabel = ($tRef !== '' ? $tRef : ($id > 0 ? (string)$id : '-')) . ($tClient !== '' ? ' (' . $tClient . ')' : '');
+                            $tFromCity = epb_first_non_empty($row, array('pickup_point', 'from_city'), '-');
+                            $tToCity = epb_first_non_empty($row, array('drop_point', 'to_city'), '-');
+                            $tAssessment = epb_first_non_empty($row, array('assessment_code', 'ass_code', 'project_code'), '-');
+                            $tSeats = trim((string)($row['no_of_seats'] ?? '-'));
+                            $tBookingDate = '-';
+                            if (!empty($row['auth_accept_time']) && $row['auth_accept_time'] !== '0000-00-00 00:00:00') {
+                                $tBookingDate = date('d M Y | H:i', strtotime($row['auth_accept_time']));
+                            } elseif (!empty($row['booking_date'])) {
+                                $tBookingDate = date('d M Y | H:i', strtotime($row['booking_date']));
+                            } elseif (!empty($row['booking_datetime'])) {
+                                $tBookingDate = date('d M Y | H:i', strtotime($row['booking_datetime']));
+                            }
+                            $tStatVal = (string)($row['status_auth_taxivaxi'] ?? '');
+                            $tJourneyDate = '-';
+                            if (!empty($row['journey_datetime'])) {
+                                $tJourneyDate = date('d M Y | H:i', strtotime($row['journey_datetime']));
+                            } elseif ($tStatVal === '3' && !empty($row['pickup_datetime_taxivaxi'])) {
+                                $tJourneyDate = date('d M Y | H:i', strtotime($row['pickup_datetime_taxivaxi']));
+                            } elseif (!empty($row['time_range'])) {
+                                $tRangeParts = explode('::', $row['time_range']);
+                                if (count($tRangeParts) >= 2) {
+                                    $tJourneyDate = date('d M Y | H:i', strtotime($tRangeParts[1])) . ' To ' . date('d M Y | H:i', strtotime($tRangeParts[0]));
+                                }
+                            }
+                            $tCoachType = epb_first_non_empty($row, array('tour_type_name', 'coach_type_priority_1', 'seat_type', 'coach_type', 'trip_type'), '-');
+                            $tSpocName = trim((string)($row['spoc_name'] ?? ''));
+                            $tSpocContact = trim((string)($row['spoc_contact'] ?? ''));
+                            $tSpoc = $tSpocName !== '' && $tSpocName !== '-' ? $tSpocName . ($tSpocContact !== '' && $tSpocContact !== '-' ? ' (' . $tSpocContact . ')' : '') : '-';
+                            $tPassengers = trim((string)($row['passenger_details'] ?? '-'));
+                            $tStatus = '-';
+                            if ($tStatVal === '0') { $tStatus = 'Pending'; }
+                            elseif ($tStatVal === '1') {
+                                $tStatus = 'Accepted';
+                                $tAccBy = trim((string)($row['accepted_by_name'] ?? ''));
+                                if ($tAccBy !== '') { $tStatus .= ' (' . $tAccBy . ')'; }
+                            }
+                            elseif ($tStatVal === '2') { $tStatus = 'Rejected'; }
+                            elseif ($tStatVal === '3') { $tStatus = 'Assigned'; }
+                            elseif ($tStatVal === '5') {
+                                $tStatus = 'Booked';
+                                $tMbBy = trim((string)($row['mark_booked_by_name'] ?? ''));
+                                if ($tMbBy !== '') { $tStatus .= ' (' . $tMbBy . ')'; }
+                            }
+                            $tAssignedBy = epb_first_non_empty($row, array('assign_by_name', 'assigned_by_name', 'accepted_by_name', 'booked_by_name', 'mark_booked_by_name'), '-');
+                            $tCancelledBy = epb_first_non_empty($row, array('cancelled_by_name', 'rejected_by_name', 'last_rejected_by_name'), '-');
+                            ?>
+                            <tr>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><?php if ($viewUrl !== ''): ?><a href="<?php echo htmlspecialchars($viewUrl); ?>" target="_blank"><?php echo htmlspecialchars($tIdLabel); ?></a><?php else: ?><?php echo htmlspecialchars($tIdLabel); ?><?php endif; ?></td>
+                                <td><?php echo htmlspecialchars($tFromCity); ?></td>
+                                <td><?php echo htmlspecialchars($tToCity); ?></td>
+                                <td><?php echo htmlspecialchars($tAssessment); ?></td>
+                                <td><?php echo htmlspecialchars($tSeats); ?></td>
+                                <td><?php echo htmlspecialchars($tBookingDate); ?></td>
+                                <td><?php echo htmlspecialchars($tJourneyDate); ?></td>
+                                <td><?php echo htmlspecialchars($tCoachType); ?></td>
+                                <td><?php echo htmlspecialchars($tSpoc); ?></td>
+                                <td><?php echo htmlspecialchars($tPassengers); ?></td>
+                                <td><?php echo htmlspecialchars($tStatus); ?></td>
+                                <td><?php echo htmlspecialchars($tAssignedBy); ?></td>
+                                <?php if ($showCancelledBy): ?>
+                                <td><?php echo htmlspecialchars($tCancelledBy); ?></td>
+                                <?php endif; ?>
+                            </tr>
+                            <?php elseif ($service === 'hotel'): ?>
+                            <?php
+                            $hRef = trim((string)($row['reference_no'] ?? ''));
+                            $hCorp = trim((string)($row['corporate_name'] ?? ''));
+                            $hIdLabel = ($hRef !== '' ? $hRef : ($id > 0 ? (string)$id : '-')) . ($hCorp !== '' ? ' (' . $hCorp . ')' : '');
+                            $hCity = trim((string)($row['city'] ?? '-'));
+                            $hPrevHotel = epb_first_non_empty($row, array('previously_booked_hotel_details', 'preferred_hotel', 'preferred_hotel_address', 'arrival_details', 'hotel_prev_details'), '-');
+                            $hNearby = trim((string)($row['nearby_location'] ?? '-'));
+                            $hHotelName = trim((string)($row['assigned_hotel'] ?? '-'));
+                            $hBookingDate = '-';
+                            if (!empty($row['auth_accept_time']) && $row['auth_accept_time'] !== '0000-00-00 00:00:00') {
+                                $hBookingDate = date('d M Y | H:i', strtotime($row['auth_accept_time']));
+                            } elseif (!empty($row['booking_date']) && $row['booking_date'] !== '0000-00-00 00:00:00') {
+                                $hBookingDate = date('d M Y | H:i', strtotime($row['booking_date']));
+                            } elseif (!empty($row['booking_datetime']) && $row['booking_datetime'] !== '0000-00-00 00:00:00') {
+                                $hBookingDate = date('d M Y | H:i', strtotime($row['booking_datetime']));
+                            }
+                            if (!empty($row['tba_update_date'])) {
+                                $hTba = 'TBA Updated ' . date('d M Y - H:i', strtotime($row['tba_update_date']));
+                            } elseif (($row['is_tba_booking'] ?? '') == '1' || ($row['no_of_seats'] ?? '') == '0') {
+                                $hTba = 'TBA Pending Update';
+                            } else {
+                                $hTba = 'Not in TBA';
+                            }
+                            $hAssessment = trim((string)($row['ass_code'] ?? '-'));
+                            $hCheckIn = !empty($row['arrival_datetime']) ? date('d M Y | H:i', strtotime($row['arrival_datetime'])) : '-';
+                            $hCheckOut = !empty($row['dep_datetime']) ? date('d M Y | H:i', strtotime($row['dep_datetime'])) : '-';
+                            $hNights = trim((string)($row['days'] ?? '-'));
+                            $hOccupancy = trim((string)($row['room_occupancy'] ?? '-'));
+                            $hSpocName = trim((string)($row['spoc_name'] ?? ''));
+                            $hSpocContact = trim((string)($row['spoc_contact'] ?? ''));
+                            $hSpoc = $hSpocName !== '' ? $hSpocName . ($hSpocContact !== '' ? ' (' . $hSpocContact . ')' : '') : '-';
+                            $hRm = trim((string)($row['spoc_rm'] ?? '-'));
+                            $hPassengers = trim((string)($row['passenger_details'] ?? '-'));
+                            $hStatVal = (string)($row['status_auth_taxivaxi'] ?? '');
+                            $hAssignStat = (string)($row['hotel_assign_status'] ?? '');
+                            if ($hStatVal === '0') { $hStatus = 'Pending'; }
+                            elseif ($hStatVal === '1' && $hAssignStat === '0') { $hStatus = 'Accepted'; }
+                            elseif ($hStatVal === '1') { $hStatus = 'Assigned'; }
+                            elseif ($hStatVal === '2') { $hStatus = 'Rejected'; }
+                            elseif ($hStatVal === '3') { $hStatus = 'Cancelled'; }
+                            else { $hStatus = '-'; }
+                            $hRoomType = trim((string)($row['assigned_room_type'] ?? '-'));
+                            $hPortal = trim((string)($row['portal_used'] ?? '-'));
+                            $hAssignedBy = epb_first_non_empty($row, array('assign_by_name', 'assigned_by_name'), '-');
+                            $hCancelledBy = epb_first_non_empty($row, array('cancelled_by_name', 'rejected_by_name', 'last_rejected_by_name'), '-');
+                            ?>
+                            <tr>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><?php if ($viewUrl !== ''): ?><a href="<?php echo htmlspecialchars($viewUrl); ?>" target="_blank"><?php echo htmlspecialchars($hIdLabel); ?></a><?php else: ?><?php echo htmlspecialchars($hIdLabel); ?><?php endif; ?></td>
+                                <td><?php echo htmlspecialchars($hCity); ?></td>
+                                <td><?php echo htmlspecialchars($hPrevHotel); ?></td>
+                                <td><?php echo htmlspecialchars($hNearby); ?></td>
+                                <td><?php echo htmlspecialchars($hHotelName); ?></td>
+                                <td><?php echo htmlspecialchars($hBookingDate); ?></td>
+                                <td><?php echo htmlspecialchars($hTba); ?></td>
+                                <td><?php echo htmlspecialchars($hAssessment); ?></td>
+                                <td><?php echo htmlspecialchars($hCheckIn); ?></td>
+                                <td><?php echo htmlspecialchars($hCheckOut); ?></td>
+                                <td><?php echo htmlspecialchars($hNights); ?></td>
+                                <td><?php echo htmlspecialchars($hOccupancy); ?></td>
+                                <td><?php echo htmlspecialchars($hSpoc); ?></td>
+                                <td><?php echo htmlspecialchars($hRm); ?></td>
+                                <td><?php echo htmlspecialchars($hPassengers); ?></td>
+                                <td><?php echo htmlspecialchars($hStatus); ?></td>
+                                <td><?php echo htmlspecialchars($hRoomType); ?></td>
+                                <td><?php echo htmlspecialchars($hPortal); ?></td>
+                                <td><?php echo htmlspecialchars($hAssignedBy); ?></td>
+                                <?php if ($showCancelledBy): ?>
+                                <td><?php echo htmlspecialchars($hCancelledBy); ?></td>
+                                <?php endif; ?>
+                            </tr>
+                            <?php elseif ($service === 'bus'): ?>
+                            <?php
+                            $bRef = trim((string)($row['reference_no'] ?? ''));
+                            $bClient = trim((string)($row['client_name'] ?? ''));
+                            $bIdLabel = ($bRef !== '' ? $bRef : ($id > 0 ? (string)$id : '-')) . ($bClient !== '' ? ' (' . $bClient . ')' : '');
+                            $bPickupCity = trim((string)($row['pickup_point'] ?? '-'));
+                            $bDropCity = trim((string)($row['drop_point'] ?? '-'));
+                            $bBookingDate = !empty($row['booking_date']) ? date('d M Y | H:i', strtotime($row['booking_date'])) : '-';
+                            $bBoardingPoint = trim((string)($row['boarding_point'] ?? '-'));
+                            $bJourneyDate = !empty($row['journey_datetime']) ? date('d M Y | H:i', strtotime($row['journey_datetime'])) : '-';
+                            $bBusType = trim((string)($row['tour_type_name'] ?? '-'));
+                            $bSpocName = trim((string)($row['spoc_name'] ?? ''));
+                            $bSpocContact = trim((string)($row['spoc_contact'] ?? ''));
+                            $bSpoc = $bSpocName !== '' && $bSpocName !== '-' ? $bSpocName . ($bSpocContact !== '' && $bSpocContact !== '-' ? ' (' . $bSpocContact . ')' : '') : '-';
+                            $bEmployees = trim((string)($row['passenger_details'] ?? '-'));
+                            $bAssignedBy = trim((string)($row['assigned_by_name'] ?? '-'));
+                            $bCancelledBy = trim((string)($row['cancelled_by_name'] ?? '-'));
+                            ?>
+                            <tr>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><?php if ($viewUrl !== ''): ?><a href="<?php echo htmlspecialchars($viewUrl); ?>" target="_blank"><?php echo htmlspecialchars($bIdLabel); ?></a><?php else: ?><?php echo htmlspecialchars($bIdLabel); ?><?php endif; ?></td>
+                                <td><?php echo htmlspecialchars($bPickupCity); ?></td>
+                                <td><?php echo htmlspecialchars($bDropCity); ?></td>
+                                <td><?php echo htmlspecialchars($bBookingDate); ?></td>
+                                <td><?php echo htmlspecialchars($bBoardingPoint); ?></td>
+                                <td><?php echo htmlspecialchars($bJourneyDate); ?></td>
+                                <td><?php echo htmlspecialchars($bBusType); ?></td>
+                                <td><?php echo htmlspecialchars($bSpoc); ?></td>
+                                <td><?php echo htmlspecialchars($bEmployees); ?></td>
+                                <td><?php echo htmlspecialchars($bAssignedBy); ?></td>
+                                <?php if ($showCancelledBy): ?>
+                                <td><?php echo htmlspecialchars($bCancelledBy); ?></td>
+                                <?php endif; ?>
+                            </tr>
+                            <?php elseif ($service === 'taxi'): ?>
+                            <?php
+                            $xRef = trim((string)($row['reference_no'] ?? ''));
+                            $xClient = trim((string)($row['client_name'] ?? ''));
+                            $xIdLabel = ($xRef !== '' ? $xRef : ($id > 0 ? (string)$id : '-')) . ($xClient !== '' ? ' (' . $xClient . ')' : '');
+                            $xCity = epb_first_non_empty($row, array('city', 'pickup_city', 'from_city'), '-');
+                            $xBookingDate = !empty($row['booking_date']) ? date('d M Y | H:i', strtotime($row['booking_date'])) : (!empty($row['booking_datetime']) ? date('d M Y | H:i', strtotime($row['booking_datetime'])) : '-');
+                            $xPickupDate = epb_first_non_empty($row, array('pickup_datetime', 'journey_datetime', 'taxivaxi_assign_time', 'assign_date'), '-');
+                            if ($xPickupDate !== '-') { $xPickupDate = date('d M Y | H:i', strtotime($xPickupDate)); }
+                            $xPickupLoc = epb_first_non_empty($row, array('pickup_location', 'pickup_point', 'pickup_address', 'from_location', 'source'), '-');
+                            $xDropLoc = epb_first_non_empty($row, array('drop_location', 'drop_point', 'drop_address', 'to_location', 'destination'), '-');
+                            $xTourType = epb_first_non_empty($row, array('tour_type_name', 'tour_type', 'trip_type', 'trip'), '-');
+                            if ($xTourType === '0') { $xTourType = 'Radio'; }
+                            if ($xTourType === '1') { $xTourType = 'Local'; }
+                            if ($xTourType === '2') { $xTourType = 'Outstation'; }
+                            $xOperatorName = epb_first_non_empty($row, array('operator_name', 'vendor_name', 'company_name'), '-');
+                            $xOperatorContact = epb_first_non_empty($row, array('operator_contact', 'vendor_contact', 'vendor_mobile'), '');
+                            $xOperator = $xOperatorName . ($xOperatorContact !== '' ? ' (' . $xOperatorContact . ')' : '');
+                            $xVehicleNo = epb_first_non_empty($row, array('vehicle_no', 'cab_no', 'taxi_no', 'vehicle_number'), '');
+                            $xDriverName = epb_first_non_empty($row, array('driver_name', 'cab_driver_name'), '');
+                            $xDriverContact = epb_first_non_empty($row, array('driver_contact', 'driver_mobile', 'cab_driver_mobile'), '');
+                            $xDriver = ($xVehicleNo !== '' ? $xVehicleNo : '') . ($xDriverName !== '' ? ($xVehicleNo !== '' ? '/' : '') . $xDriverName : '') . ($xDriverContact !== '' ? ' (' . $xDriverContact . ')' : '');
+                            if ($xDriver === '') { $xDriver = '-'; }
+                            $xSpocName = trim((string)($row['spoc_name'] ?? ''));
+                            $xSpocContact = trim((string)($row['spoc_contact'] ?? ''));
+                            $xSpoc = $xSpocName !== '' && $xSpocName !== '-' ? $xSpocName . ($xSpocContact !== '' && $xSpocContact !== '-' ? ' (' . $xSpocContact . ')' : '') : '-';
+                            $xPassengers = trim((string)($row['passenger_details'] ?? '-'));
+                            $xApprovedBy = epb_first_non_empty($row, array('approved_by_name', 'mark_booked_by_name', 'assign_by_name', 'assigned_by_name', 'accepted_by_name', 'booked_by_name'), '-');
+                            $xCancelledBy = epb_first_non_empty($row, array('cancelled_by_name', 'rejected_by_name', 'last_rejected_by_name'), '-');
+                            ?>
+                            <tr>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><?php if ($viewUrl !== ''): ?><a href="<?php echo htmlspecialchars($viewUrl); ?>" target="_blank"><?php echo htmlspecialchars($xIdLabel); ?></a><?php else: ?><?php echo htmlspecialchars($xIdLabel); ?><?php endif; ?></td>
+                                <td><?php echo htmlspecialchars($xCity); ?></td>
+                                <td><?php echo htmlspecialchars($xBookingDate); ?></td>
+                                <td><?php echo htmlspecialchars($xPickupDate); ?></td>
+                                <td><?php echo htmlspecialchars($xPickupLoc); ?></td>
+                                <td><?php echo htmlspecialchars($xDropLoc); ?></td>
+                                <td><?php echo htmlspecialchars($xTourType); ?></td>
+                                <td><?php echo htmlspecialchars($xOperator); ?></td>
+                                <td><?php echo htmlspecialchars($xDriver); ?></td>
+                                <td><?php echo htmlspecialchars($xSpoc); ?></td>
+                                <td><?php echo htmlspecialchars($xPassengers); ?></td>
+                                <td><?php echo htmlspecialchars($xApprovedBy); ?></td>
+                                <?php if ($showCancelledBy): ?>
+                                <td><?php echo htmlspecialchars($xCancelledBy); ?></td>
+                                <?php endif; ?>
+                            </tr>
+                            <?php else: ?>
+                            <?php
+                            $reference = epb_first_non_empty($row, array('reference_no', 'external_reference_no', 'booking_reference_no', 'pnr_no', 'tr_no', 'voucher_no', 'id'), '-');
+                            $client = epb_first_non_empty($row, array('corporate_name', 'company_name', 'client_name'), '-');
+                            $projectCode = epb_first_non_empty($row, array('assessment_code', 'ass_code', 'project_code'), '-');
+                            $bookingDate = epb_first_non_empty($row, array('booking_date', 'booking_datetime', 'pickup_datetime', 'date_of_journey', 'departure_date', 'arrival_datetime', 'created'), '-');
+                            $journeyDate = epb_first_non_empty($row, array('journey_datetime', 'pickup_datetime', 'date_of_journey', 'departure_date', 'arrival_datetime', 'dep_datetime', 'assign_date', 'taxivaxi_assign_time', 'booking_datetime', 'booking_date'), '-');
+                            $tourType = epb_first_non_empty($row, array('tour_type_name', 'tour_type', 'trip_type', 'trip', 'package_name'), '-');
+                            if ($tourType === '0') { $tourType = 'Radio'; }
+                            if ($tourType === '1') { $tourType = 'Local'; }
+                            if ($tourType === '2') { $tourType = 'Outstation'; }
+                            $pickupPoint = epb_first_non_empty($row, array('pickup_point', 'pickup_location', 'pickup_city', 'from_city', 'from_location', 'source', 'origin', 'city'), '-');
+                            $dropPoint = epb_first_non_empty($row, array('drop_point', 'drop_location', 'drop_city', 'to_city', 'to_location', 'destination', 'hotel_name'), '-');
+                            $assignedBy = epb_first_non_empty($row, array('assign_by_name', 'assigned_by_name', 'accepted_by_name', 'booked_by_name', 'mark_booked_by_name'), '-');
+                            $cancelledBy = epb_first_non_empty($row, array('cancelled_by_name', 'rejected_by_name', 'last_rejected_by_name'), '-');
+                            ?>
+                            <tr>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><?php if ($viewUrl !== '' && $id > 0): ?><a href="<?php echo htmlspecialchars($viewUrl); ?>" target="_blank"><?php echo $id; ?></a><?php else: ?><?php echo $id > 0 ? $id : '-'; ?><?php endif; ?></td>
+                                <td><?php echo htmlspecialchars($reference); ?></td>
+                                <td><?php echo htmlspecialchars($client); ?></td>
+                                <td><?php echo htmlspecialchars($projectCode); ?></td>
+                                <td><?php echo htmlspecialchars($bookingDate); ?></td>
+                                <td><?php echo htmlspecialchars($journeyDate); ?></td>
+                                <td><?php echo htmlspecialchars($tourType); ?></td>
+                                <td><?php echo htmlspecialchars($pickupPoint); ?></td>
+                                <td><?php echo htmlspecialchars($dropPoint); ?></td>
+                                <td><?php echo htmlspecialchars($assignedBy); ?></td>
+                                <?php if ($showCancelledBy): ?>
+                                <td><?php echo htmlspecialchars($cancelledBy); ?></td>
+                                <?php endif; ?>
+                            </tr>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <?php
+        if ($service === 'flight')       { $emptyColspan = $showCancelledBy ? 19 : 18; }
+        elseif ($service === 'train')    { $emptyColspan = $showCancelledBy ? 14 : 13; }
+        elseif ($service === 'hotel')    { $emptyColspan = $showCancelledBy ? 21 : 20; }
+        elseif ($service === 'bus')      { $emptyColspan = $showCancelledBy ? 12 : 11; }
+        elseif ($service === 'taxi')     { $emptyColspan = $showCancelledBy ? 14 : 13; }
+        else                             { $emptyColspan = $showCancelledBy ? 12 : 11; }
+        ?>
+                        <tr><td colspan="<?php echo $emptyColspan; ?>" style="text-align:center;color:#888;">No bookings found.</td></tr>
+                    <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    // Keep query params canonical without triggering an extra server redirect.
+    try {
+        var expectedFrom = <?php echo json_encode($fromDate); ?>;
+        var expectedTo = <?php echo json_encode($toDate); ?>;
+        if (expectedFrom && expectedTo && window.history && window.history.replaceState) {
+            var url = new URL(window.location.href);
+            var currFrom = url.searchParams.get('from_date') || '';
+            var currTo = url.searchParams.get('to_date') || '';
+            if (currFrom !== expectedFrom || currTo !== expectedTo) {
+                url.searchParams.set('from_date', expectedFrom);
+                url.searchParams.set('to_date', expectedTo);
+                window.history.replaceState({}, '', url.toString());
+            }
+        }
+    } catch (e) {}
+
+    if ($.fn.DataTable && $('#email-pending-bookings-table tbody tr').length > 0) {
+        $('#email-pending-bookings-table').DataTable({
+            pageLength: 25,
+            order: [[0, 'asc']],
+            responsive: false,
+            deferRender: true,
+            autoWidth: false
+        });
+    }
+});
+</script>
+

@@ -1,0 +1,1278 @@
+<style>
+.required {
+    content: " *";
+    color: red;
+    font-weight: bold;
+}
+
+.checkbox-inline {
+    display: inline-block;
+    margin-right: 15px;
+}
+
+.text-success {
+    color: green;
+}
+
+.text-danger {
+    color: red;
+}
+
+.portal-tabs-wrapper {
+    display: flex;
+    justify-content: center;   /* center tabs */
+    margin-bottom: 15px;
+}
+
+/* remove default bootstrap border */
+.custom-tabs {
+    border-bottom: none;
+}
+
+/* tab style */
+.custom-tabs > li > a {
+    border: none !important;
+    background: #f1f5f9;
+    color: #333;
+    padding: 10px 20px;
+    margin: 0 5px;
+    border-radius: 25px;   /* rounded tabs */
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+/* hover effect */
+.custom-tabs > li > a:hover {
+    background: #0d6efd;
+    color: #fff;
+}
+
+/* active tab */
+.custom-tabs > li.active > a,
+.custom-tabs > li.active > a:focus,
+.custom-tabs > li.active > a:hover {
+    background: linear-gradient(45deg, #007bff, #00c6ff);
+    color: #fff !important;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+}
+</style>
+
+<?php if(isset($_COOKIE['fail'])): ?>
+
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-times"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['fail'] ?>
+</div>
+<?php endif; ?>
+
+<?php if(isset($_COOKIE['success'])): ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['success'] ?>
+</div>
+<?php endif; ?>
+
+<div id="my_table">
+
+    <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 20px; position: relative;">
+        <div style="flex: 1; text-align: center; font-weight: bold; font-size: 18px;">
+            All Portals
+        </div>
+
+    </div>
+
+
+    <div style="position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+<div class="portal-tabs-wrapper">
+    <ul class="nav nav-tabs custom-tabs">
+        <li class="active">
+            <a data-toggle="tab" href="#active_portal">Active Portal</a>
+        </li>
+        <li>
+            <a data-toggle="tab" href="#inactive_portal" id="inactiveTab">Inactive Portal</a>
+        </li>
+    </ul>
+</div>
+
+
+        <div style="position: absolute; right: 0;">
+            <a href="#" class="btn btn-primary" data-toggle="modal" data-target="#addPortalModal">
+                Add Portal
+            </a>
+        </div>
+    </div>
+
+
+</div>
+
+
+
+
+
+<div class="tab-content">
+
+
+
+  <div id="active_portal" class="tab-pane fade in active">
+    <div class="tab-pane active" id="bus_portal">
+        <div class="box" style="padding:15px;">
+            <div class="box-body table-responsive no-padding">
+               <table class="table table-bordered portal-table" id="bus_table">
+    <thead>
+        <tr>
+            <th>Sr No</th>
+            <th>Portal Name</th>
+            <th>Username</th>
+            <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+            <th>Password</th>
+            <?php } ?>
+
+            <th>Is Personal Portal</th>
+
+            <th>GST No</th>
+            <th>Service Type</th>
+            <th>Total Balance</th>
+            <th>Created At</th>
+            <th>Action</th>
+            <th>Transaction History</th>
+        </tr>
+    </thead>
+    <tbody>
+
+        <?php
+        $sr = 1;
+        $allowed_portal_ids = [177, 33, 321, 12, 338, 221,320];
+
+        foreach ($busPortals as $portal):
+
+     
+            if (
+    isset($_SESSION['taxivaxi_user_id']) &&
+    in_array($_SESSION['taxivaxi_user_id'], ['156']) &&
+    !in_array((int)$portal['id'], $allowed_portal_ids)
+) {
+    continue;
+}
+        ?>
+
+        <tr>
+            <td><?= $sr++ ?></td>
+            <td><?= htmlspecialchars($portal['name']) ?></td>
+            <td><?= htmlspecialchars($portal['username']) ?></td>
+
+            <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+            <td><?= htmlspecialchars($portal['password']) ?></td>
+            <?php } ?>
+
+            <td><?= $portal['is_default'] ? 'Yes' : 'No' ?></td>
+
+            <td><?= htmlspecialchars($portal['gst_id']) ?></td>
+
+            <td>
+                <?php
+                $services = [];
+                if($portal['is_bus']) $services[] = "Bus";
+                if($portal['is_train']) $services[] = "Train";
+                if($portal['is_hotel']) $services[] = "Hotel";
+                if($portal['is_flight']) $services[] = "Flight";
+                echo htmlspecialchars(implode(", ", $services));
+                ?>
+            </td>
+
+            <td><?= htmlspecialchars($portal['wallet_balance']) ?></td>
+            <td><?= date('d-m-Y', strtotime($portal['created_at'])) ?></td>
+
+            <td style="white-space: nowrap;">
+                <button class="btn btn-primary btn-sm edit-portal-btn"
+                    data-id="<?= $portal['id'] ?>"
+                    data-name="<?= htmlspecialchars($portal['name']) ?>"
+                    data-username="<?= htmlspecialchars($portal['username']) ?>"
+                    data-password="<?= htmlspecialchars($portal['password']) ?>"
+                    data-is_default="<?= $portal['is_default'] ?>"
+                    data-is_agent="<?= $portal['is_agent'] ?>"
+                    data-is_registered="<?= $portal['is_registered'] ?>"
+                    data-gst_id="<?= htmlspecialchars($portal['gst_id']) ?>"
+                    data-service_type='<?= json_encode([
+                        'bus' => $portal['is_bus'],
+                        'train' => $portal['is_train'],
+                        'hotel' => $portal['is_hotel'],
+                        'flight' => $portal['is_flight']
+                    ]) ?>'
+                    data-beneficiary_name="<?= htmlspecialchars($portal['beneficiary_name']) ?>"
+                    data-beneficiary_account_no="<?= htmlspecialchars($portal['beneficiary_account_no']) ?>"
+                    data-bank_name="<?= htmlspecialchars($portal['bank_name']) ?>"
+                    data-ifsc_code="<?= htmlspecialchars($portal['ifsc_code']) ?>"
+                    data-taxivaxi_user="<?= htmlspecialchars($portal['responsible_user']) ?>"
+                    data-min_balance="<?= htmlspecialchars($portal['min_balance']) ?>"
+                    data-amount="<?= htmlspecialchars($portal['wallet_balance']) ?>">
+                    Edit
+                </button>
+
+                <?php if ((int)$portal['is_default'] === 0) { ?>
+                |
+                <button class="btn btn-primary btn-sm add-balance-btn"
+                    data-id="<?= $portal['id'] ?>"
+                    data-name="<?= htmlspecialchars($portal['name']) ?>"
+                    data-amount="<?= htmlspecialchars($portal['wallet_balance']) ?>">
+                    Add Wallet Balance
+                </button>
+                <?php } ?>
+            </td>
+
+            <td>
+                <?php if ((int)$portal['is_default'] === 0) { ?>
+                <button class="btn btn-primary btn-sm btn-view-history"
+                    data-id="<?= $portal['id'] ?>"
+                    data-name="<?= htmlspecialchars($portal['name']) ?>"
+                    data-amount="<?= htmlspecialchars($portal['wallet_balance']) ?>">
+                    View History
+                </button>
+
+                <button style="display:none;" class="btn btn-primary btn-sm btn-download-history"
+                    data-id="<?= $portal['id'] ?>"
+                    data-name="<?= htmlspecialchars($portal['name']) ?>"
+                    data-amount="<?= htmlspecialchars($portal['wallet_balance']) ?>">
+                    Download
+                </button>
+                <?php } ?>
+            </td>
+
+        </tr>
+
+        <?php endforeach; ?>
+
+    </tbody>
+</table>
+            </div>
+        </div>
+    </div>
+     </div>
+<div id="inactive_portal" class="tab-pane fade">
+    <div class="box" style="padding:15px;">
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-bordered portal-table" id="inactive_table" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Sr No</th>
+                        <th>Portal Name</th>
+                       
+                        <th>Is Personal Portal</th>
+                       <th>GST No</th>
+                      
+                        <th> Wallet Balance</th>
+                        <th>Created At</th>
+                        <th>Action</th>
+                     
+                    </tr>
+                </thead>
+
+                <tbody id="inactive_body">
+                    <tr>
+                        <td colspan="11" style="text-align:center;">Click tab to load data</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</div>
+
+</div>
+</div>
+
+<div class="modal fade" id="addPortalModal" tabindex="-1" role="dialog" aria-labelledby="addPortalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="/taxivaxi/add-portal" enctype="multipart/form-data">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPortalLabel">Add New Portal</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span>&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="portal_name">Portal Name <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" name="portal_name" id="portal_name" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Service Type <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <div class="checkbox-inline">
+                                <input type="checkbox" name="service_type[]" id="service_bus" value="4">
+                                <label for="service_bus">Bus</label>
+                            </div>
+                            <div class="checkbox-inline">
+                                <input type="checkbox" name="service_type[]" id="service_train" value="5">
+                                <label for="service_train">Train</label>
+                            </div>
+                            <div class="checkbox-inline">
+                                <input type="checkbox" name="service_type[]" id="service_hotel" value="6">
+                                <label for="service_hotel">Hotel</label>
+                            </div>
+                            <div class="checkbox-inline" style="margin-left:-1px;">
+                                <input type="checkbox" name="service_type[]" id="service_flight" value="7">
+                                <label for="service_flight">Flight</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="username">Username <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" name="username" id="username" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="password">Password <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="password" name="password" id="password" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="is_default">Is Personal Portal </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <select name="is_default" id="is_default" class="form-control">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="gst_id">GST No </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" name="gst_id" id="gst_id" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="responsible_person">Responsible Person</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <select id="taxivaxi_user" name="taxivaxi_user" class="form-control">
+                                <option value="">Select TaxiVaxi User</option>
+                                <?php 
+                                                if (isset($taxivaxi_users['response']['taxivaxi_users']) && is_array($taxivaxi_users['response']['taxivaxi_users'])) {
+                                                    foreach ($taxivaxi_users['response']['taxivaxi_users'] as $user) {
+                                                        echo '<option value="' . htmlspecialchars($user['id']) . '">' . htmlspecialchars($user['username']) . '</option>';
+                                                    }
+                                                }
+                                                ?>
+                            </select>
+                        </div>
+                    </div>
+
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Beneficiary Name</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="beneficiary_name" id="beneficiary_name">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Account Number </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="beneficiary_account_no"
+                                id="beneficiary_account_no" maxlength="17">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Bank Name </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="bank_name" id="bank_name">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>IFSC Code </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="ifsc_code" id="ifsc_code" maxlength="11">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="amount">Opening Balance </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="number" name="amount" id="amount" class="form-control" min="0" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="min_balance">Minimum Balance</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="number" name="min_balance" id="min_balance" class="form-control" min="0"
+                                step="0.01">
+                        </div>
+                    </div>
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="receipt">Upload Receipt</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input class="btn btn-default" type="file" name="document" id="document"
+                                accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save Portal</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- Edit Portal Modal -->
+<div class="modal fade" id="editPortalModal" tabindex="-1" role="dialog" aria-labelledby="editPortalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="/taxivaxi/edit-portal" enctype="multipart/form-data">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+            <input type="hidden" name="portal_id" id="edit_portal_id">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editPortalLabel">Edit Portal</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+
+                    <!-- Portal Name -->
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="edit_portal_name">Portal Name <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" readonly name="portal_name" id="edit_portal_name" class="form-control"
+                                required>
+                        </div>
+                    </div>
+
+                    <!-- Service Type -->
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Service Type <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <div class="checkbox-inline">
+                                <input type="checkbox" name="service_type[]" id="edit_service_bus" value="4">
+                                <label for="edit_service_bus">Bus</label>
+                            </div>
+                            <div class="checkbox-inline">
+                                <input type="checkbox" name="service_type[]" id="edit_service_train" value="5">
+                                <label for="edit_service_train">Train</label>
+                            </div>
+                            <div class="checkbox-inline">
+                                <input type="checkbox" name="service_type[]" id="edit_service_hotel" value="6">
+                                <label for="edit_service_hotel">Hotel</label>
+                            </div>
+                            <div class="checkbox-inline" style="margin-left:-1px;">
+                                <input type="checkbox" name="service_type[]" id="edit_service_flight" value="7">
+                                <label for="edit_service_flight">Flight</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Username -->
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="edit_username">Username <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" readonly name="username" id="edit_username" class="form-control"
+                                required>
+                        </div>
+                    </div>
+
+
+
+                    <!-- Is Default -->
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="edit_is_default">Is Personal Portal</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <select name="is_default" id="edit_is_default" class="form-control">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Is Agent -->
+
+
+                    <!-- GST -->
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="edit_gst_id">GST No </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="text" name="gst_id" id="edit_gst_id" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- Responsible Person -->
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="edit_taxivaxi_user">Responsible Person </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <select id="edit_taxivaxi_user" name="taxivaxi_user" class="form-control">
+                                <option value="">Select TaxiVaxi User</option>
+                                <?php 
+      if (isset($taxivaxi_users['response']['taxivaxi_users']) && is_array($taxivaxi_users['response']['taxivaxi_users'])) {
+          foreach ($taxivaxi_users['response']['taxivaxi_users'] as $user) {
+              echo '<option value="' . htmlspecialchars($user['id']) . '">' . htmlspecialchars($user['username']) . '</option>';
+          }
+      }
+      ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Bank Details -->
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Beneficiary Name</label> </div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="beneficiary_name" id="edit_beneficiary_name">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Account Number</label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="beneficiary_account_no"
+                                id="edit_beneficiary_account_no">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Bank Name</label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="bank_name" id="edit_bank_name">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>IFSC Code</label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="ifsc_code" id="edit_ifsc_code">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label for="edit_min_balance">Minimum Balance </label>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="number" name="min_balance" id="edit_min_balance" class="form-control" min="0"
+                                step="0.01">
+                        </div>
+                    </div>
+
+
+
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Update Portal</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<div class="modal fade" id="addPortalBalanceModal" tabindex="-1" role="dialog" aria-labelledby="addPortalBalanceLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form method="post" action="/taxivaxi/add-portal-wallet-balace" enctype="multipart/form-data">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+            <input type="hidden" name="portal_id" id="balance_portal_id">
+
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPortalBalanceLabel">Add Portal Wallet Balance</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body">
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Portal Name</label></div>
+                        <div class="col-xs-6">
+                            <input type="text" id="balance_portal_name" class="form-control" readonly>
+                        </div>
+                    </div>
+
+
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Current Balance</label></div>
+                        <div class="col-xs-6">
+                            <input type="text" id="total_balance" name="current_balance" class="form-control" readonly>
+                        </div>
+                    </div>
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Wallet Option <span class="required">*</span></label>
+                        </div>
+                        <div class="col-xs-6">
+                            <select name="wallet_option" id="wallet_option" class="form-control" required
+                                onchange="checkWalletOption()">
+                                <option value="">Select Option</option>
+                                <option value="commission">Commission</option>
+                                <option value="wallet_balance">Wallet Balance</option>
+                                <option value="promo">Promo</option>
+                                <option value="other">Other</option>
+                                <option value="adjustment_amount">Adjustment Amount</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row form-group" id="transaction_type_box" style="display:none;">
+                        <div class="col-xs-4">
+                            <label>Transaction Type</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <label class="radio-inline">
+                                <input type="radio" name="transaction_type" value="credit" checked> Credit
+                            </label>
+                            <label class="radio-inline">
+                                <input type="radio" name="transaction_type" value="debit"> Debit
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="row form-group" id="other_comment_box" style="display:none;">
+                        <div class="col-xs-4">
+                            <label>Comment</label>
+                        </div>
+                        <div class="col-xs-6">
+                            <textarea name="other_comment" class="form-control" rows="3"
+                                placeholder="Enter comment"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label for="balance_amount">Add Amount <span
+                                    class="required">*</span></label></div>
+                        <div class="col-xs-6">
+                            <input type="number" name="amount" id="balance_amount" class="form-control" min="0"
+                                step="0.01" required>
+                        </div>
+                    </div>
+
+                    <!-- Beneficiary Details -->
+                    <!-- <div class="row form-group">
+                        <div class="col-xs-4"><label>Beneficiary Name <span class="required">*</span></label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="beneficiary_name" id="balance_beneficiary_name" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Account Number <span class="required">*</span></label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="beneficiary_account_no" id="balance_beneficiary_account_no" maxlength="17" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Bank Name <span class="required">*</span></label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="bank_name" id="balance_bank_name" required>
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>IFSC Code <span class="required">*</span></label></div>
+                        <div class="col-xs-6">
+                            <input type="text" class="form-control" name="ifsc_code" id="balance_ifsc_code" maxlength="11" required>
+                        </div>
+                    </div> -->
+
+                    <!-- Receipt -->
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label for="balance_document">Upload Receipt</label></div>
+                        <div class="col-xs-6">
+                            <input class="btn btn-default" type="file" name="document" id="balance_document"
+                                accept="image/*,.pdf,.doc,.docx,.xlsx,.xls">
+                        </div>
+                    </div>
+
+
+                    <div class="row form-group">
+                        <div class="col-xs-4"><label>Transaction Referance No </label></div>
+                        <div class="col-xs-6">
+                            <input type="text" id="transaction_referance_no" name="transaction_referance_no"
+                                class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="row form-group">
+                        <div class="col-xs-4">
+                            <label>Payment Date</label><span class="required">*</span>
+                        </div>
+                        <div class="col-xs-6">
+                            <input type="date" id="payment_date" name="payment_date"
+                                value="<?php echo date('Y-m-d'); ?>" class="form-control" required>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save Portal Balance</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+<div class="modal fade" id="transactionHistoryModal" tabindex="-1" role="dialog" aria-labelledby="historyModalLabel"
+    aria-hidden="true">
+    <div style="width:800px;" class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="modal-title" id="historyModalLabel">Portal Transaction History</h5>
+
+
+                <a id="viewAllTransactions" href="#" class="btn btn-light btn-sm" target="_blank">
+                    View All
+                </a>
+
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div id="historyTableContainer">
+                    <p class="text-center text-muted">Loading transaction history...</p>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+<script>
+$(document).ready(function() {
+    $('#bus_table').DataTable({
+        paging: true,
+        searching: true,
+        ordering: true,
+        stateSave: true,
+        pageLength: 15,
+        lengthMenu: [10, 15, 25, 50]
+    });
+
+    $('#addPortalModal').on('hidden.bs.modal', function() {
+        $(this).find('form')[0].reset();
+    });
+});
+
+
+$(document).on('click', '.add-balance-btn', function() {
+    var btn = $(this);
+    var modal = $('#addPortalBalanceModal');
+
+    modal.find('#balance_portal_id').val(btn.data('id'));
+    modal.find('#balance_portal_name').val(btn.data('name'));
+    modal.find('#total_balance').val(btn.data('amount'));
+
+
+    modal.find('#balance_amount').val('');
+    modal.find('#balance_beneficiary_name').val('');
+    modal.find('#balance_beneficiary_account_no').val('');
+    modal.find('#balance_bank_name').val('');
+    modal.find('#balance_ifsc_code').val('');
+    modal.find('#balance_document').val('');
+
+    modal.modal('show');
+});
+</script>
+
+
+<script>
+$(document).ready(function() {
+    $('.edit-portal-btn').click(function() {
+        var btn = $(this);
+        var modal = $('#editPortalModal');
+
+        modal.find('#edit_portal_id').val(btn.data('id'));
+        modal.find('#edit_portal_name').val(btn.data('name'));
+        modal.find('#edit_username').val(btn.data('username'));
+        modal.find('#edit_password').val(btn.data('password'));
+        modal.find('#edit_is_default').val(btn.data('is_default'));
+        modal.find('#edit_is_agent').val(btn.data('is_agent'));
+        modal.find('#edit_is_registered').val(btn.data('is_registered'));
+        modal.find('#edit_gst_id').val(btn.data('gst_id'));
+
+        // Bank Details
+        modal.find('#edit_beneficiary_name').val(btn.data('beneficiary_name'));
+        modal.find('#edit_beneficiary_account_no').val(btn.data('beneficiary_account_no'));
+        modal.find('#edit_bank_name').val(btn.data('bank_name'));
+        modal.find('#edit_ifsc_code').val(btn.data('ifsc_code'));
+
+        // ✅ New Fields
+        modal.find('#edit_taxivaxi_user').val(btn.data('taxivaxi_user'));
+        modal.find('#edit_min_balance').val(btn.data('min_balance'));
+
+        // Service Type checkboxes
+        var services = btn.data('service_type');
+        modal.find('#edit_service_bus').prop('checked', services.bus == 1);
+        modal.find('#edit_service_train').prop('checked', services.train == 1);
+        modal.find('#edit_service_hotel').prop('checked', services.hotel == 1);
+        modal.find('#edit_service_flight').prop('checked', services.flight == 1);
+
+        modal.modal('show');
+    });
+});
+</script>
+
+<script>
+$(document).ready(function() {
+
+    // Edit Portal modal
+    $(document).on('click', '.edit-portal-btn', function() {
+        var btn = $(this);
+
+        // Fill basic fields
+        $('#edit_portal_id').val(btn.data('id'));
+        $('#edit_portal_name').val(btn.data('name'));
+        $('#edit_username').val(btn.data('username'));
+        $('#edit_password').val(btn.data('password'));
+        $('#edit_is_agent').val(btn.data('is_agent'));
+        $('#edit_is_registered').val(btn.data('is_registered'));
+        $('#edit_gst_id').val(btn.data('gst_id'));
+        $('#edit_beneficiary_name').val(btn.data('beneficiary_name'));
+        $('#edit_beneficiary_account_no').val(btn.data('beneficiary_account_no'));
+        $('#edit_bank_name').val(btn.data('bank_name'));
+        $('#edit_ifsc_code').val(btn.data('ifsc_code'));
+
+        // Service types
+        var services = btn.data('service_type'); // {bus:1, train:0, hotel:1, flight:0}
+
+        $('#edit_service_bus').prop('checked', services.bus == 1);
+        $('#edit_service_train').prop('checked', services.train == 1);
+        $('#edit_service_hotel').prop('checked', services.hotel == 1);
+        $('#edit_service_flight').prop('checked', services.flight == 1);
+
+        // Show modal
+        $('#editPortalModal').modal('show');
+    });
+
+
+});
+</script>
+
+
+
+
+
+
+<script>
+$(document).on('click', '.btn-view-history', function(event) {
+    event.preventDefault();
+
+    var portalId = $(this).data('id');
+    var portalName = $(this).data('name');
+    var apiUrl = '<?php echo API_PORTAL_MANAGEMENT_URL ?>gettransactionhistoryportalwise';
+
+    if (!portalId || isNaN(portalId)) {
+        alert("Invalid portal ID!");
+        return;
+    }
+
+    var fullUrl = '/taxivaxibusbooking/transactions/' + portalId;
+    $('#viewAllTransactions').attr('href', fullUrl);
+
+    $('#historyModalLabel').text('Transaction History - ' + portalName);
+    $('#transactionHistoryModal').modal('show');
+
+    $('#historyTableContainer').html('<p class="text-center text-muted">Loading transaction history...</p>');
+
+    $.ajax({
+        url: apiUrl,
+        type: 'POST',
+        data: {
+            portal_id: portalId,
+            access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>'
+        },
+        dataType: 'json',
+        success: function(res) {
+
+            if (res.success == "1" && res.response.transaction_history.length > 0) {
+
+                let history = res.response.transaction_history;
+
+                let tableHtml = `
+                <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover">
+                <thead class="thead-dark">
+               <tr>
+            <th>#</th>
+            <th>Transaction Type</th>
+            <th>Wallet Option</th>
+            
+            <th>Transaction Amount (₹)</th>
+            <th>Wallet Balance Before</th>
+            <th>Wallet Balance After</th>
+            <th>Remarks</th>
+            <th>Other Comment</th>
+            <th>Transaction Date</th>
+        </tr>
+                </thead>
+                <tbody>`;
+
+                history.forEach(function(item, index) {
+
+                    let transactionType = item.transaction_type.charAt(0).toUpperCase() +
+                        item.transaction_type.slice(1).toLowerCase();
+
+                    let amountClass = (item.transaction_type.toLowerCase() === 'credit') ?
+                        'text-success' : 'text-danger';
+
+                    let displayDate = item.payment_date ?
+                        formatDate(item.payment_date) :
+                        formatDateTime(item.transaction_date);
+
+                    tableHtml += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${transactionType}</td>
+                        <td>${item.wallet_option || '-'}</td>
+                       
+                        <td class="${amountClass}">${parseFloat(item.amount).toLocaleString()}</td>
+                        <td>${parseFloat(item.balance_before).toLocaleString()}</td>
+                        <td>${parseFloat(item.balance_after).toLocaleString()}</td>
+                        <td>${item.remarks || '-'}</td>
+                         <td>${item.other_comment || '-'}</td>
+                        <td>${displayDate}</td>
+                    </tr>`;
+                });
+
+                tableHtml += `</tbody></table></div>`;
+
+                $('#historyTableContainer').html(tableHtml);
+
+            } else {
+                $('#historyTableContainer').html(
+                    '<p class="text-center text-danger">No transaction history found.</p>');
+            }
+        },
+        error: function() {
+            $('#historyTableContainer').html(
+                '<p class="text-center text-danger">Error loading transaction history.</p>');
+        }
+    });
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    $(".toggle-password").click(function() {
+        let input = $($(this).attr("toggle"));
+        if (input.attr("type") === "password") {
+            input.attr("type", "text");
+            $(this).removeClass("fa-eye").addClass("fa-eye-slash");
+        } else {
+            input.attr("type", "password");
+            $(this).removeClass("fa-eye-slash").addClass("fa-eye");
+        }
+    });
+});
+
+
+
+function formatDateTime(dateStr) {
+    let d = new Date(dateStr);
+    let day = String(d.getDate()).padStart(2, '0');
+    let month = String(d.getMonth() + 1).padStart(2, '0');
+    let year = d.getFullYear();
+    let hours = String(d.getHours()).padStart(2, '0');
+    let minutes = String(d.getMinutes()).padStart(2, '0');
+
+    return day + "-" + month + "-" + year + " " + hours + ":" + minutes;
+}
+</script>
+
+<script>
+function formatDate(dateString) {
+    const date = new Date(dateString);
+
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+
+    return `${day}-${month}-${year}`;
+}
+</script>
+
+
+
+<script>
+function validateBalance() {
+    let amount = document.getElementById("amount");
+    let minBalance = document.getElementById("min_balance");
+
+    let current = parseFloat(amount.value || 0);
+    let min = parseFloat(minBalance.value || 0);
+
+    if (amount.value !== "" && minBalance.value !== "") {
+
+        if (min >= current) {
+            alert("Current Balance LESS than Minimum Balance!");
+            amount.value = "";
+            amount.focus();
+        }
+    }
+}
+
+
+document.getElementById("amount").addEventListener("blur", validateBalance);
+document.getElementById("amount").addEventListener("change", validateBalance);
+document.getElementById("amount").addEventListener("focusout", validateBalance);
+
+document.getElementById("min_balance").addEventListener("blur", validateBalance);
+document.getElementById("min_balance").addEventListener("change", validateBalance);
+document.getElementById("min_balance").addEventListener("focusout", validateBalance);
+</script>
+
+<script>
+function checkWalletOption() {
+    var option = document.getElementById("wallet_option").value;
+
+    if (option === "other" || option === "adjustment_amount") {
+        document.getElementById("other_comment_box").style.display = "block";
+        document.querySelector('input[name="transaction_type"][value="credit"]').checked = true;
+    } else {
+        document.getElementById("other_comment_box").style.display = "none";
+    }
+
+
+    if (option === "adjustment_amount") {
+        document.getElementById("transaction_type_box").style.display = "block";
+        document.querySelector('input[name="transaction_type"][value="credit"]').checked = true;
+    } else {
+        document.getElementById("transaction_type_box").style.display = "none";
+    }
+}
+</script>
+
+<script>
+
+let inactiveLoaded = false;
+
+$('#inactiveTab').on('click', function () {
+
+    if (inactiveLoaded) return;
+    inactiveLoaded = true;
+
+    var apiUrl = '<?php echo API_PORTAL_MANAGEMENT_URL ?>getInActivePortals';
+    var token = '<?= $_SESSION["access_token_business_taxivaxi"] ?>';
+
+    $.ajax({
+        url: apiUrl,
+        type: "POST",
+        data: { access_token: token },
+        dataType: "json",
+
+        beforeSend: function () {
+            $('#inactive_body').html('<tr><td colspan="7">Loading...</td></tr>');
+        },
+
+        success: function (res) {
+
+            if (res.success == "1") {
+
+                let html = '';
+                let portals = res.response.Portals;
+
+                portals.forEach(function (portal, index) {
+
+                    let actionButtons = `
+                        <button class="btn btn-primary btn-sm edit-portal-btn"
+                            data-id="${portal.id}"
+                            data-name="${portal.name}"
+                            data-username="${portal.username}"
+                            data-password="${portal.password}"
+                            data-is_default="${portal.is_default}"
+                            data-is_agent="${portal.is_agent}"
+                            data-is_registered="${portal.is_registered}"
+                            data-gst_id="${portal.gst_id}"
+                            data-service_type='${JSON.stringify({
+                                bus: portal.is_bus,
+                                train: portal.is_train,
+                                hotel: portal.is_hotel,
+                                flight: portal.is_flight
+                            })}'
+                            data-beneficiary_name="${portal.beneficiary_name}"
+                            data-beneficiary_account_no="${portal.beneficiary_account_no}"
+                            data-bank_name="${portal.bank_name}"
+                            data-ifsc_code="${portal.ifsc_code}"
+                            data-taxivaxi_user="${portal.responsible_user}"
+                            data-min_balance="${portal.min_balance}"
+                            data-amount="${portal.wallet_balance}">
+                            Edit
+                        </button>
+                    `;
+
+                    html += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td>${portal.name}</td>
+                            <td>${portal.is_default == 1 ? 'Yes' : 'No'}</td>
+                            <td>${portal.gst_id ?? ''}</td>
+                            <td>${portal.wallet_balance ?? 0}</td>
+                            <td>${formatDate(portal.created_at)}</td>
+                            <td style="white-space: nowrap;">${actionButtons}</td>
+                        </tr>
+                    `;
+                });
+
+                $('#inactive_body').html(html);
+
+                // ✅ Initialize DataTable AFTER data is loaded
+                $('#inactive_table').DataTable({
+                    "pageLength": 15,
+                    "lengthMenu": [10, 15, 25, 50, 100],
+                    "order": [],
+                    "columnDefs": [
+                        { "orderable": false, "targets": [6] } // Disable sort on Action column
+                    ],
+                    "language": {
+                        "search": "Search:",
+                        "lengthMenu": "Show _MENU_ entries",
+                        "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+                        "paginate": {
+                            "first": "First",
+                            "last": "Last",
+                            "next": "Next",
+                            "previous": "Previous"
+                        }
+                    }
+                });
+
+            } else {
+                $('#inactive_body').html('<tr><td colspan="7">No Inactive Portal Found</td></tr>');
+
+             
+                if (!$.fn.DataTable.isDataTable('#inactive_table')) {
+                    $('#inactive_table').DataTable({
+                        "pageLength": 15,
+                        "lengthMenu": [10, 15, 25, 50, 100]
+                    });
+                }
+            }
+        },
+
+        error: function (xhr, status, error) {
+            console.error("AJAX Error:", error);
+            $('#inactive_body').html('<tr><td colspan="7">Error loading data</td></tr>');
+        }
+    });
+});
+
+function formatDate(dateStr) {
+    let d = new Date(dateStr);
+    return d.toLocaleDateString('en-GB');
+}
+
+$('#inactive_table').DataTable({
+    "pageLength": 15,
+    "lengthMenu": [10, 15, 25, 50, 100],
+    "order": [],
+    "autoWidth": false,        // ✅ Add this
+    "scrollX": false,          // ✅ Add this  
+    "columnDefs": [
+        { "orderable": false, "targets": [6] }
+    ],
+    "language": {
+        "search": "Search:",
+        "lengthMenu": "Show _MENU_ entries",
+        "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+        "paginate": {
+            "first": "First",
+            "last": "Last",
+            "next": "Next",
+            "previous": "Previous"
+        }
+    }
+});
+
+</script>

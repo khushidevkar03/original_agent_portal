@@ -1,0 +1,2383 @@
+<?php
+
+$CT_MAIL_HEADER = '<html><head>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+</head>
+<style>body,td{font-family: "Trebuchet MS", Helvetica, sans-serif;}</style></head><body><table border="0" cellspacing="0" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;margin: 0 auto;width: auto;" ><tr><td></td><td width="600">';
+
+define("CT_MAIL_HEADER" , $CT_MAIL_HEADER);
+
+function cttrainBookingCreatedToEmployee($booking_details, $oes, $oe_name,$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Received</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['booking_id'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">'.$oe_name.'</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that we have received your train booking request. <br/>The details of your booking are mentioned below:</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['booking_id'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Pickup City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Drop City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Preferred Trains:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								if($booking_details['preferred_trains'])
+									$mail_body .= $booking_details['preferred_trains'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+							
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+							</tr>
+						</table>';
+						}
+						
+						
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note, once the request is approved, the Vendor will proceed with booking the train based on availability.</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">The train details will be shared after the booking is confirmed.</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at:</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+	$mail_body .= $footer;
+	return $mail_body;
+}
+
+function cttrainBookingCreatedToSPOC($booking_details, $oes,$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Received</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['booking_id'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">'.$booking_details['user_name'].'</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that we have received your train booking request. <br/>The details of your booking are mentioned below:</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['booking_id'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Pickup City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Drop City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Preferred Trains:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+									if($booking_details['preferred_trains'])
+									$mail_body .= $booking_details['preferred_trains'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+							
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+							</tr>
+						</table>';
+						}
+						
+						
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note, once the request is approved, the Vendor will proceed with booking the train based on availability.</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">The train details will be shared after the booking is confirmed.</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at: </td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+	$mail_body .= $footer;
+	return $mail_body;
+}
+
+function cttrainBookingCreatedToApprover($booking_details, $oes,$approver,$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Need Approval</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['booking_id'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">';
+								if($approver === 'Approver 1')
+								    $mail_body .= $booking_details['approver1_name'];
+								else
+								    $mail_body .= $booking_details['approver2_name'];
+								$mail_body .= '</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that we have received a train booking request from your team. <br/>Kindly review the details below and decide whether to approve or reject the request.<br/>Please approve the booking from the portal.</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['booking_id'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Pickup City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Drop City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Preferred Trains:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								if($booking_details['preferred_trains'])
+									$mail_body .= $booking_details['preferred_trains'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+						
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+							</tr>
+						</table>';
+						}
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note, once the request is approved, the Vendor will proceed with booking the train based on availability.</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at: </td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+	$mail_body .= $footer;
+	return $mail_body;
+}
+
+function cttrainBookingApproved($booking_details,$approved, $oes, $to, $oe_name = '',$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Approved</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['booking_id'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">';
+								if($to == 'spoc')
+									$mail_body .= $booking_details['user_name'];
+								else
+									$mail_body .= $oe_name;
+								$mail_body .= '</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that your train booking request has been approved by your approving authority.<br/>The details of your booking are mentioned below:</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['booking_id'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Approved By:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$approved.'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">From City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">To City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Preferred Trains:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								if($booking_details['preferred_trains'])
+									$mail_body .= $booking_details['preferred_trains'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+						
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+								<tr>
+									<td>&nbsp;</td>
+								</tr>
+							</table>						
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+								</tr>
+							</table>
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+								</tr>
+							</table>
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+								</tr>
+							</table>
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+								</tr>
+							</table>';
+						}
+						
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">The Vendor is checking train availability for you. We will send the train details once your booking is confirmed.</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+												
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at:</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+		$mail_body .= $footer;
+		return $mail_body;
+}
+
+function cttrainBookingApprovedSpoc($booking_details, $approved,$oes, $to, $oe_name = '',$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Approved</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['booking_id'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">';
+								if($to == 'spoc')
+									$mail_body .= $booking_details['user_name'];
+								else
+									$mail_body .= $oe_name;
+								$mail_body .= '</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that the train booking request from your team has been approved by the approving authority. <br/>The details of your booking are mentioned below:</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['booking_id'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Approved By:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$approved.'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">From City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">To City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Preferred Trains:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								if($booking_details['preferred_trains'])
+									$mail_body .= $booking_details['preferred_trains'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+						
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+								<tr>
+									<td>&nbsp;</td>
+								</tr>
+							</table>						
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+								</tr>
+							</table>
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+								</tr>
+							</table>
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+								</tr>
+							</table>
+							
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+								<tr>
+									<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+									<td width="10%">&nbsp;</td>
+									<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+								</tr>
+							</table>';
+						}
+						
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">The Vendor is checking train availability for you. We will send the train details once your booking is confirmed.</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+												
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at:</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+		$mail_body .= $footer;
+		return $mail_body;
+}
+
+function cttrainBookingRejected($booking_details, $oes, $to, $oe_name = '', $rejected_by,$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$str_by = "";
+	
+		
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Rejected</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['reference_no'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">';
+								if($to == 'spoc')
+									$mail_body .= $booking_details['user_name'];
+								else
+									$mail_body .= $oe_name;
+								$mail_body .= '</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that your train booking request has been rejected by your approving authority.<br/>The details of your booking are mentioned below:</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['reference_no'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								    if($rejected_by === 'spoc')
+    									$mail_body .= 'Cancelled By:';
+    								else
+    								    $mail_body .= 'Rejected By:';
+    							    $mail_body .= '</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								    if($rejected_by === 'spoc')
+    									$mail_body .= 'SPOC';
+    								else
+    								    $mail_body .= $rejected_by;
+    							    $mail_body .= '
+								</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Pickup City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Drop City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Reason for Rejection:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								    if($rejected_by === 'Vendor')
+    									$mail_body .= $booking_details['taxivaxi_comment'];
+    								else if($rejected_by === 'spoc')
+    									$mail_body .= $booking_details['spoc_cancel_reason'];
+    								else
+    								    $mail_body .= $booking_details['auth_reject_reason'];
+    							    $mail_body .= '
+    							   </td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+						
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+							</tr>
+						</table>';
+						}
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>				
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at:</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+	$mail_body .= $footer;
+	return $mail_body;
+}
+
+function cttrainBookingRejectedSpoc($booking_details, $oes, $to, $oe_name = '', $rejected_by,$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	
+		
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Rejected</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['reference_no'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">';
+								if($to == 'spoc')
+									$mail_body .= $booking_details['user_name'];
+								else
+									$mail_body .= $oe_name;
+								$mail_body .= '</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">This is to inform you that the train booking request from your team has been rejected by the approving authority. <br/>The details of your booking are mentioned below:</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['reference_no'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								    if($rejected_by === 'spoc')
+    									$mail_body .= 'Cancelled By:';
+    								else
+    								    $mail_body .= 'Rejected By:';
+    							    $mail_body .= '</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								    if($rejected_by === 'spoc')
+    									$mail_body .= 'SPOC';
+    								else
+    								    $mail_body .= $rejected_by;
+    							    $mail_body .= '
+								</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Pickup City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Drop City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Reason for Rejection:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								    if($rejected_by === 'Vendor')
+    									$mail_body .= $booking_details['taxivaxi_comment'];
+    								else if($rejected_by === 'spoc')
+    									$mail_body .= $booking_details['spoc_cancel_reason'];
+    								else
+    								    $mail_body .= $booking_details['auth_reject_reason'];
+    							    $mail_body .= '
+    							</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+						
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+							</tr>
+						</table>';
+						}
+						$mail_body .= '<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>				
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at:</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td><td width="3%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td></tr></table><table border="0" cellspacing="0" width="100%"style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" ><tr><td width="20%" >&nbsp;</td><td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td><td width="4%">&nbsp;</td><td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td></tr></table>
+							
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+	$mail_body .= $footer;
+	return $mail_body;
+}
+
+function cttrainBookingAssigned($booking_details, $oes, $to, $oe_name = '',$email_content_details)
+{
+	$footer = footer($email_content_details);
+	$mail_body = CT_MAIL_HEADER;
+	$mail_body .= '<table border="0" cellspacing="0" width="100%" bgcolor="'.$email_content_details['header_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+						<tr>
+							<td width="auto" align="center" >
+								<img style="font-family:Trebuchet MS, Helvetica, sans-serif;width: 100%;max-width:70%;height: auto;" src="'.$email_content_details['train_icon'].'" />
+							</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-size:25px;font-weight:bold;">Railway Booking Confirmation</td>
+						</tr>
+						<tr>
+							<td align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;color:#fff;font-weight:bold;padding-top:10px;padding-bottom:50px;">Booking ID: '.$booking_details['booking_id'].'</td>
+						</tr>
+					</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%" bgcolor="#fff"  style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:16px;">Dear <span style="font-family:Trebuchet MS, Helvetica, sans-serif;color:'.$email_content_details['header_color_code'].';font-weight:bold;">';
+								if($to == 'spoc')
+									$mail_body .= $booking_details['user_name'];
+								else
+									$mail_body .= $oe_name;
+							$mail_body .= '</span></td>
+							</tr>
+					
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+				
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								
+								if($to == 'spoc')
+									$mail_body .= 'This is to inform you that your train booking request has been confirmed by Vendor.<br/>The details of your booking are mentioned below:';
+								else
+									$mail_body .= 'This is to inform you that your train booking request has been confirmed by Vendor.<br/>The details of your booking are mentioned below:';
+									
+								$mail_body .= '</span></td>
+							</tr>
+							
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Booking Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+					
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Booking ID:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['booking_id'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Pickup City:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['from_city'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td>
+								<td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Drop City:</td>									<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['to_city'].'</td>
+							</tr>
+						</table>
+
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Boarding Point Requested:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								if($booking_details['boarding_point'])
+									$mail_body .= $booking_details['boarding_point'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Journey Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[1])).'<br>To<br>'.date('d M Y - H:i', strtotime(explode('::',$booking_details['time_range'])[0])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Preferred Trains:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">';
+								if($booking_details['preferred_trains'])
+									$mail_body .= $booking_details['preferred_trains'];
+								else
+									$mail_body .= 'NA';
+								$mail_body .= '</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type Requested:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_priority_1'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Train Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Train Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['train_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Train No.:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['train_number'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Boarding Date | Time:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.date('d F, Y | h:i A',strtotime($booking_details['pickup_datetime_taxivaxi'])).'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Boarding Point:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['boarding_point_taxivaxi'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Coach Type:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['coach_type_allocated'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">PNR Number:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['pnr_number'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="35%"><hr></td>
+								<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Spoc Details</td>
+								<td width="35%"><hr></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Spoc Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_name'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$booking_details['user_contact'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$booking_details['email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$booking_details['email'].'</a></td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%" >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+							<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+								<tr>
+									<td width="35%"><hr></td>
+									<td width="auto" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;color:'.$email_content_details['header_color_code'].';font-weight:bold;font-size:16px;text-transform:uppercase;">Passenger Details</td>
+									<td width="35%"><hr></td>
+								</tr>
+							</table>';
+						foreach($oes as $oe)
+						{
+							$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>						
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Employee Id:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_cid'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Name:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_name'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Contact No:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['people_contact'].'</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$oe['people_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$oe['people_email'].'</a></td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-bottom:5px;font-size:12px;" >
+							<tr>
+								<td width="10%" >&nbsp;</td><td width="34%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Seat:</td>
+								<td width="10%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$oe['coach_no'].' - '.$oe['seat_no'].'</td>
+							</tr>
+						</table>';
+						}
+						
+						$mail_body .= '<table border="0" cellspacing="0" width="100%">
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+												
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Please note: This email is not monitored, and replies will not be received. For any queries, feel free to contact us at: </td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="20%" >&nbsp;</td>
+								<td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Phone:</td>
+								<td width="3%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;">'.$email_content_details['train_support_number'].'</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+							<tr>
+								<td width="20%" >&nbsp;</td>
+								<td width="5%" valign="top" style="font-family:Trebuchet MS, Helvetica, sans-serif;">Email:</td>
+								<td width="4%">&nbsp;</td>
+								<td valign="bottom" style="font-family:Trebuchet MS, Helvetica, sans-serif;"><a href="'.$email_content_details['train_support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#000;" >'.$email_content_details['train_support_email'].'</td>
+							</tr>
+						</table>
+							
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>
+						<table border="0" cellspacing="0" width="100%"	 >
+							<tr>
+								<td>&nbsp;</td>
+							</tr>
+						</table>';
+	$mail_body .= $footer;
+	
+	return $mail_body;
+}
+
+function footer($details){
+	$footer_data = '<table border="0" cellspacing="0" width="100%" bgcolor="'.$details['footer_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+			<tr><td>&nbsp;</td></tr>
+			<tr>
+				<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;">Best Regards,</td>
+			</tr>
+			<tr>
+				<td style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:center;" >
+					<a href="'.$details['site_link'].'" target="blank" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none;font-size:10px;color:#000;" >
+						<img src="'.$details['icon'].'" width="150px">';
+						 if($details['admin_id'] === '76' || $details['admin_id'] === '0')
+    							$footer_data .= '<br><span>Corporate Travel Simplified</span>';
+                        $footer_data .= '
+    				</a>
+				</td>
+			</tr>
+			<tr><td>&nbsp;</td></tr>
+		</table>
+		<table border="0" cellspacing="0" width="100%" bgcolor="'.$details['footer_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+			<tr>
+				<td width="" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:right;text-transform:uppercase;" >
+				<span style="font-family:Trebuchet MS, Helvetica, sans-serif;font-weight:bold;font-size:15px;">Download<br/>
+				The App
+				</td>
+				<td width="1%" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-right:5px;" >
+					<a href="'.$details['app_link'].'" target="blank" >
+						<img src="https://corporate.taxivaxi.com/image/google-play-store.png">
+					</a>
+				</td>
+				<td style="font-family:Trebuchet MS, Helvetica, sans-serif;width:0.1%;border-left:2px solid #000;" ></td>
+				<td width="" style="font-family:Trebuchet MS, Helvetica, sans-serif;padding-left:5px;" >
+					<a href="'.$details['apple_app_link'].'" target="blank" >
+					<img src="https://corporate.taxivaxi.com/image/apple-app-store.png">
+					</a>
+				</td>
+			</tr>
+			<tr><td>&nbsp;</td></tr>
+		</table>
+		<table border="0" cellspacing="0" width="100%"bgcolor="'.$details['footer_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+			<tr>
+				<td width="235">&nbsp;</td>
+				<td>
+					<a href="'.$details['facebook_link'].'" target="_blank">
+						<img src="'.$details['facebook_icon'].'">
+					</a>
+				</td>
+				<td>
+					<a href="'.$details['twitter_link'].'" target="_blank">
+						<img src="'.$details['twitter_icon'].'">
+					</a>
+				</td>
+				<td>
+					<a href="'.$details['instagram_link'].'" target="_blank">
+						<img src="'.$details['instagram_icon'].'">
+					</a>
+				</td>
+
+
+				<td>
+					<a href="'.$details['pinterest_link'].'" target="_blank">
+						<img src="'.$details['pinterest_icon'].'">
+					</a>
+				</td>
+
+
+				<td>
+					<a href="mailto:'.$details['support_email'].'" target="_blank">
+						<img src="'.$details['mail_icon'].'">
+					</a>
+				</td>
+				<td>
+					<a href="'.$details['youtube_link'].'" target="_blank">
+						<img src="'.$details['youtube_icon'].'">
+					</a>
+				</td>
+
+				<td width="235" ></td>
+			</tr>
+			<tr><td>&nbsp;</td></tr>
+		</table>
+		<table border="0" cellspacing="0" width="100%" bgcolor="'.$details['footer_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+			<tr>
+				<td width="5%" >&nbsp;</td><td width="30%" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:right;font-size:12px;" >
+					<span style="font-family:Trebuchet MS, Helvetica, sans-serif;font-weight:bold;">Customer Care: </span>
+					'.$details['support_contact_no'].'
+				</td>
+				<td width="2%" >&nbsp;</td><td width="30%" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-align:left;font-size:12px;" valign="top" >
+					<span style="font-family:Trebuchet MS, Helvetica, sans-serif;font-weight:bold;">Email: </span>
+					<a href="mailto:'.$details['support_email'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none;color:#000;" >'.$details['support_email'].'</a>
+				</td>
+			</tr>
+		</table>
+		<table border="0" cellspacing="0" width="100%" bgcolor="'.$details['footer_color_code'].'" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;" >
+			<tr>
+				<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;line-height:26px;" >
+				<span style="font-family:Trebuchet MS, Helvetica, sans-serif;font-weight:bold;">';
+				if($details['admin_id'] === '76' || $details['admin_id'] === '0')
+    							$footer_data .= 'Our Offices: </span>Delhi | Gurugram | Pune';
+                        $footer_data .= '</td>
+			</tr>
+			<tr><td>&nbsp;</td></tr>
+		</table>
+		</td>
+		<td></td>
+		</tr>
+		</table>
+		</body>
+		</html>';
+	return $footer_data;
+	
+// 	        <tr>
+// 				<td width="100%" align="center" style="font-family:Trebuchet MS, Helvetica, sans-serif;font-size:12px;;line-height:30px;color:#a9a9a9;" >
+// 					<a href="'.$details['privacy_policy'].'" target="blank" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#a9a9a9;" >Privacy Policy</a> | <a href="'.$details['about_us'].'" target="blank" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#a9a9a9;" >About Us</a> | <a href="'.$details['press'].'" target="blank" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#a9a9a9;" >Press</a> | <a href="'.$details['contact_us'].'" target="blank" style="font-family:Trebuchet MS, Helvetica, sans-serif;text-decoration:none; color:#a9a9a9;" >Contact Us</a>
+// 				</td>
+// 			</tr>
+}
+
+
+
+?>

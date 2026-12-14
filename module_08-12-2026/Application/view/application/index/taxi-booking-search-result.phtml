@@ -1,0 +1,204 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookings = json_decode($this->bookings, true);
+    $bookingsData = array();
+    
+    //print_r($bookings); die;
+    if(isset($bookings['response'])){
+        $bookingsCount = count($bookings['response']['Bookings']);
+        $bookingsData = $bookings['response']['Bookings'];
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    
+    $spocData = json_decode($this->spocs, true);
+    $spocCount = count($spocData['response']['Employees']);   
+
+?>
+<!-- Start Taxi Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<h4><i class="fa fa-taxi" aria-hidden="true"></i> Taxi</h4>
+	</div>
+
+	<div class="head-rate-cont-2">
+
+		<div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#" data-toggle="tab">Search Taxi Bookings</a>
+                </li>
+               
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+        <hr/>
+      
+        <div class="tab-content">
+                    	<div role="tabpanel" class="tab-pane fade in active" id="taxi-unassigned">
+							<form action="/businessadmin/taxi-booking/search/result" method="post">
+	                    		<div class="row">
+									<div class="">
+
+										<div class="col-xs-2">
+                                        <input placeholder="Booking ID" class="form-control" type="text" id="booking_id" name="booking_id" value="<?php echo isset($_SESSION['booking_id']) ? $_SESSION['booking_id'] : '' ?>" />
+										</div>
+
+										<div class="col-xs-2">
+                                        <input placeholder="Pickup Location" class="form-control" type="text" id="pickup_location" name="pickup_location" value="<?php echo isset($_SESSION['pickup_location']) ? $_SESSION['pickup_location'] : '' ?>" />
+										</div>
+
+										<div class="col-xs-2">
+                                			<div class="form-group">
+                                				<input placeholder="Spoc Name" class="form-control" type="text" id="spoc_name" name="spoc_name" value="<?php echo isset($_POST['spoc_name']) ? $_POST['spoc_name'] : '' ?>" />
+                                			</div>
+                                		</div>
+
+                                        <div class="col-xs-2">
+                                        <input class="form-control" type="date" id="pickup_date" name="pickup_date"  value="<?php echo isset($_SESSION['pickup_date']) ? $_SESSION['pickup_date'] : '' ?>" />
+                                        </div>    
+
+
+											<input type="submit" class="btn save_btn" value="Search">
+									</div>
+								</div>
+							</form>
+							<table class="table table-bordered" id="table-unassigned">
+								<thead>
+									<tr>
+										<th>Booking ID</th>
+                                        <th>Tour Type (Requested Taxi)</th>
+										<th>City</th>
+										<th>SPOC Name</th>
+										<th>Pickup Location</th>
+										<th>Drop Location</th>
+										<th>Booking date | Time</th>
+										<th>Pickup Date | Time</th>
+										<th>Client Approval Status</th>
+										<th>TaxiVaxi Status</th>
+                                        <th>Taxi / Driver Details</th>
+                                        <th>SPOC Details</th>
+                                        <th>Passenger Details</th>
+										<th>Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+
+                                        <td>
+                                            <?php if($booking['tour_type'] == '0'){ ?>
+                                                Radio
+                                            <?php }elseif ($booking['tour_type'] == '1') { ?>
+                                                Local
+                                            <?php }else{ ?>
+                                                Outstation
+                                            <?php }?>
+                                            <?php if($booking['tour_type'] == '0'){ ?>
+                                            <?php }else{ echo "(".$booking['taxi_type_name'].")"; } ?>
+                                        </td>
+
+                                        <td><?php echo $booking['city_name'] ?></td>
+
+										<td><?php echo $booking['spoc_name']; ?></td>
+										<td><?php echo $booking['pickup_location']; ?></td>
+										<td><?php echo $booking['drop_location']; ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['booking_date'])); ?></td>
+										<td><?php echo date('d M Y | H:i',strtotime($booking['pickup_datetime'])); ?></td>
+                                        <td><?php
+                                        if($booking['status_user'] == '2'){
+                                            echo '<span style="color:red">Cancelled | SPOC </span>';
+                                           
+                                        }
+                                        elseif($booking['status_auth1'] == '0' && $booking['status_auth2'] == '0'){
+                                            echo '<span style="color:orange"> Pending | Approver </span>';
+                                           
+                                        }
+                                        elseif($booking['status_auth1'] == '2' || $booking['status_auth2'] == '2'){
+                                            echo '<span style="color:red"> Rejected | Approver </span>';
+                                            
+                                        }
+                                        else
+                                        {
+                                            echo '<span style="color:green"> Approved </span>';
+                                            
+                                        }
+                                        
+                                         ?></td>
+
+										<td><?php switch($booking['status_auth_taxivaxi']){
+                                            case '0':
+                                            {
+                                                echo '<span style="color:orange"> Pending </span>';
+                                                
+                                                break;
+                                            }
+                                            case '1':
+                                            {
+                                                echo '<span style="color:blue"> Accepted </span>';
+                                                
+                                                break;
+                                            }
+                                            case '2':
+                                            {
+                                                echo '<span style="color:red"> Rejected </span>';
+                                                
+                                                break;
+                                            }
+                                            case '3':
+                                            {
+                                                echo '<span style="color:green"> Assigned </span>';
+                                                
+                                                break;
+                                            }
+					} ?></td>
+
+<td>
+                                    <?php if($booking['is_assign'] == '1') { ?>
+                                    <?php echo $booking['taxi_reg_no'] ; ?>/<?php echo $booking['driver_name'] ."<br>(".$booking['driver_contact'].")"; ?>
+                                    <?php } ?>
+                                </td>
+                                <td>
+                                	<?php echo $booking['spoc_name']. " (".$booking['spoc_contact'].")"; ?>
+                                </td>
+                                <td>
+                                	<?php echo $booking['employee_name']. " (".$booking['employee_contact'].")"; ?>
+                                </td>
+
+										<td class="detail-td">
+											<a href="/businessadmin/viewBooking/<?php echo $booking['id']; ?>">
+												<i class="fa fa-info" aria-hidden="true"></i>
+											</a>
+										</td>
+									</tr>
+									<?php } ?>
+								</tbody>
+							</table>
+
+                    	</div>
+		
+	</div><!-- End head-rate-cont-2 -->
+
+</div>
+<!-- End Taxi Page -->
+<script>
+$(document).ready(function() {
+    $('#table-unassigned').DataTable({
+			'paging': true,
+		    'sort': true,
+		    "stateSave": true
+		});
+
+});
+</script>

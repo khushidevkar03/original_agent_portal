@@ -1,0 +1,470 @@
+<?php if (isset($_COOKIE['success'])) {?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php }?>
+
+<?php
+
+$admin_id = json_decode($this->admin_id, true);
+
+if (empty($admin_id)) {
+    $admin_id = 1;
+}
+
+// var_dump($admin_id);
+// die;
+
+$bookingsData = json_decode($this->bookings, true);
+$bookingsCount = 0;
+$bookings = array();
+
+//var_dump($bookingsData); die;
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+
+} else {
+    $bookingsCount = 0;
+}
+
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+// var_dump($ratesData);
+if(isset($companiesData['response']))
+{
+    $companies = $companiesData['response']['Companies'];
+}
+
+$employeesData = json_decode($this->employees, true);
+$employees = array();
+if(isset($employeesData['response']))
+{
+    $employees = $employeesData['response'];
+}
+// var_dump($employees);die;
+?>
+<style>
+    .visatypes{
+        display: flex;
+        justify-content: center;
+    }
+    .visatypedetails{
+        list-style: none;
+        
+    }
+    .visatypedetails a{
+        color: black;
+        padding: 10px 15px;
+        display: inline-block;
+        background-color: #fff;
+        border: 1px solid black;
+        width: 100%;
+        text-align: center;
+        }
+</style>
+
+<div class="modal fade" role="dialog" id="modalDownloadVisaReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="booking_download_form" action="/taxivaxi/download-visa-report/<?php echo $this->type; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+                <option value="">--Select--</option>
+                <option value="0" selected>Booking Date</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+            </td>
+          </tr>
+          <tr>
+            <th id=""> Select Company </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_company_id" id="booking_company_id" style="width:100%">
+                <option value="all">All</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th> Usage Type </th>
+            <td>
+                <select class="form-control js-basic-single" name="usage_type" id="usage_type" style="width:100%">
+                    <option value="all">All</option>
+                    <option value="Visa Services">Visa Services</option>
+                    <option value="Travel Insurance">Travel Insurance</option>
+                    <option value="Others">Others</option>
+              </select>
+            </td>
+          </tr>
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalChangeInvoiceSatus">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/change-visa-invoice-status" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="invoice_booking_id" id="invoice_booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        
+
+          <tr>
+            <th id="booking_reason_lbl">Select Status</th>
+            <td>
+             <select name="invoice_status" id="invoice_status" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">  Select Status </option>
+                    <option value="Generated">Generated</option>
+                    <option value="In process">In process</option>
+                    <option value="Payment">Payment</option>
+                    <option value="Approval Pending">Approval Pending</option>
+                    <option value="Other">Other</option>
+                </select>
+            </td>
+          </tr>
+        
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Submit</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalChangePaymentSatus">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/change-visa-payment-status" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="payment_booking_id" id="payment_booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        
+
+          <tr>
+            <th id="booking_reason_lbl">Select Status</th>
+            <td>
+             <select name="payment_status" id="payment_status" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">  Select Status </option>
+                    <option value="Received">Received</option>
+                    <option value="Under process">Under Process</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Other">Other</option>
+                </select>
+            </td>
+          </tr>
+        
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Submit</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="my_table">
+   
+        <div style="text-align:center; font-weight:bold; font-size:18px;">Visa Details</div>
+     <div style="width:100%; margin-bottom:30px; overflow:hidden;">
+
+    <form action="/taxivaxi/visa-details" method="post" id="company_filter_form">
+
+    <div style="float:right; display:flex; align-items:center; gap:10px;">
+
+        <label style="margin:0; white-space:nowrap;">
+            Select Client
+        </label>
+
+        <select class="form-control js-basic-single"
+                name="admin_id"
+                id="download_company_id"
+                style="width:200px;"
+                onchange="document.getElementById('company_filter_form').submit();">
+
+            <option value="">Select Client</option>
+
+            <?php foreach($companies as $company){ ?>
+
+                <option value="<?php echo $company['id']; ?>" <?php echo ($admin_id == $company['id']) ? 'selected' : ''; ?>>
+
+                    <?php echo $company['corporate_name']; ?>
+
+                </option>
+
+            <?php } ?>
+
+        </select>
+
+    </div>
+
+</form>
+
+</div>
+    <br>
+    <div class="row" style="padding-top:10px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>People Name</th>
+                                <th>People Email</th>
+                                <th>People Contact</th>
+                                <th>Passport Number</th>
+                                <th>Passport Copy</th>
+                                <th>Passport Expiry Date</th>
+                                <th>Last Visit Country</th>
+                                <th>Visa Copy</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        
+                        <tbody>
+                        <?php foreach ($employees as $index => $employee) { ?>
+                        
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $employee['id']; ?>">
+                        
+                                <td><?php echo $index + 1; ?></td>
+                        
+                                <td><?php echo !empty($employee['people_name']) ? $employee['people_name'] : 'NA'; ?></td>
+                        
+                                <td><?php echo !empty($employee['people_email']) ? $employee['people_email'] : 'NA'; ?></td>
+                        
+                                <td><?php echo !empty($employee['people_contact']) ? $employee['people_contact'] : 'NA'; ?></td>
+                        
+                                <td><?php echo !empty($employee['passport_no']) ? $employee['passport_no'] : 'NA'; ?></td>
+                        
+                                <td>
+                                    <?php if (!empty($employee['passport_doc'])) { ?>
+                                        <a href="<?php echo $employee['passport_doc']; ?>" target="_blank">
+                                            View Passport
+                                        </a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                </td>
+                        
+                                <td>
+                                    <?php echo !empty($employee['passport_expiry_date']) 
+                                        ? $employee['passport_expiry_date'] 
+                                        : 'NA'; ?>
+                                </td>
+                        
+                                <td>
+                                    <?php echo !empty($employee['last_visit_country']) 
+                                        ? $employee['last_visit_country'] 
+                                        : 'NA'; ?>
+                                </td>
+                        
+                                <td>
+                                    <?php if (!empty($employee['visa_doc'])) { ?>
+                                        <a href="<?php echo $employee['visa_doc']; ?>" target="_blank">
+                                            View Visa
+                                        </a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                </td>
+                                
+                                <td><a href="/taxivaxi/edit-visa-employee-document/<?php echo $employee['id'] ?>">Edit</a></td>
+                        
+                            </tr>
+                        
+                        <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+
+    $("#invoice_status").change(function ()
+        {
+            var team = $(`#invoice_status`).val();
+            if(team === "Other"){
+                var inputField = '<tr id="comments_invoice">' +
+                    '<th>Comments*</th>' +
+                    '<td><input type="text" name="invoice_comments" id="invoice_comments" class="form-control" required></td>' +
+                    '</tr>';
+                $('#invoice_status').closest('td').parent().after(inputField);
+                
+            }else{
+                $('#comments_invoice').remove();
+            }
+            
+        });
+
+        $("#payment_status").change(function ()
+        {
+            var team = $(`#payment_status`).val();
+            if(team === "Other"){
+                var inputField = '<tr id="comments_payment">' +
+                    '<th>Comments*</th>' +
+                    '<td><input type="text" name="payment_comments" id="payment_comments" class="form-control" required></td>' +
+                    '</tr>';
+                $('#payment_status').closest('td').parent().after(inputField);
+                
+            }else{
+                $('#comments_payment').remove();
+            }
+            
+        });
+    
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true
+    });
+    $('#download_to_date, #download_from_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": false,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+});
+</script>
+<script>
+    var showAlert = <?php echo isset($_GET['showAlert']) && $_GET['showAlert'] ? 'true' : 'false'; ?>;
+    
+    if (showAlert) {
+        alert('Your report is being downloaded to the reports folder.');
+    }
+
+
+
+</script>
+
+<script>
+function fetchBookingIdAndOpenModal(bookingId) {
+    $('#invoice_booking_id').val(bookingId);
+    $('#modalChangeInvoiceSatus').modal('show');
+}
+function fetchPaymentBookingIdAndOpenModal(bookingId) {
+    $('#payment_booking_id').val(bookingId);
+    $('#modalChangePaymentSatus').modal('show');
+}
+</script>
+<script>
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var status = urlParams.get('status');
+    $('#visabookings_heading').text('Visa Bookings (' + status + ')');
+    
+    
+</script>
+
+<script>
+    $(document).ready(function() {
+        $('#download_company_id').on('change', function () {
+
+            $('#company_filter_form').submit();
+        
+        });
+        
+    });
+</script>

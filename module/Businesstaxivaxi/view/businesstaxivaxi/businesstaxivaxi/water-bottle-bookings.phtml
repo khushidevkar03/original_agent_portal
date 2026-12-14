@@ -1,0 +1,1241 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">Ã—</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">Ã—</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+
+    $selectedAssessmentCode = $this->assessment_codes;
+    
+    
+    
+    // var_dump($selected_code);
+
+
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    $bookings = array();
+    $codes = array();
+    if(isset($bookingsData['response']))
+    {
+        $bookings = $bookingsData['response']['Bookings'];
+        $codes = $bookingsData['response']['assessment_codes'];
+    }
+    
+    // var_dump($codes);
+    // var_dump($bookings);
+    // die;
+    
+    $vendorsData = json_decode($this->vendors, true);
+    // var_dump($distinctAssessmentCodes);die;
+
+    $vendors = array();
+    if(isset($vendorsData['response']))
+    {
+        $vendors = $vendorsData['response']['Vendors'];
+    }
+
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+    // var_dump($ratesData);
+    if(isset($companiesData['response']))
+    {
+        $companies = $companiesData['response']['Companies'];
+    }
+    
+    $citiesData = json_decode($this->cities, true);
+    $cities = array();
+    // var_dump($citiesData);
+    if(isset($citiesData['response']))
+    {
+        $cities = $citiesData['response']['Cities'];
+    }
+
+    $status = $this->status;
+    
+    if (!$selectedAssessmentCode && isset($codes) && is_array($codes) && count($codes) > 0) {
+        $selectedAssessmentCode = $codes[0]; // Default to first
+    }
+
+?>
+<!-- Modal Download WaterBottle Report -->
+
+<div class="modal fade" role="dialog" id="modalDownloadWaterReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Download Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/water-booking-download-report/<?php echo $this->status; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="assessment_code" value="<?php echo $selectedAssessmentCode ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th id="filter_by"> Filter By </th>
+            <td>
+            <select class="form-control js-basic-single" name="filter_by" id="filter_by" style="width:100%">
+                <option value="0">Booking Date</option>
+                <option value="1">Assessment Date</option>
+                <option value="2">Delivery Date</option>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_from_date1"> From Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="download_to_date1"> To Date </th>
+            <td>
+            <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+            </td>
+          </tr>
+
+          <tr>
+            <th id="booking_status"> Booking Status </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_status" id="booking_status" style="width:100%">
+                <option value="all" >All</option>
+                <option value="Delivered" <?php if($status=='Delivered'){echo 'selected';} ?>>Delivered</option>
+                <option value="Verified" <?php if($status=='Verified'){echo 'selected';} ?>>Verified By Client</option>
+                <option value="Undelivered" <?php if($status=='Undelivered'){echo 'selected';} ?>>Undelivered</option>
+                <option value="Cancelled" <?php if($status=='Cancelled'){echo 'selected';} ?>>Cancelled</option>
+                <option value="Changed" <?php if($status=='Changed'){echo 'selected';} ?>>Changed</option>
+               
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <th id=""> Select Company </th>
+            <td>
+            <select class="form-control js-basic-single" name="booking_company_id" id="booking_company_id" style="width:100%">
+                <option value="">All</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+          </tr>
+         
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+<div class="modal fade" id="remarklogModal" tabindex="-1" role="dialog" aria-labelledby="remarklogLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      
+      <div class="modal-header">
+        <h5 class="modal-title">Remark Log</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <table class="table table-bordered table-sm">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Remark</th>
+              <th>Status Date</th>
+        
+            </tr>
+          </thead>
+          <tbody id="remark-log-body">
+            <!-- Logs will be injected here -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalUploadWaterReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Bulk Upload</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="payment_request_form" action="/businesstaxivaxi/water-booking-upload-data" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+        <tr>
+            <th id=""> Select Company* </th>
+            <td>
+            <select class="form-control js-basic-single" name="company_id" id="company_id" style="width:100%" required>
+                <option value="">Select Company</option>
+                <?php foreach($companies as $company) {
+                    echo '<option value='.$company['id'].'>'.$company['corporate_name'].'</option>';
+                } ?>
+              </select>
+            </td>
+         </tr>
+         
+         
+         
+
+        <tr>
+            <th> Bulk Upload* </th>
+            <td>
+            <input type="file" class="form-control" name="file" id="file" required>
+            </td>
+          </tr>
+
+          <tr>
+            <th> Remark </th>
+            <td>
+            <input type="text" class="form-control" name="remark" id="remark" placeholder="Remark">
+            </td>
+          </tr>
+          
+          
+
+         
+        </table>
+        Sample File : <a href="https://corporate.taxivaxi.com/images/water_bottle/final_sheet.xlsx" >Download</a>
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Upload</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+
+
+<div id="my_table">
+    
+         
+    <div class="col-xs-12 text-center">
+        <?php //if ($_SESSION['is_super_admin'] == '1' ) { ?>
+        <?php foreach($codes as $code){ ?>
+            <a href="/businesstaxivaxi/water-bottle-bookings/<?php echo $this->status; ?>?assessment_code=<?php echo urlencode($code); ?>"
+               class="btn <?php if (isset($_GET['assessment_code']) && $_GET['assessment_code'] == $code) echo "btn-info"; else echo "btn-default"; ?>">
+               <?php echo $code ?>
+            </a>
+        <?php } ?>
+        
+        
+        <?php //}?>
+       
+    </div>
+
+
+ <div style="text-align:right; float: right;">
+    
+    <a href="#" data-toggle="modal" data-target="#modalDownloadWaterReport">
+      <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button>
+    </a>
+    <a href="#" data-toggle="modal" data-target="#modalUploadWaterReport">
+      <button style="margin-right:10px" class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Upload File </button>
+    </a>
+    <a href="/taxivaxi/add-water-bottle" data-toggle="modal" >
+      <button style="margin-right:10px" class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Add Booking </button>
+    </a>
+  </div>
+<div class="col-xs-12 text-center">
+       <?php
+            // if ($_SESSION['is_super_admin'] == '1') {
+                $statusList = [
+                    'all' => 'Consolidated Sheet',
+                    'Undelivered' => 'Centres Pending Delivery',
+                    'cancelled' => 'Centres Cancelled',
+                    'Changed' => 'Centre Bottle Count Changed',
+                    'Delivered' => 'Delivery Done'
+                ];
+    
+                foreach ($statusList as $statusKey => $label) {
+                    $url = "/businesstaxivaxi/water-bottle-bookings/{$statusKey}";
+                    if ($selectedAssessmentCode) {
+                        $url .= "?assessment_code=" . urlencode($selectedAssessmentCode);
+                    }
+    
+                    $btnClass = ($this->status == $statusKey) ? 'btn-info' : 'btn-default';
+    
+                    echo "<a href=\"{$url}\" class=\"btn {$btnClass}\">{$label}</a> ";
+                }
+            // }
+        ?>
+    </div>
+  
+  <div class="row" style="padding-top:50px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>City</th>
+                                <th>Center Name (Center Code)</th>
+                                <th>Assessment Name</th>
+                                <th>Assessment Date</th>
+                                <th>Delivery Date</th>
+                                <!--<th>Due Delivery Date</th>
+                                <th>Delivery Date</th>
+                                <th>Category</th>-->
+                                <?php if($status == 'Changed') { ?>
+                                <th>Initial Bottle Count | Updated Bottle Count</th>
+                                <?php }?>
+                                <th>Ordered Units</th>
+                                <th>Units To be Delivered (Cartons)</th>
+                                <th>Bottle Size</th>
+                                <th>Price Per Unit</th>
+                                <th>Center SPOC Details</th>
+                                <th>Vendor Details</th>
+                                <th>Brand Name</th>
+                                <th>Remark</th>
+                                <th>Status</th>
+                                <th>Edit Status</th>
+                                <th>Edit</th>
+                                <th>Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($bookings as $booking) {  ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <td><?php echo $booking['reference_no'] ?></td>
+
+                                <td><?php echo $booking['city']; ?></td>
+                                <td><?php echo $booking['center_name']." (".$booking['center_code'].")"; ?></td>
+                                <td><?php echo $booking['assessment_code']; ?></td>
+                                <td><?php echo date("d M Y", strtotime($booking['assessment_date'])); ?></td>
+                                <td>
+                                    <?php 
+                                    $date = $booking['delivery_date'];
+                                    if ($date !== '0000-00-00' && $date !== '1899-12-30') {
+                                        echo date("d M Y", strtotime($date));
+                                    } else {
+                                        echo "NA";
+                                    }
+                                    ?>
+                                </td>
+                                <!--<td id="td_due_delivery_date_<?php echo $booking['id']; ?>"><?php if($booking['due_delivery_date'] != '0000-00-00') echo date("d M Y", strtotime($booking['due_delivery_date'])); else echo "NA"; ?></td>
+
+                                <td id="td_delivery_date_<?php echo $booking['id']; ?>"><?php if($booking['delivery_date'] != '0000-00-00') echo date("d M Y", strtotime($booking['delivery_date'])); else echo "NA"; ?></td>
+								<td><?php echo $booking['category'] ?></td>-->
+								<?php if($status == 'Changed') { ?>
+								<td>
+                                    <?php 
+                                        echo (!empty($booking['old_units_required']) ? $booking['old_units_required'] : 0); 
+                                        echo " | "; 
+                                        echo (!empty($booking['units_required']) ? $booking['units_required'] : 0); 
+                                    ?>
+                                </td>
+                                <?php }?>
+								<td><?php echo $booking['units_required']; ?></td>
+                                <td><?php echo $booking['units_to_be_delivered']." (".$booking['no_of_cartons'].")"; ?></td>
+                                <td><?php echo $booking['category'];	?></td>
+                                <td><?php echo $booking['vendor_per_unit_price'];	?></td>
+                                <td>
+                                    <?php  
+                                        echo $booking['contact_person_name'] . " (" . $booking['contact_person_contact'] . ")<br>";
+                                        echo $booking['contact_person_name2'] . " (" . $booking['contact_person_contact2'] . ")";
+                                    ?>	
+                                </td>
+                                <td id="td_vendor_details_<?php echo $booking['id']; ?>"><?php  
+                                		echo $booking['vendor_contact_person_name']." (".$booking['vendor_contact_person_contact'].")";
+                                	?></td>
+                                <td id="td_brand_name_<?php echo $booking['id']; ?>"><?php echo $booking['brand_name'];	?></td>
+                                <td>
+                                    <?php
+                                    if (!empty($booking['booking_comments'])) {
+                                        
+                                        usort($booking['booking_comments'], function ($a, $b) {
+                                            return strtotime($b['status_date']) - strtotime($a['status_date']);
+                                        });
+                                
+                                        // Find the latest non-empty comment
+                                        $latest_remark = null;
+                                        foreach ($booking['booking_comments'] as $comment) {
+                                            if (!empty(trim($comment['comment']))) {
+                                                $latest_remark = $comment;
+                                                break;
+                                            }
+                                        }
+                                    
+                                        if ($latest_remark !== null) {
+                                            echo '<div style="font-size: 12px; line-height: 1.4;">' . 
+                                                 htmlspecialchars($latest_remark['comment']) . 
+                                                 '</div>';
+                                        }
+                                
+                                       
+                                        echo '<a style="font-size: 11px; margin-top: 4px; display: inline-block;" 
+                                                 href="#" class="view-remark-log" 
+                                                 data-booking-id="' . $booking['id'] . '" 
+                                                 data-remarks=\'' . json_encode($booking['booking_comments']) . '\'>
+                                                 All Remark Log
+                                              </a>';
+                                    } else {
+                                        echo '<div style="font-size: 12px;"><em>No remarks</em></div>';
+                                    }
+                                    ?>
+                                </td>
+                                
+                                <td bgcolor="<?php echo $booking['status_color']; ?>" id="td_booking_status_<?php echo $booking['id']; ?>" style="color: #000000;">
+								    <?php if($booking['status'] == "Changed"){?>
+								    Bottle Count Changed
+									<?php } else { echo $booking['status']; } ?>
+								</td>
+								<td>
+								    <?php if($booking['status'] != 'Verified') { ?><a href="#" class="change_status_btn btn btn-primary  btn-sm" data-toggle="modal"  id="<?php echo $booking['id']; ?>">Edit</a><br><?php } ?>
+								    <?php if($booking['status'] == 'Delivered') { ?> 
+    								    <?php if (!empty($booking['delivery_challan'])){ ?>
+                                            <a href="<?php echo $booking['delivery_challan']; ?>" target="_blank" >Download Challan</a>
+                                        <?php }else{ ?>
+                                            <a href="#" 
+                                               class="upload_challan_btn" 
+                                               data-booking-id="<?php echo $booking['id']; ?>">
+                                               Upload Challan
+                                            </a>
+                                        <?php }?>
+								    <?php }?>
+							    </td>
+								<td><?php $l = $booking['id']; ?>
+								    <?php if($booking['status'] != 'Verified') { ?>
+                                    <a id="viewbooking_group_button" class="fa-trash" href="/businesstaxivaxi/editWaterBottleBooking/<?php echo $l ; ?>">
+                                        <i class="glyphicon glyphicon-pencil icon-white"></i>
+                                    </a>
+                                    <?php }?>
+                                </td>
+								<td><?php $l = $booking['id']; ?>
+                                    <a id="viewbooking_group_button" class="fa-trash" href="/businesstaxivaxi/viewWaterBottleBooking/<?php echo $l ; ?>">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a></td>
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+	<!-- Edit Booking Modal -->
+	<div class="modal fade" id="booking_modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	    <form>
+	  	<div class="modal-dialog" role="document">
+	  		<input type="hidden" id="booking_id" name="booking_id">
+	  		<input type="hidden" id="selected_vendor_per_unit_price" name="vendor_per_unit_price">
+	  		<input type="hidden" id="selected_vendor_per_carton_cost" name="vendor_per_carton_cost">
+	  		<input type="hidden" id="city_id" name="city_id">
+	  		<input type="hidden" id="category_id" name="category_id">
+	  		<input type="hidden" id="units" name="units">
+	  		<!--<form method="post" action="/taxivaxi/edit-booking_status">-->
+	  		<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Edit Booking Status</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Booking ID</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="reference_no" id="reference_no" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Category</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="category" id="category" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>City</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="city" id="city" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Center Name</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="center_name" id="center_name" readonly>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Status</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="status" name="status" style="width: 100%" data-rel="chosen" class="form-control js-basic-single">
+			      			    <option value="" disabled>Select Status</option>
+			      			    <?php if($this->status != 'Delivered'){?>
+    								<option value="Initiated">Initiated</option>
+    								<option value="Pending">Pending</option>
+    								<option value="Not Available">Not Available</option>
+    								<option value="Vendor Assigned">Vendor Assigned</option>
+    								<option value="In Process">In Process</option>
+    								<option value="Delivery Scheduled">Delivery Scheduled</option>
+    								<option value="Out for Delivery">Out for Delivery</option>
+    								<option value="Delivered">Delivered</option>
+    							<?php }?>
+								<?php if($this->status == 'Delivered'){?>
+								<option value="Verified">Verified</option>
+								<option value="Delivered">Delivered</option>
+								<option value="Cancelled but Delivered">Cancelled But Delivered</option>
+								<?php }?>
+								<?php if($this->status != 'Delivered'){?>
+								<option value="Cancelled">Cancelled</option>
+								<?php }?>
+							</select>
+			      		</div>
+		      		</div>
+		      		<!--<div class="row form-group" id="div_delivered" style="display: none">-->
+		      		<!--	<div class="col-xs-4">-->
+			      	<!--		<label>Delivery Challan</label>-->
+			      	<!--	</div>-->
+			      	<!--	<div class="col-xs-6">-->
+			      	<!--		<input type="file" class="form-control" name="delivery_challan" id="delivery_challan">-->
+			      	<!--	</div>-->
+		      		<!--</div>-->
+		      		<div class="row form-group" id="div_verified" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>Approval Mail</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="file" class="form-control" name="approval_file" id="approval_file">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_vendor_id" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>Vendor*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="vendor_id" name="vendor_id" style="width: 100%" data-rel="chosen" class="form-control js-basic-single ">
+								<option value="" disabled Selected>--Select Vendor--</option>
+							</select>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_brand_id" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>Brand*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="brand_id" name="brand_id" style="width: 100%" data-rel="chosen" class="form-control js-basic-single">
+								<option value="" disabled Selected>--Select Brand--</option>
+							</select>
+			      		</div>
+		      		</div>
+		      		<!--<div class="row form-group div_vendor_assign" style="display: none">-->
+		      		<!--	<div class="col-xs-4">-->
+			      	<!--		<label>Bottle Count (Per Carton)*</label>-->
+			      	<!--	</div>-->
+			      	<!--	<div class="col-xs-6">-->
+			      	<!--		<input type="text" class="form-control" name="bottle_count" id="bottle_count">-->
+			      	<!--	</div>-->
+		      		<!--</div>-->
+		      		<!--<div class="row form-group div_vendor_assign" style="display: none">-->
+		      		<!--	<div class="col-xs-4">-->
+			      	<!--		<label>Per Carton Cost*</label>-->
+			      	<!--	</div>-->
+			      	<!--	<div class="col-xs-6">-->
+			      	<!--		<input type="text" class="form-control" name="per_carton_cost" id="per_carton_cost">-->
+			      	<!--	</div>-->
+		      		<!--</div>-->
+		      		<div class="row form-group div_vendor_assign" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>GST Applicable (Yes/No)*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+    			      		<label>
+                                <input type="radio" name="gst" class="gst" value="0" checked> No
+                            </label>
+                            <label>
+                                <input type="radio" name="gst" class="gst" value="1"> Yes
+                            </label>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group div_vendor_assign" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>Delivery Fee*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="transport_cost" id="transport_cost">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group div_vendor_assign" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>GST on Transport (Yes/No)*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      		 <label>
+                            <input type="radio" name="transport_gst" class="transport_gst" value="0" checked> No
+                        </label>
+                        <label>
+                            <input type="radio" name="transport_gst" class="transport_gst" value="1"> Yes
+                        </label>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_due_delivery_date" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>Scheduled Delivery Date*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="due_delivery_date" id="due_delivery_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group" id="div_delivery_date" style="display: none">
+		      			<div class="col-xs-4">
+			      			<label>Delivery Date*</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="delivery_date" id="delivery_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-4">
+			      			<label>Comment</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<textarea class="form-control" name="comment" id="comment"></textarea>
+			      		</div>
+		      		</div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success" id="btn_save">Save changes</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+	  	</form>
+	</div>
+	
+	<div class="modal fade" id="booking_upload_modal_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	    <form id="challanForm" enctype="multipart/form-data">
+	  	<div class="modal-dialog" role="document">
+	  		<input type="hidden" id="booking_id_input" name="booking_id">
+	  		
+	  		<!--<form method="post" action="/taxivaxi/edit-booking_status">-->
+	  		<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Upload Delivery Challan</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		
+		      		<div class="row form-group" >
+		      			<div class="col-xs-4">
+			      			<label>Delivery Challan</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="file" class="form-control" name="challan_file" id="challan_file">
+			      		</div>
+		      		</div>
+		      		
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn-success" id="btn_save">Upload</button>
+		      	</div>
+	    	</div>
+	    	</form>
+	  	</div>
+	  	</form>
+	</div>
+</div>
+
+<script>
+
+$('.change_status_btn').click(function(){
+        var pi = parseInt($(this).attr('id'));
+        console.log(pi);
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+		var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/water_bottles/viewBooking',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            booking_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            // console.log(data);
+                            if(data.success == '0')
+                            {
+                                alert('No such Booking found. Please select another');
+                            }
+                            else
+                            {
+                                $('#booking_id').val('');
+                                $('#reference_no').val('');
+                                $('#city').val('');
+                                $('#city_id').val('');
+                                $('#category_id').val('');
+                                $('#center_name').val('');
+                                $('#category').val('');
+                                $('#units').val('');
+                
+                                var Booking = data.response.Booking;
+                                var Vendors = data.response.Booking.Vendors;
+                                var Brands = data.response.Booking.Brands;
+                                
+                                // console.log(Vendors);
+                                //  console.log(Brands);
+                                
+                                var len = Vendors.length;
+                                var blen = Brands.length;
+                                
+                                //alert(len);
+
+                                $('#booking_id').val(Booking.id);
+                                $('#reference_no').val(Booking.reference_no);
+                                $('#city').val(Booking.city);
+                                $('#city_id').val(Booking.city_id);
+                                $('#category_id').val(Booking.category_id);
+                                $('#center_name').val(Booking.center_name);
+                                $('#category').val(Booking.category);
+                                $('#units').val(Booking.units_to_be_delivered);
+                                $('#status').val(Booking.status);
+                                $('#delivery_date').val(Booking.delivery_date);
+
+                                // Trigger UI update based on plugin
+                                $('#status').trigger('change'); 
+                               
+                
+								$("#status option").each(function()
+                                {
+                                    if($(this).val() == Booking.status)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                });
+                                
+                                $('#vendor_id').empty();
+                                $('#vendor_id').append('<option value="">-- Select Vendor --</option>');
+                                for(var i=0; i<len; i++) 
+                                {
+									$('#vendor_id')
+                  					.append($("<option></option>")
+                  					.attr("value",Vendors[i]['id'])
+                  					.text(Vendors[i]['name']+"/"+Vendors[i]['contact']));
+                  				}
+                  				
+                  		// 		$("#vendor_id option").each(function()
+                    //             {
+                    //                 if($(this).val() == Booking.vendor_id)
+                    //                 {
+                    //                     $(this).attr('selected', true);
+                    //                 }
+                    //             });
+                                
+        //                         $('#brand_id').empty();
+                                
+        //                         for(var i=0; i < blen; i++) 
+        //                         {
+								// 	$('#brand_id')
+        //           					.append($("<option></option>")
+        //           					.attr("value",Brands[i]['id'])
+        //           					.text(Brands[i]['name']));
+        //           				}
+                  				
+        //           				$("#brand_id option").each(function()
+        //                         {
+        //                             if($(this).val() == Booking.brand_id)
+        //                             {
+        //                                 $(this).attr('selected', true);
+        //                             }
+        //                         });
+        
+                                    $('#booking_modal_edit').modal('show');
+        
+        
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+    
+
+ 
+    
+    $('#status').change(function()
+    {
+		var status = $('#status').val();
+		//alert(status);
+		if(status == 'Vendor Assigned')
+		{
+			$('#div_vendor_id').css("display","block");	
+			$('#vendor_id').attr("required",true);
+			
+			$('#div_brand_id').css("display","block");	
+			$('#brand_id').attr("required",true);
+			
+			$('#div_delivery_date').css("display","none");
+			$('#delivery_date').attr("required",false);
+			
+			$('#div_due_delivery_date').css("display","none");
+			$('#due_delivery_date').attr("required",false);
+			
+			$('.div_vendor_assign').css("display","block");	
+			$('#per_carton_cost').attr("required",true);
+			$('#bottle_count').attr("required",true);
+			
+			$('#div_verified').css("display","none");	
+			$('#file').attr("required",false);
+			
+		}
+		if(status == 'Delivered')
+		{
+			$('#div_vendor_id').css("display","none");	
+			$('#vendor_id').attr("required",false);
+			
+			$('#div_brand_id').css("display","none");	
+			$('#brand_id').attr("required",false);
+			
+			$('#div_delivery_date').css("display","block");
+			$('#delivery_date').attr("required",true);
+			
+			$('#div_due_delivery_date').css("display","none");
+			$('#due_delivery_date').attr("required",false);
+			
+			$('.div_vendor_assign').css("display","none");	
+			$('#per_carton_cost').attr("required",false);
+			$('#bottle_count').attr("required",false);
+			
+			$('#div_verified').css("display","none");	
+			$('#file').attr("required",false);
+			
+		}
+		if(status == 'Delivery Scheduled')
+		{
+			$('#div_vendor_id').css("display","none");	
+			$('#vendor_id').attr("required",false);
+			
+			$('#div_brand_id').css("display","none");	
+			$('#brand_id').attr("required",false);
+			
+			$('#div_delivery_date').css("display","none");
+			$('#delivery_date').attr("required",false);
+			
+			$('#div_due_delivery_date').css("display","block");
+			$('#due_delivery_date').attr("required",true);
+			
+			$('.div_vendor_assign').css("display","none");	
+			$('#per_carton_cost').attr("required",false);
+			$('#bottle_count').attr("required",false);
+			
+			$('#div_verified').css("display","none");	
+			$('#file').attr("required",false);
+			
+		}
+		if(status != 'Delivery Scheduled' && status != 'Delivered' && status != "Vendor Assigned")
+		{
+			$('#div_vendor_id').css("display","none");	
+			$('#vendor_id').attr("required",false);
+			
+			$('#div_brand_id').css("display","none");	
+			$('#brand_id').attr("required",false);
+			
+			$('#div_due_delivery_date').css("display","none");
+			$('#div_delivery_date').css("display","none");
+			
+			$('#due_delivery_date').attr("required",false);
+			$('#delivery_date').attr("required",false);
+			
+			$('.div_vendor_assign').css("display","none");	
+			$('#per_carton_cost').attr("required",false);
+			$('#bottle_count').attr("required",false);
+			
+			$('#div_verified').css("display","none");	
+			$('#file').attr("required",false);
+			
+		}
+		if(status == 'Verified')
+		{
+			$('#div_vendor_id').css("display","none");	
+			$('#vendor_id').attr("required",false);
+			
+			$('#div_brand_id').css("display","none");	
+			$('#brand_id').attr("required",false);
+			
+			$('#div_delivery_date').css("display","none");
+			$('#delivery_date').attr("required",false);
+			
+			$('#div_due_delivery_date').css("display","none");
+			$('#due_delivery_date').attr("required",false);
+			
+			$('.div_vendor_assign').css("display","none");	
+			$('#per_carton_cost').attr("required",false);
+			$('#bottle_count').attr("required",false);
+			
+			$('#div_verified').css("display","block");	
+// 			$('#file').attr("required",true);
+
+        }
+		
+	});
+
+	$('#vendor_id').change(function()
+    {
+		var vendor_id = $('#vendor_id').val();
+		var city_id = $('#city_id').val();
+		var category_id = $('#category_id').val();
+		var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+    // 		console.log(vendor_id+"_"+city_id+"_"+category_id);
+		var getVendorRate = (function(at, vendor_id, city_id, category_id){
+            jQuery.ajax({
+                        url: '/api/water_bottles/getVendorRate',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            vendor_id: vendor_id,
+                            city_id: city_id,
+                            category_id: category_id,
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('Vendor Rate Not Found. Please add Vendor Rate to Proceed');
+                            }
+                            else
+                            {
+                                $('#vendor_per_unit_price').val('');
+                
+                                var Rate = data.response.VendorRate;
+                                
+                                
+                                
+                                var Brands = data.response.brands;
+                                
+                                
+                                $('#brand_id').empty();
+                                $('#brand_id').append('<option value="">-- Select Brand --</option>');
+                                
+                                for(var i=0; i < Brands.length; i++) 
+                                {
+									$('#brand_id')
+                  					.append($("<option></option>")
+                  					.attr("value",Brands[i]['id'])
+                  					.text(Brands[i]['name']));
+                  				}
+                  				
+                  		// 		$("#brand_id option").each(function()
+                    //             {
+                    //                 if($(this).val() == Booking.brand_id)
+                    //                 {
+                    //                     $(this).attr('selected', true);
+                    //                 }
+                    //             });
+                                
+                            //   console.log(data.response.VendorRate);
+                                
+                                $('#selected_vendor_per_unit_price').val(Rate.per_unit_price);
+                                $('#selected_vendor_per_carton_cost').val(Rate.per_carton_cost);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        getVendorRate(at, vendor_id, city_id, category_id);
+	});
+	
+	$('#brand_id').change(function()
+    {
+		var vendor_id = $('#vendor_id').val();
+		var city_id = $('#city_id').val();
+		var category_id = $('#category_id').val();
+		var brand_id = $('#brand_id').val();
+		var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+    // 		console.log(vendor_id+"_"+city_id+"_"+category_id);
+		var getVendorRate = (function(at, vendor_id, city_id, category_id){
+            jQuery.ajax({
+                        url: '/api/water_bottles/getVendorRate',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            vendor_id: vendor_id,
+                            city_id: city_id,
+                            category_id: category_id,
+                            brand_id: brand_id,
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('Vendor Rate Not Found. Please add Vendor Rate to Proceed');
+                            }
+                            else
+                            {
+                                $('#vendor_per_unit_price').val('');
+                
+                                var Rate = data.response.VendorRate;
+                                
+                                $('#selected_vendor_per_unit_price').val(Rate.per_unit_price);
+                                $('#selected_vendor_per_carton_cost').val(Rate.per_carton_cost);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        getVendorRate(at, vendor_id, city_id, category_id);
+	});
+
+$(document).ready(function() {
+	
+     $('#table_booking').DataTable({
+        'paging': true,
+        'sort': true,
+        "stateSave": true
+    });
+    
+    	
+    $('#btn_save').click(function(){
+    var booking_id = $('#booking_id').val();
+    var status = $('#status').val();
+    var due_delivery_date = $('#due_delivery_date').val();
+    var delivery_date = $('#delivery_date').val();
+    var comment = $('#comment').val();
+    var vendor_id = $('#vendor_id').val();
+    var vendor_per_unit_price = $('#selected_vendor_per_unit_price').val();
+    var units = $('#units').val();
+    var brand_id = $('#brand_id').val();
+    var bottle_count = $('#bottle_count').val();
+    var per_carton_cost = $('#selected_vendor_per_carton_cost').val();
+    var gst = $('.gst:checked').val();
+    var transport_cost = $('#transport_cost').val();
+    var transport_gst = $('.transport_gst:checked').val();
+    var access_token = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+
+    // ðŸ“¦ Prepare form data
+    var formData = new FormData();
+    formData.append('access_token', access_token);
+    formData.append('booking_id', booking_id);
+    formData.append('status', status);
+    formData.append('due_delivery_date', due_delivery_date);
+    formData.append('delivery_date', delivery_date);
+    formData.append('comment', comment);
+    formData.append('vendor_id', vendor_id);
+    formData.append('vendor_per_unit_price', vendor_per_unit_price);
+    formData.append('units_to_be_delivered', units);
+    formData.append('brand_id', brand_id);
+    formData.append('bottle_count', bottle_count);
+    formData.append('vendor_per_carton_cost', per_carton_cost);
+    formData.append('gst', gst);
+    formData.append('transport_cost', transport_cost);
+    formData.append('transport_gst', transport_gst);
+
+    var fileInput = $('#approval_file')[0];
+    if (fileInput.files.length > 0) {
+        formData.append('file', fileInput.files[0]);
+    }
+    
+    // var challanInput = $('#delivery_challan')[0];
+    // if (challanInput.files.length > 0) {
+    //     formData.append('delivery_challan', challanInput.files[0]);
+    // }
+
+    jQuery.ajax({
+        url: '/api/water_bottles/editBookingStatus',
+        type: 'post',
+        data: formData,
+        contentType: false,
+        processData: false,
+        dataType: 'json',
+        success: function (data) {
+            if(data.success == '0') {
+                alert(data.error);
+            } else {
+                // alert(data.response);
+                $('#booking_modal_edit').modal('hide');
+                // alert(data.response.message);
+                var Booking = data.response.Booking;
+                
+                $('#td_booking_status_'+booking_id).html(Booking.status);
+                $('#td_booking_status_'+booking_id).css('background-color', Booking.status_color);
+                $('#td_booking_status_'+booking_id).css('color', "#000000");
+                $('#td_due_delivery_date_'+booking_id).html(Booking.due_delivery_date);
+                $('#td_delivery_date_'+booking_id).html(Booking.delivery_date);
+                $('#td_vendor_details_'+booking_id).html(Booking.vendor_name + " (" + Booking.vendor_contact + ")");
+                $('#td_brand_name_'+booking_id).html(Booking.brand_name);
+            }
+        },
+        error: function() {
+            alert("Error");
+        }
+    });
+});
+    
+    
+
+    $(".js-basic-single").select2();
+    $('#download_to_date, #download_from_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": true,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD HH:mm'
+					},
+				});    
+});
+</script>
+<script>
+$(document).on('click', '.view-remark-log', function (e) {
+    e.preventDefault();
+
+    const remarks = $(this).data('remarks');
+    let tableRows = '';
+
+    if (remarks.length > 0) {
+        remarks.forEach(function(log) {
+            const rawDate = new Date(log.status_date);
+            const day = rawDate.getDate().toString().padStart(2, '0');
+            const month = (rawDate.getMonth() + 1).toString().padStart(2, '0');
+            const year = rawDate.getFullYear();
+            const hours = rawDate.getHours().toString().padStart(2, '0');
+            const minutes = rawDate.getMinutes().toString().padStart(2, '0');
+
+            const formattedDate = `${day}-${month}-${year} ${hours}:${minutes}`;
+
+            tableRows += `
+                <tr>
+                    <td>${log.status}</td>
+                    <td>${log.comment}</td>
+                    <td>${formattedDate}</td>
+                </tr>`;
+        });
+    } else {
+        tableRows = `<tr><td colspan="4" class="text-center">No remarks found.</td></tr>`;
+    }
+
+    $('#remark-log-body').html(tableRows);
+    $('#remarklogModal').modal('show');
+});
+</script>
+<script>
+$(document).ready(function() {
+    $('.upload_challan_btn').on('click', function(e) {
+        e.preventDefault(); // Prevent default anchor behavior
+
+        var bookingId = $(this).data('booking-id'); // Get booking ID from data attribute
+        $('#booking_id_input').val(bookingId);       // Set it in the hidden input
+
+        // Now open the modal manually
+        $('#booking_upload_modal_edit').modal('show');
+    });
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    $('#challanForm').on('submit', function(e) {
+        e.preventDefault();
+
+        let formData = new FormData(this);
+        
+        // console.log("Form Data Contents:");
+        // for (let [key, value] of formData.entries()) {
+        //     console.log(key + ':', value);
+        // }
+
+        $.ajax({
+            url: '/api/water_bottles/updateDeliverychallan',
+            type: 'POST',
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function(response) {
+                // Assuming your API returns the new file URL
+                if (response.success) {
+                    // console.log(response);
+                    
+                    $('#challanModal').modal('hide');
+                    
+                    setTimeout(function() {
+                        location.reload();
+                    }, 500); 
+                } else {
+                    alert('Error: ' + response.message);
+                }
+            },
+            error: function(xhr) {
+                alert('Upload failed. Please try again.');
+            }
+        });
+    });
+});
+</script>

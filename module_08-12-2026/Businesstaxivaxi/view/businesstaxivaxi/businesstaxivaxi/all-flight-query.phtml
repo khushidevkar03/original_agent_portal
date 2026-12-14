@@ -1,0 +1,2226 @@
+<?php
+	header("Access-Control-Allow-Origin: *");
+  //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/jquery-ui.js')->appendFile('/js/additional-methods.min.js');
+  //var_dump($this->cities); die;
+  $citiesData = json_decode($this->cities, true);
+  if(isset($citiesData))
+  if($citiesData['error'] == '')
+  	$citiesCount = count($citiesData['response']['Cities']);
+	else
+		$citiesCount = 0;
+
+  $employeesData = json_decode($this->employees, true);
+  if(isset($employeesData['response'])){
+    $employeesCount = count($employeesData['response']['People']);
+  }
+  else{
+    $employeesCount = 0;
+  }
+
+  $codeData = json_decode($this->ass_codes, true);
+  if(isset($codeData['response'])){
+    $codeCount = count($codeData['response']['AssCodes']);
+  }
+  else{
+    $codeCount = 0;
+  }
+
+	$companiesData = json_decode($this->companies, true);
+	if(isset($companiesData['response'])){
+      $companiesCount = count($companiesData['response']['Companies']);
+  }
+  else{
+      $companiesCount = 0;
+  }
+
+  	$assitantsData = json_decode($this->assitants, true);
+
+	if(isset($assitantsData['assistant'])){
+		$assistants = $assitantsData['assistant'];
+	}
+
+  $spocData = json_decode($this->spocs, true);
+  if(isset($spocData))
+	$spocCount = count($spocData['response']['Employees']);
+  // var_dump($this->ass_codes);
+?>
+
+<?php
+  echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+  //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js')
+?>
+
+<script type="text/javascript"
+    src="https://maps.googleapis.com/maps/api/js?libraries=places&sensor=false&key=AIzaSyCh5uDu8XH48q_nQ3W4z9Zsfv-Z6dp5vYo">
+</script>
+
+<style>
+
+    .booking-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 10px 12px;
+    margin-bottom: 15px;
+    background: #f5f7fa;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.booking-summary span {
+    white-space: nowrap;
+}
+
+
+    </style>
+
+<?php if($this->err) { ?>
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->err ?></strong>
+    </div>
+</div>
+<?php } ?>
+
+<?php if($this->mess) { ?>
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->mess ?></strong>
+    </div>
+</div>
+<?php } ?>
+<div class="successMessage"></div>
+<style>
+.required {
+    content: " *";
+    color: red;
+    font-weight: bold;
+}
+
+.text-success {
+    color: green;
+}
+
+.text-danger {
+    color: red;
+}
+</style>
+
+<?php if(isset($_COOKIE['fail'])): ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-times"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['fail'] ?>
+</div>
+<?php endif; ?>
+
+<?php if(isset($_COOKIE['success'])): ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?= $_COOKIE['success'] ?>
+</div>
+<?php endif; ?>
+
+<div id="my_table">
+
+    <!-- TITLE -->
+    <div style="display:flex; justify-content:center; align-items:center; margin-bottom:20px;">
+        <div style="font-weight:bold; font-size:18px;">
+            All Flight Queries
+        </div>
+    </div>
+
+    <div style="position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+        <div style="position: absolute; right: 0;">
+            <a href="#" class="btn btn-primary" data-toggle="modal" data-target="#addFlightQueryModal">
+                Add Flight Query
+            </a>
+        </div>
+    </div>
+
+
+</div>
+
+
+
+<div class="tab-content">
+    <div class="tab-pane active">
+        <div class="box" style="padding:15px;">
+            <div class="box-body table-responsive no-padding" style="overflow-x:auto;">
+                <table class="table table-bordered table-striped" id="flight_query_table">
+                    <thead>
+                        <tr>
+                            <th>Sr No</th>
+
+                             <th>Reference Number</th>
+                            <th>Company Name</th>
+                           
+
+                            <th>Usage Type</th>
+                            <th>Trip Type</th>
+                            <th>Seat Type</th>
+                            <th>NO Seat</th>
+                            <th>From City</th>
+                            <th>To City</th>
+                            <th>Departure Date</th>
+                             <th>Return Date</th>
+                            <th>Status</th>
+                            <th>Proof Document</th>
+                            <th>Search</th>
+
+                            <th>Action</th>
+
+
+
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <?php if (!empty($flightQueries)): ?>
+                        <?php $sr = 1; foreach ($flightQueries as $query): ?>
+                        <tr>
+                            <td><?= $sr++ ?></td>
+
+                             <td><?= htmlspecialchars($query['flight_query_id']) ?></td>
+
+                            <td><?= !empty($query['corporate_name']) ? htmlspecialchars($query['corporate_name']) : 'NA' ?></td>
+                            <td><?= !empty($query['usage_type']) ? htmlspecialchars($query['usage_type']) : 'NA' ?></td>
+                            <td><?= !empty($query['trip_type']) ? htmlspecialchars($query['trip_type']) : 'NA' ?></td>
+                            <td><?= !empty($query['seat_type']) ? htmlspecialchars($query['seat_type']) : 'NA' ?></td>
+                            <td><?= !empty($query['no_of_seats']) ? htmlspecialchars($query['no_of_seats']) : 'NA' ?></td>
+                            <td><?= !empty($query['from_city']) ? htmlspecialchars($query['from_city']) : 'NA' ?></td>
+                            <td><?= !empty($query['to_city']) ? htmlspecialchars($query['to_city']) : 'NA' ?></td>
+                            <td><?= !empty($query['departure_date']) ? htmlspecialchars($query['departure_date']) : 'NA' ?></td>
+                           <td>
+                            <?= 
+                            (
+                                empty($query['return_date']) || $query['return_date'] === '0000-00-00'
+                            )
+                                ? 'NA'
+                                : htmlspecialchars($query['return_date'])
+                            ?>
+                            </td>
+
+
+                              <td><?= htmlspecialchars($query['status']) ?></td>
+                <td><?php if(empty($query['query_proof_doc'])) echo 'NA'; else { ?> <a href="<?= $query['query_proof_doc'] ?>">Download</a><?php } ?></td>
+                            <td>
+                                <form id="query_search_form_<?= $query['id'] ?>" method="post">
+
+                                    <input type="hidden" name="booking_id" value="">
+                                    <input type="hidden" name="query_id" value="<?= $query['id'] ?>">
+                                    <input type="hidden" name="request_type" value="search">
+                                    <input type="hidden" name="client_name" value="<?= $query['corporate_name'] ?>">
+                                    <input type="hidden" name="from_city" value="<?= $query['from_city'] ?>">
+                                    <input type="hidden" name="to_city" value="<?= $query['to_city'] ?>">
+                                    <input type="hidden" name="departure_date" value="<?= $query['departure_date'] ?>">
+
+
+                                    <input type="hidden" name="seat_type" value="<?= $query['seat_type'] ?>">
+                                    <input type="hidden" name="trip_type" value="<?= $query['trip_type'] ?>">
+
+                                    <input type="hidden" name="flight_type" value="Domestic">
+                                    <input type="hidden" name="PassengerCodeADT" value="<?= $query['no_of_seats'] ?>">
+                                    <input type="hidden" name="PassengerCodeCNN" value="0">
+                                    <input type="hidden" name="PassengerCodeINF" value="0">
+                                    <input type="hidden" name="bookingtype" value="Search">
+
+
+                                    <input type="hidden" name="agentId" value="<?= $_SESSION['taxivaxi_user_id'] ?>">
+                                    <input type="hidden" name="access_token"
+                                        value="<?= $_SESSION['access_token_business_taxivaxi'] ?>">
+
+                                </form>
+
+
+                                <button class="btn btn-sm btn-primary" onclick="searchQueryFlight(<?= $query['id'] ?>)">
+                                    Search
+                                </button>
+
+                            </td>
+
+
+                            <td>
+            <?php if ($query['status'] == 'Flight Option Sent') { ?>
+
+            
+                <button class="btn btn-sm btn-primary"
+                    onclick="openConfirmModal(<?= (int)$query['id'] ?>)">
+                    Confirm Booking
+                </button>
+
+            <?php } elseif ($query['status'] == 'Confirmed') { ?>
+
+            
+                <button class="btn btn-sm btn-success"
+                    onclick="openConfirmBookingModal(
+                        <?= (int)$query['id'] ?>,
+                        <?= (int)($query['admin_id'] ?? 0) ?>,
+                        '<?= htmlspecialchars($query['corporate_name'], ENT_QUOTES) ?>',
+                        '<?= htmlspecialchars($query['usage_type'], ENT_QUOTES) ?>',
+                        '<?= htmlspecialchars($query['trip_type'], ENT_QUOTES) ?>',
+                        '<?= htmlspecialchars($query['seat_type'], ENT_QUOTES) ?>',
+                        '<?= (int)$query['no_of_seats'] ?>',
+                        '<?= htmlspecialchars($query['from_city'], ENT_QUOTES) ?>',
+                        '<?= htmlspecialchars($query['to_city'], ENT_QUOTES) ?>',
+                        '<?= htmlspecialchars($query['departure_date'], ENT_QUOTES) ?>',
+                        '<?= htmlspecialchars($query['return_date'], ENT_QUOTES) ?>'
+                    )">
+                    Generate Booking
+                </button>
+
+            <?php } else { ?>
+
+         
+
+            <?php } ?>
+    </td>
+
+
+
+                            <td><?= htmlspecialchars($query['created_at']) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                        <?php else: ?>
+                        <tr>
+   
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td class="text-center text-danger">No Flight Queries Found</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+</tr>
+
+                        <?php endif; ?>
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Flight Query Modal -->
+<div class="modal fade" id="addFlightQueryModal" tabindex="-1" role="dialog" aria-labelledby="addFlightQueryLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form action="/taxivaxi/add-flight-query" method="post" id="addflighquery" enctype="multipart/form-data"
+            autocomplete="off">
+            <input type="hidden" name="redirect_u" value="<?= $_SERVER['REQUEST_URI']; ?>">
+
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addFlightQueryLabel">Add Flight Query</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <?php if($this->err) { ?>
+                    <div class="alert alert-danger text-center"><?= $this->err ?></div>
+                    <?php } ?>
+                    <?php if($this->mess) { ?>
+                    <div class="alert alert-success text-center"><?= $this->mess ?></div>
+                    <?php } ?>
+
+                    <div class="row">
+                        <div class="col-md-12">
+
+
+                            <div class="box-body">
+                                <table class="table table-striped table-bordered">
+                                    <!-- Company -->
+                                    <tr>
+                                        <th>Company Name*</th>
+                                        <td>
+                                            <select name="admin_id" id="admin_id" class="form-control js-basic-single"
+                                                style="width:100%" required>
+                                                <option value="">Select Company</option>
+                                                <?php for($i=0; $i<$companiesCount; $i++) { ?>
+                                                <option
+                                                    value="<?= $companiesData['response']['Companies'][$i]['id'] ?>">
+                                                    <?= $companiesData['response']['Companies'][$i]['corporate_name'] ?>
+                                                </option>
+                                                <?php } ?>
+                                            </select>
+                                        </td>
+                                    </tr>
+
+ 
+                                    <tr>
+                                        <th>Journey Type</th>
+                                        <td>
+                                            <select id="trip_type" name="trip_type" class="form-control js-basic-single"
+                                                style="width:100%">
+                                                <option value="One Way">One Way</option>
+                                                <option value="Round Trip">Round Trip</option>
+                                                <option value="Multicity">Multicity</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+
+
+                     <tr>
+                                        <th>Select Class*</th>
+                                        <td>
+                                            <select name="seat_type" id="seat_type" class="form-control js-basic-single"
+                                                required style="width:100%">
+                                                <option value="Economy">Economy</option>
+                                                <option value="Premium Economy">Premium Economy</option>
+                                                <option value="Business">Business</option>
+                                                <option value="First Class">First Class</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+
+
+                                    <tr>
+                                        <th>No of Seats*</th>
+                                        <td>
+                                            <select id="no_of_seats" name="no_of_seats"
+                                                class="form-control js-basic-single1" style="width:100%" required>
+                                                <option value="">Select Seats</option>
+                                                <option value="1">1</option>
+                                                <option value="2">2</option>
+                                                <option value="3">3</option>
+                                                <option value="4">4</option>
+                                                <option value="5">5</option>
+                                                <option value="6">6</option>
+                                                <option value="7">7</option>
+                                                <option value="8">8</option>
+                                                <option value="9">9</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+
+
+
+                                    <tr>
+                                        <th>From*</th>
+                                        <td>
+                                            <input type="text" class="form-control" id="from_city" name="from_city"
+                                                placeholder="From" required />
+                                            <input type="hidden" id="selected_airport_id" name="selected_airport_id" />
+                                            <div id="airport_options" class="airport_options" style="width:340px;" >
+                                            </div>
+                                        </td>
+                                    </tr>
+
+
+                                    <tr>
+                                        <th>To*</th>
+                                        <td>
+                                            <input type="text" class="form-control" id="to_city" name="to_city"
+                                                placeholder="To" required />
+                                            <input type="hidden" id="to_selected_airport_id"
+                                                name="to_selected_airport_id" />
+                                            <div id="to_airport_options" style="width:340px;" class="to_airport_options"
+                                                ></div>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Departure Date -->
+                                    <tr>
+                                        <th>Departure Date</th>
+                                        <td>
+                                            <input type="date" class="form-control" id="departure_date"
+                                                name="departure_date" value="<?= date('Y-m-d') ?>" required />
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Return Date</th>
+                                        <td>
+                                            <input type="date" class="form-control" id="return_date"
+                                                name="return_date"   />
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+    <th>Query Proof Document</th>
+    <td>
+        <input type="file"
+               class="form-control"
+               id="query_proof_doc"
+               name="query_proof_doc"
+               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+        <small class="text-muted">
+            Allowed formats: PDF, JPG, PNG, DOC, DOCX
+        </small>
+    </td>
+</tr>
+
+
+
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer text-center">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit"  class="btn btn-success">Save Query</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="confirmBookingModal" tabindex="-1">
+    <div class="modal-dialog modal-xl" style="width:1200px;">
+        <!-- wider modal -->
+        <form action="/taxivaxi/add-flight-booking" method="post">
+            <div class="modal-content" >
+                <div class="modal-header">
+                    <h4 class="modal-title">Generate Flight Booking</h4>
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="query_id" id="cb_query_id">
+
+                    <div class="row">
+                        <!-- Booking Details -->
+                        <div class="col-md-6">
+                        
+                              
+                                    <h5 style="margin-top:-10px;">Booking Details</h5>
+
+                                    <div class="booking-summary">
+                                        <span><b>Company Name:</b> <span id="sum_company"></span></span>
+                                        <span><b>From City:</b> <span id="sum_from"></span></span>
+                                        <span><b>To City:</b> <span id="sum_to"></span></span>
+                                        <span><b>Usage Type:</b> <span id="sum_usage"></span></span>
+                                        <span><b>Journey:</b> <span id="sum_journey"></span></span>
+                                        <span><b>Class:</b> <span id="sum_class"></span></span>
+                                        <span><b>Departure Date:</b> <span id="sum_date"></span></span>
+                                        <span><b>NO Of Seats:</b> <span id="sum_seats"></span></span>
+                                        <span><b>Return Date:</b> <span id="sum_return_date"></span></span>
+                                    </div>
+
+                                <div class="box-body">
+                                   <table class="table table-striped table-bordered">
+
+                                       
+
+                                        	<tr>
+					<th>
+						Booking Email Copy
+					</th>
+					<td>
+                        <input type="hidden" id="subgroup_id" name="subgroup_id" />
+			<input type="hidden" id="group_id" name="group_id" />
+                          <input type="hidden" name="admin_id" id="cb_admin_id">
+                           <input type="hidden" name="from_city" id="cb_from_city">
+                            <input type="hidden" name="to_city" id="cb_to_city">
+                             <input type="hidden" name="usage_type" id="cb_usage_type">
+                              <input type="hidden" name="trip_type" id="cb_sum_journey">
+                              <input type="hidden" name="seat_type" id="cb_seat_type">
+                              <input type="hidden" name="departure_date" id="cb_departure_date">
+                               <input type="hidden" name="no_of_seats" id="cb_no_of_seats">
+                               <input  type="hidden" id="booking_date" name="booking_date" value="<?php echo date('Y-m-d'); ?>" />
+                               <input class="form-control" type="hidden" id="cb_return_date" name="return_date" />
+
+                               <input class="form-control" type="hidden" id="booking_time" name="booking_time" value="<?php echo date('H:i'); ?>" />
+						<input class="btn btn-default btn-sm form-control" type="file" name="booking_email" id="booking_email" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+					</td>
+				</tr>
+				<tr>
+					<th>Travel Request No./BTA Code*</th>
+					<td>
+						<input type="text" class="form-control" id="tr_no" name="tr_no" placeholder="Travel Request No." required />
+						<span id ="tr_no_span" style="color:red;display:none;font-size:11px;font:weight:normal">Please enter Travel Request No.</span>
+					</td>
+					
+				</tr>
+            
+	          
+
+             <tr>
+    <th>Billing Entity*</th>
+    <td>
+        <select name="billing_entity" id="billing_entity" class="form-control" style="width:100%;" required>
+            <option value="">--Select Entity--</option>
+        </select>
+        <span id="billing_entity_span" style="color:red;display:none;font-size:11px;font-weight:normal">
+            Please select billing entity
+        </span>
+    </td>
+</tr>
+                <tr>
+	              <th>Assessment Code</th>
+	              <td><input class="form-control" type="text" id="ass_code" name="ass_code" placeholder="Assessment Code" /></td>
+	            </tr>
+    	            <tr id="event_row_id" style="display:none">
+    	              <th>Select Event</th>
+    	              <td>
+    	                    <select name="event_id" id="event_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%;" >
+    							<option value="">
+    								--Select Event--
+    							</option>
+    						</select>
+    	              </td>
+    	            </tr>
+	        
+	              <th>Reason for Booking</th>
+	              <td><input class="form-control" type="text" id="reason_booking" name="reason_booking" placeholder="Reason for Booking" value="" required />
+	              <span id ="reason_booking_span" style="color:red;display:none;font-size:11px;font:weight:normal">Please enter reason</span></td>
+	            </tr>
+	            <tr>
+	            	<th>Send SMS</th>
+	            	<td>
+									<select name="send_sms">
+	                	<option value="1">Yes</option>
+	                	<option value="0" selected>No</option>
+	                </select>
+	            	</td>
+	            </tr>
+	            <tr>
+	            	<th>Send Email</th>
+	            	<td>
+	            		<select name="send_email">
+	                	<option value="1">Yes</option>
+	                	<option value="0" selected>No</option>
+	                </select>
+	            	</td>
+	            </tr>
+
+                                    </table>
+                                </div>
+                       
+                        </div>
+
+                        <!-- SPOC & Passenger Details -->
+                        <div class="col-md-6">
+                          
+                                    <h5 style="margin-top:-10px;">SPOC & Passenger Details</h5>
+                               
+                                <div class="box-body">
+                                   <table class="table table-striped table-bordered">
+                                    <tr>
+    <th>Select SPOC*</th>
+    <td>
+        <select name="spoc_id" id="spoc_id" class="form-control" style="width:100%;" required>
+            <option value="">--Select SPOC--</option>
+        </select>
+        <span id="spoc_id_span" style="color:red;display:none;font-size:11px;font-weight:normal">
+            Please select spoc
+        </span>
+    </td>
+</tr>
+
+
+		    			<tr id="tr_employee_1">
+		    				<th>Employee 1</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_1">
+		    							<td>
+		    								<select name="employee_1_id" id="employee_1_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+				                    			<option value="">--Select Employee--</option>
+				                			</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_1_id_old" id="employee_1_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_1_name_old" id="employee_1_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_1_contact_old" id="employee_1_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_1_email_old" id="employee_1_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+										
+		    						<tr id="tr_new_emp_1" style="display: none">
+		    							<td>
+											<input name="employee_1_id_new" id="employee_1_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_1_name" id="employee_1_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_1_contact" id="employee_1_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_1_email" id="employee_1_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_1" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_2" style="display: none">
+		    				<th>Employee 2</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_2">
+		    							<td>
+		    								<select name="employee_2_id" id="employee_2_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+			                  				<option value="">--Select Employee--</option>
+			                				</select>
+					    				</td>
+		    							<td>
+						    					<input name="employee_2_id_old" id="employee_2_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_2_name_old" id="employee_2_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_2_contact_old" id="employee_2_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_2_email_old" id="employee_2_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+										
+		    						</tr>
+		    						<tr id="tr_new_emp_2" style="display: none">
+		    							<td>
+											<input name="employee_2_id_new" id="employee_2_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_2_name" id="employee_2_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_2_contact" id="employee_2_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_2_email" id="employee_2_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_2" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_3" style="display: none">
+		    				<th>Employee 3</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_3">
+		    							<td>
+		    								<select name="employee_3_id" id="employee_3_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+			                  				<option value="">--Select Employee--</option>
+			                				</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_3_id_old" id="employee_3_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_3_name_old" id="employee_3_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_3_contact_old" id="employee_3_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_3_email_old" id="employee_3_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+									
+		    						</tr>
+		    						<tr id="tr_new_emp_3" style="display: none">
+		    							<td>
+											<input name="employee_3_id_new" id="employee_3_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_3_name" id="employee_3_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_3_contact" id="employee_3_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_3_email" id="employee_3_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_3" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_4" style="display: none">
+		    				<th>Employee 4</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_4">
+		    							<td>
+		    								<select name="employee_4_id" id="employee_4_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                  				<option value="">--Select Employee--</option>
+                				</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_4_id_old" id="employee_4_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_4_name_old" id="employee_4_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_4_contact_old" id="employee_4_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_4_email_old" id="employee_4_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+									
+		    						</tr>
+		    						<tr id="tr_new_emp_4" style="display: none">
+		    							<td>
+											<input name="employee_4_id_new" id="employee_4_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_4_name" id="employee_4_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_4_contact" id="employee_4_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_4_email" id="employee_4_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_4" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_5" style="display: none">
+		    				<th>Employee 5</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_5">
+		    							<td>
+		    								<select name="employee_5_id" id="employee_5_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                  				<option value="">--Select Employee--</option>
+                				</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_5_id_old" id="employee_5_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_5_name_old" id="employee_5_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_5_contact_old" id="employee_5_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_5_email_old" id="employee_5_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+									
+		    						</tr>
+		    						<tr id="tr_new_emp_5" style="display: none">
+		    							<td>
+											<input name="employee_5_id_new" id="employee_5_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_5_name" id="employee_5_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_5_contact" id="employee_5_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_5_email" id="employee_5_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_5" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_6" style="display: none">
+		    				<th>Employee 6</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_6">
+		    							<td>
+		    								<select name="employee_6_id" id="employee_6_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                  				<option value="">--Select Employee--</option>
+                				</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_6_id_old" id="employee_6_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_6_name_old" id="employee_6_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_6_contact_old" id="employee_6_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_6_email_old" id="employee_6_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+								
+		    						</tr>
+		    						<tr id="tr_new_emp_6" style="display: none">
+		    							<td>
+											<input name="employee_6_id_new" id="employee_6_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_6_name" id="employee_6_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_6_contact" id="employee_6_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_6_email" id="employee_6_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_6" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+						<tr id="tr_employee_7" style="display: none">
+		    				<th>Employee 7</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_7">
+		    							<td>
+		    								<select name="employee_7_id" id="employee_7_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                  				<option value="">--Select Employee--</option>
+                				</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_7_id_old" id="employee_7_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_7_name_old" id="employee_7_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_7_contact_old" id="employee_7_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_7_email_old" id="employee_7_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+									
+		    						</tr>
+		    						<tr id="tr_new_emp_7" style="display: none">
+		    							<td>
+											<input name="employee_7_id_new" id="employee_7_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_7_name" id="employee_7_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_7_contact" id="employee_7_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_7_email" id="employee_7_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_7" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_8" style="display: none">
+		    				<th>Employee 8</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_8">
+		    							<td>
+		    								<select name="employee_8_id" id="employee_8_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                                            <option value="">--Select Employee--</option>
+                                            </select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_8_id_old" id="employee_8_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_8_name_old" id="employee_8_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_8_contact_old" id="employee_8_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_8_email_old" id="employee_8_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+									
+		    						</tr>
+		    						<tr id="tr_new_emp_8" style="display: none">
+		    							<td>
+											<input name="employee_8_id_new" id="employee_8_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_8_name" id="employee_8_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_8_contact" id="employee_8_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_8_email" id="employee_8_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    	<td>
+                    		<span id="add_existing_8" class="add_existing" style="color: blue; cursor: pointer">Add Existing</a>
+                    	</td>
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+		    			<tr id="tr_employee_9" style="display: none">
+		    				<th>Employee 9</th>
+		    				<td>
+		    					<table style="width: 100%">
+		    						<tr id="tr_old_emp_6">
+		    							<td>
+		    								<select name="employee_9_id" id="employee_9_id" data-rel="chosen" class="form-control js-basic-single emp" style="width: 98%">
+                  				<option value="">--Select Employee--</option>
+                				</select>
+		    							</td>
+		    							<td>
+						    					<input name="employee_9_id_old" id="employee_9_id_old" class="form-control" placeholder="Employee ID" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_9_name_old" id="employee_9_name_old" class="form-control" placeholder="Employee Name" />
+					    				</td>
+										<td>
+					    					<input name="employee_9_contact_old" id="employee_9_contact_old" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_9_email_old" id="employee_9_email_old" class="form-control" placeholder="Employee Email" />
+					    				</td>
+										
+		    						</tr>
+		    						<tr id="tr_new_emp_9" style="display: none">
+		    							<td>
+											<input name="employee_9_id_new" id="employee_9_id_new" class="form-control" placeholder="Employee ID" />
+										</td>
+					    				<td>
+					    					<input name="employee_9_name" id="employee_9_name" class="form-control" placeholder="Employee Name" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_9_contact" id="employee_9_contact" class="form-control" placeholder="Contact No" />
+					    				</td>
+					    				<td>
+					    					<input name="employee_9_email" id="employee_9_email" class="form-control" placeholder="Email" />
+					    				</td>
+                    
+					    			</tr>
+		    					</table>
+		    				</td>
+		    			</tr>
+                                    
+                                    </table>
+                                </div>
+                          
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer text-center">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit"  class="btn btn-success">Save</button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="confirmStatusModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Confirm Booking</h5>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+
+      <div class="modal-body text-center">
+        <p><b>Are you sure you want to confirm this booking?</b></p>
+        <input type="hidden" id="confirm_query_id">
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-dismiss="modal">No</button>
+        <button class="btn btn-success" onclick="confirmBookingStatus()">
+          Yes, Confirm
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+
+    function openConfirmModal(queryId) {
+    $('#confirm_query_id').val(queryId);
+    $('#confirmStatusModal').modal('show');
+}
+
+
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+
+<script>
+var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?? '' ?>';
+
+function confirmBookingStatus() {
+    var queryId = $('#confirm_query_id').val();
+
+    $.ajax({
+        url: '<?php echo API_FLIGHT_URL; ?>confirmBooking',
+        type: 'POST',
+        data: {
+            access_token: at,
+            query_id: queryId
+        },
+        dataType: 'json',
+
+        success: function (res) {
+            if (res.success == "1") {
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Confirmed',
+                    text: 'Booking confirmed successfully',
+                    showConfirmButton: false,
+                    timer: 1500,
+                    position: 'center'
+                }).then(() => {
+                    location.reload();
+                });
+
+            } else {
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: res.error || 'Failed to confirm booking',
+                    position: 'center'
+                });
+
+            }
+        },
+
+        error: function () {
+            Swal.fire({
+                icon: 'error',
+                title: 'Server Error',
+                text: 'Something went wrong. Please try again.',
+                position: 'center'
+            });
+        }
+    });
+}
+</script>
+
+
+
+
+
+
+<script>
+function openConfirmBookingModal(query) {
+    // query: object with all data
+    $('#cb_query_id').val(query.id);
+
+    // Booking Details
+    $('#cb_admin_id').val(query.admin_id);
+    $('#cb_admin_text').val(query.corporate_name);
+
+    
+
+    $('#cb_from_city').val(query.from_city);
+    $('#cb_from_city_text').val(query.from_city);
+
+    $('#cb_to_city').val(query.to_city);
+    $('#cb_to_city_text').val(query.to_city);
+
+    $('#cb_departure_date').val(query.departure_date);
+    $('#cb_departure_date_text').val(query.departure_date);
+
+
+     $('#cb_return_date').val(query.return_date);
+    $('#cb_return_date_text').val(query.return_date);
+
+    $('#cb_no_of_seats').val(query.no_of_seats);
+    $('#cb_no_of_seats_text').val(query.no_of_seats);
+
+   
+    $('#cb_spoc_id').val(query.spoc_id);
+    $('#cb_spoc_text').val(query.spoc_name);
+
+   
+    const table = $('#passenger_table');
+    table.find('tr.passenger_row').remove(); 
+
+    for (let i = 1; i <= query.no_of_seats; i++) {
+        table.append(`
+      <tr class="passenger_row">
+        <th>Employee ${i}</th>
+        <td>
+          <input type="text" name="employee_${i}_name" value="${query.passengers[i-1].name}" class="form-control" readonly>
+          <input type="hidden" name="employee_${i}_id" value="${query.passengers[i-1].id}">
+        </td>
+      </tr>
+    `);
+    }
+
+    $('#confirmBookingModal').modal('show');
+}
+</script>
+
+<link rel="stylesheet" href="path/to/chosen.min.css">
+<script src="path/to/chosen.jquery.min.js"></script>
+
+<script>
+var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?? '' ?>';
+</script>
+
+
+<script>
+var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?? '' ?>';
+
+
+function formatDateDMY(dateStr) {
+    if (!dateStr || dateStr === '00-00-00' || dateStr === '0000-00-00') {
+        return 'NA';
+    }
+
+    var parts = dateStr.split('-'); // yyyy-mm-dd
+    if (parts.length !== 3) return dateStr;
+
+    return parts[2] + '-' + parts[1] + '-' + parts[0]; // dd-mm-yyyy
+}
+
+function openConfirmBookingModal(
+    queryId,
+    adminId,
+    adminName,
+    usageType,
+    tripType,
+    seatType,
+    seats,
+    fromCity,
+    toCity,
+    departureDate,
+    returnDate
+) {
+
+    /* FORMAT ONLY FOR DISPLAY */
+    var displayDepartureDate = formatDateDMY(departureDate);
+    var displayReturnDate    = formatDateDMY(returnDate);
+
+    $('#cb_query_id').val(queryId);
+    $('#cb_admin_id').val(adminId);
+    $('#cb_admin_text').val(adminName);
+
+    $('#cb_from_city').val(fromCity);
+    $('#cb_from_city_text').val(fromCity);
+
+    $('#cb_to_city').val(toCity);
+    $('#cb_to_city_text').val(toCity);
+
+    /* KEEP ORIGINAL DATE VALUES */
+    $('#cb_departure_date').val(departureDate);
+    $('#cb_return_date').val(returnDate);
+
+    /* DISPLAY FORMATTED DATE */
+    $('#cb_departure_date_text').val(displayDepartureDate);
+    $('#cb_return_date_text').val(displayReturnDate);
+
+    $('#cb_no_of_seats').val(seats);
+    $('#cb_no_of_seats_text').val(seats);
+
+    $('#cb_usage_type').val(usageType);
+    $('#cb_sum_journey').val(tripType);
+    $('#cb_seat_type').val(seatType);
+
+    /* SUMMARY */
+    $('#sum_company').text(adminName);
+    $('#sum_from').text(fromCity);
+    $('#sum_to').text(toCity);
+    $('#sum_usage').text(usageType);
+    $('#sum_journey').text(tripType);
+    $('#sum_class').text(seatType);
+    $('#sum_date').text(displayDepartureDate);
+    $('#sum_return_date').text(displayReturnDate);
+    $('#sum_seats').text(seats);
+
+    $('#confirmBookingModal').modal('show');
+
+    getBillingEntities(at, adminId);
+    getSpocs(at, adminId, "Taxivaxi");
+
+    for (let i = 1; i <= 9; i++) {
+        if (i <= seats) {
+            $('#tr_employee_' + i).show();
+        } else {
+            $('#tr_employee_' + i).hide();
+        }
+    }
+}
+
+function getBillingEntities(at, admin_id) {
+    console.log('📡 API CALL STARTED', at, admin_id);
+
+    $.ajax({
+        url: '<?php echo API_BASE_URL; ?>getAllBillingEntities',
+        type: 'POST',
+        data: { access_token: at, admin_id: admin_id },
+        dataType: 'json',
+        success: function(data) {
+            console.log('API RESPONSE', data);
+
+            var $billing = $('#billing_entity');
+            $billing.empty();
+            $billing.append('<option value="">--Select Entity--</option>');
+
+            if (data.success == '1' && Array.isArray(data.response.BillingEntities)) {
+                data.response.BillingEntities.forEach(function(entity) {
+                    $billing.append(
+                        '<option value="' + entity.id + '">' + entity.entity_name + '</option>'
+                    );
+                });
+            }
+        },
+        error: function(xhr) {
+            console.error('API ERROR', xhr.responseText);
+        }
+    });
+}
+
+// Your existing getSpocs function (unchanged)
+var getSpocs = function(at, admin_id, user_type) {
+    console.log('📡 Calling getSpocs API', { access_token: at, admin_id: admin_id, user: user_type });
+
+    jQuery.ajax({
+        url: '<?php echo API_BASE_URL; ?>getAllSpocs',
+        type: 'post',
+        data: {
+            access_token: at,
+            admin_id: admin_id,
+            user: user_type,
+            only_active: 'yes'
+        },
+        dataType: 'json',
+        success: function (data) {
+            console.log('📥 getSpocs API Response:', data);
+
+            var $spoc = $('#spoc_id');
+            $spoc.empty();
+            $spoc.append('<option value="">--Select SPOC--</option>');
+
+            if(data.success == '0') {
+                console.warn('No SPOC found');
+            } else {
+                var spocs = data.response.Employees || [];
+                console.log('Found SPOCs:', spocs);
+
+                spocs.forEach(function(emp) {
+                    $spoc.append(
+                        '<option value="' + emp.id + '">' + emp.user_name + '</option>'
+                    );
+                });
+
+                console.log(' SPOC dropdown populated');
+            }
+        },
+        error: function(xhr) {
+            console.error(' SPOC API ERROR', xhr.responseText);
+        }
+    });
+};
+
+</script>
+
+
+<script>
+// Reset form when modal closes
+$('#addFlightQueryModal').on('hidden.bs.modal', function() {
+    $(this).find('form')[0].reset();
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    $('#flight_query_table').DataTable({
+        paging: true,
+        searching: true,
+        ordering: true,
+        stateSave: true,
+        pageLength: 15,
+        lengthMenu: [10, 15, 25, 50]
+    });
+});
+</script>
+
+<script>
+$(document).ready(function() {
+
+
+    async function fetchData() {
+        try {
+            const response = await fetch('https://selfbooking.taxivaxi.com/api/airports');
+            const data = await response.json();
+            return data;
+
+        } catch (error) {
+            console.error('Error fetching data:', error);
+            return [];
+        }
+    }
+
+    fetchData().then(function(airportData) {
+        $('#from_city').on('input', function() {
+            var inputText = $(this).val().trim().toLowerCase();
+            var filteredOptions = airportData.filter(function(airport) {
+                var nameMatches = airport.airport_name.toLowerCase().includes(
+                inputText);
+                var iataCodeMatches = airport.airport_iata_code.toLowerCase().includes(
+                    inputText);
+                var municipalityMatches = airport.airport_municipality.toLowerCase()
+                    .includes(inputText);
+
+                // Return true if any of the criteria matches
+                return nameMatches || iataCodeMatches || municipalityMatches;
+            });
+
+            var optionsHtml = filteredOptions.map(function(airport) {
+                return `<div class="airport_option" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+            }).join('');
+
+            $('#airport_options').html(optionsHtml);
+        });
+
+        $('#airport_options').on('click', '.airport_option', function() {
+            var airportId = $(this).data('airport-id');
+            var airportName = $(this).text();
+            $('#from_city').val(airportName);
+            $('#selected_airport_id').val(airportId);
+            $('#airport_options').html('');
+        });
+
+        $('#to_city').on('input', function() {
+            var toinputText = $(this).val().trim().toLowerCase();
+            var tofilteredOptions = airportData.filter(function(airport) {
+                var tonameMatches = airport.airport_name.toLowerCase().includes(
+                    toinputText);
+                var toiataCodeMatches = airport.airport_iata_code.toLowerCase()
+                    .includes(toinputText);
+                var tomunicipalityMatches = airport.airport_municipality.toLowerCase()
+                    .includes(toinputText);
+
+                return tonameMatches || toiataCodeMatches || tomunicipalityMatches;
+            });
+
+            var tooptionsHtml = tofilteredOptions.map(function(airport) {
+                return `<div class="to_airport_option" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+            }).join('');
+
+            $('#to_airport_options').html(tooptionsHtml);
+        });
+
+        $('#to_airport_options').on('click', '.to_airport_option', function() {
+            var airportId = $(this).data('airport-id');
+            var airportName = $(this).text();
+            $('#to_city').val(airportName);
+            $('#to_selected_airport_id').val(airportId);
+            $('#to_airport_options').html('');
+        });
+    });
+});
+</script>
+<script>
+$(function() {
+    $(".js-basic-single").select2({
+        dropdownParent: $('#addFlightQueryModal'),
+        width: '100%'
+    });
+
+
+    $('#employee_1_id').attr('required', true);
+
+    // var from_city = document.getElementById('from_city');
+    // var to_city = document.getElementById('to_city');
+    var options = {
+        types: ['(cities)'],
+        //componentRestrictions: {country: 'in'}
+    };
+
+    // var auto1 = new google.maps.places.Autocomplete(from_city, options);
+    // var auto2 = new google.maps.places.Autocomplete(to_city, options);
+    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+
+    $("#admin_id").change(function() {
+        var admin_id = $('#admin_id').val();
+        // alert('tt');
+        if (admin_id) {
+            getSpocs(at, admin_id, 'Taxivaxi');
+            getBillingEntities(at, admin_id);
+        }
+    });
+
+    $("#spoc_id").change(function() {
+        var spoc_id = $('#spoc_id').val();
+        if (spoc_id) {
+            getEmployees(at, spoc_id, 'Taxivaxi');
+        }
+    });
+
+    $(".emp").change(function() {
+        var tid = $(this).attr('id');
+        var res = tid.split('_');
+        var i = res[1];
+        var people_id = parseInt($(this).val());
+        //alert(people_id);
+        if (people_id) {
+            jQuery.ajax({
+                url: '/api/viewPeopleProfile',
+                type: 'post',
+                data: {
+                    people_id: people_id
+                },
+                dataType: 'json',
+                success: function(data) {
+                    var employee_contact_id = "employee_" + i + "_contact_old".toString();
+                    $('#' + employee_contact_id).val(data.response.people_contact);
+                    var employee_cid_id = "employee_" + i + "_id_old".toString();
+                    $('#' + employee_cid_id).val(data.response.people_cid);
+                    var employee_email_id = "employee_" + i + "_email_old".toString();
+                    $('#' + employee_email_id).val(data.response.people_email);
+                    var employee_name_id = "employee_" + i + "_name_old".toString();
+                    $('#' + employee_name_id).val(data.response.people_name);
+                },
+                error: function(data) {}
+            });
+        }
+    });
+
+
+
+    $('.add_existing').click(function() { //On click of "Add Existing", show dropdown
+        var id = this.id;
+        var id_arr = id.split('_');
+        var i = id_arr[2];
+
+        $('#tr_new_emp_' + i.toString()).css('display', 'none');
+        $('#tr_old_emp_' + i.toString()).css('display', 'table-row');
+
+        $('#employee_' + i.toString() + '_id').attr('required', true);
+        $('#employee_' + i.toString() + '_name').attr('required', false);
+        $('#employee_' + i.toString() + '_contact').attr('required', false);
+    });
+
+    $("#no_of_seats").change(function() {
+        var count = $("#no_of_seats").val();
+        for (i = 1; i <= count; i++) {
+            //alert(i);
+            $('#tr_employee_' + i).css("display", "table-row");
+            $('#employee_' + i + '_id').attr('required', true);
+        }
+
+        var j = parseInt(count) + 1;
+        for (j = j; j <= 9; j++) {
+            $('#tr_employee_' + j).css("display", "none");
+            $('#employee_' + j + '_id').attr('required', false);
+        }
+    });
+
+    $("#trip_type").change(function() {
+        var trip_type = $("#trip_type").val();
+        if (trip_type == 'One Way') {
+            $('#tr_return_date').css("display", "none");
+            $('#return_date').attr("required", false);
+        }
+        if (trip_type == 'Round Trip') {
+            $('#tr_return_date').css("display", "table-row");
+            $('#return_date').attr("required", true);
+        }
+
+    });
+
+   
+
+    var getSpocs = (function(at, admin_id, user_type) {
+        //alert("ajax call");
+        jQuery.ajax({
+            url: '<?php echo API_BASE_URL; ?>' + 'getAllSpocs',
+            type: 'post',
+            data: {
+                access_token: at,
+                admin_id: admin_id,
+                user: user_type,
+                only_active: 'yes'
+            },
+            dataType: 'json',
+            success: function(data) {
+                if (data.success == '0') {
+                    $('#spoc_id')
+                        .find('option')
+                        .remove();
+                    //alert('No SPOC found');
+                } else {
+                    //alert("success");
+                    $('#spoc_id')
+                        .find('option')
+                        .remove();
+
+                    var spocs = data.response.Employees;
+                    var len = spocs.length;
+                    //alert(len);
+
+                    $('#spoc_id')
+                        .append($("<option></option>")
+                            .attr("value", "")
+                            .text("--Select SPOC--"));
+
+                    if (len > 0) {
+                        for (var i = 0; i < len; i++) {
+                            $('#spoc_id')
+                                .append($("<option></option>")
+                                    .attr("value", spocs[i]['id'])
+                                    .text(spocs[i]['user_name']));
+                        }
+                    }
+
+                    /*$('#spoc_id').selectmenu();
+                    $('#spoc_id').selectmenu('refresh', false);*/
+                    /*console.log(data.response.TaxiModels[0]);*/
+                }
+            },
+            error: function(data) {}
+        });
+    });
+
+    var getEmployees = (function(at, spoc_id, user_type) {
+        //alert("ajax call");
+        jQuery.ajax({
+            url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+            type: 'post',
+            data: {
+                access_token: at,
+                spoc_id: spoc_id,
+                user: user_type
+            },
+            dataType: 'json',
+            success: function(data) {
+                if (data.success == '0') {
+                    $('#employee_1_id').find('option').remove();
+                    $('#employee_2_id').find('option').remove();
+                    $('#employee_3_id').find('option').remove();
+                    $('#employee_4_id').find('option').remove();
+                    $('#employee_5_id').find('option').remove();
+                    $('#employee_6_id').find('option').remove();
+                    $('#employee_7_id').find('option').remove();
+                    $('#employee_8_id').find('option').remove();
+                    $('#employee_9_id').find('option').remove();
+                    alert('No Employee found');
+                } else {
+                    //alert("success");
+                    $('#employee_1_id').find('option').remove();
+                    $('#employee_2_id').find('option').remove();
+                    $('#employee_3_id').find('option').remove();
+                    $('#employee_4_id').find('option').remove();
+                    $('#employee_5_id').find('option').remove();
+                    $('#employee_6_id').find('option').remove();
+                    $('#employee_7_id').find('option').remove();
+                    $('#employee_8_id').find('option').remove();
+                    $('#employee_9_id').find('option').remove();
+
+                    var employees = data.response.People;
+                    var spoc = data.response.Spoc;
+                    $('#subgroup_id').val(spoc['subgroup_id']);
+                    $('#group_id').val(spoc['group_id']);
+                    var admin_id = spoc['admin_id'];
+
+                    var len = employees.length;
+                    //alert(len);
+                    $('#employee_1_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_2_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_3_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_4_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_5_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_6_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_7_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_8_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+                    $('#employee_9_id').append($("<option></option>").attr("value", "")
+                        .text("--Select Employee--"));
+
+                    if (len > 0) {
+                        for (var i = 0; i < len; i++) {
+                            var supporting_info = employees[i]['people_contact'];
+
+                            if (admin_id == '1' || admin_id == '43' || admin_id == '46') {
+                                supporting_info = employees[i]['people_cid'];
+                            }
+
+                            $('#employee_1_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_2_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_3_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_4_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_5_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_6_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_7_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_8_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                            $('#employee_9_id')
+                                .append($("<option></option>")
+                                    .attr("value", employees[i]['id'])
+                                    .text(employees[i]['people_name'] + " / " +
+                                        supporting_info));
+                        }
+                    }
+
+                    /*$('#spoc_id').selectmenu();
+                    $('#spoc_id').selectmenu('refresh', false);*/
+                    /*console.log(data.response.TaxiModels[0]);*/
+                }
+            },
+            error: function(data) {
+
+            }
+        });
+    });
+});
+</script>
+
+<script>
+let agentId = '<?php echo $_SESSION['taxivaxi_user_id']; ?>';
+let encodedBookingId = encodeURIComponent(agentId);
+
+document.getElementById('searchFlightLink').href = `https://sbt.cotrav.co/?agent_id=${encodedBookingId}`;
+</script>
+
+
+<script>
+/* 🔥 MAKE FUNCTION GLOBAL */
+window.searchQueryFlight = function(queryId) {
+
+    const form = document.getElementById('query_search_form_' + queryId);
+    if (!form) {
+        console.error("Form not found for query:", queryId);
+        return;
+    }
+
+    const formData = new FormData(form);
+    const payload = {};
+
+    for (const [key, value] of formData.entries()) {
+        payload[key] = value;
+    }
+
+    /* SAFE PASSENGER ARRAY */
+    if (typeof payload.passengerDetailsArray !== 'string') {
+        payload.passengerDetailsArray = JSON.stringify([]);
+    }
+
+    /* REMOVE INVALID FIELD */
+    delete payload.PassengerList;
+
+    /* REQUIRED */
+    payload.markup_details = [{
+        markup_value: 0,
+        markup_type: "Fixed",
+        actual_markup_value: 0
+    }];
+
+    const encodedData = encodeURIComponent(JSON.stringify(payload));
+
+    window.open(
+       "https://sbt.cotrav.co/FormTaxivaxi?taxivaxidata=" + encodedData, "_blank"
+    );
+};
+</script>
+
+
+
+
+
+<script>
+$.fn.modal.Constructor.prototype.enforceFocus = function() {};
+
+$.fn.modal.Constructor.prototype.enforceFocus = function() {};
+
+$('#addFlightQueryModal').on('shown.bs.modal', function() {
+
+  
+    $('#admin_id').select2({
+        dropdownParent: $('#addFlightQueryModal'),
+        width: '100%',
+        placeholder: 'Select Company',
+        allowClear: true
+    });
+
+   
+    $('#seat_type').select2({
+        dropdownParent: $('#addFlightQueryModal'),
+        width: '100%',
+        placeholder: 'Select Class',
+        allowClear: true
+    });
+
+   
+    $('#trip_type').select2({
+        dropdownParent: $('#addFlightQueryModal'),
+        width: '100%',
+        placeholder: 'Select Trip Type',
+        allowClear: true
+    });
+});
+</script>
+
+
+<script>
+	$(function() {
+		$(".js-basic-single").select2();
+
+		$('#employee_1_id').attr('required',true);
+
+		// var from_city = document.getElementById('from_city');
+		// var to_city = document.getElementById('to_city');
+		var options = {
+		  types: ['(cities)'],
+		  //componentRestrictions: {country: 'in'}
+		};
+
+    // var auto1 = new google.maps.places.Autocomplete(from_city, options);
+    // var auto2 = new google.maps.places.Autocomplete(to_city, options);
+		var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+
+		$("#admin_id").change(function() {
+			var admin_id = $('#admin_id').val();
+			// alert('tt');
+			if(admin_id) {
+				getSpocs(at,admin_id,'Taxivaxi');
+				getBillingEntities(at, admin_id);
+			}
+		});
+
+		$("#spoc_id").change(function() {
+			var spoc_id = $('#spoc_id').val();
+			if(spoc_id) {
+				getEmployees(at,spoc_id,'Taxivaxi');
+			}
+		});
+		
+		 $(".emp").change(function(){
+	    	var tid = $(this).attr('id');
+	    	var res = tid.split('_');
+	    	var i = res[1];
+	    	var people_id = parseInt($(this).val());
+	    	//alert(people_id);
+	        if(people_id)
+	        {
+	            jQuery.ajax({
+	                url: '/api/viewPeopleProfile',
+	                type: 'post',
+	                data: {
+	                    people_id: people_id
+	                },
+	                dataType: 'json',
+	                success: function (data) {
+	                    var employee_contact_id = "employee_"+i+"_contact_old".toString();
+	                    $('#'+employee_contact_id).val(data.response.people_contact);
+	                    var employee_cid_id = "employee_"+i+"_id_old".toString();
+	                    $('#'+employee_cid_id).val(data.response.people_cid);
+	                    var employee_email_id = "employee_"+i+"_email_old".toString();
+	                    $('#'+employee_email_id).val(data.response.people_email);
+	                    var employee_name_id = "employee_"+i+"_name_old".toString();
+	                    $('#'+employee_name_id).val(data.response.people_name);
+	                },
+	                error: function(data)
+	                {
+	                }
+	            });
+	        }
+	    });
+
+		
+
+		$('.add_existing').click(function() {	//On click of "Add Existing", show dropdown
+			var id = this.id;
+			var id_arr = id.split('_');
+			var i = id_arr[2];
+
+			$('#tr_new_emp_'+i.toString()).css('display','none');
+			$('#tr_old_emp_'+i.toString()).css('display','table-row');
+
+			$('#employee_'+i.toString()+'_id').attr('required',true);
+			$('#employee_'+i.toString()+'_name').attr('required',false);
+			$('#employee_'+i.toString()+'_contact').attr('required',false);
+		});
+
+		$("#no_of_seats").change(function() {
+			var count =  $("#no_of_seats").val();
+			for(i=1;i<=count;i++) {
+				//alert(i);
+				$('#tr_employee_'+i).css("display","table-row");
+				$('#employee_'+i+'_id').attr('required',true);
+			}
+
+			var j = parseInt(count) + 1;
+			for(j=j; j<=9; j++) {
+				$('#tr_employee_'+j).css("display","none");
+				$('#employee_'+j+'_id').attr('required',false);
+			}
+		});
+		
+		$("#trip_type").change(function() 
+		{
+			var trip_type = $("#trip_type").val();
+			if(trip_type == 'One Way')
+			{
+				$('#tr_return_date').css("display", "none");
+				$('#return_date').attr("required", false);
+			}	
+			if(trip_type == 'Round Trip')
+			{
+				$('#tr_return_date').css("display", "table-row");
+				$('#return_date').attr("required", true);
+			}
+			
+		});
+
+		
+
+		var getEmployees = (function(at, spoc_id,user_type) {
+			//alert("ajax call");
+			jQuery.ajax({
+	      url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+	      type: 'post',
+	      data: {
+	        access_token: at,
+	        spoc_id : spoc_id,
+	        user : user_type
+	      },
+	      dataType: 'json',
+				success: function (data) {
+					if(data.success == '0') {
+						$('#employee_1_id').find('option').remove();
+						$('#employee_2_id').find('option').remove();
+						$('#employee_3_id').find('option').remove();
+						$('#employee_4_id').find('option').remove();
+						$('#employee_5_id').find('option').remove();
+						$('#employee_6_id').find('option').remove();
+						$('#employee_7_id').find('option').remove();
+						$('#employee_8_id').find('option').remove();
+						$('#employee_9_id').find('option').remove();
+						alert('No Employee found');
+					}
+					else {
+						//alert("success");
+						$('#employee_1_id').find('option').remove();
+						$('#employee_2_id').find('option').remove();
+						$('#employee_3_id').find('option').remove();
+						$('#employee_4_id').find('option').remove();
+						$('#employee_5_id').find('option').remove();
+						$('#employee_6_id').find('option').remove();
+						$('#employee_7_id').find('option').remove();
+						$('#employee_8_id').find('option').remove();
+						$('#employee_9_id').find('option').remove();
+
+            var employees = data.response.People;
+            var spoc = data.response.Spoc;
+            $('#subgroup_id').val(spoc['subgroup_id']);
+            $('#group_id').val(spoc['group_id']);
+            var admin_id = spoc['admin_id'];
+            
+            var len = employees.length;
+						//alert(len);
+						$('#employee_1_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_2_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_3_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_4_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_5_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_6_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_7_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_8_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_9_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+
+							 if(len>0)
+							 {
+							 	for(var i=0; i<len; i++)
+							 	{
+							 		var supporting_info = employees[i]['people_contact'];
+											
+									if(admin_id == '1' || admin_id == '43' || admin_id == '46')
+									{
+										supporting_info = employees[i]['people_cid'];
+									}
+									
+							 		$('#employee_1_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_2_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_3_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_4_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_5_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_6_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_7_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_8_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_9_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 	}
+							 }
+
+						/*$('#spoc_id').selectmenu();
+						$('#spoc_id').selectmenu('refresh', false);*/
+						/*console.log(data.response.TaxiModels[0]);*/
+					}
+				},
+				error: function(data) {
+
+				}
+			});
+		});
+	});
+</script>
+
+<script>
+    $(document).ready(function() {
+		$('#date_of_birth').daterangepicker({
+			"singleDatePicker": true,
+			"timePicker": false,
+			"defaultDate": new Date(),
+			locale: {
+			format: 'YYYY-MM-DD'
+			}
+    	});
+		$('.add_new').click(function()
+		{
+			var id = this.id;
+			$('#emp_id').val(id);
+					
+		});
+		$('#is_cxo').change(function() {
+			var cxo = $(this).val(); 
+			
+			if (cxo === "1") {
+				$('#tr_assistant').css('display', 'table-row'); 
+			} else {
+				$('#tr_assistant').css('display', 'none');
+				$('#assistant_id').val('');
+			}
+		});
+		
+       
+        
+        $('#submit_button').click(function(event) {
+            let isValid = true;
+            var departure_date = $('#departure_date').val();
+            var from_city = $('#from_city').val();  // Get 'from' city
+            var to_city = $('#to_city').val();  // Get 'to' city
+            var tr_no = $('#tr_no').val();
+            var reason_booking = $('#reason_booking').val();
+            var billing_entity = $('#billing_entity').val();
+            var admin_id = $('#admin_id').val();
+            var spoc_id = $('#spoc_id').val();
+            var no_of_seats = parseInt($('#no_of_seats').val());
+            
+            var employeeIds = [];
+
+            // Check if each employee ID exists (is not empty) and add to the array
+            if ($('#employee_1_id').val()) {
+                employeeIds.push($('#employee_1_id').val());
+            }
+            if ($('#employee_2_id').val()) {
+                employeeIds.push($('#employee_2_id').val());
+            }
+            if ($('#employee_3_id').val()) {
+                employeeIds.push($('#employee_3_id').val());
+            }
+            if ($('#employee_4_id').val()) {
+                employeeIds.push($('#employee_4_id').val());
+            }
+            if ($('#employee_5_id').val()) {
+                employeeIds.push($('#employee_5_id').val());
+            }
+            if ($('#employee_6_id').val()) {
+                employeeIds.push($('#employee_6_id').val());
+            }
+            if ($('#employee_7_id').val()) {
+                employeeIds.push($('#employee_7_id').val());
+            }
+            if ($('#employee_8_id').val()) {
+                employeeIds.push($('#employee_8_id').val());
+            }
+            if ($('#employee_9_id').val()) {
+                employeeIds.push($('#employee_9_id').val());
+            }
+            
+            event.preventDefault();
+            
+            if (!admin_id) {
+                $('#admin_id_span').show();
+                isValid = false;
+            }else{
+                $('#admin_id_span').hide();
+            }
+            
+            if (!tr_no) {
+                $('#tr_no_span').show();
+                isValid = false;
+            }else{
+                $('#tr_no_span').hide();
+            }
+                        
+            if (!from_city) {
+                $('#from_city_span').show();
+                isValid = false;
+            }else{
+                $('#from_city_span').hide();
+            }
+                        
+            if (!to_city) {
+                $('#to_city_span').show();
+                isValid = false;
+            }else{
+                $('#to_city_span').hide();
+            }
+                            
+            if (!billing_entity) {
+                $('#billing_entity_span').show();
+                isValid = false;
+            }else{
+                $('#billing_entity_span').hide();
+            }
+                        
+            if (!reason_booking) {
+                $('#reason_booking_span').show();
+                isValid = false;
+            }else{
+                $('#reason_booking_span').hide();
+            }
+            
+                        
+            if (!spoc_id) {
+                $('#spoc_id_span').show();
+                isValid = false;
+            }else{
+                $('#spoc_id_span').hide();
+            }
+            
+            if (employeeIds.length < no_of_seats) {
+                $('#employee_span').text('You must select at least ' + no_of_seats + ' employee(s) for the number of seats chosen.');
+                $('#employee_span').show();
+                isValid = false;
+            }else{
+                $('#employee_span').hide();
+            }
+            
+            if(isValid){
+                
+    					
+                $.ajax({
+                    url: '<?php echo API_FLIGHT_URL ?>' + 'isBookingAvailable',
+                    type: 'POST',
+                    data: {
+                        employees: employeeIds,
+                        departure_date: departure_date
+                    },
+                    success: function(response) {
+                        if(response.success == 0){
+    					    var userConfirmed = confirm(response.error);
+                            if (userConfirmed) {
+                                $('#addflightbooking').submit(); 
+                            }else{
+                                event.preventDefault();
+                            }
+                        }else{
+                            $('#addflightbooking').submit(); 
+                        }
+    				},
+                    error: function(xhr, status, error) {
+                        console.error(xhr.responseText);
+                    }
+                });
+            }
+            
+            
+         });
+    });
+</script>
+
+

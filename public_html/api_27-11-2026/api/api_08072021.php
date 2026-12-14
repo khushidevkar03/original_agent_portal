@@ -1,0 +1,9615 @@
+<?php
+ini_set('memory_limit', '-1');
+header("Access-Control-Allow-Origin: *");
+error_reporting(E_ERROR | E_PARSE);
+// error_reporting(E_ALL);
+require_once ('tcpdf/tcpdf.php');
+include "common.php";
+include "mail_templates.php";
+require_once ("db.php");
+include "GCM.php";
+require_once ("Rest.inc.php");
+require_once ('phpMailer/class.phpmailer.php');
+
+define("BASE_URL_IMG", "https://corporate.taxivaxi.com/images/");
+define("BASE_URL", "https://corporate.taxivaxi.com/");
+// define("TAXIVAXI_NUMBER", "7891022360");
+define("TAXIVAXI_NUMBER", "9560073077, 8130374111, 9990045953"); //Vinod Singh, Ankit
+define("TAXIVAXI_RADIO_NUMBER", "8010807606, 9971994364"); //Bakhtiyar, Shadab
+define("TAXIVAXI_LOC_OT_NUMBER", "9560073077, 8130374111, 9990045953"); //Vinod Singh, Ankit
+define("TAXIVAXI_BUS_TRN_NUMBER", "9004850047, 9971994364");  //Jana, Shadab
+// define("TAXIVAXI_NUMBER", "9582058187");
+define("TAXIVAXI_EMAIL", "corporate.oe@taxivaxi.com");
+define("TAXIVAXI_TAXI_EMAILS", "vinod.singh@taxivaxi.in,ankitg@taxivaxi.com");
+define("TAXIVAXI_BUS_TRAIN_EMAILS", "shadab.mirza@taxivaxi.in,jana.shinde@taxivaxi.in");
+define("TV_SMS_API", "https://corporate.taxivaxi.com/api/sendSMS");
+
+class API extends REST
+{
+
+    public $data = "";
+
+    private $db = NULL;
+
+    public function __construct()
+    {
+        parent::__construct(); // Init parent contructor
+        $this->dbConnect(); // Initiate Database connection
+    }
+
+    public function __destruct()
+    {
+        $this->dbClose(); // Initiate Database connection
+    }
+
+    /*
+     * Database connection
+     */
+    private function dbConnect()
+    {
+    	$this->db = mysqli_connect(DB_SERVER, DB_USER, DB_PASSWORD);
+        if ($this->db)
+            mysqli_select_db($this->db, DB);
+    }
+
+    private function dbClose()
+    {
+        mysqli_close($this->db);
+    }
+
+    /*
+     * Public method for access api.
+     * This method dynamically call the method based on the query string
+     *
+     */
+    public function processApi()
+    {
+        $func = strtolower(trim(str_replace("/", "", $_REQUEST['request'])));
+        if ((int) method_exists($this, $func) > 0)
+            $this->$func();
+        else
+            $this->response('', 404); // If the method not exist with in this class, response would be "Page not found".
+    }
+
+    // ---------------------------------------------------------------------//
+    public function companySignupRequest()
+    {
+        $company_name = $this->_request['company_name'];
+        $name = $this->_request['name'];
+        $location = $this->_request['location'];
+        $email = $this->_request['email'];
+        $contact = $this->_request['contact'];
+        $remark = $this->_request['remark'];
+
+        try {
+
+            $mail_body = '<!DOCTYPE html>
+				<html lang="en">
+				<head>
+					<meta charset="utf-8">
+					<meta name="description" content="Hello World">
+				</head>
+				<body>
+					<div class="container-fluid" style="background-color: #EEEEEE; width: 100%; max-width: 700px;">
+						<table style="width: 100%; max-width: 700px; background-color: #EEEEEE; padding: 2vw;">
+							<tr>
+								<th>
+									<center>
+										<img src="http://www.taxivaxi.in/email_template_resources/logo.png" style="width: 40%; max-width: 300px;" />
+									</center>
+								</th>
+							</tr>
+							<tr>
+								<td>
+									<div style="width: 100%;">
+										<p style="font-variant: small-caps; color: black; font-family: sans-serif; font-weight: bold;">Sign Up Successful</p>
+										<hr style="width: 190px; border: 1px solid #AAAAAA; float: left; margin-top: -10px;" />
+										<br />
+										<p style="color: black; font-family: sans-serif;">Thanks ' . $name . ',</p>
+										<p style="color: black; font-family: sans-serif;">A TaxiVaxi Official would be contacting you in 24 hours to discuss business solutions for your team.</p>
+										<p style="color: black; font-family: sans-serif;">In the meantime, would you like to go back to the portal <a href="http://corporate.taxivaxi.com/">Click Here</a></p>
+									</div>
+								</td>
+							</tr>
+						</table>
+						<table style="width: 100%; max-width: 700px; background-color: #CCCCCC; padding: 0px 2vw;">
+							<tr>
+								<th>
+									<center>
+										<p style="color: black; font-family: sans-serif;">Thanks and Regards,</p>
+										<a href="#"><img src="http://www.taxivaxi.in/email_template_resources/logo.png" style="width: 30%; max-width: 200px;" /></a>
+										<br />
+										<br />
+										<a href="#"><img src="http://www.taxivaxi.in/email_template_resources/googleplay.png" style="width: 30%; max-width: 200px;" /></a>
+										<table cellpadding="5" style="width: 70%; padding-top: 20px;">
+												<col width="40%">
+												<col width="60%">
+												<tr>
+													<td style="font-size: 110%; font-weight: 700; font-family: Arial, Helvetica, sans-serif; line-height: 130%; color: #333333;">Customer Care:</td>
+													<td style="margin: 3% font-size: 150% font-weight: 400; font-family: Arial, Helvetica, sans-serif; color: #444444; margin-top: -5px;">011 39595267, 022 33836163</td>
+												</tr>
+												<tr>
+													<td style="font-size: 110%; font-weight: 700; font-family: Arial, Helvetica, sans-serif; line-height: 130%; color: #333333;">Email:</td>
+													<td style="margin: 3% font-size: 150% font-weight: 400; font-family: Arial, Helvetica, sans-serif; color: #444444; margin-top: -5px;">info@taxivaxi.com</td>
+												</tr>
+												<tr>
+													<td style="font-size: 110%; font-weight: 700; font-family: Arial, Helvetica, sans-serif; line-height: 130%; color: #333333;">Address:</td>
+													<td style="margin: 3% font-size: 150% font-weight: 400; font-family: Arial, Helvetica, sans-serif; color: #444444; margin-top: -5px;">6/813 Main Market, Mehrauli, New Delhi 110030</td>
+												</tr>
+												<tr>
+													&nbsp;&nbsp;</span> </h4>
+												</tr>
+											</table>
+									</center>
+								</th>
+							</tr>
+						</table>
+					</div>
+				</body>';
+            sendEmail($email, "New Signup Request", $mail_body);
+
+            $mail_body = "Comany Name: " . $company_name . ".<br>Name: " . $name . ".<br>Location: " . $location . ".<br>Contact: " . $contact . ".<br>Email: " . $email . ".<br>Remark: " . $remark . ".";
+            sendEmail("corporate@taxivaxi.com", "New Signup Request", $mail_body);
+            sendEmail("neeraj.tayal@taxivaxi.com", "New Signup Request", $mail_body);
+
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function companyContactusRequest()
+    {
+        $company_name = $this->_request['company_name'];
+        $name = $this->_request['name'];
+        $email = $this->_request['email'];
+        $contact = $this->_request['contact'];
+        $remark = $this->_request['remark'];
+
+        try {
+            $mail_body = '<!DOCTYPE html>
+				<html lang="en">
+				<head>
+					<meta charset="utf-8">
+					<meta name="description" content="Hello World">
+				</head>
+				<body>
+					<div class="container-fluid" style="background-color: #EEEEEE; width: 100%; max-width: 700px;">
+						<table style="width: 100%; max-width: 700px; background-color: #EEEEEE; padding: 2vw;">
+							<tr>
+								<th>
+									<center>
+										<img src="http://www.taxivaxi.in/email_template_resources/logo.png" style="width: 40%; max-width: 300px;" />
+									</center>
+								</th>
+							</tr>
+							<tr>
+								<td>
+									<div style="width: 100%;">
+										<p style="font-variant: small-caps; color: black; font-family: sans-serif; font-weight: bold;">Thanks For Reaching to Us</p>
+										<hr style="width: 190px; border: 1px solid #AAAAAA; float: left; margin-top: -10px;" />
+										<br />
+										<p style="color: black; font-family: sans-serif;">Thanks ' . $name . ',</p>
+										<p style="color: black; font-family: sans-serif;">A TaxiVaxi Official would be contacting you in 24 hours to discuss business solutions for your team.</p>
+										<p style="color: black; font-family: sans-serif;">In the meantime, would you like to go back to the portal <a href="http://corporate.taxivaxi.com/">Click Here</a></p>
+									</div>
+								</td>
+							</tr>
+						</table>
+						<table style="width: 100%; max-width: 700px; background-color: #CCCCCC; padding: 0px 2vw;">
+							<tr>
+								<th>
+									<center>
+										<p style="color: black; font-family: sans-serif;">Thanks and Regards,</p>
+										<a href="#"><img src="http://www.taxivaxi.in/email_template_resources/logo.png" style="width: 30%; max-width: 200px;" /></a>
+										<br />
+										<br />
+										<a href="#"><img src="http://www.taxivaxi.in/email_template_resources/googleplay.png" style="width: 30%; max-width: 200px;" /></a>
+										<table cellpadding="5" style="width: 70%; padding-top: 20px;">
+												<col width="40%">
+												<col width="60%">
+												<tr>
+													<td style="font-size: 110%; font-weight: 700; font-family: Arial, Helvetica, sans-serif; line-height: 130%; color: #333333;">Customer Care:</td>
+													<td style="margin: 3% font-size: 150% font-weight: 400; font-family: Arial, Helvetica, sans-serif; color: #444444; margin-top: -5px;">011 39595267, 022 33836163</td>
+												</tr>
+												<tr>
+													<td style="font-size: 110%; font-weight: 700; font-family: Arial, Helvetica, sans-serif; line-height: 130%; color: #333333;">Email:</td>
+													<td style="margin: 3% font-size: 150% font-weight: 400; font-family: Arial, Helvetica, sans-serif; color: #444444; margin-top: -5px;">info@taxivaxi.com</td>
+												</tr>
+												<tr>
+													<td style="font-size: 110%; font-weight: 700; font-family: Arial, Helvetica, sans-serif; line-height: 130%; color: #333333;">Address:</td>
+													<td style="margin: 3% font-size: 150% font-weight: 400; font-family: Arial, Helvetica, sans-serif; color: #444444; margin-top: -5px;">6/813 Main Market, Mehrauli, New Delhi 110030</td>
+												</tr>
+												<tr>
+													&nbsp;&nbsp;</span> </h4>
+												</tr>
+											</table>
+									</center>
+								</th>
+							</tr>
+						</table>
+					</div>
+				</body>';
+            sendEmail($email, "Contact Us Request", $mail_body);
+
+            $mail_body = "Comany Name: " . $company_name . "<br>Name: " . $name . "<br>Email: ". $email. "<br>Contact: " . $contact . "<br>Remark: " . $remark . ".";
+            sendEmail("corporate@taxivaxi.com", "Contact Us Request", $mail_body);
+            sendEmail("neeraj.tayal@taxivaxi.com", "Contact Us Request", $mail_body);
+
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // -------------------------------PROFILES------------------------------//
+    public function getAllDeactivatedSpocs()
+    {
+        $access_token = $this->_request['access_token'];
+        $admin = $this->checkAdmin($access_token);
+        $admin_id = $admin['admin_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from users
+					where status = '0' and admin_id = '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $access_token,
+                    'Dspocs' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewPeopleProfile()
+    {
+        $people_id = $this->_request['people_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from people
+					where id = '$people_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewSpocProfile()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkEmployee($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					u.*,
+					a.corporate_name,
+					g.group_name,
+					sg.subgroup_name
+					from users `u`
+					left join admins `a` on u.admin_id = a.id
+					left join groups `g` on u.group_id = g.id
+					left join subgroups `sg` on u.subgroup_id = sg.id
+					where u.id = '$user_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function spocChangePassword()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkEmployee($token_id);
+
+        $current_password = $this->_request['current_password'];
+        $new_password = $this->_request['new_password'];
+        $confirm_new_password = $this->_request['confirm_new_password'];
+
+        try {
+            $sql = mysqli_query($this->db, "select id from users where id = $user_id and password = md5('$current_password')");
+
+            // If password match
+            if (mysqli_num_rows($sql) > 0) {
+                if ($new_password != $confirm_new_password) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'New Password and Re-Password Doed Not Match!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+                try {
+                    $query = "UPDATE users set password = md5('$new_password') WHERE id = $user_id";
+                    mysqli_query($this->db, $query);
+                    $result = array(
+                        'user_id' => $user_id,
+                        'message' => 'Password Changed Successfully'
+                    );
+                    $result = array(
+                        'access_token' => $token_id,
+                        'user' => $result
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } catch (Exception $ex) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => $e->getMessage()
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else // else insert new value
+            {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Please enter correct old password'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewAuthtwoProfile()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					ga.*,
+					a.corporate_name,
+					g.group_name
+					from group_authenticater `ga`
+					left join groups `g` on ga.group_id = g.id
+					left join admins `a` on g.admin_id = a.id
+					where ga.id = '$auth_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function authtwoChangePassword()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+
+        $current_password = $this->_request['current_password'];
+        $new_password = $this->_request['new_password'];
+        $confirm_new_password = $this->_request['confirm_new_password'];
+
+        try {
+            $sql = mysqli_query($this->db, "select id from group_authenticater where id = $auth_id and password = md5('$current_password')");
+
+            // If password match
+            if (mysqli_num_rows($sql) > 0) {
+                if ($new_password != $confirm_new_password) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'New Password and Re-Password Doed Not Match!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+                try {
+                    $query = "UPDATE group_authenticater set password = md5('$new_password') WHERE id = $auth_id";
+                    mysqli_query($this->db, $query);
+                    $result = array(
+                        'user_id' => $user_id,
+                        'message' => 'Password Changed Successfully'
+                    );
+                    $result = array(
+                        'access_token' => $token_id,
+                        'user' => $result
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } catch (Exception $ex) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => $e->getMessage()
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else // else insert new value
+            {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Please enter correct old password'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewAuthoneProfile()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					sga.*,
+					a.corporate_name,
+					g.group_name,
+					sg.subgroup_name
+					from subgroup_authenticater `sga`
+					left join subgroups `sg` on sga.subgroup_id = sg.id
+					left join groups `g` on sg.group_id = g.id
+					left join admins `a` on sg.admin_id = a.id
+					where sga.id = '$auth_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function authoneChangePassword()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+
+        $current_password = $this->_request['current_password'];
+        $new_password = $this->_request['new_password'];
+        $confirm_new_password = $this->_request['confirm_new_password'];
+
+        try {
+            $sql = mysqli_query($this->db, "select id from subgroup_authenticater where id = $auth_id and password = md5('$current_password')");
+
+            // If password match
+            if (mysqli_num_rows($sql) > 0) {
+                if ($new_password != $confirm_new_password) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'New Password and Re-Password Doed Not Match!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+                try {
+                    $query = "UPDATE subgroup_authenticater set password = md5('$new_password') WHERE id = $auth_id";
+                    mysqli_query($this->db, $query);
+                    $result = array(
+                        'user_id' => $user_id,
+                        'message' => 'Password Changed Successfully'
+                    );
+                    $result = array(
+                        'access_token' => $token_id,
+                        'user' => $result
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } catch (Exception $ex) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => $e->getMessage()
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else // else insert new value
+            {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Please enter correct old password'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewAdminProfile()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $auth_id = $admin['admin_id'];
+        $admin_login_id = $admin['admin_login_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					a.id, a.corporate_name,al.name `contact_name`,al.email,al.contact
+					from admins `a` inner join admin_logins `al` on a.id = al.admin_id
+					where al.id = '$admin_login_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function adminChangePassword()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $auth_id = $admin['admin_id'];
+        $admin_login_id = $admin['admin_login_id'];
+
+        $current_password = $this->_request['current_password'];
+        $new_password = $this->_request['new_password'];
+        $confirm_new_password = $this->_request['confirm_new_password'];
+
+        try {
+            $sql = mysqli_query($this->db, "select id from admin_logins where id = '$admin_login_id' and password = md5('$current_password')");
+
+            // If password match
+            if (mysqli_num_rows($sql) > 0) {
+                if ($new_password != $confirm_new_password) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'New Password and Re-Password Does Not Match!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+                try {
+                    $query = "UPDATE admin_logins set password = md5('$new_password') WHERE id = '$admin_login_id'";
+                    mysqli_query($this->db, $query);
+                    $result = array(
+                        'user_id' => $user_id,
+                        'message' => 'Password Changed Successfully'
+                    );
+                    $result = array(
+                        'access_token' => $token_id,
+                        'user' => $result
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } catch (Exception $ex) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => $e->getMessage()
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else // else insert new value
+            {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Please enter correct old password'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewTaxiVaxiAdminProfile()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from taxivaxi_admins where id = '$auth_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function taxivaxiAdminChangePassword()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $current_password = $this->_request['current_password'];
+        $new_password = $this->_request['new_password'];
+        $confirm_new_password = $this->_request['confirm_new_password'];
+
+        try {
+            $sql = mysqli_query($this->db, "select id from taxivaxi_admins where id = '$auth_id' and password = md5('$current_password')");
+
+            // If password match
+            if (mysqli_num_rows($sql) > 0) {
+                if ($new_password != $confirm_new_password) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'New Password and Re-Password Does Not Match!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+                try {
+                    $query = "UPDATE taxivaxi_admins set password = md5('$new_password') WHERE id = '$auth_id'";
+                    mysqli_query($this->db, $query);
+                    $result = array(
+                        'user_id' => $user_id,
+                        'message' => 'Password Changed Successfully'
+                    );
+                    $result = array(
+                        'access_token' => $token_id,
+                        'user' => $result
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } catch (Exception $ex) {
+                    $response = array(
+                        'success' => "0",
+                        'error' => $e->getMessage()
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else // else insert new value
+            {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Please enter correct old password'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------HOME------------------------------//
+    private function adminHome()
+    {
+        $token_id = $this->_request['access_token'];
+        /*
+         * $response = array('success' => "0", 'error' => $token_id);
+         * $this->response($this->json($response),200);
+         */
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT count(*) as `bk_count` from bookings
+				where (status_auth1 = 1 or status_auth2 = 1) and status_user = 1
+				and admin_id = '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            } else {
+                $result['bk_count'] = 0;
+            }
+
+            $sql2 = mysqli_query($this->db, "SELECT count(*) as `invoice_count`, sum(i.sub_total) as `invoice_amount`
+				from bookings `b`
+				left join invoice `i` on b.invoice_id = i.id
+				where b.admin_id = '$admin_id' and b.is_invoice = '1'");
+            if (mysqli_num_rows($sql2) > 0) {
+                $result2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+            } else {
+                $result2['invoice_amount'] = 0;
+            }
+
+            $sql3 = mysqli_query($this->db, "SELECT count(*) as `un_ass_bk_count`
+				from bookings
+				where ((status_auth1 = 1 or status_auth2 = 1) and status_user = 1 and status_auth_taxivaxi != 2) and is_assign=0
+				and is_invoice=0 and admin_id='$admin_id'");
+            if (mysqli_num_rows($sql3) > 0) {
+                $result3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+            } else {
+                $result3['un_ass_bk_count'] = 0;
+            }
+
+            // Bus
+            $sql4 = mysqli_query($this->db, "SELECT count(*) as `bk_count`
+				from bus_bookings
+				where (status_auth1 = 1 or status_auth2 = 1) and status_spoc = 1 and admin_id='$admin_id' ");
+            if (mysqli_num_rows($sql4) > 0) {
+                $result4 = mysqli_fetch_array($sql4, MYSQLI_ASSOC);
+            } else {
+                $result4['bk_count'] = 0;
+            }
+
+            $sql5 = mysqli_query($this->db, "SELECT count(*) as `invoice_count`,sum(i.sub_total) as `invoice_amount`
+				from bus_bookings `b`
+				left join bus_invoice `i` on b.invoice_id = i.id
+				where  b.is_invoice = '1' and b.admin_id='$admin_id' ");
+            if (mysqli_num_rows($sql5) > 0) {
+                $result5 = mysqli_fetch_array($sql5, MYSQLI_ASSOC);
+            } else {
+                $result5['invoice_amount'] = 0;
+            }
+
+            // $bk_time = strtotime($rlt['pickup_datetime']) + (12*60*60);
+            $sql6 = mysqli_query($this->db, "SELECT count(*) as `un_ass_bk_count`
+				from bus_bookings
+				where ((status_auth1 = 1 or status_auth2 = 1) and status_spoc = 1 and status_auth_taxivaxi != 2) and is_assign=0
+				and admin_id = '$admin_id'
+				");
+            if (mysqli_num_rows($sql6) > 0) {
+                $result6 = mysqli_fetch_array($sql6, MYSQLI_ASSOC);
+            } else {
+                $result6['un_ass_bk_count'] = 0;
+            }
+
+            // Train Bookings
+            $train_bookings['booking_count'] = 0;
+            $train_bookings['unassigned_bookings'] = 0;
+            $train_bookings['invoice_generated'] = 0;
+            $train_bookings['bill_amount'] = 0;
+
+            $sql = mysqli_query($this->db, "SELECT count(*) `train_booking_count` from train_bookings where ((status_auth1 = 1 or status_auth2 = 1) and status_spoc = 1 and admin_id = '$admin_id')");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $train_bookings['booking_count'] = $rlt['train_booking_count'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT count(*) `unassigned_bookings` from train_bookings where is_assign = 0 and status_spoc = 1 and (status_auth1 = 1 OR status_auth2 = 1) and admin_id = '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $train_bookings['unassigned_bookings'] = $rlt['unassigned_bookings'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT count(*) `invoice_generated` from train_bookings where is_invoice = 1 and admin_id = '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $train_bookings['invoice_generated'] = $rlt['invoice_generated'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT sum(sub_total) `bill_amount` from train_invoice where booking_id in (select id from train_bookings where admin_id = '$admin_id')");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $train_bookings['bill_amount'] = $rlt['bill_amount'];
+            }
+
+            // Hotel Bookings
+            $hotel_bookings['booking_count'] = 0;
+            $hotel_bookings['unassigned_bookings'] = 0;
+            $hotel_bookings['invoice_generated'] = 0;
+            $hotel_bookings['bill_amount'] = 0;
+
+            $sql = mysqli_query($this->db, "SELECT count(*) `hotel_booking_count` from hotel_bookings where ((status_auth1 = 1 or status_auth2 = 1) and status_spoc = 1 and admin_id = '$admin_id')");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $hotel_bookings['booking_count'] = $rlt['hotel_booking_count'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT count(*) `unassigned_bookings` from hotel_bookings where is_assign = 0 and status_spoc = 1 and (status_auth1 = 1 OR status_auth2 = 1) and admin_id = '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $hotel_bookings['unassigned_bookings'] = $rlt['unassigned_bookings'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT count(*) `invoice_generated` from hotel_bookings where is_invoice = 1 and admin_id = '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $hotel_bookings['invoice_generated'] = $rlt['invoice_generated'];
+            }
+
+            $sql = mysqli_query($this->db, "SELECT sum(sub_total) `bill_amount` from hotel_invoice where booking_id in (select id from hotel_bookings where admin_id = '$admin_id')");
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $hotel_bookings['bill_amount'] = $rlt['bill_amount'];
+            }
+
+            $result = array(
+                'access_token' => $token,
+                'Bookings' => $result,
+                'Amount' => $result2,
+                'Unassigned' => $result3,
+                'BusBookings' => $result4,
+                'BusAmount' => $result5,
+                'BusUnassigned' => $result6,
+                'TrainBookings' => $train_bookings,
+                'HotelBookings' => $hotel_bookings
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function adminDashboard()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        try {
+            $query = "CALL `adminHome`($admin_id)";
+
+            $sql = mysqli_query($this->db, $query);
+
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $total_bookings = $rlt;
+
+            $result = array(
+                'access_token' => $token,
+                'TotalBookings' => $total_bookings
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function spocDashboard()
+    {
+        $token_id = $this->_request['access_token'];
+        $spoc_id = $this->checkEmployee($token_id);
+
+        try {
+            $query = "CALL `spocHome`($spoc_id)";
+
+            $sql = mysqli_query($this->db, $query);
+
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $total_bookings = $rlt;
+
+            $result = array(
+                'access_token' => $token,
+                'TotalBookings' => $total_bookings
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function authoneHome()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+
+        try {
+            $query = "CALL `authoneHome`($auth_id)";
+
+            $sql = mysqli_query($this->db, $query);
+
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $total_bookings = $rlt;
+
+            $result = array(
+                'access_token' => $token,
+                'TotalBookings' => $total_bookings
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function authtwoHome()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+
+        try {
+            $query = "CALL `authtwoHome`($auth_id)";
+
+            $sql = mysqli_query($this->db, $query);
+
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $total_bookings = $rlt;
+
+            $result = array(
+                'access_token' => $token,
+                'TotalBookings' => $total_bookings
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function taxivaxiHome()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            $query = "CALL `taxivaxiHome`";
+
+            $sql = mysqli_query($this->db, $query);
+
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $total_bookings = $rlt;
+
+            $result = array(
+                'access_token' => $token,
+                'TotalBookings' => $total_bookings
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function spocHome()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkEmployee($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT count(*) as `bk_count`
+				from bookings `b`
+				left join user_bookings `ub` on b.id = ub.booking_id
+				left join users `u` on ub.user_id = u.id
+				where u.id = '$auth_id' ");
+            $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $sql2 = mysqli_query($this->db, "SELECT count(*) as `invoice_count`,sum(i.sub_total) as `invoice_amount`
+				from bookings `b`
+				left join invoice `i` on b.invoice_id = i.id
+				left join user_bookings `ub` on b.id = ub.booking_id
+				left join users `u` on ub.user_id = u.id
+				where u.id = '$auth_id' and b.is_invoice = '1'");
+            $result2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+
+            $sql3 = mysqli_query($this->db, "SELECT count(*) as `bk_count`
+				from bus_bookings where user_id = '$auth_id' ");
+            $result3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+
+            $sql4 = mysqli_query($this->db, "SELECT count(*) as `invoice_count`,sum(sub_total) as `invoice_amount`
+				from bus_invoice where id IN (select invoice_id from bus_bookings where user_id='$auth_id' and is_invoice='1')");
+            $result4 = mysqli_fetch_array($sql4, MYSQLI_ASSOC);
+
+            $sql = mysqli_query($this->db, "SELECT count(*) as `bk_count`
+				from train_bookings where user_id = '$auth_id' ");
+            $train_bookings = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $sql = mysqli_query($this->db, "SELECT count(*) as `invoice_count`,sum(sub_total) as `invoice_amount`
+				from train_invoice where id IN (select invoice_id from train_bookings where user_id='$auth_id' and is_invoice='1')");
+            $train_invoices = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $sql = mysqli_query($this->db, "SELECT count(*) as `bk_count`
+				from hotel_bookings where user_id = '$auth_id' ");
+            $hotel_bookings = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $sql = mysqli_query($this->db, "SELECT count(*) as `invoice_count`,sum(sub_total) as `invoice_amount`
+				from hotel_invoice where id IN (select invoice_id from hotel_bookings where user_id='$auth_id' and is_invoice='1')");
+            $hotel_invoices = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $result = array(
+                'access_token' => $token,
+                'Bookings' => $result,
+                'Amount' => $result2,
+                'BusBookings' => $result3,
+                'BusAmount' => $result4,
+                'TrainBookings' => $train_bookings,
+                'TrainAmount' => $train_invoices,
+                'HotelBookings' => $hotel_bookings,
+                'HotelAmount' => $hotel_invoices
+            );
+
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------COMPANY - Profile------------------------------//
+    private function addAdminProfileImage()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        // Request Parameters
+        $img_string = $this->_request['img_string'];
+        $img_ext = $this->_request['img_ext'];
+
+        try {
+            $img_name = $this->save_image($img_string, $img_ext, 'admin_profile_images', $admin_id);
+            $image_url = BASE_URL_IMG . "images/admin_profile_images/" . $img_name;
+            $query = "update admins set profile_image = '$image_url' where id = '$admin_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array(
+                'admin_id' => $admin_id,
+                'image' => $image_url
+            );
+            $result = array(
+                'access_token' => $token_id,
+                'booking' => $result
+            );
+            $success = array(
+                'success' => "1",
+                'message' => "Profile Image added successfully",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addSpocProfileImage()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkEmployee($token_id);
+
+        // Request Parameters
+        $img_string = $this->_request['img_string'];
+        $img_ext = $this->_request['img_ext'];
+
+        try {
+            $img_name = $this->save_image($img_string, $img_ext, 'spoc_profile_images', $admin_id);
+            $image_url = BASE_URL_IMG . "images/spoc_profile_images/" . $img_name;
+            $query = "update users set profile_image = '$image_url' where id = '$admin_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array(
+                'admin_id' => $admin_id,
+                'image' => $image_url
+            );
+            $result = array(
+                'access_token' => $token_id,
+                'booking' => $result
+            );
+            $success = array(
+                'success' => "1",
+                'message' => "Profile Image added successfully",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addAuthoneProfileImage()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkAuthone($token_id);
+
+        // Request Parameters
+        $img_string = $this->_request['img_string'];
+        $img_ext = $this->_request['img_ext'];
+
+        try {
+            $img_name = $this->save_image($img_string, $img_ext, 'authone_profile_images', $admin_id);
+            $image_url = BASE_URL_IMG . "images/authone_profile_images/" . $img_name;
+            $query = "update subgroup_authenticater set profile_image = '$image_url' where id = '$admin_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array(
+                'admin_id' => $admin_id,
+                'image' => $image_url
+            );
+            $result = array(
+                'access_token' => $token_id,
+                'booking' => $result
+            );
+            $success = array(
+                'success' => "1",
+                'message' => "Profile Image added successfully",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addAuthtwoProfileImage()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkAuthtwo($token_id);
+
+        // Request Parameters
+        $img_string = $this->_request['img_string'];
+        $img_ext = $this->_request['img_ext'];
+
+        try {
+            $img_name = $this->save_image($img_string, $img_ext, 'authtwo_profile_images', $admin_id);
+            $image_url = BASE_URL_IMG . "images/authtwo_profile_images/" . $img_name;
+            $query = "update group_authenticater set profile_image = '$image_url' where id = '$admin_id'";
+            mysqli_query($this->db, $query);
+
+            $result = array(
+                'admin_id' => $admin_id,
+                'image' => $image_url
+            );
+            $result = array(
+                'access_token' => $token_id,
+                'booking' => $result
+            );
+            $success = array(
+                'success' => "1",
+                'message' => "Profile Image added successfully",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // --------------------------------------------OLA---------------------------------------------//
+    private function olaBook()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_id = $this->_request['booking_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "select * from bookings where id='$booking_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $address = $result['pickup_location'];
+                $latlng = getLatLong($address);
+                $pickup_lat = floatval($latlng['lat']);
+                $pickup_lng = floatval($latlng['long']);
+                $pickup_mode = 'NOW';
+                $category = 'mini';
+                $r = olaMakeBooking($pickup_lat, $pickup_lng, $pickup_mode, $category);
+                // var_dump($r); die;
+                // If Mini not available, check for Sedan and Prime
+                if ($r['status'] != '') {
+                    $category = 'micro';
+                    $r = olaMakeBooking($pickup_lat, $pickup_lng, $pickup_mode, $category);
+                    if ($r['status'] != '') {
+                        $category = 'prime';
+                        $r = olaMakeBooking($pickup_lat, $pickup_lng, $pickup_mode, $category);
+                    }
+                    /*
+                     * $category = 'sedan';
+                     * $r = olaMakeBooking($pickup_lat, $pickup_lng, $pickup_mode, $category);
+                     * if($r['status'] != '')
+                     * {
+                     * $category = 'prime';
+                     * $r = olaMakeBooking($pickup_lat, $pickup_lng, $pickup_mode, $category);
+                     * }
+                     */
+                }
+
+                // Success
+                if ($r['status'] == '') {
+                    $crn = $r['crn'];
+                    $driver_name = $r['driver_name'];
+                    $driver_number = $r['driver_number'];
+                    $cab_type = $r['cab_type'];
+                    $cab_number = $r['cab_number'];
+                    $car_model = $r['car_model'];
+                    $eta = $r['eta'];
+
+                    mysqli_query($this->db, "UPDATE bookings SET
+							external_reference_no='$crn', operator_name='OLA', driver_name='$driver_name',
+							driver_contact='$driver_number', taxi_type_name='$cab_type',
+							taxi_reg_no = '$cab_number', taxi_model_name='$car_model', is_assign = 1,
+							status_auth_taxivaxi = 3,
+							status = 'Assigned', assign_date=now() where id='$booking_id'");
+
+                    $sqlb = mysqli_query($this->db, "SELECT
+							b.*,
+							r.package_name,
+							a.contact_name `tcs_name`, a.contact_no `tcs_no`
+							from bookings `b`
+							left join rates `r` on b.rate_id = r.id
+							left join admins `a` on b.admin_id = a.id
+							where b.id = '$booking_id' ");
+                    $resultb = mysqli_fetch_array($sqlb, MYSQLI_ASSOC);
+
+                    // For sms to tcs
+                    $booking_details['tcs_name'] = $resultb['tcs_name'];
+                    $booking_details['tcs_no'] = $resultb['tcs_no'];
+
+                    // Generete common varialble for email
+                    // $pickup_datetime = date();
+                    $booking_details['id'] = $resultb['id'];
+                    $booking_details['reference_no'] = $resultb['reference_no'];
+                    $booking_details['pickup_location'] = $resultb['pickup_location'];
+                    $booking_details['pickup_datetime'] = $resultb['pickup_datetime'];
+
+                    if ($resultb['tour_type'] == '0') {
+                        $booking_details['trip'] = 'Radio Taxi';
+                    } elseif ($resultb['tour_type'] == '1') {
+                        $booking_details['trip'] = 'Local Package';
+                    } else {
+                        $booking_details['trip'] = 'Outstation';
+                    }
+
+                    if ($resultb['tour_type'] == '0') {
+                        $booking_details['package'] = 'Pick-Drop';
+                    } elseif ($resultb['tour_type'] == '1') {
+                        $booking_details['package'] = $resultb['package_name'];
+                    } else {
+                        $booking_details['package'] = $resultb['days'] . " Days";
+                    }
+
+                    $booking_details['taxi_model_name'] = $resultb['taxi_model_name'];
+                    $booking_details['taxi_type_name'] = $resultb['taxi_type_name'];
+                    $booking_details['taxi_reg_no'] = $resultb['taxi_reg_no'];
+                    $booking_details['driver_name'] = $resultb['driver_name'];
+                    $booking_details['driver_contact'] = $resultb['driver_contact'];
+
+                    // Generate spoc details for email
+                    $sqlt = mysqli_query($this->db, "SELECT u.user_cid, u.user_name, u.email, u.user_contact,
+							a.corporate_name
+							from user_bookings `b`
+							left join users `u` on b.user_id = u.id
+							left join admins `a` on b.admin_id = a.id
+							where b.booking_id = '$booking_id'");
+                    $c = 1;
+                    while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                        $booking_details['name'] = $resultt['user_name'];
+                        $booking_details['email'] = $resultt['email'];
+                        $booking_details['user_cid'] = $resultt['user_cid'];
+                        $booking_details['user_contact'] = $resultt['user_contact'];
+                        $booking_details['corporate_name'] = $resultt['corporate_name'];
+                    }
+                    $user_details = '';
+                    $company_name = '';
+                    for ($i = 1; $i <= 1; $i ++) {
+                        $e_id = $booking_details['user_cid'];
+                        $n = $booking_details['name'];
+                        $c = $booking_details['corporate_name'];
+                        $company_name = $c;
+                        $e = $booking_details['email'];
+                        $user_details .= $user_details . 'Spoc Employee Id          : ' . $e_id . '<br>Name          : ' . $n . '<br>Company Name          : ' . $c . '<br>Email          : ' . $e . '<br><br>';
+                    }
+
+                    // Generate employee details for email
+                    $sqlt = mysqli_query($this->db, "SELECT
+							p.people_cid, p.people_name, p.people_email, p.people_contact
+							from people_bookings `pb`
+							left join people `p` on pb.people_id = p.id
+							where pb.booking_id = '$booking_id'");
+                    $employee_details = '';
+                    while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                        $e_id = $resultt['people_cid'];
+                        $n = $resultt['people_name'];
+                        $c = $resultt['people_contact'];
+                        $e = $resultt['people_email'];
+                        $employee_details = $employee_details . 'Employee Id          : ' . $e_id . '<br>Name          : ' . $n . '<br>Contact No          : ' . $c . '<br>Email          : ' . $e . '<br><br>';
+                    }
+
+                    // Communicate to all spocs
+                    for ($i = 1; $i <= 1; $i ++) {
+                        $mail_body = assignMailToSpoc($booking_details, $i, $user_details, $employee_details);
+                        sendEmail($booking_details['email'], $booking_details['reference_no'] . " - " . $company_name . " Booking Assigned", $mail_body);
+                    }
+
+                    // Communicate to all employees
+                    $sqlt = mysqli_query($this->db, "SELECT
+							p.people_cid, p.people_name, p.people_email, p.people_contact
+							from people_bookings `pb`
+							left join people `p` on pb.people_id = p.id
+							where pb.booking_id = '$booking_id'");
+                    while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                        $mail_body = assignMailToEmployee($booking_details, $i, $user_details, $employee_details);
+                        sendEmail($resultt['people_email'], $booking_details['reference_no'] . " - " . $company_name . " Booking Assigned", $mail_body);
+                    }
+
+                    // SMS to spoc
+                    $m = "Dear " . $booking_details['name'] . ",\n\nFor your booking with id " . $booking_details['reference_no'] . ".\nDriver: " . $driver_name . " (" . $driver_number . ")\nTaxi: " . $car_model . " (" . $cab_number . ")\nCRN: " . $crn . "\n\nPlease call at " . TAXIVAXI_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                    sendESMS($booking_details['user_contact'], $m);
+                    // sendESMS("9881102875", $m);
+
+                    // SMS to all Employees
+                    $sqlt = mysqli_query($this->db, "SELECT
+							p.people_cid, p.people_name, p.people_email, p.people_contact
+							from people_bookings `pb`
+							left join people `p` on pb.people_id = p.id
+							where pb.booking_id = '$booking_id'");
+                    while ($resultt = mysqli_fetch_array($sqlt, MYSQLI_ASSOC)) {
+                        $n = $resultt['people_name'];
+
+                        $m = "Dear " . $n . ",\n\nFor your booking with id " . $booking_details['reference_no'] . ".\nDriver: " . $driver_name . " (" . $driver_number . ")\nTaxi: " . $car_model . " (" . $cab_number . ")\nCRN: " . $crn . "\n\nPlease call at " . TAXIVAXI_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi";
+                        sendESMS($resultt['people_contact'], $m);
+                    }
+
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => 'Booked Successfully with Ref No:CRN' . $crn . '!!'
+                    );
+                    $this->response($this->json($success), 200);
+                } else {
+                    $success = array(
+                        'success' => "0",
+                        "error" => $r['message']
+                    );
+                    $this->response($this->json($success), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "No such Booking Found"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function olaCancelbook()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "select * from bookings where id='$booking_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $crn = $result['external_reference_no'];
+                $r = olaCancelBooking($crn);
+
+                // Success
+                if ($r['status'] == '1') {
+                    mysqli_query($this->db, "UPDATE bookings SET
+							operator_name='', driver_name='Cancelled',
+							driver_contact='Cancelled', taxi_type_name='Cancelled',
+							taxi_reg_no = 'Cancelled', taxi_model_name='Cancelled', is_assign = 0,
+							status_auth_taxivaxi = 1,
+							status = '' where id='$booking_id'");
+
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $r['message']
+                    );
+                    $this->response($this->json($success), 200);
+                } else {
+                    $success = array(
+                        'success' => "0",
+                        "error" => $r['message']
+                    );
+                    $this->response($this->json($success), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "No such Booking Found"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function getRadioEstimates()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkEmployee($token_id);
+
+        $pickup_location = $this->_request['pickup_location'];
+        $drop_location = $this->_request['drop_location'];
+
+        $latlng = getLatLong($pickup_location);
+        $pickup_lat = floatval($latlng['lat']);
+        $pickup_lng = floatval($latlng['long']);
+
+        $latlng = getLatLong($drop_location);
+        $drop_lat = floatval($latlng['lat']);
+        $drop_lng = floatval($latlng['long']);
+
+        $r = olaRadioEstimates($pickup_lat, $pickup_lng, $drop_lat, $drop_lng);
+        return $r;
+    }
+
+    // --------------------------------------------------------------------------------//
+    private function login()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username) and ! empty($password)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    // $sql = mysqli_query($this->db, "SELECT * from admins where username = '$username' AND password = '$enc_pwd'");
+
+                    $sql = mysqli_query($this->db, "SELECT a.*,al.id `admin_login_id`,al.name,al.contact,al.email `admin_email` from admins `a` inner join admin_logins `al` on a.id = al.admin_id where al.email = '$username' AND al.password = '$enc_pwd'");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $admin_id = $result['id'];
+                        $admin_login_id = $result['admin_login_id'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        /* mysqli_query($this->db,"UPDATE admins set access_token = '$token' where id = '$admin_id'"); */
+                        mysqli_query($this->db, "INSERT into admins_access_tokens (admin_id, access_token) VALUES ('$admin_login_id', '$token')");
+                        $result = array(
+                            'access_token' => $token,
+                            'admin' => $result,
+                            'admin_id' => $admin_id
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Invalid Username or Password"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username and Password"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function logout()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        try {
+            mysqli_query($this->db, "DELETE from admins_access_tokens  where access_token = '$token_id'");
+            $sql = mysqli_query($this->db, "select * from admins where id = '$admin_id' LIMIT 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Add Admin
+    private function addCompany()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $corporate_name = $this->_request['corporate_name'];
+        $corporate_code = $this->_request['corporate_code'];
+        $contact_name = $this->_request['contact_name'];
+        $contact_no = $this->_request['contact_no'];
+
+        $email = $this->_request['email'];
+        $password = md5($this->_request['password']);
+        $billing_name = $this->_request['billing_name'];
+        $billing_address_line1 = $this->_request['billing_address_line1'];
+
+        $billing_address_line2 = $this->_request['billing_address_line2'];
+        $billing_address_line3 = $this->_request['billing_address_line3'];
+        $has_auth_level = $this->_request['has_auth_level'];
+        $has_billing_spoc_auth_level = $this->_request['has_billing_spoc_auth_level'];
+
+        $has_billing_admin_auth_level = $this->_request['has_billing_admin_auth_level'];
+        $has_assessment_codes = $this->_request['has_assessment_codes'];
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $gst_id = $this->_request['gst_id'];
+
+        try {
+            // Add new group
+            mysqli_query($this->db, "INSERT into admins
+					(corporate_name,corporate_code,contact_name,contact_no,
+						email,password,billing_name, billing_address_line1,
+						billing_address_line2, billing_address_line3, has_auth_level, has_billing_spoc_auth_level,
+						has_billing_admin_auth_level, has_assessment_codes, is_radio, is_local,
+						is_outstation, is_bus, is_train, is_hotel, is_flight, gst_id, 
+						username)
+				VALUES ('$corporate_name','$corporate_code','$contact_name', '$contact_no',
+				'$email','$password','$billing_name', '$billing_address_line1',
+				'$billing_address_line2','$billing_address_line3','$has_auth_level', '$has_billing_spoc_auth_level',
+				'$has_billing_admin_auth_level','$has_assessment_codes','$is_radio', '$is_local',
+				'$is_outstation', '$is_bus', '$is_train', '$is_hotel','$is_flight','$gst_id',
+				'$email')");
+
+            $new_id = mysqli_insert_id($this->db);
+            if ($new_id) 
+            {
+                mysqli_query($this->db, "INSERT INTO `admin_logins`(`admin_id`, `email`, `password`, `name`, `contact`) VALUES ($new_id,'$email','$password','$contact_name','$contact_no')");
+
+                $admin_login_id = mysqli_insert_id($this->db);
+                
+                mysqli_query($this->db, "INSERT INTO billing_entities (admin_id,entity_name,address_1,address_2,address_3,contact_name,contact_no, contact_email, gst_id) VALUES ('$new_id','$billing_name','$billing_address_line1','$billing_address_line2','$billing_address_line3','$contact_name','$contact_no','$contact_email','$gst_id')");
+
+                if ($admin_login_id) {
+                    // Send Email
+                    /*
+                     * $mail_body = sendRegistrationEmailToAuthenticator2($auth_name, $group_name, $auth_email,
+                     * $auth_password, $rlt['contact_no'], $rlt['email']);
+                     * sendEmail($auth_email,"[".$company_name."] Registered as Approver Level 2",$mail_body);
+                     */
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => "Company Created SuccessFully"
+                    );
+                    $this->response($this->json($success), 200);
+                } else {
+                    $this->sendErrorResponse(mysqli_error($this->db));
+                }
+            } 
+            else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editCompanyDetails()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $admin_id = $this->_request['admin_id'];
+        $corporate_name = $this->_request['corporate_name'];
+        $corporate_code = $this->_request['corporate_code'];
+        $contact_name = $this->_request['contact_name'];
+        $contact_no = $this->_request['contact_no'];
+
+        $email = $this->_request['email'];
+        $billing_name = $this->_request['billing_name'];
+        $billing_address_line1 = $this->_request['billing_address_line1'];
+
+        $billing_address_line2 = $this->_request['billing_address_line2'];
+        $billing_address_line3 = $this->_request['billing_address_line3'];
+        $has_auth_level = $this->_request['has_auth_level'];
+        $has_billing_spoc_auth_level = $this->_request['has_billing_spoc_auth_level'];
+
+        $has_billing_admin_auth_level = $this->_request['has_billing_admin_auth_level'];
+        $has_assessment_codes = $this->_request['has_assessment_codes'];
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $gst_id = $this->_request['gst_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from admins where (email = '$email' OR contact_no = '$contact_no') and id != '$admin_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Company with same contact no or email already exist!!!'
+                );
+                $this->response($this->json($response), 200);
+            }
+            mysqli_query($this->db, "UPDATE admins set corporate_name = '$corporate_name',corporate_code = '$corporate_code',contact_name = '$contact_name' ,contact_no = '$contact_no',email = '$email', billing_name = '$billing_name', billing_address_line1 = '$billing_address_line1', billing_address_line2 = '$billing_address_line2', billing_address_line3 = '$billing_address_line3', has_auth_level = '$has_auth_level', has_billing_spoc_auth_level = '$has_billing_spoc_auth_level', has_billing_admin_auth_level = '$has_billing_admin_auth_level', has_assessment_codes = '$has_assessment_codes', is_radio = '$is_radio', is_local = '$is_local', is_outstation = '$is_outstation', is_bus = '$is_bus', username = '$email',is_train = '$is_train', is_hotel = '$is_hotel', is_flight = '$is_flight', gst_id = '$gst_id' WHERE id = '$admin_id'");
+
+            if (! mysqli_error($this->db)) {
+                // Send Email
+                // $mail_body = sendRegistrationEmailToAuthenticator2($auth_name, $group_name, $auth_email,
+                // $auth_password, $rlt['contact_no'], $rlt['email']);
+                // sendEmail($auth_email,"[".$company_name."] Registered as Approver Level 2",$mail_body);
+
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => array(
+                        'message' => "Details for $corporate_name Edited Successfully"
+                    )
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------Bookings-Company Admin------------------------------//
+    private function getTaxiVaxiBusBookingReport()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $is_invoice = $this->_request['is_invoice'];
+        $invoice_status = $this->_request['invoice_status'];
+        $admin_id = $this->_request['admin_id'];
+        /*
+         * $subgroup_id = $this->_request['subgroup_id'];
+         * $spoc_id = $this->_request['spoc_id'];
+         */
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        if ($to_date)
+            $to_date = $to_date . " 23:59:59";
+
+        /*
+         * $response = array('success' => "0", 'error' => 'Data Taken');
+         * $this->response($this->json($response),200);
+         */
+
+        try {
+            $query = "SELECT b.reference_no as booking_id,b.operator_name,b.operator_contact,b.pickup_city,b.drop_city,b.booking_datetime,b.assessment_code,b.status_spoc,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.pickup_datetime_taxivaxi,b.time_range,b.bus_type_priority_1,bus_type_allocated,g.group_name,ga.name `approver2_name`,sg.subgroup_name,sga.name `approver1_name`,u.user_name,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc from bus_bookings `b`
+					left join users `u` on u.id = b.user_id
+					left join groups `g` on b.group_id = g.id
+					left join group_authenticater `ga` on ga.id = g.authenticater_id
+					left join subgroups `sg` on b.subgroup_id = sg.id
+					left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+					left join bus_invoice i on i.booking_id = b.id where 1";
+
+            if ($from_date) {
+                $query .= " and b.pickup_datetime_taxivaxi between '$from_date' and now()";
+            }
+            if ($from_date && $to_date) {
+                $query .= " and b.pickup_datetime_taxivaxi between '$from_date' and '$to_date'";
+            }
+            if ($is_invoice) // For invoice report
+            {
+                $query .= " and b.is_invoice = 1";
+            }
+            $query .= " order by b.id asc";
+
+            /*
+             * $response = array('success' => "0", 'error' => $query);
+             * $this->response($this->json($response),200);
+             */
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2 = array();
+                    $rlt2['Booking ID'] = $rlt['booking_id'];
+                    $rlt2['Operator Name'] = $rlt['operator_name'];
+                    $rlt2['Operator Contact'] = $rlt['operator_contact'];
+                    $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                    $rlt2['Pickup City'] = $rlt['pickup_city'];
+                    $rlt2['Drop City'] = $rlt['drop_city'];
+                    $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                    $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+                    if ($rlt['pickup_datetime_taxivaxi']) {
+                        $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                        $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                    } else {
+                        $time_range = $rlt['time_range'];
+                        $journey_datetime = explode("::", $time_range)[1];
+                        $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                        $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                    }
+
+                    /*
+                     * switch($rlt['status_spoc'])
+                     * {
+                     * case '1':
+                     * {
+                     * $rlt2['SPOC Status'] = 'Active';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['SPOC Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * }
+                     *
+                     * $rlt2['SPOC Cancel Date'] = "";
+                     * $rlt2['SPOC Cancel Time'] = "";
+                     *
+                     * if($rlt['spoc_cancel_date'])
+                     * {
+                     * $rlt2['SPOC Cancel Date'] = explode(' ',$rlt['spoc_cancel_date'])[0];
+                     * $rlt2['SPOC Cancel Time'] = explode(' ',$rlt['spoc_cancel_date'])[1];
+                     * }
+                     *
+                     * switch($rlt['status_auth1'])
+                     * {
+                     * case '0':
+                     * {
+                     * $rlt2['Approver1 Status'] = 'No Action';
+                     * break;
+                     * }
+                     * case '1':
+                     * {
+                     * $rlt2['Approver1 Status'] = 'Approved';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['Approver1 Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * }
+                     */
+
+                    $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+
+                    /*
+                     * switch($rlt['status_auth2'])
+                     * {
+                     * case '0':
+                     * {
+                     * $rlt2['Approver2 Status'] = 'No Action';
+                     * break;
+                     * }
+                     * case '1':
+                     * {
+                     * $rlt2['Approver2 Status'] = 'Approved';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['Approver2 Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * }
+                     */
+
+                    $rlt2['Approver2 Name'] = $rlt['approver2_name'];
+
+                    /*
+                     * $rlt2['Approved Date'] = "";
+                     * $rlt2['Approved Time'] = "";
+                     * $rlt2['Reject Date'] = "";
+                     * $rlt2['Reject Time'] = "";
+                     *
+                     * if($rlt['auth_accept_time'])
+                     * {
+                     * $rlt2['Approved Date'] = explode(' ',$rlt['auth_accept_time'])[0];
+                     * $rlt2['Approved Time'] = explode(' ',$rlt['auth_accept_time'])[1];
+                     * }
+                     *
+                     * if($rlt['auth_reject_time'])
+                     * {
+                     * $rlt2['Reject Date'] = explode(' ',$rlt['auth_reject_time'])[0];
+                     * $rlt2['Reject Time'] = explode(' ',$rlt['auth_reject_time'])[1];
+                     * }
+                     *
+                     * switch($rlt['status_auth_taxivaxi'])
+                     * {
+                     * case '0':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'No Action';
+                     * break;
+                     * }
+                     * case '1':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'Accepted';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * case '3':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'Assigned';
+                     * break;
+                     * }
+                     * }
+                     */
+
+                    $rlt2['Assign Date'] = "";
+                    $rlt2['Assign Time'] = "";
+
+                    if ($rlt['taxivaxi_assign_time']) {
+                        $rlt2['Assign Date'] = explode(' ', $rlt['taxivaxi_assign_time'])[0];
+                        $rlt2['Assign Time'] = explode(' ', $rlt['taxivaxi_assign_time'])[1];
+                    }
+
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['SPOC Name'] = $rlt['user_name'];
+                    $rlt2['Bus Type Allocated'] = $rlt['bus_type_allocated'];
+                    $rlt2['Ticket Price'] = $rlt['total'];
+                    $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                    $rlt2['Service Tax (Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                    $rlt2['Sub Total'] = $rlt['sub_total'];
+
+                    /*
+                     * if($rlt['is_auto_cleared_by_spoc'] == '1')
+                     * $rlt2['Is Auto Approved'] = 'Yes';
+                     * else
+                     * $rlt2['Is Auto Approved'] = 'No';
+                     */
+                    array_push($result, $rlt2);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getTaxiVaxiTrainBookingReport()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $admin_id = $this->_request['admin_id'];
+        $is_invoice = $this->_request['is_invoice'];
+        $invoice_status = $this->_request['invoice_status'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        if ($to_date)
+            $to_date = $to_date . " 23:59:59";
+
+        try {
+            $query = "SELECT
+					b.reference_no as booking_id,b.from_city,b.to_city,b.quota,b.booking_datetime,b.assessment_code,b.status_spoc,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.pickup_datetime_taxivaxi,b.time_range,b.coach_type_priority_1,coach_type_allocated,g.group_name,ga.name `approver2_name`,
+					sg.subgroup_name,sga.name `approver1_name`,u.user_name,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc
+					from train_bookings `b`
+					left join users `u` on u.id = b.user_id
+					left join groups `g` on b.group_id = g.id
+					left join group_authenticater `ga` on ga.id = g.authenticater_id
+					left join subgroups `sg` on b.subgroup_id = sg.id
+					left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+					left join train_invoice i on i.booking_id = b.id
+					where 1";
+            if ($from_date) {
+                $query .= " and b.pickup_datetime_taxivaxi between '$from_date' and now()";
+            }
+            if ($from_date && $to_date) {
+                $query .= " and b.pickup_datetime_taxivaxi between '$from_date' and '$to_date'";
+            }
+            if ($is_invoice) {
+                $query .= " and b.is_invoice = 1";
+            }
+            $query .= " order by b.id asc";
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2 = array();
+                    $rlt2['Booking ID'] = $rlt['booking_id'];
+                    $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                    $rlt2['Pickup City'] = $rlt['from_city'];
+                    $rlt2['Drop City'] = $rlt['to_city'];
+                    $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                    $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+                    if ($rlt['pickup_datetime_taxivaxi']) {
+                        $rlt2['Journey Date'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[0];
+                        $rlt2['Journey Time'] = explode(' ', $rlt['pickup_datetime_taxivaxi'])[1];
+                    } else {
+                        $time_range = $rlt['time_range'];
+                        $journey_datetime = explode("::", $time_range)[1];
+                        $rlt2['Journey Date'] = explode(' ', $journey_datetime)[0];
+                        $rlt2['Journey Time'] = explode(' ', $journey_datetime)[1];
+                    }
+
+                    /*
+                     * switch($rlt['status_spoc'])
+                     * {
+                     * case '1':
+                     * {
+                     * $rlt2['SPOC Status'] = 'Active';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['SPOC Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * }
+                     *
+                     * $rlt2['SPOC Cancel Date'] = "";
+                     * $rlt2['SPOC Cancel Time'] = "";
+                     *
+                     * if($rlt['spoc_cancel_date'])
+                     * {
+                     * $rlt2['SPOC Cancel Date'] = explode(' ',$rlt['spoc_cancel_date'])[0];
+                     * $rlt2['SPOC Cancel Time'] = explode(' ',$rlt['spoc_cancel_date'])[1];
+                     * }
+                     *
+                     * switch($rlt['status_auth1'])
+                     * {
+                     * case '0':
+                     * {
+                     * $rlt2['Approver1 Status'] = 'No Action';
+                     * break;
+                     * }
+                     * case '1':
+                     * {
+                     * $rlt2['Approver1 Status'] = 'Approved';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['Approver1 Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * }
+                     */
+
+                    $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+
+                    /*
+                     * switch($rlt['status_auth2'])
+                     * {
+                     * case '0':
+                     * {
+                     * $rlt2['Approver2 Status'] = 'No Action';
+                     * break;
+                     * }
+                     * case '1':
+                     * {
+                     * $rlt2['Approver2 Status'] = 'Approved';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['Approver2 Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * }
+                     */
+
+                    $rlt2['Approver2 Name'] = $rlt['approver2_name'];
+
+                    /*
+                     * $rlt2['Approved Date'] = "";
+                     * $rlt2['Approved Time'] = "";
+                     * $rlt2['Reject Date'] = "";
+                     * $rlt2['Reject Time'] = "";
+                     *
+                     * if($rlt['auth_accept_time'])
+                     * {
+                     * $rlt2['Approved Date'] = explode(' ',$rlt['auth_accept_time'])[0];
+                     * $rlt2['Approved Time'] = explode(' ',$rlt['auth_accept_time'])[1];
+                     * }
+                     *
+                     * if($rlt['auth_reject_time'])
+                     * {
+                     * $rlt2['Reject Date'] = explode(' ',$rlt['auth_reject_time'])[0];
+                     * $rlt2['Reject Time'] = explode(' ',$rlt['auth_reject_time'])[1];
+                     * }
+                     *
+                     * switch($rlt['status_auth_taxivaxi'])
+                     * {
+                     * case '0':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'No Action';
+                     * break;
+                     * }
+                     * case '1':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'Accepted';
+                     * break;
+                     * }
+                     * case '2':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'Cancelled';
+                     * break;
+                     * }
+                     * case '3':
+                     * {
+                     * $rlt2['TaxiVaxi Status'] = 'Assigned';
+                     * break;
+                     * }
+                     * }
+                     */
+
+                    $rlt2['Assign Date'] = "";
+                    $rlt2['Assign Time'] = "";
+
+                    if ($rlt['taxivaxi_assign_time']) {
+                        $rlt2['Assign Date'] = explode(' ', $rlt['taxivaxi_assign_time'])[0];
+                        $rlt2['Assign Time'] = explode(' ', $rlt['taxivaxi_assign_time'])[1];
+                    }
+
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['SPOC Name'] = $rlt['user_name'];
+                    $rlt2['Coach Type Allocated'] = $rlt['coach_type_allocated'];
+                    $rlt2['Quota Used'] = $rlt['quota'];
+                    $rlt2['Ticket Price'] = $rlt['total'];
+                    $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                    $rlt2['Service Tax (Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                    $rlt2['Sub Total'] = $rlt['sub_total'];
+
+                    /*
+                     * if($rlt['is_auto_cleared_by_spoc'] == '1')
+                     * $rlt2['Is Auto Approved'] = 'Yes';
+                     * else
+                     * $rlt2['Is Auto Approved'] = 'No';
+                     */
+                    array_push($result, $rlt2);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllAuthoneInvoices()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthone($token_id);
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					b.*,
+					i.sub_total `bill_amount`,
+					u.user_cid, u.user_name
+					from bookings `b`
+					left join user_bookings `ub` on ub.booking_id = b.id
+					left join invoice `i` on b.invoice_id = i.id
+					left join users `u` on ub.user_id = u.id
+					left join subgroup_authenticater `sa` on b.subgroup_id = sa.subgroup_id
+					where b.is_invoice = 1  and sa.id = '$auth_id'
+					order by b.id desc");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllAuthtwoInvoices()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					b.*,
+					i.sub_total `bill_amount`,
+					u.user_cid, u.user_name
+					from bookings `b`
+					left join user_bookings `ub` on ub.booking_id = b.id
+					left join invoice `i` on b.invoice_id = i.id
+					left join users `u` on ub.user_id = u.id
+					left join groups `g` on b.group_id = g.id
+					left join group_authenticater `ga` on g.authenticater_id = ga.id
+					where b.is_invoice = 1  and ga.id = '$auth_id'
+					order by b.id desc");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllAuthtwoBusInvoices()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkAuthtwo($token_id);
+        $type_id = $this->_request['type'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					b.*, a.corporate_code,
+					i.sub_total `bill_amount`, i.bill_id,
+					u.user_cid, u.user_name
+					from bus_bookings `b`
+					left join bus_invoice `i` on b.invoice_id = i.id
+					left join admins `a` on b.admin_id = a.id
+					left join users `u` on b.user_id = u.id
+					left join groups `g` on b.group_id = g.id
+					left join group_authenticater `ga` on g.authenticater_id = ga.id
+					where ga.id = '$auth_id' and i.status = '$type_id'
+					order by b.id desc;");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllTaxivaxiadminInvoices()
+    {
+        $token_id = $this->_request['access_token'];
+        $type = intval($this->_request['type']);
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        try {
+            $sql;
+            if ($type != 3) // This can be 3 or 7
+            {
+                $sql = mysqli_query($this->db, "SELECT
+						b.*,
+						c.name `city_name`, tt.name `taxi_type_name`, tm.name `taxi_model_name`,
+						i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`, i.bill_id, i.accepted_by, i.rejected_by,i.spoc_accept_time,i.admin_accept_time,i.created `invoice_created`,i.is_auto_cleared_by_spoc, bill.bill_reference_no,
+						u.user_cid, u.user_name,
+						a.corporate_code, a.corporate_name
+						from bookings `b`
+						left join user_bookings `ub` on ub.booking_id = b.id
+						left join invoice `i` on b.invoice_id = i.id
+						left join users `u` on ub.user_id = u.id
+						left join admins `a` on b.admin_id=a.id
+						left join cities `c` on b.city_id = c.id
+						left join taxi_types `tt` on b.taxi_type_id = tt.id
+						left join taxi_models `tm` on b.taxi_model_id = tm.id
+						left join bills `bill` on i.bill_id = bill.id
+						where b.is_invoice = 1 and i.status = $type
+						order by b.id desc");
+            } else {
+                $sql = mysqli_query($this->db, "SELECT
+						b.*,
+						c.name `city_name`, tt.name `taxi_type_name`, tm.name `taxi_model_name`,
+						i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`, i.bill_id, i.accepted_by, i.rejected_by,i.created `invoice_created`,bill.bill_reference_no,
+						u.user_cid, u.user_name,
+						a.corporate_code, a.corporate_name
+						from bookings `b`
+						left join user_bookings `ub` on ub.booking_id = b.id
+						left join invoice `i` on b.invoice_id = i.id
+						left join users `u` on ub.user_id = u.id
+						left join admins `a` on b.admin_id=a.id
+						left join cities `c` on b.city_id = c.id
+						left join taxi_types `tt` on b.taxi_type_id = tt.id
+						left join taxi_models `tm` on b.taxi_model_id = tm.id
+						left join bills `bill` on i.bill_id = bill.id
+						where b.is_invoice = 1 and (i.status =3 or i.status=7)
+						order by b.id desc");
+            }
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------GROUPS------------------------------//
+
+    // Get All Groups with Details
+    private function getAllGroups()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					g.*,
+					a.corporate_name, a.budget `admin_budget`, a.expense `admin_expense`,
+					a.allocated `admin_allocated`, a.unallocated `admin_unallocated`,
+					ga.name `group_auth_name`, ga.email `group_auth_email`, ga.cid `group_auth_cid` ,
+					ga.contact_no `group_auth_contact`
+					from groups `g`
+					left join admins `a` on g.admin_id = a.id
+					inner join group_authenticater `ga` on ga.id = g.authenticater_id
+					where g.admin_id ='$admin_id'");
+
+            $sql2 = mysqli_query($this->db, "select budget, unallocated from admins where id='$admin_id'");
+            $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $temp = array(
+                        'group_id' => $rlt['id'],
+                        'admin_id' => $rlt['admin_id'],
+                        'group_name' => $rlt['group_name'],
+                        'zone_name' => $rlt['zone_name'],
+                        'admin_name' => $rlt['admin_name'],
+                        'budget' => $rlt['budget'],
+                        'admin_budget' => $rlt['admin_budget'],
+                        'expense' => $rlt['expense'],
+                        'admin_expense' => $rlt['admin_expense'],
+                        'allocated' => $rlt['allocated'],
+                        'admin_allocated' => $rlt['admin_allocated'],
+                        'unallocated' => $rlt['unallocated'],
+                        'admin_unallocated' => $rlt['admin_unallocated'],
+                        'is_radio' => $rlt['is_radio'],
+                        'is_outstation' => $rlt['is_outstation'],
+                        'group_auth_name' => $rlt['group_auth_name'],
+                        'group_auth_email' => $rlt['group_auth_email'],
+                        'group_auth_cid' => $rlt['group_auth_cid'],
+                        'group_auth_contact' => $rlt['group_auth_contact']
+                    );
+
+                    array_push($result, $temp);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Groups' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result,
+                    'admin_unallocated' => $rlt2['unallocated']
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id,
+                    'admin_budget' => $rlt2['budget'],
+                    'admin_unallocated' => $rlt2['unallocated']
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Add group
+    private function addGroup()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        $group_name = $this->_request['group_name'];
+        $budget = $this->_request['budget'];
+        $auth_cid = $this->_request['auth_cid'];
+        $auth_name = $this->_request['auth_name'];
+        $auth_contact = $this->_request['auth_contact'];
+        $auth_email = $this->_request['auth_email'];
+        $auth_password = $this->_request['auth_password'];
+        $enc_pwd = md5($auth_password);
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $is_meal = $this->_request['is_meal'];
+
+        try {
+            // Add new group
+            mysqli_query($this->db, "INSERT into groups (admin_id,group_name,budget,unallocated,is_radio,is_local,is_outstation, is_bus, is_train, is_hotel, is_flight, is_meal) VALUES ('$admin_id','$group_name','$budget', '$budget', '$is_radio', '$is_local', '$is_outstation', '$is_bus', '$is_train', '$is_hotel', '$is_flight', '$is_meal')");
+
+            $new_id = mysqli_insert_id($this->db);
+            if ($new_id) {
+
+                $result = array(
+                    'group_id' => $new_id,
+                    'message' => 'Group Added Successfully'
+                );
+
+                // Update admins allocated and unallocated field
+                $sql = mysqli_query($this->db, "SELECT contact_no, email, allocated, unallocated, corporate_name from admins where id = '$admin_id' ");
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $admin_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                $admin_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                $company_name = $rlt['corporate_name'];
+                mysqli_query($this->db, "UPDATE admins SET allocated = '$admin_new_allocated', unallocated = '$admin_new_unallocated' where id = '$admin_id'");
+
+                // Add new group Authenticator
+
+                $sql = mysqli_query($this->db, "SELECT id from group_authenticater where email = '$auth_email' ");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $group_id = $rlt['id'];
+                } else {
+                    mysqli_query($this->db, "INSERT into group_authenticater (group_id, cid, name, contact_no, email, password, admin_id) VALUES ('$new_id','$auth_cid','$auth_name','$auth_contact','$auth_email', '$enc_pwd', '$admin_id')");
+                    $group_id = mysqli_insert_id($this->db);
+                }
+
+                // Update Groups auath_id
+                $query = mysqli_query($this->db, "UPDATE groups SET authenticater_id='$group_id' WHERE id = $new_id");
+
+                // Send Email
+                $mail_body = sendRegistrationEmailToAuthenticator2($auth_name, $group_name, $auth_email, $auth_password, $rlt['contact_no'], $rlt['email']);
+                //sendEmail($auth_email, "[" . $company_name . "] Registered as Approver Level 2", $mail_body);
+
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // View Group
+    private function viewGroup()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $group_id = $this->_request['group_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					g.*,
+					ga.name `auth_name`, ga.email `auth_email`, ga.cid `auth_cid`
+					from groups `g`
+					left join group_authenticater `ga` on g.authenticater_id  = ga.id
+					where g.id = '$group_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'Group' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No such Group Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Edit Group
+    private function editGroup()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $group_id = $this->_request['group_id'];
+        $group_name = $this->_request['group_name'];
+        $budget = $this->_request['budget'];
+        $auth_cid = $this->_request['auth_cid'];
+        $auth_name = $this->_request['auth_name'];
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $is_meal = $this->_request['is_meal'];
+
+        try {
+            // Get old value of groups budget
+            $sql2 = mysqli_query($this->db, "SELECT budget from groups where id = '$group_id' ");
+            $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+            $old_budget = floatval($rlt2['budget']);
+            $diff = floatval($budget) - floatval($old_budget);
+
+            $query = mysqli_query($this->db, "UPDATE groups SET group_name='$group_name', budget='$budget', is_radio = '$is_radio', is_local = '$is_local', is_outstation = '$is_outstation', is_bus='$is_bus', is_train = '$is_train', is_hotel = '$is_hotel', is_flight = '$is_flight', is_meal = '$is_meal' WHERE id = $group_id");
+            /* $query2 = mysqli_query($this->db,"UPDATE group_authenticater SET name='$auth_name', cid='$auth_cid' WHERE id = (SELECT authenticater_id from groups where id = '$group_id')"); */
+            if ($query) {
+                $result = array(
+                    'user_id' => $user_id,
+                    'message' => 'Group Updated Successfully'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+
+                // Update admins allocated and unallocated field
+                $sql = mysqli_query($this->db, "SELECT allocated, unallocated from admins where id = '$admin_id' ");
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                if ($dff >= 0) {
+                    $admin_new_allocated = floatval($rlt['allocated']) + floatval($diff);
+                    $admin_new_unallocated = floatval($rlt['unallocated']) - floatval($diff);
+                } else {
+                    $admin_new_allocated = floatval($rlt['allocated']) - floatval($diff);
+                    $admin_new_unallocated = floatval($rlt['unallocated']) + floatval($budget);
+                }
+
+                mysqli_query($this->db, "UPDATE admins SET allocated = '$admin_new_allocated', unallocated = '$admin_new_unallocated' where id = '$admin_id'");
+
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Could not edit!!'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Delete Group
+    private function deleteGroup()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $group_id = $this->_request['group_id'];
+
+        try {
+            // Get groups budget
+            $sql = mysqli_query($this->db, "SELECT budget from groups where id = '$group_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $group_budget = floatval($rlt['budget']);
+
+            $query = mysqli_query($this->db, "DELETE FROM groups WHERE id = $group_id");
+
+            // get admins current allocated and inallocated
+            $sql = mysqli_query($this->db, "SELECT allocated, unallocated from admins where id = '$admin_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $admin_allocated = floatval($rlt['allocated']) - $group_budget;
+            $admin_unallocated = floatval($rlt['unallocated']) + $group_budget;
+
+            // update admins allocated and unallocated
+            $query = mysqli_query($this->db, "UPDATE admins SET allocated = '$admin_allocated', unallocated = '$admin_unallocated' where id = '$admin_id'");
+            if ($query) {
+                $result = array(
+                    'group_id' => $group_id,
+                    'message' => 'Group Deleted Successfully'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------SUB-GROUPS------------------------------//
+
+    // Get All Subgroups with Details
+    private function getAllSubgroups()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					sg.*,
+					a.corporate_name, a.budget `admin_budget`, a.expense `admin_expense`,
+					a.allocated `admin_allocated`, a.unallocated `admin_unallocated`,
+					g.group_name, g.budget `group_budget`, g.expense `group_expense`,
+					g.allocated `group_allocated`, g.unallocated `group_unallocated`,
+					g.is_radio `group_is_radio`, g.is_outstation `group_is_outstation`, g.is_bus `group_is_bus`,
+					sga.name `subgroup_auth_name`, sga.email `subgroup_auth_email`, sga.cid `subgroup_auth_cid`,
+					sga.contact_no `subgroup_auth_contact`
+					from subgroups `sg`
+					left join groups `g` on sg.group_id = g.id
+					left join admins `a` on sg.admin_id = a.id
+					left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+					where g.admin_id ='$admin_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $temp = array(
+                        'subgroup_id' => $rlt['id'],
+                        'group_id' => $rlt['group_id'],
+                        'admin_id' => $rlt['admin_id'],
+                        'subgroup_name' => $rlt['subgroup_name'],
+                        'group_name' => $rlt['group_name'],
+                        'admin_name' => $rlt['corporate_name'],
+                        'budget' => $rlt['budget'],
+                        'group_budget' => $rlt['group_budget'],
+                        'admin_budget' => $rlt['admin_budget'],
+                        'expense' => $rlt['expense'],
+                        'group_expense' => $rlt['group_expense'],
+                        'admin_expense' => $rlt['admin_expense'],
+                        'allocated' => $rlt['allocated'],
+                        'group_allocated' => $rlt['group_allocated'],
+                        'admin_allocated' => $rlt['admin_allocated'],
+                        'unallocated' => $rlt['unallocated'],
+                        'group_unallocated' => $rlt['group_unallocated'],
+                        'admin_unallocated' => $rlt['admin_unallocated'],
+                        'is_radio' => $rlt['is_radio'],
+                        'group_is_radio' => $rlt['group_is_radio'],
+                        'is_outstation' => $rlt['is_outstation'],
+                        'group_is_outstation' => $rlt['group_is_outstation'],
+                        'subgroup_auth_name' => $rlt['subgroup_auth_name'],
+                        'subgroup_auth_email' => $rlt['subgroup_auth_email'],
+                        'subgroup_auth_cid' => $rlt['subgroup_auth_cid'],
+                        'subgroup_auth_contact' => $rlt['subgroup_auth_contact']
+                    );
+
+                    array_push($result, $temp);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Subgroups' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Add subgroup
+    private function addSubgroup()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        $group_id = $this->_request['group_id'];
+        $subgroup_name = $this->_request['subgroup_name'];
+        $budget = $this->_request['budget'];
+
+        $auth_cid = $this->_request['auth_cid'];
+        $auth_name = $this->_request['auth_name'];
+        $auth_contact = $this->_request['auth_contact'];
+        $auth_email = $this->_request['auth_email'];
+        $auth_password = $this->_request['auth_password'];
+        $enc_pwd = md5($auth_password);
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $is_meal = $this->_request['is_meal'];
+
+        try {
+            // Add new group
+            mysqli_query($this->db, "INSERT into subgroups (admin_id,group_id,subgroup_name,budget,unallocated,is_radio,is_local,is_outstation, is_bus, is_train, is_hotel, is_flight, is_meal) VALUES ('$admin_id','$group_id','$subgroup_name','$budget', '$budget', '$is_radio', '$is_local','$is_outstation', '$is_bus', '$is_train', '$is_hotel', '$is_flight', '$is_meal')");
+
+            $new_id = mysqli_insert_id($this->db);
+            if ($new_id) {
+
+                $result = array(
+                    'subgroup_id' => $new_id,
+                    'message' => 'Sub-group Added Successfully'
+                );
+
+                // Update groups allocated and unallocated field
+                $sql = mysqli_query($this->db, "SELECT g.allocated, g.unallocated, a.corporate_name from groups `g` left join admins `a` on g.admin_id=a.id where g.id = '$group_id' ");
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $group_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                $group_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                $company_name = $rlt['corporate_name'];
+                mysqli_query($this->db, "UPDATE groups SET allocated = '$group_new_allocated', unallocated = '$group_new_unallocated' where id = '$group_id'");
+
+                // Add new group Authenticator
+                $sql = mysqli_query($this->db, "SELECT id from subgroup_authenticater where email = '$auth_email' ");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $subgroup_id = $rlt['id'];
+                } else {
+                    mysqli_query($this->db, "INSERT into subgroup_authenticater (subgroup_id, cid, name, contact_no, email, password, admin_id) VALUES ('$new_id','$auth_cid','$auth_name','$auth_contact','$auth_email', '$enc_pwd', '$admin_id')");
+                    $subgroup_id = mysqli_insert_id($this->db);
+                }
+                // Update Groups auath_id
+                $query = mysqli_query($this->db, "UPDATE subgroups SET authenticater_id='$subgroup_id' WHERE id = $new_id");
+
+                // Send Email to Auth 1
+                $sql = mysqli_query($this->db, "SELECT * from admins where id = '$admin_id' ");
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $mail_body = sendRegistrationEmailToAuthenticator1($auth_name, $subgroup_name, $auth_email, $auth_password, $rlt['contact_no'], $rlt['email']);
+                //sendEmail($auth_email, "[" . $company_name . "] Registered as Approver Level 1", $mail_body);
+
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage() . " " . $e->getLine()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // View Subgroup
+    private function viewSubgroup()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					sg.*,
+					g.is_radio `group_is_radio`, g.is_local `group_is_local`, g.is_outstation `group_is_outstation`, g.is_bus `group_is_bus`, g.is_train `group_is_train`, g.is_hotel `group_is_hotel`, g.is_flight `group_is_flight`, g.is_meal `group_is_meal`, g.unallocated `group_unallocated`,
+					sga.name `auth_name`, sga.email `auth_email`, sga.cid `auth_cid`
+					from subgroups `sg`
+					left join groups `g` on sg.group_id = g.id
+					left join subgroup_authenticater `sga` on sg.authenticater_id = sga.id
+					where sg.id = '$subgroup_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'Subgroup' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No such Subgroup Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Edit Subgroup
+    private function editSubgroup()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        $subgroup_id = $this->_request['subgroup_id'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_name = $this->_request['subgroup_name'];
+        $budget = $this->_request['budget'];
+        $auth_cid = $this->_request['auth_cid'];
+        $auth_name = $this->_request['auth_name'];
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $is_meal = $this->_request['is_meal'];
+
+        try {
+            // Get old value of subgroup budget and old value of subgroup groupid
+            $sql2 = mysqli_query($this->db, "SELECT budget, group_id from subgroups where id = '$subgroup_id' ");
+            $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+            $old_budget = floatval($rlt2['budget']);
+            $old_group_id = $rlt2['group_id'];
+            $diff = floatval($budget) - floatval($old_budget);
+
+            $query = mysqli_query($this->db, "UPDATE subgroups SET group_id = '$group_id',  subgroup_name='$subgroup_name', budget='$budget', is_radio = '$is_radio', is_local = '$is_local', is_outstation = '$is_outstation', is_bus = '$is_bus', is_train = '$is_train', is_hotel = '$is_hotel', is_flight = '$is_flight', is_meal = '$is_meal' WHERE id = '$subgroup_id'");
+            /* $query2 = mysqli_query($this->db,"UPDATE subgroup_authenticater SET name='$auth_name' WHERE id = (SELECT authenticater_id from subgroups where id = '$subgroup_id')"); */
+            if ($query) {
+                $result = array(
+                    'subgroup_id' => $subgroup_id,
+                    'message' => 'Subgroup Updated Successfully'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+
+                // Update groups allocated and unallocated field
+                $sql = mysqli_query($this->db, "SELECT allocated, unallocated from groups where id = '$group_id' ");
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                if ($old_group_id == $group_id) {
+                    if ($dff >= 0) {
+                        $group_new_allocated = floatval($rlt['allocated']) + floatval($diff);
+                        $group_new_unallocated = floatval($rlt['unallocated']) - floatval($diff);
+                    } else {
+                        $group_new_allocated = floatval($rlt['allocated']) - floatval($diff);
+                        $group_new_unallocated = floatval($rlt['unallocated']) + floatval($budget);
+                    }
+                    mysqli_query($this->db, "UPDATE groups SET allocated = '$group_new_allocated', unallocated = '$group_new_unallocated' where id = '$group_id'");
+                } else {
+                    $sql3 = mysqli_query($this->db, "SELECT allocated, unallocated from groups where id = '$old_group_id' ");
+                    $rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+
+                    $new_group_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                    $new_group_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                    mysqli_query($this->db, "UPDATE groups SET allocated = '$new_group_new_allocated', unallocated = '$new_group_new_unallocated' where id = '$group_id'");
+
+                    $old_group_new_allocated = floatval($rlt3['allocated']) - floatval($old_budget);
+                    $old_group_new_unallocated = floatval($rlt3['unallocated']) + floatval($old_budget);
+                    mysqli_query($this->db, "UPDATE groups SET allocated = '$old_group_new_allocated', unallocated = '$old_group_new_unallocated' where id = '$old_group_id'");
+                }
+
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Could not edit!!'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Delete Subgroup
+    private function deleteSubgroup()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+
+        try {
+            // Get subgroups budget
+            $sql = mysqli_query($this->db, "SELECT budget, group_id from subgroups where id = '$subgroup_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $subgroup_budget = floatval($rlt['budget']);
+            $group_id = $rlt['group_id'];
+
+            $query = mysqli_query($this->db, "DELETE FROM subgroups WHERE id = $subgroup_id");
+
+            // get groups current allocated and inallocated
+            $sql = mysqli_query($this->db, "SELECT allocated, unallocated from groups where id = '$group_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $group_allocated = floatval($rlt['allocated']) - $subgroup_budget;
+            $group_unallocated = floatval($rlt['unallocated']) + $subgroup_budget;
+
+            // update groups allocated and unallocated
+            $query = mysqli_query($this->db, "UPDATE groups SET allocated = '$group_allocated', unallocated = '$group_unallocated' where id = '$group_id'");
+            if ($query) {
+                $result = array(
+                    'group_id' => $group_id,
+                    'message' => 'Sub-group Deleted Successfully'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------Spocs -Dashboard------------------------------//
+
+    // Get All Spocs with Details
+    private function getAllSpocs()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        $is_download = $this->_request['is_download'];
+        $only_active = $this->_request['only_active'];
+
+        if (! $user_type || $user_type == 'cadmin') {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+        else if ($user_type == 'cauthone') {
+            $admin_id = $this->checkAuthoneGetAdmin($token_id);
+            
+        }else {
+            $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+            $admin_id = $this->_request['admin_id'];
+        }
+
+        try {
+            $query = "SELECT u.*, sg.subgroup_name, sg.budget `subgroup_budget`, sg.expense `subgroup_expense`, sg.allocated `subgroup_allocated`, sg.unallocated `subgroup_unallocated`, sg.is_radio `subgroup_is_radio`, sg.is_local `subgroup_is_local`, sg.is_outstation `subgroup_is_outstation`, g.group_name
+				 from users `u` left join subgroups `sg` on u.subgroup_id = sg.id left join groups `g` on sg.group_id = g.id left join admins `a` on u.admin_id = a.id WHERE 1";
+
+            if ($admin_id)
+                $query .= " AND u.admin_id = '$admin_id'";
+            if ($only_active == 'yes')
+                $query .= " AND u.status = 1";
+
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2['SPOC'] = $rlt['user_name'];
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['EMP ID'] = $rlt['user_cid'];
+                    $rlt2['Email'] = $rlt['email'];
+                    $rlt2['Contact'] = $rlt['user_contact'];
+                    if ($rlt['status'] == '1')
+                        $rlt2['Status'] = "Active";
+                    else
+                        $rlt2['Status'] = "Inactive";
+                    if ($is_download == '1')
+                        array_push($result, $rlt2);
+                    else
+                        array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Employees' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    // Add Spoc
+    private function addSpoc()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        if ($user_type == 'cauthone') {
+            $admin_id = $this->checkAuthoneGetAdmin($token_id);
+            
+        }else{
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+
+        $has_single_employee = $this->_request['has_single_employee'];
+        $user_cid = $this->_request['user_cid'];
+        $user_name = $this->_request['user_name'];
+        $user_contact = $this->_request['user_contact'];
+        $email = $this->_request['email'];
+        $username = $this->_request['username'];
+        $subgroup_id = $this->_request['subgroup_id'];
+        $gender = $this->_request['gender'];
+        $status = $this->_request['status'];
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $is_meal = $this->_request['is_meal'];
+        $is_frro = $this->_request['is_frro'];
+        
+        
+        $acquired_spoc_id = $this->_request['acquired_spoc_id'];
+
+        $password = $this->randomPassword();
+        $enc_pwd = md5($password);
+
+        try {
+            /*
+             * if($has_single_employee == '0')
+             * {
+             * $sql_spoc_exist = mysqli_query($this->db, "SELECT id from users where subgroup_id = '$subgroup_id' and status = 1");
+             * if(mysqli_num_rows($sql_spoc_exist) > 0)
+             * {
+             * $response = array('success' => "0", 'error' => 'SPOC for the selected region already exist');
+             * $this->response($this->json($response),200);
+             * }
+             * }
+             */
+
+            $sql_auth_check = mysqli_query($this->db, "SELECT has_auth_level from admins where id = '$admin_id' ");
+            $rlt_auth_check = mysqli_fetch_array($sql_auth_check, MYSQLI_ASSOC);
+            $has_auth_level = intval($rlt_auth_check['has_auth_level']);
+            if ($has_auth_level == '1') {
+                // Add new group
+                mysqli_query($this->db, "INSERT into users (admin_id,subgroup_id,user_cid,user_name,user_contact,email,username,password,status,is_radio,is_local,is_outstation, is_bus, is_train, is_hotel, is_flight, is_meal, is_frro, has_single_employee) VALUES ('$admin_id','$subgroup_id','$user_cid','$user_name', '$user_contact','$email', '$username', '$enc_pwd', '$status', '$is_radio', '$is_local','$is_outstation', '$is_bus','$is_train','$is_hotel','$is_flight','$is_meal', '$is_frro', '$has_single_employee')");
+
+                $new_id = mysqli_insert_id($this->db);
+                if ($new_id) {
+                    // Get group_id from subgroup_id
+                    $sql = mysqli_query($this->db, "SELECT s.group_id, a.corporate_name from subgroups `s` left join admins `a` on s.admin_id=a.id where s.id = '$subgroup_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $group_id = intval($rlt['group_id']);
+                    $company_name = $rlt['corporate_name'];
+                    // Update group_id for new employee
+                    mysqli_query($this->db, "UPDATE users SET group_id = '$group_id' where id = '$new_id'");
+
+                    mysqli_query($this->db, "INSERT INTO people (people_cid, people_name, people_contact, people_email, user_id, subgroup_id, group_id, admin_id, is_frro, gender) VALUES ('$user_cid','$user_name','$user_contact', '$email','$new_id', '$subgroup_id', '$group_id', '$admin_id', '$is_frro', '$gender') ");
+
+                    // Get all the employees of acquired spoc and update employees details with new group, subgroup and spoc ids
+                    $sql_people = mysqli_query($this->db, "SELECT * from people where user_id = '$acquired_spoc_id'");
+                    while ($rlt_people = mysqli_fetch_array($sql_people, MYSQLI_ASSOC)) {
+                        $p_id = $rlt_people['id'];
+                        mysqli_query($this->db, "UPDATE people SET group_id='$group_id', subgroup_id='$subgroup_id',
+								user_id='$new_id' WHERE id='$p_id' ");
+                    }
+
+                    // Update the status of acquired spoc as 2(i.e., Employees acquired)
+                    mysqli_query($this->db, "UPDATE users SET status='2' where id='$acquired_spoc_id'");
+
+                    $result = array(
+                        'employee_id' => $new_id,
+                        'message' => 'Employee Added Successfully'
+                    );
+
+                    // Update subgroups allocated and unallocated field
+                    /*$sql = mysqli_query($this->db, "SELECT allocated, unallocated from subgroups where id = '$subgroup_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $subgroup_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                    $subgroup_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                    mysqli_query($this->db, "UPDATE subgroups SET allocated = '$subgroup_new_allocated', unallocated = '$subgroup_new_unallocated' where id = '$subgroup_id'");*/
+                    
+                    $sql = mysqli_query($this->db, "SELECT sga.email from subgroups `sg` INNER JOIN subgroup_authenticater `sga` ON sg.authenticater_id = sga.id where sg.id = '$subgroup_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $approver_email = $rlt['email'];
+
+                    // Send Email to User
+                    $user_manual_path = "https://corporate.taxivaxi.com/User_Manual_Document.pdf";
+                    $sql = mysqli_query($this->db, "SELECT * from admins where id = '$admin_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $mail_body = sendRegistrationEmailToAuthenticatorSpoc($user_name, $username, $password, $rlt['contact_no'], $rlt['email'], $is_frro);
+                    if($has_single_employee == 1)
+                    {
+                    	if($is_frro == '1')
+                    	{
+                    		sendSwiftMail($approver_email, $company_name . " | Registered as User", $mail_body, '', '', $user_manual_path);
+						}	
+						else
+							sendEmail($email, $company_name . " | Registered as User", $mail_body);
+					}	
+					else
+						sendEmail($email, $company_name . " | Registered as Spoc", $mail_body);
+
+                    $success = array('success' => "1", "error" => "", "response" => $result);
+                    $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => mysqli_error($this->db)
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                // Add Group
+                mysqli_query($this->db, "INSERT into groups (admin_id,group_name,budget,unallocated,is_radio,is_local,is_outstation, is_bus, is_train, is_hotel, is_flight, is_meal) VALUES ('$admin_id','$user_name','0', '0', '$is_radio', '$is_local','$is_outstation', '$is_bus','$is_train','$is_hotel','$is_flight','$is_meal')");
+
+                $new_id = mysqli_insert_id($this->db);
+                if ($new_id) {
+                    $result = array(
+                        'group_id' => $new_id,
+                        'message' => 'Group Added Successfully'
+                    );
+                    $budget = 0;
+                    // Update admins allocated and unallocated field
+                    $sql = mysqli_query($this->db, "SELECT contact_no, email, allocated, unallocated, corporate_name from admins where id = '$admin_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $admin_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                    $admin_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                    $company_name = $rlt['corporate_name'];
+                    mysqli_query($this->db, "UPDATE admins SET allocated = '$admin_new_allocated', unallocated = '$admin_new_unallocated' where id = '$admin_id'");
+
+                    // Add new group Authenticator
+                    $sql = mysqli_query($this->db, "SELECT id from group_authenticater where email = '$email' ");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $group_id = $rlt['id'];
+                    } else {
+                        mysqli_query($this->db, "INSERT into group_authenticater (group_id, cid, name, contact_no, email, password, admin_id) VALUES ('$new_id','$user_cid','$user_name','$user_contact','$email', '$enc_pwd', '$admin_id')");
+                        $group_id = mysqli_insert_id($this->db);
+                    }
+
+                    // Update Groups auath_id
+                    $query = mysqli_query($this->db, "UPDATE groups SET authenticater_id='$group_id' WHERE id = $new_id");
+
+                    // Send Email
+                    // $mail_body = sendRegistrationEmailToAuthenticator2($auth_name, $group_name, $auth_email,
+                    // $auth_password, $rlt['contact_no'], $rlt['email']);
+                    // sendEmail($auth_email,"[".$company_name."] Registered as Approver Level 2",$mail_body);
+
+                    // $success = array('success' => "1", "error" => "","response"=>$result);
+                    // $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => mysqli_error($this->db)
+                    );
+                    $this->response($this->json($response), 200);
+                }
+
+                // ADD Subgroup
+                $group_id = $new_id;
+                mysqli_query($this->db, "INSERT into subgroups (admin_id,group_id,subgroup_name,budget,unallocated,is_radio,is_local,is_outstation, is_bus) VALUES ('$admin_id','$group_id','$user_name','0', '0', '$is_radio', '$is_local','$is_outstation', '$is_bus')");
+                $new_id = mysqli_insert_id($this->db);
+                if ($new_id) {
+                    $budget = 0;
+                    $result = array(
+                        'subgroup_id' => $new_id,
+                        'message' => 'Sub-group Added Successfully'
+                    );
+
+                    // Update groups allocated and unallocated field
+                    $sql = mysqli_query($this->db, "SELECT g.allocated, g.unallocated, a.corporate_name from groups `g` left join admins `a` on g.admin_id=a.id where g.id = '$group_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $group_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                    $group_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                    $company_name = $rlt['corporate_name'];
+                    mysqli_query($this->db, "UPDATE groups SET allocated = '$group_new_allocated', unallocated = '$group_new_unallocated' where id = '$group_id'");
+
+                    // Add new group Authenticator
+                    $sql = mysqli_query($this->db, "SELECT id from subgroup_authenticater where email = '$email' ");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $subgroup_id = $rlt['id'];
+                    } else {
+                        mysqli_query($this->db, "INSERT into subgroup_authenticater (subgroup_id, cid, name, contact_no, email, password, admin_id) VALUES ('$new_id','$user_cid','$user_name','$user_contact','$email', '$enc_pwd', '$admin_id')");
+                        $subgroup_id = mysqli_insert_id($this->db);
+                    }
+                    // Update Groups auath_id
+                    $query = mysqli_query($this->db, "UPDATE subgroups SET authenticater_id='$subgroup_id' WHERE id = $new_id");
+
+                    // Send Email to Auth 1
+                    // $sql = mysqli_query($this->db, "SELECT * from admins where id = '$admin_id' ");
+                    // $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    // $mail_body = sendRegistrationEmailToAuthenticator1($auth_name, $subgroup_name, $auth_email,
+                    // $auth_password, $rlt['contact_no'], $rlt['email']);
+                    // sendEmail($auth_email,"[".$company_name."] Registered as Approver Level 1",$mail_body);
+
+                    // $success = array('success' => "1", "error" => "","response"=>$result);
+                    // $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => mysqli_error($this->db)
+                    );
+                    $this->response($this->json($response), 200);
+                }
+
+                // Add Spoc
+                $subgroup_id = $new_id;
+                mysqli_query($this->db, "INSERT into users (admin_id,subgroup_id,user_cid,user_name,user_contact,email,username,password,budget,status,is_radio,is_local,is_outstation, is_bus) VALUES ('$admin_id','$subgroup_id','$user_cid','$user_name', '$user_contact','$email', '$email', '$enc_pwd',0, '$status', '$is_radio', '$is_local','$is_outstation', '$is_bus')");
+
+                $new_id = mysqli_insert_id($this->db);
+                if ($new_id) {
+                    $budget = 0;
+                    // Get group_id from subgroup_id
+                    $sql = mysqli_query($this->db, "SELECT s.group_id, a.corporate_name from subgroups `s` left join admins `a` on s.admin_id=a.id where s.id = '$subgroup_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $group_id = intval($rlt['group_id']);
+                    $company_name = $rlt['corporate_name'];
+                    // Update group_id for new employee
+                    mysqli_query($this->db, "UPDATE users SET group_id = '$group_id' where id = '$new_id'");
+
+                    $result = array(
+                        'employee_id' => $new_id,
+                        'message' => 'Employee Added Successfully'
+                    );
+
+                    // Update subgroups allocated and unallocated field
+                    $sql = mysqli_query($this->db, "SELECT allocated, unallocated from subgroups where id = '$subgroup_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $subgroup_new_allocated = floatval($rlt['allocated']) + floatval($budget);
+                    $subgroup_new_unallocated = floatval($rlt['unallocated']) - floatval($budget);
+                    mysqli_query($this->db, "UPDATE subgroups SET allocated = '$subgroup_new_allocated', unallocated = '$subgroup_new_unallocated' where id = '$subgroup_id'");
+
+                    // Send Email to Auth 1
+                    $sql = mysqli_query($this->db, "SELECT * from admins where id = '$admin_id' ");
+                    $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $mail_body = sendRegistrationEmailToAuthenticatorSpoc($user_name, $email, $password, $rlt['contact_no'], $rlt['email']);
+                    sendEmail($email, "[" . $company_name . "] Registered as Spoc", $mail_body);
+
+                    // Send SMS to spoc
+                    $m = "Dear " . $user_name . ",\n\nYou have been registered as Spoc.\nUsername: " . $email . ".\nPassword: " . $password . ".\nUrl: http://business.taxivaxi.in/\n\n" . "Please call at " . TAXIVAXI_NUMBER . " for any query.\n\nRgrds,\nTaxiVaxi.";
+                    // sendESMS($user_contact, $m);
+
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => mysqli_error($this->db)
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage() . " " . $e->getLine()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+
+    // View Spoc
+    private function viewSpoc()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        $admin_id = $this->_request['admin_id'];
+        if (strtolower($user_type) != "taxivaxi") {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+        $employee_id = $this->_request['spoc_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT e.*, sg.is_radio `subgroup_is_radio`, sg.is_local `subgroup_is_local`, sg.is_outstation `subgroup_is_outstation`, sg.is_bus `subgroup_is_bus`, sg.is_train `subgroup_is_train`, sg.is_hotel `subgroup_is_hotel`, sg.is_flight `subgroup_is_flight`, sg.is_meal `subgroup_is_meal`, sg.unallocated `subgroup_unallocated` from users `e` left join subgroups `sg` on e.subgroup_id = sg.id where e.id = '$employee_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'Employee' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No such Employee Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Edit Spoc
+    private function editSpoc()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        $user_id = $this->_request['user_id'];
+        $user_cid = $this->_request['user_cid'];
+        $user_name = $this->_request['user_name'];
+        $user_contact = $this->_request['user_contact'];
+        $email = $this->_request['email'];
+        $is_radio = $this->_request['is_radio'];
+        $is_local = $this->_request['is_local'];
+        $is_outstation = $this->_request['is_outstation'];
+        $is_bus = $this->_request['is_bus'];
+        $is_train = $this->_request['is_train'];
+        $is_hotel = $this->_request['is_hotel'];
+        $is_flight = $this->_request['is_flight'];
+        $is_meal = $this->_request['is_meal'];
+        $status = $this->_request['status'];
+
+        try {
+            $sql_auth_check = mysqli_query($this->db, "SELECT has_auth_level from admins where id = '$admin_id' ");
+            $rlt_auth_check = mysqli_fetch_array($sql_auth_check, MYSQLI_ASSOC);
+            $has_auth_level = intval($rlt_auth_check['has_auth_level']);
+            if ($has_auth_level == 1) {
+
+                $query = mysqli_query($this->db, "UPDATE users SET user_cid = '$user_cid', user_name='$user_name', user_contact = '$user_contact', email = '$email', is_radio = '$is_radio', is_local = '$is_local',is_outstation = '$is_outstation', is_bus='$is_bus', is_train='$is_train', is_hotel='$is_hotel', is_flight='$is_flight', is_meal='$is_meal', status = $status WHERE id = '$user_id'");
+                if ($query) {
+                    $result = array(
+                        'employee_id' => $user_id,
+                        'message' => 'SPOC Updated Successfully'
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+
+                    $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'Could not edit!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $query = mysqli_query($this->db, "UPDATE users SET user_cid = '$user_cid', user_name='$user_name', email = '$email', user_contact = '$user_contact', status = $status WHERE id = '$user_id'");
+                if ($query) {
+                    $result = array(
+                        'employee_id' => $user_id,
+                        'message' => 'SPOC Updated Successfully'
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => 'Could not edit!!'
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Delete Spoc
+    private function deleteSpoc()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $employee_id = $this->_request['employee_id'];
+
+        try {
+            // Get employee budget
+            $sql = mysqli_query($this->db, "SELECT budget, subgroup_id from users where id = '$employee_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $employee_budget = floatval($rlt['budget']);
+            $subgroup_id = $rlt['subgroup_id'];
+
+            $query = mysqli_query($this->db, "DELETE FROM users WHERE id = $employee_id");
+
+            // get subgroups current allocated and unallocated
+            $sql = mysqli_query($this->db, "SELECT allocated, unallocated from subgroups where id = '$subgroup_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $subgroup_allocated = floatval($rlt['allocated']) - $employee_budget;
+            $subgroup_unallocated = floatval($rlt['unallocated']) + $employee_budget;
+
+            // update subgroups allocated and unallocated
+            $query = mysqli_query($this->db, "UPDATE subgroups SET allocated = '$subgroup_allocated', unallocated = '$subgroup_unallocated' where id = '$subgroup_id'");
+            if ($query) {
+                $result = array(
+                    'group_id' => $group_id,
+                    'message' => 'Employee Deleted Successfully'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // *********************************************************************************************************************//
+    // SPOCS
+    // **************************************************************************************************//
+
+    // ----------------------------------Spoc - Profile------------------------------//
+    private function spoclogin()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username) and ! empty($password)) {
+                /*
+                 * if(filter_var($username, FILTER_VALIDATE_EMAIL))
+                 * {
+                 */
+
+                $sql = mysqli_query($this->db, "SELECT u.*, a.has_auth_level, a.has_assessment_codes, a.has_billing_spoc_auth_level, a.has_billing_admin_auth_level from users `u` left join admins `a` on u.admin_id=a.id  where u.username = '$username' AND u.password = '$enc_pwd'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $user_id = $result['id'];
+
+                    if ($result['logo'] != NULL && $result['logo'] != "") {
+                        $base_url = BASE_URL . "images/users/";
+                        $img_url = $base_url . $result['logo'];
+                        $result['logo'] = $img_url;
+                    } else
+                        $result['logo'] = "";
+                    // If success everythig is good send header as "OK" and user details
+                    if ($result['status'] == '1') {
+                        mysqli_query($this->db, "INSERT into users_access_tokens (user_id, access_token) VALUES ('$user_id', '$token')");
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Your Account has been Deactivated!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => "Invalid Username or Password"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+
+                /*
+                 * }
+                 * else
+                 * {
+                 * $response = array('success' => "0", "error" => "Invalid Username");
+                 * $this->response($this->json($response),200);
+                 * }
+                 */
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username and Password"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function spoclogout()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkEmployee($token_id);
+
+        try {
+            mysqli_query($this->db, "DELETE from users_access_tokens  where access_token = '$token_id'");
+            $sql = mysqli_query($this->db, "select * from users where id = '$user_id' LIMIT 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function employeelogin()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username) and ! empty($password)) {
+                /*
+                 * if(filter_var($username, FILTER_VALIDATE_EMAIL))
+                 * {
+                 */
+
+                $sql = mysqli_query($this->db, "SELECT u.* from people `u` where u.people_email = '$username' AND u.employee_password = '$enc_pwd'");
+
+                if (mysqli_num_rows($sql) > 0) {
+                    $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                    $user_id = $result['id'];
+
+                    
+                    // If success everythig is good send header as "OK" and user details
+                    if ($result['is_active'] == '1') {
+                        mysqli_query($this->db, "INSERT into people_access_tokens (people_id, access_token) VALUES ('$user_id', '$token')");
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Your Account has been Deactivated!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => "Invalid Username or Password"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+
+                /*
+                 * }
+                 * else
+                 * {
+                 * $response = array('success' => "0", "error" => "Invalid Username");
+                 * $this->response($this->json($response),200);
+                 * }
+                 */
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username and Password"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function employeelogout()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkEmployee($token_id);
+
+        try {
+            mysqli_query($this->db, "DELETE from people_access_tokens  where access_token = '$token_id'");
+            $sql = mysqli_query($this->db, "select * from people where id = '$user_id' LIMIT 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Employee By Spoc Id
+    public function employeeBySpoc()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        if ($user_type == 'Taxivaxi') {
+            $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+            $spoc_id = $this->_request['spoc_id'];
+        } else
+            $spoc_id = $this->checkEmployee($token_id);
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from users where id = '$spoc_id' LIMIT 1");
+            $rlt1 = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+            $admin_id = $rlt1['admin_id'];
+            $has_single_employee = $rlt1['has_single_employee'];
+
+            $query = "SELECT * from people where user_id = '$spoc_id' and is_active = 1 order by people_name";
+            //$query = "SELECT * from people where admin_id = '$admin_id' and is_active = 1 order by people_name";
+            
+
+            if ($user_type == 'Taxivaxi') {
+                $query = "SELECT * from people where admin_id = '$admin_id' and is_active = 1 order by people_name";
+            }
+            
+            if($has_single_employee == '1')
+            	$query = "SELECT * from people where user_id = '$spoc_id' and is_active = 1 LIMIT 1";
+            
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) 
+            {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) 
+                {
+                    array_push($result, $rlt);
+                }
+                $result = array('access_token' => $token_id,'Spoc' => $rlt1,'People' => $result);
+                $success = array('success' => "1","error" => "","response" => $result);
+                $this->response($this->json($success), 200);
+            } 
+            else 
+            {
+                $response = array('success' => "0",'error' => 'No Result Found','id' => $admin_id,'Spoc' => $rlt1);
+                $this->response($this->json($response), 200);
+            }
+        } 
+        catch (Exception $e) 
+        {
+            $response = array('success' => "0",'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function getEmployeesByCompany()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        if ($user_type == 'Taxivaxi') {
+            $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+            $admin_id = $this->_request['admin_id'];
+        } else {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+        try {
+            $query = "SELECT * from people where admin_id = '$admin_id' and is_active = 1 order by people_name";
+
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'People' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // ----------------------------------People -Dashboard------------------------------//
+
+    // Get All People with Details
+    private function getAllPeople()
+    {
+        $token_id = $this->_request['access_token'];
+        $is_download = $this->_request['is_download'];
+        $user_type = $this->_request['user_type'];
+
+        $admin_id = 0;
+
+        if ($user_type == 'spoc')
+        {
+			$admin_id = $this->checkEmployee($token_id);
+                }else if($user_type == 'cauthone'){
+                    $admin_id = $this->checkAuthoneGetAdmin($token_id);
+                }
+            
+        else {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+        $is_client = $this->_request['is_client'];
+        try {
+            $query = "SELECT p.*,g.group_name,sg.subgroup_name,s.user_name `spoc_name` 
+					from people `p`
+					left join groups `g` on p.group_id = g.id
+					left join subgroups `sg` on p.subgroup_id = sg.id
+					left join users `s` on p.user_id = s.id";
+            if ($user_type == 'spoc')
+                $query .= " where p.admin_id IN (SELECT admin_id from users where id = '$admin_id') and p.is_active = '1' ORDER BY p.people_name";
+            else
+                $query .= " where p.admin_id ='$admin_id' ORDER BY p.people_name";
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2['Employee Name'] = $rlt['people_name'];
+                    $rlt2['SPOC'] = $rlt['spoc_name'];
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['EMP ID'] = $rlt['people_cid'];
+                    $rlt2['Email'] = $rlt['people_email'];
+                    $rlt2['Contact'] = $rlt['people_contact'];
+                    $rlt2['Age'] = $rlt['age'];
+                    $rlt2['Gender'] = $rlt['gender'];
+                    $rlt2['ID Proof Type'] = $rlt['id_proof_type'];
+                    $rlt2['ID Proof No'] = $rlt['id_proof_no'];
+                    $rlt2['Department'] = $rlt['department'];
+                    $rlt2['Designation'] = $rlt['designation'];
+                    $rlt2['Band'] = $rlt['band'];
+                    $rlt2['Reporting Manager'] = $rlt['reporting_manager_name'];
+                    $rlt2['Home Location'] = $rlt['home_city'];
+
+                    if ($is_download == '1')
+                        array_push($result, $rlt2);
+                    else
+                        array_push($result, $rlt);
+                }
+
+                if ($is_client == '1') {
+                    if (! empty($_POST)) {
+                        /* Useful $_POST Variables coming from the plugin */
+                        $draw = $_POST["draw"]; // counter used by DataTables to ensure that the Ajax returns from server-side processing requests are drawn in sequence by DataTables
+                        $orderByColumnIndex = $_POST['order'][0]['column']; // index of the sorting column (0 index based - i.e. 0 is the first record)
+                        $orderBy = $_POST['columns'][$orderByColumnIndex]['data']; // Get name of the sorting column from its index
+                        $orderType = $_POST['order'][0]['dir']; // ASC or DESC
+                        $start = $_POST["start"]; // Paging first record indicator.
+                        $length = $_POST['length']; // Number of records that the table can display in the current draw
+                        /* END of POST variables */
+
+                        $data = $result;
+
+                        $recordsTotal = count($result);
+                        /* SEARCH CASE : Filtered data */
+                        if (! empty($_POST['search']['value'])) {
+
+                            /* WHERE Clause for searching */
+                            for ($i = 0; $i < count($_POST['columns']); $i ++) {
+                                $column = $_POST['columns'][$i]['data']; // we get the name of each column using its index from POST request
+                                $where[] = "$column like '%" . $_POST['search']['value'] . "%'";
+                            }
+                            $where = "AND " . implode(" OR ", $where); // id like '%searchValue%' or name like '%searchValue%' ....
+                            /* End WHERE */
+
+                            $query = sprintf("SELECT p.*,g.group_name,sg.subgroup_name, s.user_name `spoc_name`
+								        from people `p`
+										left join groups `g` on p.group_id = g.id
+										left join subgroups `sg` on p.subgroup_id = sg.id
+										left join users `s` on p.user_id = s.id
+										where p.admin_id =%s %s", $admin_id, $where); // Search query without limit clause (No pagination)
+
+                            $recordsFiltered = count($this->getData($query)); // Count of search result
+
+                            /* SQL Query for search with limit and orderBy clauses */
+                            $query = sprintf("SELECT p.*,g.group_name,sg.subgroup_name, s.user_name `spoc_name`
+								        from people `p`
+										left join groups `g` on p.group_id = g.id
+										left join subgroups `sg` on p.subgroup_id = sg.id
+										left join users `s` on p.user_id = s.id
+										where p.admin_id =%s %s ORDER BY %s %s LIMIT %d, %d", $admin_id, $where, $orderBy, $orderType, $start, $length);
+                            $data = $this->getData($query);
+                            // $recordsFiltered = count($data);//Count of search result
+                        } /* END SEARCH */
+                        else {
+                            /* SQL Query for search with limit and orderBy clauses */
+                            $query = sprintf("SELECT p.*,g.group_name,sg.subgroup_name, s.user_name `spoc_name`
+								        from people `p`
+										left join groups `g` on p.group_id = g.id
+										left join subgroups `sg` on p.subgroup_id = sg.id
+										left join users `s` on p.user_id = s.id
+										where p.admin_id =%s ORDER BY %s %s LIMIT %d, %d", $admin_id, $orderBy, $orderType, $start, $length);
+                            $data = $this->getData($query);
+                            $recordsFiltered = count($data); // Count of search result
+                        }
+
+                        /* Response to client before JSON encoding */
+                        $response = array(
+                            "draw" => intval($draw),
+                            "recordsTotal" => $recordsTotal,
+                            "recordsFiltered" => $recordsFiltered,
+                            "data" => $data
+                        );
+
+                        echo json_encode($response);
+                        die();
+                    }
+                }
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'People' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    function getData($query)
+    {
+        $result = mysqli_query($this->db, $query);
+        $data = array();
+        foreach ($result as $row) {
+            $data[] = $row;
+        }
+        return $data;
+    }
+
+    // Add People
+    private function addPeople()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+
+        $user_id = $this->_request['user_id']; // Spoc Id
+        $people_cid = $this->_request['people_cid'];
+        $people_name = $this->_request['people_name'];
+        $people_email = $this->_request['people_email'];
+        $people_contact = $this->_request['people_contact'];
+
+        try {
+            // Get details from spoc table (adminid, groupid, subgroupid)
+            $sql = mysqli_query($this->db, "SELECT admin_id, group_id, subgroup_id from users where id = '$user_id' ");
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $group_id = intval($rlt['group_id']);
+            $subgroup_id = intval($rlt['subgroup_id']);
+
+            // Add new people
+            mysqli_query($this->db, "INSERT into people (admin_id,group_id,subgroup_id,user_id,people_cid,people_name,people_contact,people_email) VALUES ('$admin_id','$group_id','$subgroup_id','$user_id','$people_cid','$people_name', '$people_contact','$people_email')");
+            $new_id = mysqli_insert_id($this->db);
+
+            if (! $new_id) {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+
+            $result = array(
+                'people_id' => $new_id,
+                'message' => 'Employee Added Successfully'
+            );
+
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage() . " " . $e->getLine()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // View People
+    private function viewPeople()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        $admin_id = 0;
+
+        if ($user_type == 'spoc')
+            $admin_id = $this->checkEmployee($token_id);
+        else {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+        $people_id = $this->_request['people_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					*
+					from people
+					where id = '$people_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'People' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No such Employee Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Edit People
+    private function editPeople()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        $admin_id = 0;
+
+        if ($user_type == 'spoc')
+            $admin_id = $this->checkEmployee($token_id);
+        else {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+
+        $people_id = $this->_request['people_id'];
+        $people_cid = $this->_request['people_cid'];
+        $people_name = $this->_request['people_name'];
+        $people_contact = $this->_request['people_contact'];
+        $people_email = $this->_request['people_email'];
+        $spoc_id = $this->_request['spoc_id'];
+        $is_active = $this->_request['is_active'];
+        /*
+         * $subgroup_id = $this->_request['subgroup_id'];
+         * $group_id = $this->_request['group_id'];
+         */
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT id from people where (people_cid = '$people_cid' OR people_email = '$people_email') and id != '$people_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $this->sendErrorResponse("Employee with same Employee Id or Email Already Exist");
+            }
+
+            $sql = mysqli_query($this->db, "SELECT group_id,subgroup_id from users where id = '$spoc_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $group_id = $rlt['group_id'];
+                $subgroup_id = $rlt['subgroup_id'];
+            } else {
+                $this->sendErrorResponse("SPOC Not Valid");
+            }
+
+            $query = mysqli_query($this->db, "UPDATE people SET people_cid = '$people_cid', people_contact = '$people_contact', people_name='$people_name', people_email = '$people_email', user_id = '$spoc_id', subgroup_id='$subgroup_id',group_id='$group_id',is_active='$is_active' WHERE id = '$people_id'");
+            if ($query) {
+                $sqlp = mysqli_query($this->db, "SELECT p.*, g.group_name, sg.subgroup_name,
+					s.user_name `spoc_name` from people `p`
+					left join groups `g` on p.group_id = g.id
+					left join subgroups `sg` on p.subgroup_id = sg.id
+					left join users `s` on p.user_id = s.id
+					where p.id ='$people_id'");
+
+                $people_details = mysqli_fetch_array($sqlp, MYSQLI_ASSOC);
+                $result = array(
+                    'people_id' => $people_id,
+                    'message' => 'Employee Updated Successfully',
+                    'People' => $people_details
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Could not edit!!'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // Delete People
+    private function deletePeople()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $people_id = $this->_request['people_id'];
+
+        try {
+            $query = mysqli_query($this->db, "DELETE FROM people WHERE id = $people_id");
+
+            if ($query) {
+                $result = array(
+                    'people_id' => $people_id,
+                    'message' => 'Employee Deleted Successfully'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // *********************************************************************************************************************//
+    // Sub-Group Auth (Level 1)
+    // **************************************************************************************************//
+    private function authonelogin()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username) and ! empty($password)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT sa.*, sg.budget, sg.is_radio, sg.is_local, sg.is_outstation, sg.is_bus, sg.is_train, sg.is_hotel, sg.is_flight, sg.is_frro, a.has_auth_level, a.has_assessment_codes, a.has_billing_spoc_auth_level, a.has_billing_admin_auth_level from subgroup_authenticater `sa` left join subgroups `sg` on sa.subgroup_id = sg.id left join admins `a` on sa.admin_id=a.id where sa.status = 1 and sa.email = '$username' AND sa.password = '$enc_pwd' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+                        if ($result['status'] == '0') {
+                            $response = array(
+                                'success' => "0",
+                                "error" => "You are not allowed to login into system"
+                            );
+                            $this->response($this->json($response), 200);
+                        }
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "INSERT into subgroup_authenticater_acess_tokens (subgroup_authenticater_id, access_token) VALUES ('$user_id', '$token')");
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Invalid Username or Password"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username and Password"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function authonelogout()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkAuthone($token_id);
+
+        try {
+            mysqli_query($this->db, "DELETE from subgroup_authenticater_acess_tokens  where access_token = '$token_id'");
+            $sql = mysqli_query($this->db, "select * from subgroup_authenticater where id = '$user_id' LIMIT 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function authtwologin()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            if (! empty($username) and ! empty($password)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT ga.*, g.budget, g.is_radio, g.is_local, g.is_outstation, g.is_bus, g.is_train, a.has_auth_level, a.has_assessment_codes, a.has_billing_spoc_auth_level, a.has_billing_admin_auth_level from group_authenticater `ga` left join groups `g` on ga.group_id = g.id left join admins `a` on g.admin_id=a.id where ga.email = '$username' AND ga.password = '$enc_pwd' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "INSERT into group_authenticater_access_tokens (group_authenticater_id, access_token) VALUES ('$user_id', '$token')");
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Invalid Username or Password"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username and Password"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function authtwologout()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkAuthtwo($token_id);
+
+        try {
+            mysqli_query($this->db, "DELETE from group_authenticater_access_tokens where access_token = '$token_id'");
+            $sql = mysqli_query($this->db, "select * from group_authenticater where id = '$user_id' LIMIT 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function taxivaxiforgot()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+
+        $password = randomPassword();
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT * from taxivaxi_admins where username = '$username' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        $tsql = mysql_query("SELECT * from taxivaxi_admins where username = '$username'");
+                        $tresult = mysqli_fetch_array($tsql, MYSQLI_ASSOC);
+                        $tpassword = $tresult['password'];
+                        mysqli_query($this->db, "UPDATE taxivaxi_admins set old_password = '$tpassword' where username = '$username'");
+                        mysqli_query($this->db, "UPDATE taxivaxi_admins set password = '$enc_pwd' where username = '$username'");
+
+                        $details['name'] = 'Admin';
+                        $details['password'] = $password;
+
+                        $mail_body = forgotPasswordMail($details);
+                        sendEmail($result['email'], "Password Reset!!", $mail_body);
+
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Not such Email exisis with us!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username/Email"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function spocforgot()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+
+        $password = randomPassword();
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT * from users where username = '$username' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+                        $user_password = $result['password'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "UPDATE users set old_password = '$user_password' where username = '$username'");
+                        mysqli_query($this->db, "UPDATE users set password = '$enc_pwd' where username = '$username'");
+
+                        $details['name'] = $result['user_name'];
+                        $details['password'] = $password;
+
+                        $mail_body = forgotPasswordMail($details);
+                        sendEmail($result['email'], "Password Reset!!", $mail_body);
+
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Not such Email exisis with us!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username/Email"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function adminforgot()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+
+        $password = randomPassword();
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT * from admin_logins where email = '$username' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+                        $user_password = $result['password'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "UPDATE admin_logins set old_password = '$user_password' where email = '$username'");
+                        mysqli_query($this->db, "UPDATE admin_logins set password = '$enc_pwd' where email = '$username'");
+
+                        $details['name'] = $result['name'];
+                        $details['password'] = $password;
+
+                        $mail_body = forgotPasswordMail($details);
+                        sendEmail($result['email'], "Password Reset!!", $mail_body);
+
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Not such Email exisis with us!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Email"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username/Email"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function authoneforgot()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+
+        $password = randomPassword();
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT * from subgroup_authenticater where email = '$username' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+                        $user_password = $result['password'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "UPDATE subgroup_authenticater set old_password = '$user_password' where email = '$username'");
+                        mysqli_query($this->db, "UPDATE subgroup_authenticater set password = '$enc_pwd' where email = '$username'");
+
+                        $details['name'] = $result['name'];
+                        $details['password'] = $password;
+
+                        $mail_body = forgotPasswordMail($details);
+                        sendEmail($result['email'], "Password Reset!!", $mail_body);
+
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Not such Email exisis with us!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username/Email"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function authtwoforgot()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+
+        $password = randomPassword();
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+                    $sql = mysqli_query($this->db, "SELECT * from group_authenticater where email = '$username' LIMIT 1");
+
+                    if (mysqli_num_rows($sql) > 0) {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+                        $user_password = $result['password'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "UPDATE group_authenticater set old_password = '$user_password' where email = '$username'");
+                        mysqli_query($this->db, "UPDATE group_authenticater set password = '$enc_pwd' where email = '$username'");
+
+                        $details['name'] = $result['name'];
+                        $details['password'] = $password;
+
+                        $mail_body = forgotPasswordMail($details);
+                        sendEmail($result['email'], "Password Reset!!", $mail_body);
+
+                        $result = array(
+                            'access_token' => $token,
+                            'user' => $result
+                        );
+                        $success = array(
+                            'success' => "1",
+                            "error" => "",
+                            "response" => $result
+                        );
+                        $this->response($this->json($success), 200);
+                    } else {
+                        $response = array(
+                            'success' => "0",
+                            'error' => "Not such Email exisis with us!!"
+                        );
+                        $this->response($this->json($response), 200);
+                    }
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        "error" => "Invalid Username"
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Username/Email"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    // *********************************************************************************************************************//
+    // Taxivaxi Portal
+    // **************************************************************************************************//
+    private function taxivaxilogin()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $username = $this->_request['username'];
+        $password = $this->_request['password'];
+        $http_user_agent = $this->_request['http_user_agent'];
+        $ip = $this->_request['ip'];
+
+        $enc_pwd = md5($password);
+
+        $token = uniqid(mt_rand(), true);
+        $token = md5(uniqid(mt_rand(), true));
+
+        try {
+            // Input validations
+            if (! empty($username) and ! empty($password)) {
+                if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+
+					$query = "SELECT * from taxivaxi_admins where email = '$username' AND password = '$enc_pwd' LIMIT 1";
+                    $sql = mysqli_query($this->db, $query);
+					
+					//$response = array('success' => "0", 'error' => mysqli_error($this->db));
+                    //$this->response($this->json($response), 200);
+                        
+                    if (mysqli_num_rows($sql) > 0) 
+                    {
+                        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                        $user_id = $result['id'];
+
+                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                            $base_url = BASE_URL . "images/users/";
+                            $img_url = $base_url . $result['logo'];
+                            $result['logo'] = $img_url;
+                        } else
+                            $result['logo'] = "";
+                        // If success everythig is good send header as "OK" and user details
+                        mysqli_query($this->db, "INSERT into taxivaxi_admins_access_tokens (taxivaxi_admin_id, access_token, http_user_agent, ip) VALUES ('$user_id', '$token','$http_user_agent','$ip')");
+                        $result = array('access_token' => $token, 'user' => $result);
+                        $success = array('success' => "1", "error" => "", "response" => $result);
+                        $this->response($this->json($success), 200);
+                    } 
+                    else 
+                    {
+                        $response = array('success' => "0", 'error' => "Invalid Username or Password");
+                        $this->response($this->json($response), 200);
+                    }
+                } 
+                else 
+                {
+                    $response = array('success' => "0", "error" => "Invalid Username");
+                    $this->response($this->json($response), 200);
+                }
+            } 
+            else 
+            {
+                $response = array('success' => "0", "error" => "Please Enter Username and Password");
+                $this->response($this->json($response), 200);
+            }
+        } 
+        catch (Exception $e) 
+        {
+            $response = array('success' => "0",'error' => $e->getMessage());
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array('success' => "0", "error" => "Please Enter Username and Password");
+        $this->response($this->json($response), 200);
+    }
+
+    private function taxivaxilogout()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            mysqli_query($this->db, "DELETE from taxivaxi_admins_access_tokens  where access_token = '$token_id'");
+            $sql = mysqli_query($this->db, "select * from taxivaxi_admins where id = '$user_id' LIMIT 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            }
+            $response = array(
+                'success' => "1",
+                'error' => "",
+                "response" => $result
+            );
+            $this->response($this->json($response), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function _addTaxi($operator_id, $taxi_reg_no, $taxi_model_id, $taxi_type_id)
+    {
+        $sql = mysqli_query($this->db, "INSERT INTO operator_taxis (operator_id, reg_no, taxi_model_id, taxi_type_id) VALUES ('$operator_id','$taxi_reg_no','$taxi_model_id','$taxi_type_id') ON DUPLICATE KEY UPDATE taxi_model_id='$taxi_model_id'");
+        $taxi_id = mysqli_insert_id($this->db);
+        if (! $taxi_id)
+            return 0;
+        else
+            return $taxi_id;
+    }
+
+    private function _addDriver($operator_id, $driver_name, $driver_contact)
+    {
+        $sql = mysqli_query($this->db, "INSERT INTO operator_drivers (operator_id, driver_name, driver_contact) VALUES ('$operator_id','$driver_name','$driver_contact') ON DUPLICATE KEY UPDATE driver_name='$driver_name'");
+        $driver_id = mysqli_insert_id($this->db);
+        if (! $driver_id)
+            return 0;
+        else
+            return $driver_id;
+    }
+
+    private function reportOperatorIssue()
+    {
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $booking_id = $this->_request['booking_id'];
+        $operator_issue_description = $this->_request['operator_issue_description'];
+        $operator_penalty = $this->_request['operator_penalty'];
+
+        try {
+            mysqli_query($this->db, "UPDATE bookings SET
+					operator_issue_description='$operator_issue_description',
+					operator_penalty='$operator_penalty',
+					has_operator_issue=1
+					where id='$booking_id'");
+
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => "Update Successfully"
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    // -----------------------------------------Utility-----------------------------------//
+    private function getAllCities()
+    {
+        $token_id = $this->_request['access_token'];
+        $user = $this->_request['user'];
+
+        if ($user == "Taxivaxi") {
+            $auth_id = $this->checkTaxivaxiAdmin($token_id);
+            $query = "select * from cities order by name";
+        } elseif ($user == 'cadmin') {
+            $admin = $this->checkAdmin($token_id);
+            $auth_id = $admin['admin_id'];
+            $query = "select * from cities where id in (select city_id from rates where admin_id = '$auth_id') ORDER BY name";
+        } else {
+            $employee_id = $this->checkEmployee($token_id);
+            $sql3 = mysqli_query($this->db, "SELECT admin_id FROM users where id='$employee_id'");
+            $result3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+            $admin_id = $result3['admin_id'];
+            $query = "select * from cities where id in (select city_id from rates where admin_id = '$admin_id') ORDER BY name";
+        }
+
+        try {
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    array_push($result, $rlt);
+                    // $result[] = $rlt;
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Cities' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+	private function getAllAssessmentCities()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        $admin_id = $this->_request['admin_id'];
+
+		//Authenticate User with user_type
+		switch($user_type)
+		{
+			case 'spoc':
+			{
+				$auth_id = $this->checkEmployee($token_id);
+				break;
+			}
+			case 'taxivaxi':
+			{
+				$auth_id = $this->checkTaxivaxiAdmin($token_id);
+				break;
+			}
+		}
+		
+        $query = "SELECT * from assessment_cities where admin_id = '$admin_id'";
+
+        try 
+        {
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) 
+            {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) 
+                {
+                    array_push($result, $rlt);
+                }
+                $result = array('access_token' => $token_id, 'Cities' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } 
+            else 
+            {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } 
+        catch (Exception $e) 
+        {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function getAllTaxiTypes()
+    {
+        $token_id = $this->_request['access_token'];
+        // $employee_id = $this->checkEmployee($token_id);
+
+        $admin_id = $this->_request['admin_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "select * from taxi_types");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    array_push($result, $rlt);
+                    // $result[] = $rlt;
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'TaxiTypes' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getRateByCityAndTaxi()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        if ($user_type != 'Taxivaxi')
+            $employee_id = $this->checkEmployee($token_id);
+        $city_id = $this->_request['city_id'];
+        $taxi_type_id = $this->_request['taxi_type_id'];
+        $admin_id = $this->_request['admin_id'];
+        $tour_type = $this->_request['tour_type'];
+        try {
+            $sql = mysqli_query($this->db, "select * from rates  where city_id='$city_id' and taxi_type_id='$taxi_type_id' and admin_id='$admin_id' and tour_type = '$tour_type'");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Pkages' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function invoiceStatusBilled()
+    {
+        $token_id = $this->_request['access_token'];
+        $invoice_ids = rtrim($this->_request['invoice_ids'], ",");
+        $booking_ids = rtrim($this->_request['booking_ids'], ",");
+        $tour_type = $this->_request['tour_type'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $invoice_count = count(explode(",", $invoice_ids));
+
+        $sql_query2 = "SELECT SUM(sub_total) AS `sub_total` FROM invoice WHERE id IN(" . $invoice_ids . ")";
+        $sql = mysqli_query($this->db, $sql_query2);
+        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $sum_amount = $result['sub_total'];
+
+        $bk_id = intval(explode(",", $booking_ids)[0]);
+        $sql_query3 = "SELECT b.admin_id, a.corporate_code FROM bookings `b` left join admins `a` on b.admin_id=a.id WHERE b.id='$bk_id'";
+        $sql3 = mysqli_query($this->db, $sql_query3);
+        $result3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+        $admin_id = intval($result3['admin_id']);
+        $corporate_code = $result3['corporate_code'];
+
+        $po_date = date('Y-m-d', time());
+        $po_number = '';
+
+        if ($admin_id == '24') // HCL
+        {
+            $po_number = '7000044318';
+            $po_date = '2017-12-06';
+        }
+
+        mysqli_query($this->db, "INSERT INTO bills(invoice_ids, booking_ids, bill_amount, bill_type, admin_id, invoice_count, po_number, po_date) VALUES ('$invoice_ids', '$booking_ids', '$sum_amount', '$tour_type', '$admin_id', '$invoice_count','$po_number','$po_date')");
+        $bill_id = (string) mysqli_insert_id($this->db);
+        $b_id = intval($bill_id);
+
+        $bill_ref_no = $corporate_code . "BILL" . str_pad($b_id, 4, "0", STR_PAD_LEFT);
+        $sql_query = "UPDATE bills SET bill_reference_no='" . $bill_ref_no . "' WHERE id=" . $bill_id;
+        $query = mysqli_query($this->db, $sql_query);
+
+        $sql_query = "UPDATE invoice SET previous_status=status, status=4, bill_id=" . $bill_id . ", is_billed=1 WHERE id IN(" . $invoice_ids . ")";
+        $query = mysqli_query($this->db, $sql_query);
+
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => $result['sub_total'],
+            "bill_id" => $bill_ref_no
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    public function businvoiceStatusBilled()
+    {
+        $token_id = $this->_request['access_token'];
+        $invoice_ids = rtrim($this->_request['invoice_ids'], ",");
+        $booking_ids = rtrim($this->_request['booking_ids'], ",");
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $sql_query2 = "SELECT SUM(sub_total) AS `sub_total` FROM bus_invoice WHERE id IN(" . $invoice_ids . ")";
+        $sql = mysqli_query($this->db, $sql_query2);
+        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $sum_amount = $result['sub_total'];
+
+        $bk_id = explode(",", $booking_ids)[0];
+        $sql_query3 = "SELECT b.admin_id, a.corporate_code FROM bus_bookings `b` left join admins `a` on b.admin_id=a.id WHERE b.id='$bk_id'";
+        $sql3 = mysqli_query($this->db, $sql_query3);
+        $result = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+        $admin_id = $result['admin_id'];
+        $corporate_code = $result['corporate_code'];
+
+        mysqli_query($this->db, "INSERT INTO bills(invoice_ids, booking_ids, bill_amount, bill_type, admin_id) VALUES ('$invoice_ids', '$booking_ids', '$sum_amount', 3, '$admin_id')");
+        $bill_id = (string) mysqli_insert_id($this->db);
+
+        $sql_query = "UPDATE bus_invoice SET previous_status=status, status=4, bill_id=" . $bill_id . ", is_billed=1 WHERE id IN(" . $invoice_ids . ")";
+        $query = mysqli_query($this->db, $sql_query);
+
+        $bill_ref_no = $corporate_code . "BILL" . str_pad($bill_id, 4, "0", STR_PAD_LEFT);
+        $sql_query = "UPDATE bills SET bill_reference_no='" . $bill_ref_no . "' WHERE id=" . $bill_id;
+        $query = mysqli_query($this->db, $sql_query);
+
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => $result['sub_total'],
+            "bill_id" => $bill_ref_no
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    public function createBillTrainInvoice()
+    {
+        $token_id = $this->_request['access_token'];
+        $invoice_ids = rtrim($this->_request['invoice_ids'], ",");
+        $invoice_count = count(explode(',', $invoice_ids));
+        $booking_ids = rtrim($this->_request['booking_ids'], ",");
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $sql_query2 = "SELECT SUM(sub_total) AS `sub_total` FROM train_invoice WHERE id IN(" . $invoice_ids . ")";
+        $sql = mysqli_query($this->db, $sql_query2);
+        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+        $sum_amount = $result['sub_total'];
+
+        $bk_id = explode(",", $booking_ids)[0];
+        $sql_query3 = "SELECT b.admin_id, a.corporate_code FROM train_bookings `b` left join admins `a` on b.admin_id=a.id WHERE b.id='$bk_id'";
+        $sql3 = mysqli_query($this->db, $sql_query3);
+        $result = mysqli_fetch_array($sql3, MYSQLI_ASSOC);
+        $admin_id = $result['admin_id'];
+        $corporate_code = $result['corporate_code'];
+
+        mysqli_query($this->db, "INSERT INTO bills(invoice_ids, booking_ids, bill_amount, bill_type, admin_id, invoice_count) VALUES ('$invoice_ids', '$booking_ids', '$sum_amount', 4, '$admin_id','$invoice_count')");
+        $bill_id = (string) mysqli_insert_id($this->db);
+
+        $sql_query = "UPDATE train_invoice SET previous_status=status, status=4, bill_id=" . $bill_id . ", is_billed=1 WHERE id IN(" . $invoice_ids . ")";
+        $query = mysqli_query($this->db, $sql_query);
+
+        $bill_ref_no = $corporate_code . "BILL" . str_pad($bill_id, 4, "0", STR_PAD_LEFT);
+        $sql_query = "UPDATE bills SET bill_reference_no='" . $bill_ref_no . "' WHERE id=" . $bill_id;
+        $query = mysqli_query($this->db, $sql_query);
+
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => $result['sub_total'],
+            "bill_id" => $bill_ref_no
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    public function invoiceStatusPaid()
+    {
+        $token_id = $this->_request['access_token'];
+        $invoice_ids = rtrim($this->_request['invoice_ids'], ",");
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $sql_query = "UPDATE invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+        $query = mysqli_query($this->db, $sql_query);
+
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => $result['sub_total'],
+            "bill_id" => $sql_query
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    private function getAllBills()
+    {
+        $token_id = $this->_request['access_token'];
+        $paid_status = intval($this->_request['type']);
+        $user = $this->_request['user'];
+
+        try {
+            if ($user == 'Admin') {
+                $admin = $this->checkAdmin($token_id);
+                $auth_id = $admin['admin_id'];
+                $sql = mysqli_query($this->db, "SELECT b.*, a.corporate_code FROM bills `b` left join admins `a` on b.admin_id=a.id WHERE b.admin_id='$auth_id' ORDER BY created_at desc");
+            } elseif ($user == 'Taxivaxi') {
+                $sql = mysqli_query($this->db, "SELECT b.*, a.corporate_code, a.corporate_name FROM bills `b` left join admins `a` on b.admin_id=a.id WHERE b.created_at > '2018-01-01' AND b.is_paid=$paid_status");
+            }
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    switch ($rlt['bill_type']) {
+                        case '0':
+                            {
+                                $rlt['bill_type_str'] = 'Radio';
+                                break;
+                            }
+                        case '1':
+                            {
+                                $rlt['bill_type_str'] = 'Local';
+                                break;
+                            }
+                        case '2':
+                            {
+                                $rlt['bill_type_str'] = 'Outstation';
+                                break;
+                            }
+                        case '3':
+                            {
+                                $rlt['bill_type_str'] = 'Bus';
+                                break;
+                            }
+                        case '4':
+                            {
+                                $rlt['bill_type_str'] = 'Train';
+                                break;
+                            }
+                        case '5':
+                            {
+                                $rlt['bill_type_str'] = 'Hotel';
+                                break;
+                            }
+                        case '6':
+                            {
+                                $rlt['bill_type_str'] = 'Flight';
+                                break;
+                            }
+                        case '7':
+                            {
+                                $rlt['bill_type_str'] = 'Meal';
+                                break;
+                            }
+                        case '8':
+                            {
+                                $rlt['bill_type_str'] = 'Water Bottle';
+                                break;
+                            }
+                        case '9':
+                            {
+                                $rlt['bill_type_str'] = 'Reverse Logistics';
+                                break;
+                            }
+                        case '10':
+                            {
+                                $rlt['bill_type_str'] = 'Warehouse';
+                                break;
+                            }
+                        case '11':
+                            {
+                                $rlt['bill_type_str'] = 'Travel';
+                                break;
+                            }
+                    }
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bills' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllRates()
+    {
+        $token_id = $this->_request['access_token'];
+        $user = $this->_request['user'];
+        $is_download = $this->_request['is_download'];
+
+        try {
+            if ($user == 'Admin') // If User is Company Admin
+            {
+                $admin = $this->checkAdmin($token_id);
+                $admin_id = $admin['admin_id'];
+                $sql = mysqli_query($this->db, "SELECT r.*, c.name `city_name`, t.name `taxi_type`, a.corporate_name FROM rates `r` left join cities `c` on r.city_id=c.id left join taxi_types `t` on r.taxi_type_id = t.id left join admins `a` on r.admin_id = a.id WHERE r.admin_id='$admin_id' ");
+            } elseif ($user == 'Taxivaxi') // If User is TaxiVaxi Admin
+            {
+                $admin_id = '';
+                $sql = mysqli_query($this->db, "SELECT r.*, c.name `city_name`, t.name `taxi_type`, a.corporate_name FROM rates `r` left join cities `c` on r.city_id=c.id left join taxi_types `t` on r.taxi_type_id = t.id left join admins `a` on r.admin_id = a.id");
+            }
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2['Company Name'] = $rlt['corporate_name'];
+                    $rlt2['Package Name'] = $rlt['package_name'];
+                    $rlt2['City Id'] = $rlt['city_id'];
+                    $rlt2['City Name'] = $rlt['city_name'];
+                    $rlt2['Taxi Type Id'] = $rlt['taxi_type_id'];
+                    $rlt2['Taxi Type'] = $rlt['taxi_type'];
+                    $rlt2['Base Rate'] = $rlt['base_rate'];
+                    $rlt2['Kms Included'] = $rlt['kms'];
+                    $rlt2['Hours Included'] = $rlt['hours'];
+                    $rlt2['Rate Per Km'] = $rlt['km_rate'];
+                    $rlt2['Rate Per Hour'] = $rlt['hour_rate'];
+                    $rlt2['Driver Charge'] = $rlt['night_rate'];
+
+                    if ($is_download == '1')
+                        array_push($result, $rlt2);
+                    else
+                        array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Rates' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllOperators()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try 
+        {
+            $sql = mysqli_query($this->db, "SELECT * FROM operators");
+
+            if (mysqli_num_rows($sql) > 0) 
+            {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) 
+                {
+                	
+                	array_push($result, $rlt);
+                }
+                $result = array('access_token' => $token_id, 'Operators' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } 
+            else 
+            {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } 
+        catch (Exception $e) 
+        {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllCompanies()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * FROM admins");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                // var_dump($result);
+                $result = array(
+                    'access_token' => $token_id,
+                    'Companies' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function billStatusPaid()
+    {
+        $token_id = $this->_request['access_token'];
+        $bill_id = $this->_request['bill_id'];
+        $bill_type = $this->_request['bill_type'];
+        $payment_date = $this->_request['payment_date'];
+        $payment_amount = $this->_request['payment_amount'];
+        $payment_mode = $this->_request['payment_mode'];
+        $payment_account_no = $this->_request['payment_account_no'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $sql_query = "UPDATE bills SET
+				is_paid=1, payment_date='$payment_date', payment_amount='$payment_amount',
+				payment_mode='$payment_mode', payment_account_no='$payment_account_no'
+				WHERE id='$bill_id'";
+        $query = mysqli_query($this->db, $sql_query);
+
+        $invoice_ids = '';
+        $sql = mysqli_query($this->db, "SELECT invoice_ids FROM bills WHERE id IN (" . $bill_id . ")");
+        if (mysqli_num_rows($sql) > 0) {
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC))
+                $invoice_ids = $invoice_ids . $rlt['invoice_ids'] . ",";
+        }
+        $invoice_ids = rtrim($invoice_ids, ",");
+
+        $sql_query2 = '';
+        if ($bill_type == '3')
+            $sql_query2 = "UPDATE bus_invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+        else
+            $sql_query2 = "UPDATE invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+        $query2 = mysqli_query($this->db, $sql_query2);
+
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => "Success"
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    public function editBill()
+    {
+        $token_id = $this->_request['access_token'];
+        $bill_id = $this->_request['bill_id'];
+        $billing_entity = $this->_request['billing_entity'];
+        $bill_reference_no = $this->_request['bill_reference_no'];
+        $bill_copy = $this->_request['bill_copy'];
+        $add_payment = $this->_request['add_payment'];
+        $payment_date = $this->_request['payment_date'];
+        $payment_amount = $this->_request['payment_amount'];
+        $payable_amount = $this->_request['payable_amount'];
+        $payment_mode = $this->_request['payment_mode'];
+        $payment_account_no = $this->_request['payment_reference_no'];
+        $tds = $this->_request['tds'];
+        $is_paid = $this->_request['is_paid'];
+
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $outstanding_amount = $payable_amount;
+
+        $sql = mysqli_query($this->db, "SELECT b.*, a.billing_name, a.billing_address_line1, a.billing_address_line2, a.billing_address_line3, a.corporate_code FROM bills `b` left join admins `a` on b.admin_id=a.id WHERE b.id='$bill_id'");
+
+        if (mysqli_num_rows($sql) > 0) {
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $outstanding_amount = $rlt['outstanding_amount'];
+            $outstanding_amount = $outstanding_amount - $payment_amount;
+
+            $sql_query = "UPDATE bills SET
+					tds = '$tds', billing_entity = '$billing_entity', bill_reference_no = '$bill_reference_no', payable_amount = '$payable_amount', bill_copy = '$bill_copy'
+					WHERE id='$bill_id'";
+
+            if ($add_payment == '1') {
+                mysqli_query($this->db, "INSERT INTO bill_payments (bill_id,payment_amount,payment_date,payment_mode,payment_reference_no) VALUES ($bill_id,'$payment_amount','$payment_date','$payment_mode','$payment_account_no')");
+
+                $sql_query = "UPDATE bills SET
+					is_paid='$is_paid', payment_date='$payment_date', payment_amount= '$payment_amount', tds = '$tds', 
+					payment_mode='$payment_mode', payment_account_no='$payment_account_no', billing_entity = '$billing_entity', bill_reference_no = '$bill_reference_no', outstanding_amount = '$outstanding_amount'
+					WHERE id='$bill_id'";
+            }
+
+            $query = mysqli_query($this->db, $sql_query);
+
+            if ($is_paid == '1') {
+                $invoice_ids = '';
+                $sql = mysqli_query($this->db, "SELECT invoice_ids FROM bills WHERE id IN (" . $bill_id . ")");
+                if (mysqli_num_rows($sql) > 0) {
+                    while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC))
+                        $invoice_ids = $invoice_ids . $rlt['invoice_ids'] . ",";
+                }
+                $invoice_ids = rtrim($invoice_ids, ",");
+
+                $sql_query2 = '';
+
+                if ($bill_type == '6')
+                    $sql_query2 = "UPDATE flight_invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+                elseif ($bill_type == '5')
+                    $sql_query2 = "UPDATE hotel_invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+                elseif ($bill_type == '4')
+                    $sql_query2 = "UPDATE train_invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+                elseif ($bill_type == '3')
+                    $sql_query2 = "UPDATE bus_invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+                else
+                    $sql_query2 = "UPDATE invoice SET previous_status=status, status=5, is_paid=1 WHERE id IN(" . $invoice_ids . ")";
+                $query2 = mysqli_query($this->db, $sql_query2);
+            }
+
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => "Success"
+            );
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array(
+                'success' => "0",
+                'error' => "Bill Not Found"
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function viewBill()
+    {
+        $token_id = $this->_request['access_token'];
+        $bill_id = $this->_request['bill_id'];
+        // $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $sql = mysqli_query($this->db, "SELECT b.*, a.billing_name, a.billing_address_line1, a.billing_address_line2, a.billing_address_line3, a.corporate_code FROM bills `b` left join admins `a` on b.admin_id=a.id WHERE b.id='$bill_id'");
+        $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+        $invoice_ids = $result['invoice_ids'];
+
+        $result2 = array();
+        $sql2 = '';
+        if ($result['bill_type'] == '3')
+            $sql2 = mysqli_query($this->db, "SELECT b.reference_no,i.* FROM bus_invoice `i` left join bus_bookings `b` on b.invoice_id = i.id WHERE i.id IN ($invoice_ids)");
+        elseif ($result['bill_type'] == '4')
+            $sql2 = mysqli_query($this->db, "SELECT b.reference_no,i.* FROM train_invoice `i` left join train_bookings `b` on b.invoice_id = i.id WHERE i.id IN (" . (string) $result['invoice_ids'] . ")");
+        elseif ($result['bill_type'] == '5')
+            $sql2 = mysqli_query($this->db, "SELECT b.reference_no,i.* FROM hotel_invoice `i` left join hotel_bookings `b` on b.invoice_id = i.id WHERE i.id IN (" . (string) $result['invoice_ids'] . ")");
+        elseif ($result['bill_type'] == '6')
+            $sql2 = mysqli_query($this->db, "SELECT b.reference_no,i.* FROM flight_invoice `i` left join flight_bookings `b` on b.invoice_id = i.id WHERE i.id IN (" . (string) $result['invoice_ids'] . ")");
+        else
+            $sql2 = mysqli_query($this->db, "SELECT b.reference_no,i.* FROM invoice `i` left join bookings `b` on b.invoice_id = i.id WHERE i.id IN ($invoice_ids)");
+
+        while ($rlt = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+            array_push($result2, $rlt);
+        }
+
+        $result_s = array(
+            'access_token' => $token_id,
+            'Bill' => $result,
+            'Invoices' => $result2
+        );
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => $result_s
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    // End Billing
+    private function addAssessmentCode()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin = $this->checkAdmin($token_id);
+        $admin_id = $admin['admin_id'];
+        $assessment_code = $this->_request['assessment_code'];
+        $code_desc = mysqli_escape_string($this->db, $this->_request['code_desc']);
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        $service_from_date = $this->_request['service_from_date'];
+        $service_from_date .= ' 00:00:00';
+        $service_to_date = $this->_request['service_to_date'];
+        $service_to_date .= ' 23:59:59';
+        try {
+
+            $sql = mysqli_query($this->db, "SELECT id from assessment_codes where assessment_code = '$assessment_code' and ((('$from_date' between from_date and to_date) OR ('$to_date' between from_date and to_date)) OR is_active = 1)");
+            if (mysqli_num_rows($sql) > 0) {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'Assessment Code ' . $assessment_code . ' already exist'
+                );
+                $this->response($this->json($response), 200);
+            }
+            try {
+                mysqli_query($this->db, "INSERT into assessment_codes (assessment_code, code_desc, from_date, to_date, service_from_date, service_to_date, admin_id) VALUES ('$assessment_code', '$code_desc', '$from_date', '$to_date', '$service_from_date', '$service_to_date', '$admin_id')");
+                $id = mysqli_insert_id($this->db);
+                if ($id) {
+                    $result = array(
+                        'access_token' => $token_id,
+                        'message' => 'Assessment Code Added Successfully!'
+                    );
+                    $success = array(
+                        'success' => "1",
+                        "error" => "",
+                        "response" => $result
+                    );
+                    $this->response($this->json($success), 200);
+                } else {
+                    $response = array(
+                        'success' => "0",
+                        'error' => mysqli_error($this->db)
+                    );
+                    $this->response($this->json($response), 200);
+                }
+            } catch (Exception $e) {
+                $response = array(
+                    'success' => "0",
+                    'error' => $e->getMessage()
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    /* Core Integra */
+    private function cilogin()
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        $password = $this->_request['password'];
+
+        try {
+            if ($password == '2FZTQVr4YV6XpJRX') {
+                $response = array(
+                    'success' => "0",
+                    "error" => "",
+                    'message' => 'Login Successfull'
+                );
+                $this->response($this->json($response), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    "error" => "Please Enter Valid Password"
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        // If invalid inputs "Bad Request" status message and reason
+        $response = array(
+            'success' => "0",
+            "error" => "Please Enter Username and Password"
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function getAllCITaxiInvoices()
+    {
+        $token_id = $this->_request['access_token'];
+
+        if ($token_id != '2FZTQVr4YV6XpJRX') {
+            $response = array(
+                'success' => "0",
+                'error' => 'You are not authorized to this page'
+            );
+            $this->response($this->json($response), 200);
+        }
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					b.*,
+					i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`, i.bill_id, i.accepted_by, i.rejected_by,bills.created_at `bill_raised`,bills.payment_date,bills.payment_account_no `payment_ref_no`,i.created `invoice_created`,
+					u.user_cid, u.user_name,
+					a.corporate_code
+					from bookings `b`
+					left join user_bookings `ub` on ub.booking_id = b.id
+					left join invoice `i` on b.invoice_id = i.id
+					left join bills on i.bill_id = bills.id
+					left join users `u` on ub.user_id = u.id
+					left join admins `a` on b.admin_id=a.id
+					where b.is_invoice = '1' and b.admin_id = '1' and i.status = '5'
+					order by b.id desc");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllCIBusInvoices()
+    {
+        $token_id = $this->_request['access_token'];
+
+        if ($token_id != '2FZTQVr4YV6XpJRX') {
+            $response = array(
+                'success' => "0",
+                'error' => 'You are not authorized to this page'
+            );
+            $this->response($this->json($response), 200);
+        }
+        try {
+            $sql = mysqli_query($this->db, "SELECT
+					b.*,
+					i.sub_total `bill_amount`, i.status `invoice_status`, i.previous_status `invoice_previous_status`, i.comment_taxivaxi `invoice_comment_taxivaxi`, i.comment_client `invoice_comment_client`, i.bill_id, i.accepted_by, i.rejected_by,bills.created_at `bill_raised`,bills.payment_date,bills.payment_account_no `payment_ref_no`,i.created `invoice_created`,
+					u.user_cid, u.user_name,
+					a.corporate_code
+					from bus_bookings `b`
+					left join invoice `i` on b.invoice_id = i.id
+					left join bills on i.bill_id = bills.id
+					left join users `u` on b.user_id = u.id
+					left join admins `a` on b.admin_id=a.id
+					where b.is_invoice = '1' and b.admin_id = '1' and i.status = '5'
+					order by b.id desc");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    /* Core Integra - Ends */
+
+    /* Operators */
+    private function getOperatorDetails()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $operator_id = $this->_request['operator_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from operators where id = '$operator_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result2 = array();
+                $sql2 = mysqli_query($this->db, "SELECT name,email,phone from operator_contacts where operator_id = '$operator_id'");
+                while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                    array_push($result2, $rlt2);
+                }
+                $result['Contacts'] = $result2;
+
+				$result2 = array();
+                $sql2 = mysqli_query($this->db, "SELECT a.*, ta.username `added_by_name` from operator_accounts `a` INNER JOIN taxivaxi_admins `ta` ON a.added_by = ta.id where operator_id = '$operator_id'");
+                while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                    array_push($result2, $rlt2);
+                }
+                $result['Accounts'] = $result2;
+                
+                $result = array(
+                    'access_token' => $token_id,
+                    'Operator' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addOperator()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $operator_details = $this->_request['operator_details'];
+
+        $contacts = $operator_details['contacts'];
+
+        $password = md5('taxi123');
+
+        try {
+            $query = "INSERT INTO operators (night_start_time,tds_rate,night_end_time,operator_name, operator_email, operator_contact, username, password, operator_address,website,contact_name,contact_email,contact_no,beneficiary_name,beneficiary_account_no,bank_name,ifsc_code,is_service_tax_applicable,service_tax_number,added,modified,gst_id,pan_no) VALUES ('" . $operator_details['tds_rate'] . "','" . $operator_details['night_start_time'] . "','" . $operator_details['night_end_time'] . "','" . $operator_details['operator_name'] . "','" . $operator_details['operator_email'] . "','" . $operator_details['operator_contact'] . "','" . $operator_details['operator_contact'] . "','$password','" . $operator_details['operator_address'] . "','" . $operator_details['website'] . "','" . $operator_details['contact_name'] . "','" . $operator_details['contact_email'] . "','" . $operator_details['contact_no'] . "','" . $operator_details['beneficiary_name'] . "','" . $operator_details['beneficiary_account_no'] . "','" . $operator_details['bank_name'] . "','" . $operator_details['ifsc_code'] . "','" . $operator_details['is_service_tax_applicable'] . "','" . $operator_details['service_tax_number'] . "',now(),now(),'" . $operator_details['gst_id'] . "','" . $operator_details['pan_no'] . "')";
+
+            mysqli_query($this->db, $query);
+
+            if (! mysqli_error($this->db)) {
+                $operator_id = mysqli_insert_id($this->db);
+
+                for ($i = 0; $i < count($contacts); $i ++) {
+                    if ($contacts[$i]['name'] && $contacts[$i]['email'] && $contacts[$i]['phone']) {
+                        $query = "INSERT INTO operator_contacts (operator_id, name, email, phone) VALUES ('$operator_id','" . $contacts[$i]['name'] . "','" . $contacts[$i]['email'] . "','" . $contacts[$i]['phone'] . "')";
+                        mysqli_query($this->db, $query);
+                    }
+                }
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'message' => 'Operator Added Successfully!',
+                    'Operator' => $operator_details
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editOperator()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $operator_id = $this->_request['operator_id'];
+        $operator_details = $this->_request['operator_details'];
+
+        $contacts = $operator_details['contacts'];
+
+        try {
+
+            $query = "UPDATE operators set tds_rate = '" . $operator_details['tds_rate'] . "', night_start_time = '" . $operator_details['night_start_time'] . "', night_end_time = '" . $operator_details['night_end_time'] . "', operator_name = '" . $operator_details['operator_name'] . "', operator_email = '" . $operator_details['operator_email'] . "', operator_contact = '" . $operator_details['operator_contact'] . "',operator_address = '" . $operator_details['operator_address'] . "',website = '" . $operator_details['website'] . "',contact_name = '" . $operator_details['contact_name'] . "',contact_email = '" . $operator_details['contact_email'] . "',contact_no = '" . $operator_details['contact_no'] . "',beneficiary_name = '" . $operator_details['beneficiary_name'] . "',beneficiary_account_no = '" . $operator_details['beneficiary_account_no'] . "',bank_name = '" . $operator_details['bank_name'] . "',ifsc_code = '" . $operator_details['ifsc_code'] . "',is_service_tax_applicable = '" . $operator_details['is_service_tax_applicable'] . "',service_tax_number = '" . $operator_details['service_tax_number'] . "',modified = now(),gst_id = '" . $operator_details['gst_id'] . "',pan_no = '" . $operator_details['pan_no'] . "' where id = '$operator_id'";
+
+            mysqli_query($this->db, $query);
+
+            if (! mysqli_error($this->db)) 
+            {
+                for ($i = 0; $i < count($contacts); $i ++) 
+                {
+                    if ($contacts[$i]['name'] && $contacts[$i]['email'] && $contacts[$i]['phone']) {
+                        $name = $contacts[$i]['name'];
+                        $email = $contacts[$i]['email'];
+                        $phone = $contacts[$i]['phone'];
+
+                        $query = "INSERT INTO operator_contacts (operator_id, name, email, phone) VALUES ('$operator_id', '$name', '$email', '$phone') ON DUPLICATE KEY UPDATE name='$name';";
+                        mysqli_query($this->db, $query);
+                    }
+                }
+
+                $result = array('access_token' => $token_id, 'message' => 'Operator Edited Successfully!!!', 'Operator' => $operator_details);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } 
+            else 
+            {
+                $response = array('success' => "0", 'error' => mysqli_error($this->db));
+                $this->response($this->json($response), 200);
+            }
+        } 
+        catch (Exception $e) 
+        {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllOperatorRates()
+    {
+        $token_id = $this->_request['access_token'];
+        $user = $this->_request['user'];
+        $is_download = $this->_request['is_download'];
+
+        try {
+            if ($user == 'Operator') {
+                $operator_id = $this->checkTaxivaxiAdmin($token_id);
+                $sql = mysqli_query($this->db, "SELECT r.*, c.name `city_name`, t.name `taxi_type` FROM operator_rates `r` left join cities `c` on r.city_id=c.id left join taxi_types `t` on r.taxi_type_id = t.id WHERE r.admin_id='$admin_id' ");
+            } elseif ($user == 'Taxivaxi') {
+                $admin_id = '';
+                $sql = mysqli_query($this->db, "SELECT r.*, c.name `city_name`, t.name `taxi_type`, o.operator_name FROM operator_rates `r` left join cities `c` on r.city_id=c.id left join taxi_types `t` on r.taxi_type_id = t.id left join operators `o` on r.operator_id = o.id order by o.id");
+            }
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2['Operator Id'] = $rlt['operator_id'];
+                    $rlt2['Operator Name'] = $rlt['operator_name'];
+                    $rlt2['Package Name'] = $rlt['package_name'];
+                    $rlt2['City Id'] = $rlt['city_id'];
+                    $rlt2['City Name'] = $rlt['city_name'];
+                    $rlt2['Taxi Type Id'] = $rlt['taxi_type_id'];
+                    $rlt2['Taxi Type'] = $rlt['taxi_type'];
+                    $rlt2['Base Rate'] = $rlt['base_rate'];
+                    $rlt2['Kms Included'] = $rlt['kms'];
+                    $rlt2['Hours Included'] = $rlt['hours'];
+                    $rlt2['Rate Per Km'] = $rlt['km_rate'];
+                    $rlt2['Rate Per Hour'] = $rlt['hour_rate'];
+                    $rlt2['Driver Charge'] = $rlt['night_rate'];
+
+                    if ($is_download == '1')
+                        array_push($result, $rlt2);
+                    else
+                        array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Rates' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getOperatorRateDetails()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $rate_id = $this->_request['rate_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from operator_rates where id = '$rate_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'Rate' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getOperatorPackage()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $city_id = $this->_request['city_id'];
+        $taxi_type_id = $this->_request['taxi_type_id'];
+        $package_name = $this->_request['package_name'];
+        $operator_id = $this->_request['operator_id'];
+
+        try {
+            $query = "SELECT * from operator_rates where city_id = '$city_id' and taxi_type_id = '$taxi_type_id' and package_name like '$package_name' and operator_id = '$operator_id'";
+            $sql = mysqli_query($this->db, $query);
+
+            /*
+             * $response = array('success' => "0", 'error' => $query);
+             * $this->response($this->json($response),200);
+             */
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'Rate' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Detail Found for the Selected Taxi Type and Package for the selected operator'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getCompanyDetails()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $admin_id = $this->_request['admin_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from admins where id = '$admin_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'Company' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getOperatorPackagesbyBookingId()
+    {
+        $token_id = $this->_request['access_token'];
+        $booking_id = $this->_request['booking_id'];
+
+        try {
+
+            $sql = mysqli_query($this->db, "SELECT r.*, c.name `city_name`, t.name `taxi_type` FROM operator_rates `r` left join cities `c` on r.city_id=c.id left join taxi_types `t` on r.taxi_type_id = t.id left join bookings `b` on r.operator_id = b.operator_id and r.city_id = b.city_id and r.taxi_type_id = b.taxi_type_id WHERE b.id = '$booking_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Rates' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function sendSMSTaxiVaxi()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $pickup_location = $this->_request['pickup_location'];
+        $drop_location = $this->_request['drop_location'];
+        $pickup_datetime = $this->_request['pickup_datetime'];
+        // $pickup_time = $this->_request['pickup_time'];
+        $passenger_name = $this->_request['passenger_name'];
+        $passenger_contact = $this->_request['passenger_contact'];
+        $driver_name = $this->_request['driver_name'];
+        $driver_contact = $this->_request['driver_contact'];
+        $taxi_model = $this->_request['taxi_model'];
+        $taxi_reg_no = $this->_request['taxi_reg_no'];
+        $taxivaxi_number = $this->_request['taxivaxi_number'];
+
+        // $pickup_datetime = $pickup_date." ".$pickup_time;
+        $pickup_datetime = date("d M Y H:i", strtotime($pickup_datetime));
+
+        $msg = "Dear $passenger_name,\n\nThe car and driver has been allocated to your booking with Id $booking_id. The details are:\n\nPickup: $pickup_location on $pickup_datetime\nDrop: $drop_location\nCar: $taxi_model ($taxi_reg_no)\nDriver: $driver_name ($driver_contact)\n\nFor any assistance, please call us at $taxivaxi_number\n\nRegards\nTaxiVaxi Corporate";
+        $resp = sendESMS($passenger_contact, $msg);
+        $this->sendSuccessResponse('', null, 'Message Sent Successfully', $token_id);
+    }
+
+    private function getCityId($city_name)
+    {
+        $sql = mysqli_query($this->db, "SELECT id FROM cities WHERE name = '$city_name' LIMIT 1");
+        if (mysqli_num_rows($sql) > 0) {
+            $res = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $city_id = $res['id'];
+            return $city_id;
+        }
+        return 0;
+    }
+
+    public function checkAdmin($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select al.admin_id,al.id `admin_login_id` from admins_access_tokens `at` inner join admin_logins `al` on al.id = at.admin_id where at.access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $admin = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $admin_id = $admin['admin_id'];
+                // return $admin_id;
+                return $admin;
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkEmployee($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select user_id from users_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['user_id'];
+                return $user_id;
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkAuthone($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "SELECT
+					subgroup_authenticater_id from subgroup_authenticater_acess_tokens
+ 					where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['subgroup_authenticater_id'];
+                return $user_id;
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+	public function checkAuthoneGetAdmin($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) 
+        {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } 
+        else 
+        {
+            $sql = mysqli_query($this->db, "SELECT
+					t.subgroup_authenticater_id, s.admin_id from subgroup_authenticater_acess_tokens t 
+                                        left join subgroup_authenticater a on a.id = t.subgroup_authenticater_id
+                                        left join subgroups s on s.id = a.subgroup_id
+ 					where t.access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) 
+            {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['admin_id'];
+                return $user_id;
+            } 
+            else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+    
+    public function checkAuthtwo($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select group_authenticater_id from group_authenticater_access_tokens
+ where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['group_authenticater_id'];
+                return $user_id;
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function checkTaxivaxiAdmin($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+        if (empty($token_id)) {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select taxivaxi_admin_id from taxivaxi_admins_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['taxivaxi_admin_id'];
+                return $user_id;
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    public function save_image($base64_string, $image_ext, $folder_name, $image_name = NULL)
+    {
+        $output_path = getcwd();
+        $pos = strrpos($output_path, "/api");
+        $output_path = substr($output_path, 0, $pos + 1);
+        if ($image_name)
+            $img_name = $image_name . "." . $image_ext;
+        else
+            $img_name = time() . "." . $image_ext;
+        $output_path = "/home2/taxivaxi/public_html/corporate/public_html/images/" . $folder_name . "/" . $img_name;
+        // $output_path .= "images/".$folder_name."/".$img_name;
+        $output = base64_to_image($base64_string, $output_path);
+        return $img_name; // return image name to save in database
+    }
+
+    // Generate Password
+    private function randomPassword()
+    {
+        $alphabet = "abcdefghijklmnopqrstuwxyzABCDEFGHIJKLMNOPQRSTUWXYZ0123456789";
+        $pass = array(); // remember to declare $pass as an array
+        $alphaLength = strlen($alphabet) - 1; // put the length -1 in cache
+        for ($i = 0; $i < 8; $i ++) {
+            $n = rand(0, $alphaLength);
+            $pass[] = $alphabet[$n];
+        }
+        return implode($pass); // turn the array into a string
+    }
+
+    private function getAllCodes()
+    {
+        $token_id = $this->_request['access_token'];
+        // $employee_id = $this->checkEmployee($token_id);
+        $admin_id = $this->_request['admin_id'];
+        $user_type = $this->_request['user_type'];
+
+        $is_download = $this->_request['is_download'];
+        $show_all = $this->_request['show_all_assessment_codes'];
+
+        try {
+            $query = '';
+
+			if($show_all == '1')
+				$query = "select * from assessment_codes ORDER BY is_active desc";
+            elseif ($user_type == 'cadmin')
+                $query = "select * from assessment_codes where admin_id='$admin_id' ORDER BY is_active desc";
+            else
+                $query = "select * from assessment_codes where admin_id='$admin_id' and is_active = 1 and to_date >= DATE(NOW())";
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                    $rlt2['Code Description'] = $rlt['code_desc'];
+                    $rlt2['Valid From'] = date('Y-m-d', strtotime($rlt['from_date']));
+                    $rlt2['Valid Till'] = date('Y-m-d', strtotime($rlt['to_date']));
+                    $rlt2['Service From Date'] = date('Y-m-d', strtotime($rlt['service_from_date']));
+                    $rlt2['Service To Date'] = date('Y-m-d', strtotime($rlt['service_to_date']));
+                    if ($rlt['is_active'] == '1')
+                        $rlt2['Status'] = 'Active';
+                    else
+                        $rlt2['Status'] = 'Deactivated';
+
+                    $rlt2['Created'] = date('Y-m-d', strtotime($rlt['created']));
+                    $rlt2['Last Modified'] = date('Y-m-d', strtotime($rlt['modified']));
+
+                    if ($is_download == '1')
+                        array_push($result, $rlt2);
+                    else
+                        array_push($result, $rlt);
+                }
+                $result2 = array(
+                    'access_token' => $token_id,
+                    'AssCodes' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result2
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getCodeDetails()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth = $this->checkAdmin($token_id);
+        $admin_id = $auth['admin_id'];
+        $assessment_id = $this->_request['assessment_id'];
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT * from assessment_codes where id = '$assessment_id' and admin_id = '$admin_id'");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+
+                $result['service_from_date'] = date('Y-m-d', strtotime($result['service_from_date']));
+                $result['service_to_date'] = date('Y-m-d', strtotime($result['service_to_date']));
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'AssCode' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editAssessmentCode()
+    {
+        $token_id = $this->_request['access_token'];
+        $auth = $this->checkAdmin($token_id);
+        $admin_id = $auth['admin_id'];
+        $assessment_id = $this->_request['assessment_id'];
+        $code_desc = $this->_request['code_desc'];
+        $assessment_code = $this->_request['assessment_code'];
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'];
+        $service_from_date = $this->_request['service_from_date'];
+        $service_to_date = $this->_request['service_to_date'];
+        $is_active = $this->_request['is_active'];
+
+        $service_from_date .= ' 00:00:00';
+        $service_to_date .= ' 23:59:59';
+
+        try {
+
+            mysqli_query($this->db, "UPDATE assessment_codes set code_desc = '$code_desc', assessment_code = '$assessment_code' ,from_date = '$from_date',to_date = '$to_date',is_active = '$is_active', service_from_date = '$service_from_date', service_to_date = '$service_to_date' WHERE id = '$assessment_id'");
+
+            if (! mysqli_error($this->db)) {
+                $result = array(
+                    'access_token' => $token_id,
+                    'message' => "Assessment Edited Successfully!!!"
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getBillReport()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        if ($user_type == 'taxivaxi')
+            $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        elseif ($user_type == 'cadmin') {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+
+        $bill_id = $this->_request['bill_id'];
+        $bill_type = $this->_request['bill_type'];
+        $bill_ref_no = '';
+
+        if ($bill_type == '0' || $bill_type == '1' || $bill_type == '2') // Radio,Local or Outstation
+        {
+            $bill_type = '1';
+        }
+
+        $only_tax_on_mgmt_fee = 0;
+
+        $sql = mysqli_query($this->db, "SELECT bill_reference_no, created_at from bills where id = '$bill_id'");
+
+        if (mysqli_num_rows($sql) > 0) {
+            $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+            $bill_ref_no = $rlt['bill_reference_no'];
+
+            if (strtotime($rlt['created_at']) >= strtotime('2017-11-30'))
+                $only_tax_on_mgmt_fee = 1;
+        } else
+            $this->sendErrorResponse("No Result Found");
+
+        try {
+            $result = array();
+            switch ($bill_type) {
+                case '1': // Taxi
+                    {
+                        $query = "SELECT b.id,b.reference_no,b.zone_name,
+						b.ass_code,b.tour_type,c.name `city_name`,r.package_name, tt.name `taxi_type`,b.pickup_location,b.drop_location,b.booking_date,b.pickup_datetime,b.status_user,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.tv_accept_reject_date,b.approved_date,b.rejected_date,b.user_cancel_date,b.cancel_reason,b.assign_date,ga.name `approver2_name`,sga.name `approver1_name`,
+						g.group_name,sg.subgroup_name,u.user_name,u.user_cid,i.hours_done,i.allowed_hrs,i.extra_hours,i.hour_rate,i.extra_hours_charge,i.start_km,i.end_km,i.kms_done,i.allowed_kms,i.extra_kms,i.km_rate,i.extra_kms_charge,i.extras,i.driver,i.base_rate,i.tax,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total, i.is_cancelled, i.cancellation_charge, a.corporate_code,a.corporate_name
+						from user_bookings `ub`
+						left join bookings `b` on ub.booking_id = b.id
+						left join admins `a` on b.admin_id = a.id
+						left join cities `c` on b.city_id = c.id
+						left join rates `r` on b.rate_id = r.id
+						left join taxi_types `tt` on tt.id = b.taxi_type_id
+						left join users `u` on u.id = ub.user_id
+						left join groups `g` on b.group_id = g.id
+						left join group_authenticater `ga` on ga.id = g.authenticater_id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+						left join invoice `i` on i.booking_id = b.id
+						where b.is_invoice = 1 and i.bill_id = '$bill_id'
+						order by b.id asc";
+
+                        $sql = mysqli_query($this->db, $query);
+
+                        if (mysqli_num_rows($sql) > 0) {
+                            $result = array();
+
+                            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                                $bid = $rlt['id'];
+
+                                $booking_datetime = $rlt['booking_date'];
+                                $booking_date = explode(' ', $booking_datetime)[0];
+                                $booking_time = explode(' ', $booking_datetime)[1];
+
+                                $pickup_datetime = $rlt['pickup_datetime'];
+                                $pickup_date = explode(' ', $pickup_datetime)[0];
+                                $pickup_time = explode(' ', $pickup_datetime)[1];
+
+                                $user_cancel_datetime = $rlt['user_cancel_date'];
+                                $approved_datetime = $rlt['approved_date'];
+                                $rejected_datetime = $rlt['rejected_date'];
+                                $tv_accept_reject_datetime = $rlt['tv_accept_reject_date'];
+                                $assign_datetime = $rlt['assign_date'];
+
+                                $rlt2 = array();
+                                $rlt2['Booking ID'] = $rlt['reference_no'];
+                                $rlt2['Company Name'] = $rlt['corporate_name'];
+                                $rlt2['Assessment Code'] = $rlt['ass_code'];
+                                $rlt2['Zone'] = $rlt['zone_name'];
+                                $rlt2['Group Name'] = $rlt['group_name'];
+                                $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                                $rlt2['SPOC Name'] = $rlt['user_name'];
+
+                                $passengers = '';
+                                $sql2 = mysqli_query($this->db, "SELECT p.people_name from people `p` left join people_bookings `pb` on p.id = pb.people_id where pb.booking_id = '$bid'");
+
+                                if (mysqli_num_rows($sql2) > 0) {
+                                    // echo "Here"; die;
+                                    while ($rlt4 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+
+                                        $passengers .= $rlt4['people_name'] . ", ";
+                                    }
+                                }
+
+                                $rlt2['Passengers'] = $passengers;
+
+                                switch ($rlt['tour_type']) {
+                                    case '0':
+                                        {
+                                            $rlt2['Tour Type'] = 'Radio';
+                                            break;
+                                        }
+                                    case '1':
+                                        {
+                                            $rlt2['Tour Type'] = 'Local';
+                                            break;
+                                        }
+                                    case '2':
+                                        {
+                                            $rlt2['Tour Type'] = 'Outstation';
+                                            break;
+                                        }
+                                }
+
+                                $rlt2['City'] = $rlt['city_name'];
+                                $rlt2['Package Name'] = $rlt['package_name'];
+                                $rlt2['Taxi Type'] = $rlt['taxi_type'];
+                                $rlt2['Pickup Location'] = $rlt['pickup_location'];
+                                $rlt2['Drop Location'] = $rlt['drop_location'];
+                                $rlt2['Booking Date'] = $booking_date;
+                                $rlt2['Booking Time'] = $booking_time;
+                                $rlt2['Pickup Date'] = $pickup_date;
+                                $rlt2['Pickup Time'] = $pickup_time;
+
+                                if ($rlt['tour_type'] == '1' || $rlt['tour_type'] == '2') {
+                                    if ($rlt['tour_type'] == '1') {
+                                        $rlt2['Hours Done'] = $rlt['hours_done'];
+                                        $rlt2['Allowed Hours'] = $rlt['allowed_hrs'];
+                                        $rlt2['Extra Hours'] = $rlt['extra_hours'];
+                                        $rlt2['Rate per Hour'] = $rlt['hour_rate'];
+                                        $rlt2['Extra Hour Charge'] = $rlt['extra_hours_charge'];
+                                    }
+                                    if ($rlt['tour_type'] == '2')
+                                        $rlt2['Days Done'] = $rlt['hours_done'];
+                                    $rlt2['Kms Done'] = $rlt['kms_done'];
+                                    $rlt2['Allowed Kms'] = $rlt['allowed_kms'];
+                                    $rlt2['Extra Kms'] = $rlt['extra_kms'];
+                                    $rlt2['Rate Per Km'] = $rlt['km_rate'];
+                                    $rlt2['Extra Km Charge'] = $rlt['extra_kms_charge'];
+                                    $rlt2['Driver/Night Charge'] = $rlt['driver'];
+                                    $rlt2['Base Price'] = $rlt['base_rate'];
+                                    $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                                    $rlt2['Reimbursement Tax'] = $rlt['tax'];
+                                    $rlt2['Extras'] = $rlt['extras'];
+                                }
+                                $rlt2['Usage Charge'] = $rlt['total'];
+                                $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Service Tax (Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                                $rlt2['Sub Total'] = $rlt['sub_total'];
+                                if ($only_tax_on_mgmt_fee) {
+                                    $rlt2['Base AMT'] = round($rlt['sub_total'] - $rlt['taxivaxi_tax_charge'],2);
+                                    $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'],2);
+                                } else {
+                                    $rlt2['Base AMT'] = round($rlt['sub_total'] - ($rlt['taxivaxi_tax_charge'] + $rlt['tax']),2);
+                                    $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'] + $rlt['tax'],2);
+                                }
+
+                                $rlt2['Total'] = $rlt['sub_total'];
+                                array_push($result, $rlt2);
+                            }
+                        }
+                        break;
+                    }
+
+                case '3': // Bus
+                    {
+                        $query = "SELECT b.id,b.reference_no,
+						b.assessment_code, b.pickup_city,b.drop_city,b.booking_datetime,b.pickup_datetime_taxivaxi,b.status_spoc,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.taxivaxi_accept_time, b.taxivaxi_reject_time, b.taxivaxi_assign_time,ga.name `approver2_name`,sga.name `approver1_name`,
+						g.group_name,sg.subgroup_name,u.user_name,u.user_cid,p.people_name,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.cancellation_charge, i.tax,i.is_cancelled,
+						a.corporate_name,a.corporate_code,g.zone_name
+						from bus_bookings `b`
+						left join admins `a` on b.admin_id = a.id
+						left join users `u` on u.id = b.user_id
+						left join people `p` on p.id = b.people_id
+						left join groups `g` on b.group_id = g.id
+						left join group_authenticater `ga` on ga.id = g.authenticater_id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+						left join bus_invoice `i` on i.booking_id = b.id
+						where b.is_invoice = 1 and i.bill_id = '$bill_id'
+						order by b.id asc";
+
+                        $sql = mysqli_query($this->db, $query);
+
+                        if (mysqli_num_rows($sql) > 0) {
+                            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                                $bid = $rlt['id'];
+
+                                $booking_datetime = $rlt['booking_datetime'];
+                                $booking_date = explode(' ', $booking_datetime)[0];
+                                $booking_time = explode(' ', $booking_datetime)[1];
+
+                                $pickup_datetime = $rlt['pickup_datetime_taxivaxi'];
+                                $pickup_date = explode(' ', $pickup_datetime)[0];
+                                $pickup_time = explode(' ', $pickup_datetime)[1];
+
+                                $rlt2 = array();
+                                $rlt2['Booking ID'] = $rlt['reference_no'];
+                                $rlt2['Company Name'] = $rlt['corporate_code'];
+                                $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                                $rlt2['Zone'] = $rlt['zone_name'];
+                                $rlt2['Group Name'] = $rlt['group_name'];
+                                $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                                $rlt2['SPOC Name'] = $rlt['user_name'];
+
+                                $rlt2['Passenger'] = $rlt['people_name'];
+
+                                $rlt2['Pickup City'] = $rlt['pickup_city'];
+                                $rlt2['Drop City'] = $rlt['drop_city'];
+
+                                $rlt2['Booking Date'] = $booking_date;
+                                $rlt2['Booking Time'] = $booking_time;
+                                $rlt2['Journey Date'] = $pickup_date;
+                                $rlt2['Journey Time'] = $pickup_time;
+
+                                // $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+
+                                $rlt2['Ticket Price'] = $rlt['total'];
+                                $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                                //$rlt2['Reimbursement Tax (On Cancellation)'] = $rlt['tax'];
+                                $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Service Tax (Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                                $rlt2['Sub Total'] = $rlt['sub_total'];
+                                /*$rlt2['Taxable Amount'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Non Taxable Amount'] = $rlt['total'];
+                                if ($rlt['is_cancelled'] == 1) {
+                                    $rlt2['Taxable Amount'] = $rlt['cancellation_charge'] + $rlt['taxivaxi_charge'];
+                                    $rlt2['Non Taxable Amount'] = 0;
+                                }*/
+                                $rlt2['Base AMT'] = round($rlt['sub_total'] - $rlt['taxivaxi_tax_charge'] - $rlt['tax'],2);
+                                $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'] + $rlt['tax'],2);
+                                $rlt2['Total'] = $rlt['sub_total'];
+                                array_push($result, $rlt2);
+                            }
+                        }
+                        break;
+                    }
+                case '4': // Train
+                    {
+                        $query = "SELECT b.id,b.reference_no,b.assessment_code, b.from_city,b.to_city,b.booking_datetime,
+						b.pickup_datetime_taxivaxi,b.status_spoc,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.taxivaxi_accept_time,
+						b.taxivaxi_reject_time, b.taxivaxi_assign_time,ga.name `approver2_name`,sga.name `approver1_name`,
+						g.group_name,sg.subgroup_name,u.user_name,u.user_cid,i.total,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.cancellation_charge, i.tax,i.is_cancelled, i.total_ex_surcharge, i.surcharge,
+						a.corporate_name,a.corporate_code,g.zone_name
+						from train_bookings `b`
+						left join admins `a` on b.admin_id = a.id
+						left join users `u` on u.id = b.user_id
+						left join groups `g` on b.group_id = g.id
+						left join group_authenticater `ga` on ga.id = g.authenticater_id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+						left join train_invoice `i` on i.booking_id = b.id
+						where b.is_invoice = 1 and i.bill_id = '$bill_id'
+						order by b.id asc";
+
+                        $sql = mysqli_query($this->db, $query);
+
+                        if (mysqli_num_rows($sql) > 0) {
+                            $result = array();
+
+                            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                                $bid = $rlt['id'];
+
+                                $booking_datetime = $rlt['booking_datetime'];
+                                $booking_date = explode(' ', $booking_datetime)[0];
+                                $booking_time = explode(' ', $booking_datetime)[1];
+
+                                $pickup_datetime = $rlt['pickup_datetime_taxivaxi'];
+                                $pickup_date = explode(' ', $pickup_datetime)[0];
+                                $pickup_time = explode(' ', $pickup_datetime)[1];
+
+                                $rlt2 = array();
+                                $rlt2['Booking ID'] = $rlt['reference_no'];
+                                $rlt2['Company Name'] = $rlt['corporate_name'];
+                                $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                                $rlt2['Zone'] = $rlt['zone_name'];
+                                $rlt2['Group Name'] = $rlt['group_name'];
+                                $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                                $rlt2['SPOC Name'] = $rlt['user_name'];
+
+                                $passengers = '';
+                                $sql2 = mysqli_query($this->db, "SELECT p.people_name from people `p` left join people_train_bookings `pb` on p.id = pb.people_id where pb.booking_id = '$bid'");
+
+                                if (mysqli_num_rows($sql2) > 0) {
+                                    // echo "Here"; die;
+                                    while ($rlt4 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+
+                                        $passengers .= $rlt4['people_name'] . ", ";
+                                    }
+                                }
+
+                                $rlt2['Passengers'] = $passengers;
+
+                                $rlt2['Pickup City'] = $rlt['from_city'];
+                                $rlt2['Drop City'] = $rlt['to_city'];
+
+                                $rlt2['Booking Date'] = $booking_date;
+                                $rlt2['Booking Time'] = $booking_time;
+                                $rlt2['Journey Date'] = $pickup_date;
+                                $rlt2['Journey Time'] = $pickup_time;
+
+                                // $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+
+                                $rlt2['Ticket Price'] = $rlt['total_ex_surcharge'];
+                                $rlt2['Payment Gateway Charge'] = $rlt['surcharge'];
+                                $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                                //$rlt2['Reimbursement Tax (On Cancellation)'] = $rlt['tax'];
+                                $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Service Tax (Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                                $rlt2['Sub Total'] = $rlt['sub_total'];
+                                /*$rlt2['Taxable Amount'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Non Taxable Amount'] = $rlt['total_ex_surcharge'] + $rlt['surcharge'];
+                                if ($rlt['is_cancelled'] == 1) {
+                                    $rlt2['Taxable Amount'] = $rlt['cancellation_charge'] + $rlt['taxivaxi_charge'];
+                                    $rlt2['Non Taxable Amount'] = $rlt['surcharge'];
+                                }*/
+                                $rlt2['Base AMT'] = round($rlt['sub_total'] - $rlt['taxivaxi_tax_charge'] - $rlt['tax'],2);
+                                $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'],2);
+                                $rlt2['Total'] = $rlt['sub_total'];
+                                array_push($result, $rlt2);
+                            }
+                        }
+                        break;
+                    }
+
+                case '5': // Hotel
+                    {
+                        $query = "SELECT b.id, b.zone_name,
+						b.reference_no,b.city,b.booking_date `booking_datetime`,b.ass_code `assessment_code`,b.status `booking_status`,
+						b.new_bucket_requested, b.reason_bucket_approval, b.request_bucket_time, b.bucket_approved_time,
+						rt.name `room_type_name`, rt2.name `room_type_name2`,
+						b.status_spoc,b.status_auth1,b.status_auth2,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.arrival_datetime,b.dep_datetime,b.days,b.assigned_room_type,b.preferred_hotel,b.assigned_hotel,b.assigned_hotel_address,b.room_occupancy,g.group_name,ga.name `approver2_name`,
+						sg.subgroup_name,sga.name `approver1_name`,u.user_name,u.user_cid,i.total_ex_tax,i.total,i.tax_on_room,i.service_tax_rate,i.sbc_rate,i.kkc_rate,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc, bill.bill_reference_no,a.corporate_name,a.corporate_code
+						from hotel_bookings `b`
+						left join admins `a` on b.admin_id = a.id
+						left join room_types `rt` on b.room_type = rt.id
+						left join room_types `rt2` on b.room_type_2 = rt2.id
+						left join users `u` on u.id = b.user_id
+						left join groups `g` on b.group_id = g.id
+						left join group_authenticater `ga` on ga.id = g.authenticater_id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+						left join hotel_invoice i on i.booking_id = b.id
+						left join bills `bill` on i.bill_id = bill.id
+						where b.is_invoice = 1 and i.bill_id = '$bill_id'
+						order by b.id asc";
+
+                        $sql = mysqli_query($this->db, $query);
+
+                        if (mysqli_num_rows($sql) > 0) {
+                            $result = array();
+
+                            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                                $bid = $rlt['id'];
+
+                                $booking_datetime = $rlt['booking_datetime'];
+                                $booking_date = explode(' ', $booking_datetime)[0];
+                                $booking_time = explode(' ', $booking_datetime)[1];
+
+                                $pickup_datetime = $rlt['pickup_datetime_taxivaxi'];
+                                $pickup_date = explode(' ', $pickup_datetime)[0];
+                                $pickup_time = explode(' ', $pickup_datetime)[1];
+
+                                $rlt2 = array();
+                                $rlt2['Booking ID'] = $rlt['reference_no'];
+                                $rlt2['Company Name'] = $rlt['corporate_name'];
+                                $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                                $rlt2['Zone'] = $rlt['zone_name'];
+                                $rlt2['Group Name'] = $rlt['group_name'];
+                                $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                                $rlt2['SPOC Name'] = $rlt['user_name'];
+
+                                $passengers = '';
+                                $sql2 = mysqli_query($this->db, "SELECT p.people_name, p.people_cid from people `p` inner join people_hotel_bookings `pb` on p.id = pb.people_id where pb.booking_id = '$bid'");
+
+                                if (mysqli_num_rows($sql2) > 0) {
+                                    while ($rlt4 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                                        $passengers .= $rlt4['people_name'] . " (" . $rlt4['people_cid'] . "), ";
+                                    }
+                                }
+
+                                $rlt2['Passengers'] = $passengers;
+
+                                $rlt2['City/Area'] = $rlt['city'];
+                                $rlt2['Drop City'] = $rlt['drop_city'];
+
+                                $rlt2['Booking Date'] = $booking_date;
+                                $rlt2['Booking Time'] = $booking_time;
+                                $rlt2['Check IN Date'] = explode(' ', $rlt['arrival_datetime'])[0];
+                                $rlt2['Check OUT Date'] = explode(' ', $rlt['dep_datetime'])[0];
+                                $rlt2['No. of Nights'] = $rlt['days'];
+
+                                // $rlt2['Approver1 Name'] = $rlt['approver1_name'];
+                                $room_tax_rate = $rlt['service_tax_rate'] + $rlt['sbc_rate'] + $rlt['kkc_rate'];
+                                $str_room_tax = "Tax On Room Price (Reimbursement)";
+                                $rlt2['Room Price'] = $rlt['total_ex_tax'];
+                                $rlt2[$str_room_tax] = $rlt['tax_on_room'];
+                                $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Service Tax (On Mgmt. Fee)'] = $rlt['taxivaxi_tax_charge'];
+                                $rlt2['Sub Total'] = $rlt['sub_total'];
+                                if ($only_tax_on_mgmt_fee) 
+                                {
+                                    $rlt2['Base AMT'] = round($rlt['sub_total'] - $rlt['taxivaxi_tax_charge'],2);
+                                    $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'],2);
+                                } else {
+                                    $rlt2['Base AMT'] = round($rlt['sub_total'] - ($rlt['taxivaxi_tax_charge'] + $rlt['tax_on_room']),2);
+                                    $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'] + $rlt['tax_on_room'],2);
+                                }
+
+                                $rlt2['Total'] = $rlt['sub_total'];
+                                array_push($result, $rlt2);
+                            }
+                        }
+                        break;
+                    }
+
+                case '6': // Flight
+                    {
+                        $query = "SELECT b.id,b.assessment_city,b.zone_name,b.departure_datetime_taxivaxi,
+						b.reference_no as booking_id,b.reason_of_booking,b.from_city,b.to_city,b.usage_type,b.trip_type,b.seat_type,b.flight_type,b.booking_datetime,b.assessment_code,b.status `booking_status`,b.no_of_seats,
+						b.status_spoc,b.status_approver,b.status_auth_taxivaxi,b.auth_accept_time,b.auth_reject_time,b.spoc_cancel_date,b.taxivaxi_accept_time,b.taxivaxi_reject_time,b.taxivaxi_assign_time,b.departure_date,b.return_date,b.flight_name,b.flight_number,b.pnr_number,g.group_name,
+						sg.subgroup_name,u.user_name,u.user_cid,i.total,i.is_cancelled `is_invoice_cancelled`,i.cancellation_charge,i.tax,i.tax_rate,i.taxivaxi_charge,i.taxivaxi_tax_charge,i.sub_total,i.is_auto_cleared_by_spoc, bill.bill_reference_no
+						from flight_bookings `b`
+						left join users `u` on u.id = b.user_id
+						left join groups `g` on b.group_id = g.id
+						left join group_authenticater `ga` on ga.id = g.authenticater_id
+						left join subgroups `sg` on b.subgroup_id = sg.id
+						left join subgroup_authenticater `sga` on sga.id = sg.authenticater_id
+						left join flight_invoice i on i.booking_id = b.id
+						left join bills `bill` on i.bill_id = bill.id
+						where b.is_invoice = 1 and i.bill_id = '$bill_id'
+						order by b.id asc";
+
+                        $sql = mysqli_query($this->db, $query);
+
+                        if (mysqli_num_rows($sql) > 0) {
+                            $result = array();
+
+                            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                                $bid = $rlt['id'];
+
+                                $booking_id = $rlt['id'];
+
+                                $booking_datetime = $rlt['booking_datetime'];
+                                $booking_date = explode(' ', $booking_datetime)[0];
+                                $booking_time = explode(' ', $booking_datetime)[1];
+
+                                $rlt2['Booking ID'] = $rlt['booking_id'];
+                                $rlt2['Company Name'] = '';
+                                $rlt2['Assessment Code'] = $rlt['assessment_code'];
+                                $rlt2['Zone'] = $rlt['zone_name'];
+                                $rlt2['Group Name'] = $rlt['group_name'];
+                                $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                                $rlt2['SPOC Name'] = $rlt['user_name'];
+                                $passenger_names = '';
+                                $sql3 = mysqli_query($this->db, "SELECT p.people_name from people_flight_bookings `pb` left join people `p` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+
+                                while ($rlt3 = mysqli_fetch_array($sql3, MYSQLI_ASSOC)) {
+                                    $passenger_names .= $rlt3['people_name'] . ", ";
+                                }
+
+                                $passenger_names = rtrim($passenger_names, ", ");
+                                $rlt2['Passengers'] = $passenger_names;
+
+                                $rlt2['Tour Type'] = 'Flight';
+                                $rlt2['Assessment City'] = $rlt['assessment_city'];
+
+                                $rlt2['Booking Date'] = explode(' ', $rlt['booking_datetime'])[0];
+                                $rlt2['Booking Time'] = explode(' ', $rlt['booking_datetime'])[1];
+                                $rlt2['Boarding Date'] = explode(' ', $rlt['departure_datetime_taxivaxi'])[0];
+                                $rlt2['Boarding Time'] = explode(' ', $rlt['departure_datetime_taxivaxi'])[1];
+
+                                $rlt2['Trip Type'] = $rlt['trip_type'];
+                                $rlt2['Flight Type'] = $rlt['flight_type'];
+                                $rlt2['Seat Type'] = $rlt['seat_type'];
+                                $rlt2['From City'] = $rlt['from_city'];
+                                $rlt2['To City'] = $rlt['to_city'];
+
+                                $rlt2['No. Of Seats'] = $rlt['no_of_seats'];
+                                $rlt2['Flight Name'] = $rlt['flight_name'];
+                                $rlt2['Flight Number'] = $rlt['flight_number'];
+                                $rlt2['PNR Number'] = $rlt['pnr_number'];
+                                $rlt2['SPOC Comment'] = $rlt['spoc_comment'];
+
+                                $rlt2['Ticket Price'] = $rlt['total'];
+                                $rlt2['Cancellation Charge'] = "NA";
+                                /*$rlt2['Tax On Cancellation'] = "NA";
+                                if ($rlt['is_invoice_cancelled'] == '1') {
+                                    $rlt2['Cancellation Charge'] = $rlt['cancellation_charge'];
+                                    $rlt2['Tax On Cancellation (Reimbursement)'] = $rlt['tax'];
+                                }*/
+                                $rlt2['Management Fee'] = $rlt['taxivaxi_charge'];
+                                $rlt2['Service Tax'] = $rlt['taxivaxi_tax_charge'];
+                                $rlt2['Sub Total'] = $rlt['sub_total'];
+                                $rlt2['Base AMT'] = round($rlt['sub_total'] - $rlt['taxivaxi_tax_charge'],2);
+                                $rlt2['GST'] = round($rlt['taxivaxi_tax_charge'],2);
+                                $rlt2['Total'] = $rlt['sub_total'];
+
+                                array_push($result, $rlt2);
+                            }
+                        }
+                        break;
+                    }
+            }
+            if (count($result) > 0) {
+            	
+                $result = array(
+                    'access_token' => $token_id,
+                    'BillData' => $result,
+                    'bill_reference_no' => $bill_ref_no
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getCustomBillReport()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user_type'];
+        if ($user_type == 'taxivaxi')
+            $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        elseif ($user_type == 'cadmin') {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+
+        $from_date = $this->_request['from_date'];
+        $to_date = $this->_request['to_date'] . " 23:59:59";
+        $company_id = $this->_request['company_id'];
+        $bill_type = $this->_request['bill_type'];
+        $bill_status = $this->_request['bill_status'];
+
+        $query_p = '';
+
+        $query1 = "SELECT bills.id, bills.bill_type, bills.admin_id, bills.bill_reference_no, bills.basic_value, bills.management_fee, bills.extras, bills.created_at, a.corporate_name, bills.bill_amount, bills.tds, bills.total_tax, bills.payable_amount, bills.outstanding_amount, bills.payment_date, a.billing_state_id, a.gst_id, bills.payment_mode, bills.billing_entity, bills.invoice_count, bills.booking_ids, be.gst_id `entity_gst_id`, bills.comment, bills.is_tax_invoice, bills.po_number from bills left join admins `a` on bills.admin_id = a.id left join billing_entities `be` on be.entity_name = bills.billing_entity and be.admin_id = bills.admin_id where bills.created_at between '$from_date' and '$to_date'";
+
+        switch ($bill_type) {
+            case 'taxi':
+                {
+                    $query1 .= " AND bills.bill_type in (0,1,2)";
+                    $query_p = "SELECT p.people_name, p.people_cid, p.people_contact from people `p` INNER JOIN people_bookings `pb` ON p.id = pb.people_id";
+                    break;
+                }
+            case 'bus':
+                {
+                    $query1 .= " AND bills.bill_type = 3";
+                    $query_p = "SELECT p.people_name, p.people_cid, p.people_contact from people `p` INNER JOIN bus_bookings `pb` ON p.id = pb.people_id";
+                    break;
+                }
+            case 'train':
+                {
+                    $query1 .= " AND bills.bill_type = 4";
+                    $query_p = "SELECT p.people_name, p.people_cid, p.people_contact from people `p` INNER JOIN people_train_bookings `pb` ON p.id = pb.people_id";
+                    break;
+                }
+            case 'hotel':
+                {
+                    $query1 .= " AND bills.bill_type = 5";
+                    $query_p = "SELECT p.people_name, p.people_cid, p.people_contact from people `p` INNER JOIN people_hotel_bookings `pb` ON p.id = pb.people_id";
+                    break;
+                }
+            case 'flight':
+                {
+                    $query1 .= " AND bills.bill_type = 6";
+                    $query_p = "SELECT p.people_name, p.people_cid, p.people_contact from people `p` INNER JOIN people_flight_bookings `pb` ON p.id = pb.people_id";
+                    break;
+                }
+            case 'all':
+                {
+                    // $query1 .= " AND bills.bill_type in (0,1,2,3,4,5,6)";
+                    break;
+                }
+        }
+
+        switch ($bill_status) {
+            case 'paid':
+                {
+                    $query1 .= " AND bills.is_paid = 1";
+                    break;
+                }
+            case 'unpaid':
+                {
+                    $query1 .= " AND bills.is_paid = 0";
+                    break;
+                }
+            case 'all':
+                {
+                    break;
+                }
+        }
+
+        if ($company_id != 'all')
+            $query1 .= " AND bills.admin_id = '$company_id'";
+
+        $query1 .= " ORDER BY bills.id";
+
+        /*
+         * $response = array('success' => "0", 'error' => $query1);
+         * $this->response($this->json($response),200);
+         */
+
+        $sql1 = mysqli_query($this->db, $query1);
+
+        $i = 0;
+        $result = array();
+        while ($rlt1 = mysqli_fetch_array($sql1, MYSQLI_ASSOC)) {
+            $query_people = $query_p;
+
+            $bill_id = $rlt1['id'];
+            $bill_type = $rlt1['bill_type'];
+            $admin_id = $rlt1['admin_id'];
+            $corporate_code = $rlt1['corporate_code'];
+            $booking_ids = $rlt1['booking_ids'];
+            // $booking_id = 0;
+
+            $passenger_name = '';
+            $passenger_contact = '';
+            $passenger_id = '';
+
+            if ($bill_type == '3')
+                $query_people .= " WHERE pb.id = '$booking_ids' LIMIT 1";
+            else
+                $query_people .= " WHERE pb.booking_id = '$booking_ids' LIMIT 1";
+
+            // $this->sendErrorResponse($query_people);
+
+            $sql_p = mysqli_query($this->db, $query_people);
+            if (mysqli_num_rows($sql_p) > 0) {
+                $rlt_p = mysqli_fetch_array($sql_p, MYSQLI_ASSOC);
+                $passenger_name = $rlt_p['people_name'];
+                $passenger_contact = $rlt_p['people_contact'];
+                $passenger_id = $rlt_p['people_cid'];
+            }
+
+            /*
+             * if(count($booking_ids) == 1)
+             * {
+             * $booking_id = $booking_ids[0];
+             *
+             * if($booking_id != 0)
+             * {
+             * if($bill_type == '3')
+             * $query_p .= " WHERE pb.id = '$booking_id' LIMIT 1";
+             * else
+             * $query_p .= " WHERE pb.booking_id = '$booking_id' LIMIT 1";
+             *
+             * $sql_p = mysqli_query($this->db, $query_p);
+             * if(mysqli_num_rows($sql_p) > 0)
+             * {
+             * $rlt_p = mysqli_fetch_array($sql_p, MYSQLI_ASSOC);
+             * $passenger_name = $rlt_p['people_name'];
+             * $passenger_contact = $rlt_p['people_contact'];
+             * $passenger_id = $rlt_p['people_cid'];
+             * }
+             * }
+             * }
+             */
+
+            $query = "";
+
+            if ($bill_type == '0' || $bill_type == '1' || $bill_type == '2' || $bill_type == '9')
+                $query = "SELECT b.id,b.reference_no,i.created,a.corporate_name,i.total,i.tax,i.sub_total,i.tax_rate,i.extras,i.driver, i.taxivaxi_charge, i.taxivaxi_tax_charge, i.total_ex_tax, a.billing_state_id, a.gst_id
+					from bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					left join invoice `i` on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+            elseif ($bill_type == '3')
+                $query = "SELECT b.id,b.reference_no as booking_id,i.created,i.is_cancelled,i.cancellation_charge,a.corporate_name,i.total,i.tax,i.sub_total,i.tax_rate, i.taxivaxi_charge, i.taxivaxi_tax_charge, a.billing_state_id, a.gst_id, i.operator_total `paid_by_taxivaxi`
+					from bus_bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					left join bus_invoice `i` on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+            elseif ($bill_type == '4')
+                $query = "SELECT b.id,b.reference_no as booking_id,i.created,i.is_cancelled,i.cancellation_charge,a.corporate_name,i.total_ex_surcharge, i.total,i.tax,i.sub_total,i.tax_rate, i.taxivaxi_charge, i.taxivaxi_tax_charge, a.billing_state_id, i.surcharge, a.gst_id
+					from train_bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					left join train_invoice `i` on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+            elseif ($bill_type == '5')
+                $query = "SELECT b.id,b.reference_no as booking_id,b.days,i.created,i.is_cancelled,i.cancellation_charge,a.corporate_name,i.total,i.tax,i.sub_total,i.tax_rate, i.taxivaxi_charge, i.taxivaxi_tax_charge,i.service_tax_rate,i.sbc_rate,i.kkc_rate,i.total_ex_tax, b.days, b.assigned_hotel, b.assigned_room_type, b.portal_used, i.paid_by_taxivaxi, a.billing_state_id, a.gst_id, i.tax_on_room, i.paid_by_taxivaxi
+					from hotel_bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					inner join hotel_invoice `i` on i.booking_id = b.id
+					inner join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+            elseif ($bill_type == '6')
+                $query = "SELECT b.id,b.reference_no as booking_id,i.created,i.is_cancelled,i.cancellation_charge,a.corporate_name,i.total,i.tax,i.sub_total,i.tax_rate, i.taxivaxi_charge, i.taxivaxi_tax_charge, a.billing_state_id, a.gst_id, i.booking_comment, i.paid_by_taxivaxi
+					from flight_bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					left join flight_invoice `i` on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+            elseif ($bill_type == '7')
+                $query = "SELECT b.id,b.reference_no as booking_id,i.created,i.is_cancelled,i.cancellation_charge,a.corporate_name,i.total,i.tax,i.sub_total,i.tax_rate, i.taxivaxi_charge, i.taxivaxi_tax_charge, a.billing_state_id, a.gst_id, i.booking_comment
+					from flight_bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					left join flight_invoice `i` on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+            elseif ($bill_type == '8')
+                $query = "SELECT b.id,b.reference_no as booking_id,i.created,i.is_cancelled,i.cancellation_charge,a.corporate_name,i.total,i.tax,i.sub_total,i.tax_rate, i.taxivaxi_charge, i.taxivaxi_tax_charge, a.billing_state_id, a.gst_id, i.booking_comment
+					from flight_bookings `b`
+					left join admins `a` on b.admin_id = a.id
+					left join flight_invoice `i` on i.booking_id = b.id
+					left join bills `bill` on i.bill_id = bill.id
+					where b.is_invoice = 1 and bill.id = '$bill_id'
+					order by b.id asc";
+
+            $i++;
+            $rlt2['S.No'] = $i;
+            $rlt2['Bill No.'] = $rlt1['bill_reference_no'];
+            $rlt2['Bill Type'] = '';
+            switch ($rlt1['bill_type']) {
+                case '0':
+                    {
+                        $rlt2['Bill Type'] = 'Radio';
+                        break;
+                    }
+                case '1':
+                    {
+                        $rlt2['Bill Type'] = 'Local';
+                        break;
+                    }
+                case '2':
+                    {
+                        $rlt2['Bill Type'] = 'Outstation';
+                        break;
+                    }
+                case '3':
+                    {
+                        $rlt2['Bill Type'] = 'Bus';
+                        break;
+                    }
+                case '4':
+                    {
+                        $rlt2['Bill Type'] = 'Train';
+                        break;
+                    }
+                case '5':
+                    {
+                        $rlt2['Bill Type'] = 'Hotel';
+                        break;
+                    }
+                case '6':
+                    {
+                        $rlt2['Bill Type'] = 'Flight';
+                        break;
+                    }
+                case '7':
+                    {
+                        $rlt2['Bill Type'] = 'Meals';
+                        break;
+                    }
+                case '8':
+                    {
+                        $rlt2['Bill Type'] = 'Water Bottle';
+                        break;
+                    }
+                case '9':
+                    {
+                        $rlt2['Bill Type'] = 'Reverse Logistics';
+                        break;
+                    }
+                case '10':
+                    {
+                        $rlt2['Bill Type'] = 'Warehouse';
+                        break;
+                    }
+                case '11':
+                    {
+                        $rlt2['Bill Type'] = 'Travel';
+                        break;
+                    }
+                case '12':
+                    {
+                        $rlt2['Bill Type'] = 'Shuttle';
+                        break;
+                    }
+                case '13':
+                    {
+                        $rlt2['Bill Type'] = 'Event';
+                        break;
+                    }
+                case '14':
+                    {
+                        $rlt2['Bill Type'] = 'Others';
+                        break;
+                    }
+            }
+
+            $rlt2['Bill Date'] = date('d-m-Y', strtotime($rlt1['created_at']));
+            $rlt2['Company Name'] = $rlt1['corporate_name'];
+            $rlt2['PO Number'] = $rlt1['po_number'];
+            $rlt2['No. Of Bookings'] = $rlt1['invoice_count'];
+            $rlt2['Booking IDs'] = '';
+            $rlt2['Passenger Name'] = $passenger_name;
+            $rlt2['Passenger Contact'] = $passenger_contact;
+            $rlt2['BASIC VALUE'] = $rlt1['basic_value'];
+            $rlt2['EXTRAS'] = $rlt1['extras'];
+            $rlt2['DRIVER CHARGE'] = '0';
+            $rlt2['MANAGEMENT FEE'] = $rlt1['management_fee'];
+            $rlt2['PG Charges'] = '0';
+            $rlt2['NIGHTS'] = '0';
+            $rlt2['CGST'] = '0';
+            $rlt2['SGST'] = '0';
+            $rlt2['IGST'] = '0';
+            $rlt2['TOTAL TAX'] = $rlt1['total_tax'];
+            $rlt2['TOTAL AMOUNT'] = $rlt1['bill_amount'];
+            $rlt2['CALCULATED TDS'] = $rlt1['tds'];
+            $rlt2['PAYMENT DATE'] = $rlt1['payment_date'];
+            $rlt2['GST Number'] = $rlt1['gst_id'];
+            $rlt2['Billing Entity'] = $rlt1['billing_entity'];
+            $rlt2['Is Tax Invoice'] = $rlt1['is_tax_invoice'];
+            $rlt2['Paid By TaxiVaxi'] = 0;
+            $rlt2['Comment'] = $rlt1['comment'];
+
+            $paid_by_taxivaxi = 0;
+            $only_tax_on_mgmt_fee = 0;
+
+            if (strtotime($rlt1['created_at']) >= strtotime('2017-11-30') && $admin_id == '1')
+                $only_tax_on_mgmt_fee = 1;
+
+            $gst_id = $rlt1['entity_gst_id'];
+
+            if (! $gst_id) {
+                $gst_id = $rlt1['gst_id'];
+            }
+
+            $gst_code = '';
+
+            if ($gst_id)
+                $gst_code = substr($gst_id, 0, 2);
+
+            // $rlt2['Nature of Payment'] = $rlt1['payment_mode'];
+            // $rlt2['Total Bill Amount'] = round($rlt1['bill_amount'],2);
+
+            $sql = mysqli_query($this->db, $query);
+
+            $basic_value = 0;
+            $basic_service_tax = 0;
+            $service_tax = 0;
+            $service_tax_mgmt_fee = 0;
+            $total_tax = 0;
+            $sub_total = 0;
+            $extras = 0;
+            $driver = 0;
+            $tax = 0;
+            $tds = 0;
+            $gst = 0;
+            $sub_total = 0;
+            $taxivaxi_charge = 0;
+            $nights = 0;
+            $pg_charge = 0;
+
+            $booking_ref_nos = '';
+
+            if (mysqli_num_rows($sql) > 0) {
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    // $rlt2['Comment'] = $rlt['booking_comment'];
+                    $date1 = strtotime('2016-06-01 00:00:00');
+                    $date2 = strtotime($rlt['created']);
+
+                    $booking_ref_nos .= $rlt['booking_id'] . ", ";
+
+                    $is_kkc_applicable = 0;
+
+                    if ($date2 > $date1)
+                        $is_kkc_applicable = 1;
+
+                    if ($rlt1['bill_type'] == '0' || $rlt1['bill_type'] == '3' || $rlt1['bill_type'] == '4' || $rlt1['bill_type'] == '5' || $rlt1['bill_type'] == '6') {
+                        $taxivaxi_charge += $rlt['taxivaxi_charge'];
+
+                        if ($rlt1['bill_type'] == '3' || $rlt1['bill_type'] == '5' || $rlt1['bill_type'] == '6')
+                            $paid_by_taxivaxi += $rlt['paid_by_taxivaxi'];
+
+                        if ($rlt1['bill_type'] == '4')
+                            $paid_by_taxivaxi += $rlt['total'];
+
+                        $taxable_amount = $rlt['total'];
+                        if ($rlt1['bill_type'] == '5') {
+                            if ($only_tax_on_mgmt_fee)
+                                $taxable_amount = $rlt['total_ex_tax'] + $rlt['tax_on_room'];
+                            else
+                                $taxable_amount = $rlt['total_ex_tax'];
+                        } elseif ($rlt1['bill_type'] == '4')
+                            $taxable_amount = $rlt['total_ex_surcharge'];
+                        if ($rlt['is_cancelled'] == '1')
+                            $taxable_amount = $rlt['cancellation_charge'];
+
+                        $basic_price = $taxable_amount;
+
+                        $basic_value += $basic_price;
+                        if ($rlt1['bill_type'] == '5') {
+                            $nights += $rlt['days'];
+                            if ($only_tax_on_mgmt_fee)
+                                $gst += $rlt['taxivaxi_tax_charge'];
+                            else
+                                $gst += $rlt['tax_on_room'] + $rlt['taxivaxi_tax_charge'];
+                        } else
+                            $gst += $rlt['tax'] + $rlt['taxivaxi_tax_charge'];
+
+                        if ($rlt1['bill_type'] == '4')
+                            $pg_charge += $rlt['surcharge'];
+                    } else {
+                        $taxivaxi_charge += $rlt['taxivaxi_charge'];
+                        $driver += $rlt['driver'];
+                        $extras += $rlt['extras'];
+
+                        if ($only_tax_on_mgmt_fee)
+                            $taxable_amount = $rlt['total_ex_tax'] + $rlt['tax'] - $rlt['driver'];
+                        else
+                            $taxable_amount = $rlt['total_ex_tax'] - $rlt['driver'];
+                        /*
+                         * if($is_kkc_applicable)
+                         * $taxable_amount += (0.005 * $rlt['taxivaxi_charge']);
+                         */
+
+                        $basic_price = $taxable_amount; // + $rlt['extras'];
+
+                        $basic_value += $basic_price;
+
+                        if ($only_tax_on_mgmt_fee)
+                            $gst += $rlt['taxivaxi_tax_charge'];
+                        else
+                            $gst += $rlt['tax'] + $rlt['taxivaxi_tax_charge'];
+                    }
+                }
+
+                $tds += 0.02 * ($basic_value + $taxivaxi_charge + $extras);
+                $total_tax = $gst;
+                $cgst = 0;
+                $sgst = 0;
+                $igst = 0;
+
+                if ($gst_code == '07') {
+                    $cgst = $gst / 2;
+                    $sgst = $gst / 2;
+                } else {
+                    $igst = $gst;
+                }
+                $sub_total = $rlt1['bill_amount'];
+
+                $rlt2['Booking IDs'] = rtrim($booking_ref_nos, ', ');
+                $rlt2['BASIC VALUE'] = round($basic_value, 2);
+                $rlt2['EXTRAS'] = $extras;
+                $rlt2['DRIVER CHARGE'] = $driver;
+                $rlt2['MANAGEMENT FEE'] = $taxivaxi_charge;
+                $rlt2['NIGHTS'] = $nights;
+                $rlt2['PG Charges'] = $pg_charge;
+                $rlt2['CGST'] = round($cgst, 2);
+                $rlt2['SGST'] = round($sgst, 2);
+                $rlt2['IGST'] = round($igst, 2);
+                $rlt2['TOTAL TAX'] = round($total_tax, 2);
+                $rlt2['TOTAL AMOUNT'] = round($sub_total, 2);
+                $rlt2['CALCULATED TDS'] = round($tds, 2);
+
+                $outstanding_amount = $sub_total - $tds;
+                $payable_amount = $outstanding_amount;
+
+                $rlt2['PAYMENT DATE'] = $rlt1['payment_date'];
+                $rlt2['GST Number'] = $gst_id;
+                $rlt2['Billing Entity'] = $rlt1['billing_entity'];
+                $rlt2['Paid By TaxiVaxi'] = round($paid_by_taxivaxi, 2);
+
+                // $rlt2['Nature of Payment'] = $rlt1['payment_mode'];
+                array_push($result, $rlt2);
+            } else {
+                $total_tax = $rlt2['TOTAL TAX'];
+                $gst = $total_tax;
+                $cgst = 0;
+                $sgst = 0;
+                $igst = 0;
+
+                if ($gst_code == '07') {
+                    $cgst = $gst / 2;
+                    $sgst = $gst / 2;
+                } else {
+                    $igst = $gst;
+                }
+
+                $tds += 0.02 * ($rlt2['TOTAL AMOUNT'] - $rlt2['TOTAL TAX']);
+
+                $rlt2['CGST'] = round($cgst, 2);
+                $rlt2['SGST'] = round($sgst, 2);
+                $rlt2['IGST'] = round($igst, 2);
+                $rlt2['CALCULATED TDS'] = round($tds, 2);
+
+                array_push($result, $rlt2);
+                continue;
+            }
+        }
+
+        try {
+            if (count($result) > 0) {
+                $result = array(
+                    'access_token' => $token_id,
+                    'BillData' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getTourPackageSuggestion() // In case of Local Taxi
+    {
+        $expected_hrs = $this->_request['expected_hrs'];
+        $expected_kms = $this->_request['expected_kms'];
+        $city_id = $this->_request['city_id'];
+        $admin_id = $this->_request['admin_id'];
+        $taxi_type_id = $this->_request['taxi_type_id'];
+
+        $suggested_package = "";
+        $suggested_package_price = 0;
+        try {
+            $sql = mysqli_query($this->db, "select * from rates  where city_id='$city_id' and taxi_type_id='$taxi_type_id' and admin_id='$admin_id' and tour_type = 1");
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $package_name = $rlt['package_name'];
+                    $base_rate = $rlt['base_rate'];
+                    $hour_rate = $rlt['hour_rate'];
+                    $km_rate = $rlt['km_rate'];
+                    $extra_hours = $expected_hrs - $rlt['hours'];
+                    if ($extra_hours < 0)
+                        $extra_hours = 0;
+                    $extra_kms = $expected_kms - $rlt['kms'];
+                    if ($extra_kms < 0)
+                        $extra_kms = 0;
+                    $estimated_price = $base_rate + ($hour_rate * $extra_hours) + ($km_rate * $extra_kms);
+                    if ($suggested_package_price == 0) {
+                        $suggested_package_price = $estimated_price;
+                        $suggested_package = $package_name;
+                    } elseif ($estimated_price < $suggested_package_price) {
+                        $suggested_package = $package_name;
+                        $suggested_package_price = $estimated_price;
+                    }
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'suggested_package' => $suggested_package,
+                    'suggested_package_price' => $suggested_package_price
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function addBillingEntity()
+    {
+        $access_token = $this->_request['access_token'];
+        $taxivaxi_user_id = $this->checkTaxivaxiAdmin($access_token);
+        $admin_id = $this->_request['admin_id'];
+        $entity_name = mysqli_escape_string($this->db, $this->_request['entity_name']);
+        $billing_company_name = mysqli_escape_string($this->db, $this->_request['billing_company_name']);
+        $billing_city = mysqli_escape_string($this->db, $this->_request['billing_city']);
+        $billing_address1 = mysqli_escape_string($this->db, $this->_request['billing_address1']);
+        $billing_address2 = mysqli_escape_string($this->db, $this->_request['billing_address2']);
+        $billing_address3 = mysqli_escape_string($this->db, $this->_request['billing_address3']);
+        $contact_name = mysqli_escape_string($this->db, $this->_request['contact_name']);
+        $contact_no = mysqli_escape_string($this->db, $this->_request['contact_no']);
+        $contact_email = mysqli_escape_string($this->db, $this->_request['contact_email']);
+        $gst_id = mysqli_escape_string($this->db, $this->_request['gst_id']);
+
+        $query = "INSERT INTO billing_entities (admin_id,entity_name, billing_company_name, billing_city, address_1,address_2,address_3,contact_name,contact_no, contact_email, gst_id) VALUES ('$admin_id','$entity_name', '$billing_company_name','$billing_city', '$billing_address1','$billing_address2','$billing_address3','$contact_name','$contact_no','$contact_email','$gst_id')";
+
+        mysqli_query($this->db, $query);
+
+        // $this->sendErrorResponse($query);
+        $entity_id = mysqli_insert_id($this->db);
+        if (! $entity_id) {
+            $this->sendErrorResponse(mysqli_error($this->db));
+        } else {
+            $this->sendSuccessResponse('response', array(), "Billing Entity Added Successfully", $access_token);
+        }
+    }
+
+    private function getAllBillingEntities()
+    {
+        $access_token = $this->_request['access_token'];
+        $taxivaxi_user_id = $this->checkTaxivaxiAdmin($access_token);
+        $admin_id = $this->_request['admin_id'];
+
+        $query = "SELECT * from billing_entities";
+        if ($admin_id) {
+            $query .= " WHERE admin_id = '$admin_id'";
+        }
+
+        $sql = mysqli_query($this->db, $query);
+
+        if (mysqli_num_rows($sql)) {
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                $result[] = $rlt;
+            }
+
+            $result = array(
+                'access_token' => $token_id,
+                'BillingEntities' => $result
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } else {
+            $this->sendErrorResponse("No Bill Entity Found");
+        }
+    }
+
+    // Utilities
+    private function addCity()
+    {
+        $access_token = $this->_request['access_token'];
+        $taxivaxi_user_id = $this->checkTaxivaxiAdmin($access_token);
+        $state_id = $this->_request['state_id'];
+        $city_name = mysqli_escape_string($this->db, $this->_request['city_name']);
+
+        mysqli_query($this->db, "INSERT INTO cities (name,state_id,city_code) VALUES ('$city_name','$state_id','$city_name')");
+
+        $city_id = mysqli_insert_id($this->db);
+        if (! $city_id) {
+            $this->sendErrorResponse(mysqli_error($this->db));
+        } else {
+            $this->sendSuccessResponse('response', array(), "City Added Successfully", $access_token);
+        }
+    }
+
+    private function editCity()
+    {
+        $access_token = $this->_request['access_token'];
+        $taxivaxi_user_id = $this->checkTaxivaxiAdmin($access_token);
+        $city_id = $this->_request['city_id'];
+        $state_id = $this->_request['state_id'];
+        $city_name = mysqli_escape_string($this->db, $this->_request['city_name']);
+
+        mysqli_query($this->db, "UPDATE cities set name = '$city_name', state_id = '$state_id', city_code = '$city_code' where city_id = '$city_id'");
+
+        $city_id = mysqli_insert_id($this->db);
+        if (! $city_id) {
+            $this->sendErrorResponse(mysqli_error($this->db));
+        } else {
+            $this->sendSuccessResponse('response', array(), "City Added Successfully", $access_token);
+        }
+    }
+
+    private function addTravelRequestCode() // Add BTA
+    {
+        $token_id = $this->_request['access_token'];
+        $auth_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $admin_id = $this->_request['admin_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+
+        $tr_no = $this->_request['tr_no'];
+        $valid_from = $this->_request['valid_from'];
+        $valid_to = $this->_request['valid_to'];
+        $remarks = $this->_request['remarks'];
+        $people_id = $this->_request['people_id'];
+        $project_code = $this->_request['project_code'];
+        $booking_email = $this->_request['booking_email'];
+        $is_oyo_booking = $this->_request['is_oyo_booking'];
+        $budget_per_night = $this->_request['budget_per_night'];
+
+        $people_cid = $this->_request['people_cid'];
+        $people_name = $this->_request['people_name'];
+        $people_email = $this->_request['people_email'];
+        $people_contact = $this->_request['people_contact'];
+
+        try {
+            if (! $people_id) {
+                $has_dummy_email = 0;
+                if (! $people_email) {
+                    $people_email = 'a' . time() . $i . "@taxivaxi.com";
+                    $has_dummy_email = 1;
+                }
+
+                $sqlp = mysqli_query($this->db, "SELECT id from PEOPLE where people_email = '$people_email' OR (people_cid = '$people_cid' AND admin_id = '$admin_id')");
+                if (mysqli_num_rows($sqlp) > 0) {
+                    $rltp = mysqli_fetch_array($sqlp, MYSQLI_ASSOC);
+                    $people_id = $rltp['id'];
+                } else {
+                    $query = "INSERT INTO people (user_id, subgroup_id, group_id, admin_id, people_cid, people_name, people_contact, people_email, has_dummy_email) VALUES ('$spoc_id', '$subgroup_id', '$group_id','$admin_id','$people_cid','$people_name','$people_contact','$people_email',$has_dummy_email)";
+
+                    mysqli_query($this->db, $query);
+                    $people_id = mysqli_insert_id($this->db);
+                }
+            }
+
+            if (! $people_id) {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Employee Not Added Successfully in BTA. Please Try Again!"
+                );
+                $this->response($this->json($response), 200);
+            }
+
+            $query = "INSERT INTO travel_request_codes (admin_id, tr_no, valid_from, valid_to, remarks, people_id, project_code, booking_email, is_oyo_booking, budget_per_night, taxivaxi_user_id) VALUES ('$admin_id', '$tr_no', '$valid_from', '$valid_to', '$remarks', '$people_id', '$project_code', '$booking_email', '$is_oyo_booking', '$budget_per_night', '$auth_id')";
+
+            mysqli_query($this->db, $query);
+
+            if (! mysqli_error($this->db)) {
+                $tr_id = mysqli_insert_id($this->db);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'message' => 'Travel Request/BTA Code "' . $tr_no . '" Added Successfully!'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function editTravelRequestCode()
+    {
+        $token_id = $this->_request['access_token'];
+        $taxivaxi_admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $tr_id = $this->_request['tr_id'];
+
+        $admin_id = $this->_request['admin_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $group_id = $this->_request['group_id'];
+        $subgroup_id = $this->_request['subgroup_id'];
+
+        $tr_no = $this->_request['tr_no'];
+        $valid_from = $this->_request['valid_from'];
+        $valid_to = $this->_request['valid_to'];
+        $remarks = $this->_request['remarks'];
+        $people_id = $this->_request['people_id'];
+        $project_code = $this->_request['project_code'];
+        $booking_email = $this->_request['booking_email'];
+        $is_oyo_booking = $this->_request['is_oyo_booking'];
+        $budget_per_night = $this->_request['budget_per_night'];
+
+        $people_cid = $this->_request['people_cid'];
+        $people_name = $this->_request['people_name'];
+        $people_email = $this->_request['people_email'];
+        $people_contact = $this->_request['people_contact'];
+
+        try {
+            /*
+             * if(!$people_id)
+             * {
+             * $has_dummy_email = 0;
+             * if(!$people_email)
+             * {
+             * $people_email = 'a'.time().$i."@taxivaxi.com";
+             * $has_dummy_email = 1;
+             * }
+             *
+             * $sqlp = mysqli_query($this->db,"SELECT id from PEOPLE where people_email = '$people_email' OR (people_cid = '$people_cid' AND admin_id = '$admin_id')");
+             * if(mysqli_num_rows($sqlp) > 0)
+             * {
+             * $rltp = mysqli_fetch_array($sqlp,MYSQLI_ASSOC);
+             * $people_id = $rltp['id'];
+             * }
+             * else
+             * {
+             * $query = "INSERT INTO people (user_id, subgroup_id, group_id, admin_id, people_cid, people_name, people_contact, people_email, has_dummy_email) VALUES ('$spoc_id', '$subgroup_id', '$group_id','$admin_id','$people_cid','$people_name','$people_contact','$people_email',$has_dummy_email)";
+             *
+             * mysqli_query($this->db,$query);
+             * $people_id = mysqli_insert_id($this->db);
+             * }
+             * }
+             */
+            $query = "UPDATE travel_request_codes SET valid_from = '$valid_from', valid_to = '$valid_to', remarks = '$remarks', project_code = '$project_code', booking_email = '$booking_email', is_oyo_booking = '$is_oyo_booking', budget_per_night = '$budget_per_night' WHERE id = '$tr_id'";
+
+            mysqli_query($this->db, $query);
+
+            if (! mysqli_error($this->db)) {
+                $query = "INSERT INTO travel_request_code_edit_log (tr_id, admin_id, tr_no, valid_from, valid_to, remarks, people_id, project_code, booking_email, is_oyo_booking, budget_per_night, taxivaxi_user_id) VALUES ('$tr_id', '$admin_id', '$tr_no', '$valid_from', '$valid_to', '$remarks', '$people_id', '$project_code', '$booking_email', '$is_oyo_booking', '$budget_per_night', '$taxivaxi_admin_id')";
+                mysqli_query($this->db, $query);
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'message' => 'Travel Request/BTA Code "' . $tr_no . '" Edited Successfully!'
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => mysqli_error($this->db)
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getTravelRequestCodes()
+    {
+        $token_id = $this->_request['access_token'];
+        // $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $admin_id = $this->_request['admin_id'];
+        $user_type = $this->_request['user_type'];
+
+        $type = $this->_request['type'];
+
+        try {
+            $query = "SELECT tr.*,a.corporate_name,p.people_name, p.people_cid, p. people_contact, p.people_email 
+				FROM travel_request_codes `tr` 
+				INNER JOIN admins `a` ON tr.admin_id = a.id 
+				INNER JOIN people `p` on p.id = tr.people_id WHERE 1";
+
+            switch ($type) {
+                case '1': // Upcoming
+                    {
+                        $query .= " and valid_from > DATE(now())";
+                        break;
+                    }
+                case '2': // Active
+                    {
+                        $query .= " and DATE(now()) between valid_from and valid_to";
+                        break;
+                    }
+                case '3': // Archived
+                    {
+                        $query .= " and valid_to < DATE(now())";
+                        break;
+                    }
+                default:
+                    {
+                        $query .= "";
+                        break;
+                    }
+            }
+
+            if ($admin_id)
+                $query .= " and tr.admin_id = '$admin_id'";
+
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                $result2 = array(
+                    'access_token' => $token_id,
+                    'TravelRequestCodes' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result2
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAdminTravelRequestCodes()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->_request['admin_id'];
+
+        try {
+            $query = "SELECT tr.*,a.corporate_name,p.people_name, p.people_cid, p. people_contact, p.people_email 
+				FROM travel_request_codes `tr` 
+				INNER JOIN admins `a` ON tr.admin_id = a.id 
+				INNER JOIN people `p` on p.id = tr.people_id WHERE tr.admin_id = '$admin_id'";
+
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $valid_from = strtotime($rlt['valid_from']);
+                    $valid_to = strtotime($rlt['valid_to']);
+                    $current_date_time = strtotime(date('Y-m-d 00:00'), time());
+                    if ($valid_from > $current_date_time)
+                        $rlt['code_type'] = '1';
+                    elseif ($valid_from <= $current_date_time && $current_date_time <= $valid_to)
+                        $rlt['code_type'] = '2';
+                    elseif ($valid_to < $current_date_time)
+                        $rlt['code_type'] = '3';
+
+                    array_push($result, $rlt);
+                }
+
+                $result2 = array(
+                    'access_token' => $token_id,
+                    'TravelRequestCodes' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result2
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function viewTravelRequestCode()
+    {
+        $token_id = $this->_request['access_token'];
+        // $auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $tr_id = $this->_request['tr_id'];
+
+        try {
+            $query = "SELECT tr.*,a.corporate_name,p.id `people_id`, p.people_name, p.people_cid, p. people_contact, p.people_email, p.user_id, p.subgroup_id, p.group_id, ta.username `created_by`
+				FROM travel_request_codes `tr` 
+				INNER JOIN admins `a` ON tr.admin_id = a.id 
+				INNER JOIN people `p` on p.id = tr.people_id 
+				LEFT JOIN taxivaxi_admins `ta` on ta.id = tr.taxivaxi_user_id
+				WHERE tr.id = '$tr_id'";
+
+            $sql = mysqli_query($this->db, $query);
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                $rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $tr_no = $rlt['tr_no'];
+
+                $query_b = "SELECT b.id, b.reference_no,b.status,b.booking_date,b.arrival_datetime,b.dep_datetime,b.days,b.auth_accept_time,b.room_occupancy,b.assigned_hotel,b.city,b.assigned_room_type, b.portal_used, a.corporate_name,
+						u.user_name `spoc_name`,u.user_contact `spoc_contact`
+						from hotel_bookings `b`
+						left join room_types `rt` on b.room_type = rt.id
+						left join room_types `rt2` on b.room_type_2 = rt2.id
+						left join users `u` on b.user_id = u.id
+						left join admins `a` on b.admin_id = a.id where b.tr_no = '$tr_no' and b.status_spoc = 1 and (b.status_auth1 in (1,4) OR b.status_auth2 in (1,4)) and b.status_auth_taxivaxi in (0,1,3,4) order by b.arrival_datetime asc";
+
+                $sql_b = mysqli_query($this->db, $query_b);
+                if (mysqli_num_rows($sql_b) > 0) {
+                    while ($rlt_b = mysqli_fetch_array($sql_b, MYSQLI_ASSOC)) {
+                        $result[] = $rlt_b;
+                    }
+                }
+                $result2 = array(
+                    'access_token' => $token_id,
+                    'TravelRequestCode' => $rlt,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result2
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getIDNameAllCompanies()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        try {
+            $sql = mysqli_query($this->db, "SELECT id,corporate_name FROM admins");
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    array_push($result, $rlt);
+                }
+                // var_dump($result);
+                $result = array(
+                    'access_token' => $token_id,
+                    'Companies' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getDistance()
+    {
+        $pickup_location = $this->_request['pickup_location'];
+        $garage_location = $this->_request['garage_location'];
+
+        $pickup_location = str_replace(' ', '%20', $pickup_location);
+        $garage_location = str_replace(' ', '%20', $garage_location);
+
+        $garage_distance = distance($pickup_location, $garage_location);
+
+        $this->sendSuccessResponse('data', array(
+            'pickup_location' => $pickup_location,
+            'garage_location' => $garage_location,
+            'garage_distance' => $garage_distance
+        ), "Garage Distance Found", "NA");
+    }
+
+    private function testTransaction()
+    {
+        try {
+            mysqli_begin_transaction($this->db);
+
+            mysqli_query($this->db, "UPDATE bookings set driver_name= 'dbd' where booking_id = 3536");
+            mysqli_query($this->db, "UPDATE people set people_name = 'Vinod Kumar Sah' where id = 20");
+
+            if (! mysqli_error($this->db))
+                mysqli_commit($this->db);
+            else
+                mysqli_rollback($this->db);
+        } catch (Exception $e) {
+
+            echo "123";
+        }
+    }
+
+    private function addBill()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        // Request Parameters
+        $bill_no = $this->_request['bill_no'];
+        $company_id = $this->_request['company_id'];
+        $billing_entity = mysqli_escape_string($this->db, $this->_request['billing_entity']);
+        $bill_type = $this->_request['bill_type'];
+        $service_date = $this->_request['service_date'];
+        $po_number = mysqli_escape_string($this->db, $this->_request['po_number']);
+        $po_date = $this->_request['po_date'];
+        $basic_value = $this->_request['basic_value'];
+        $management_fee = $this->_request['management_fee'];
+        $extras = $this->_request['extra'];
+        $bill_amount = $this->_request['bill_amount'];
+        $tds = $this->_request['tds'];
+        $total_tax = $this->_request['total_tax'];
+        $invoice_count = $this->_request['invoice_count'];
+        $comment = mysqli_escape_string($this->db, $this->_request['comment']);
+        $bill_date = $this->_request['bill_date'];
+        $bill_data = $this->_request['bill_data'];
+        $bill_copy = $this->_request['bill_copy'];
+
+        $payable_amount = $bill_amount - $tds;
+
+        try {
+            $get_corp_code = "SELECT `corporate_code` FROM `admins` WHERE `id` = '$company_id'";
+
+            $rlt_get_corp_code1 = mysqli_query($this->db, $get_corp_code);
+            $rlt_get_corp_code = mysqli_fetch_array($rlt_get_corp_code1, MYSQLI_ASSOC);
+            $corporate_code = $rlt_get_corp_code['corporate_code'];
+
+            $bill_reference_no = strtoupper($corporate_code . 'BILL' . $bill_no);
+
+            $query = "INSERT INTO `bills` (`id`,`billing_entity`, `bill_type`, `service_date`, `po_number`, `po_date`, `basic_value`, `management_fee`, `extras`, `bill_amount`, `tds`, `calculated_tds`, `total_tax`, `created_at`, `modified_at`, `bill_reference_no`, `admin_id`, `invoice_count`, `comment`, `bill_date`, `bill_data`, `bill_copy`,payable_amount) VALUES ('$bill_no', '$billing_entity', '$bill_type', '$service_date', '$po_number', '$po_date', '$basic_value', '$management_fee', '$extras', '$bill_amount', '$tds', '$tds', '$total_tax', '$bill_date', CURRENT_TIMESTAMP, '$bill_reference_no', '$company_id', '$invoice_count', '$comment', '$bill_date', '$bill_data', '$bill_copy','$payable_amount');";
+            mysqli_query($this->db, $query);
+
+            $success = array(
+                'success' => "1",
+                'message' => "Bill Added Successully",
+                'error' => ""
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getLastBillNumber()
+    {
+        $result = mysqli_query($this->db, "SHOW TABLE STATUS LIKE 'bills' ");
+        $data = mysqli_fetch_array($result, MYSQLI_ASSOC);
+        $next_increment = $data['Auto_increment'];
+
+        $response = array(
+            'success' => "1",
+            'id' => $next_increment
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function saveMultipleBillPayments()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $voucher_id = $this->_request['voucher_id'];
+        $voucher_remain_amount = $this->_request['voucher_remain_amount'];
+        $voucher_reference_no = $this->_request['voucher_reference_no'];
+
+        // Request Parameters
+        $company_id = $this->_request['company_id'];
+
+        $bill_ids = $this->_request['bill_ids'];
+        $pay_bill_amount = $this->_request['pay_bill_amount'];
+        $pay_tds = $this->_request['pay_tds'];
+        $pay_payable_amount = $this->_request['pay_payable_amount'];
+        $pay_payment_amount = $this->_request['pay_payment_amount'];
+        $pay_tds_reduce = $this->_request['pay_tds_reduce'];
+        $pay_payment_mode = $this->_request['pay_payment_mode'];
+        $pay_reference_no = $this->_request['pay_reference_no'];
+        $pay_comment = $this->_request['pay_comment'];
+        $pay_date = $this->_request['pay_date'];
+
+        $remaning_amount = $pay_payable_amount - $pay_payment_amount;
+
+        try {
+
+            if ($voucher_id) 
+            {
+
+                $update_remaning_amount = $voucher_remain_amount - $pay_payment_amount;
+
+                $update_paid_query = "UPDATE client_payment_vouchers SET total_payment_amount = total_payment_amount + '$pay_payment_amount', remaining_amount = '$update_remaning_amount' WHERE id = '$voucher_id'";
+
+                $mesg = mysqli_query($this->db, $update_paid_query);
+
+                if ($update_remaning_amount >= 50) {
+
+                    $query_paid2 = "INSERT INTO `client_payment_voucher_payments` (`client_voucher_id`, `payment_amount`, `reference_no`, `payment_date`) VALUES ( '$voucher_id', '$pay_payment_amount', '$pay_reference_no', '$pay_date');";
+                    mysqli_query($this->db, $query_paid2);
+
+                    $update_paid_query = "UPDATE bills SET is_paid = '2' WHERE id IN ($bill_ids)";
+                    $mesg = mysqli_query($this->db, $update_paid_query);
+
+                    $idsss = explode(",", $bill_ids);
+
+                    foreach ($idsss as $id) {
+                        $id = trim($id);
+                        $query_paid2 = "INSERT INTO `bill_payments` (`bill_id`, `payment_amount`, `payment_date`, `payment_mode`,`payment_reference_no`) VALUES ( '$id', '$pay_payment_amount', '$pay_date', '$pay_payment_mode','$pay_reference_no');";
+                        mysqli_query($this->db, $query_paid2);
+                    }
+                } 
+                else 
+                {
+
+                    $query_paid = "INSERT INTO `client_payment_voucher_payments` (`client_voucher_id`, `payment_amount`, `reference_no`, `payment_date`) VALUES ( '$voucher_id', '$pay_payment_amount', '$pay_reference_no', '$pay_date');";
+                    mysqli_query($this->db, $query_paid);
+
+                    $update_paid_query = "UPDATE bills SET is_paid = '1', outstanding_amount = 0 WHERE id IN ($bill_ids)";
+                    $mesg = mysqli_query($this->db, $update_paid_query);
+
+                    $idsss = explode(",", $bill_ids);
+
+                    foreach ($idsss as $id) {
+                        $id = trim($id);
+                        $query_paid2 = "INSERT INTO `bill_payments` (`bill_id`, `payment_amount`, `payment_date`, `payment_mode`,`payment_reference_no`) VALUES ( '$id', '$pay_payment_amount', '$pay_date', '$pay_payment_mode','$pay_reference_no');";
+                        mysqli_query($this->db, $query_paid2);
+                    }
+                }
+            } 
+            else 
+            {
+
+                $query = "INSERT INTO `client_payment_vouchers` (`bill_ids`, `total_bill_amount`, `total_tds`, `total_payable_amount`, `total_payment_amount`, `remaining_amount`, `tds_paid`, `payment_mode`,`payment_reference_no`, `comment`,`payment_date`) VALUES ( '$bill_ids', '$pay_bill_amount', '$pay_tds', '$pay_payable_amount', '$pay_payment_amount', '$remaning_amount','$pay_tds_reduce', '$pay_payment_mode', '$pay_reference_no', '$pay_comment','$pay_date');";
+                mysqli_query($this->db, $query);
+
+                $last_insert_id = mysqli_insert_id($this->db);
+
+                $get_corp_code = "SELECT `corporate_code` FROM `admins` WHERE `id` = '$company_id'";
+                $rlt_get_corp_code1 = mysqli_query($this->db, $get_corp_code);
+                $rlt_get_corp_code = mysqli_fetch_array($rlt_get_corp_code1, MYSQLI_ASSOC);
+                $corporate_code = $rlt_get_corp_code['corporate_code'];
+                $refrance_no = strtoupper($corporate_code . '_VOUCHER_' . $last_insert_id);
+
+                $update_paid_query1 = "UPDATE client_payment_vouchers SET voucher_reference_no = '$refrance_no' WHERE id = '$last_insert_id'";
+                $mesg = mysqli_query($this->db, $update_paid_query1);
+
+                if ($remaning_amount >= 50) {
+
+                    $query_paid2 = "INSERT INTO `client_payment_voucher_payments` (`client_voucher_id`, `payment_amount`, `reference_no`, `payment_date`) VALUES ( '$last_insert_id', '$pay_payment_amount', '$pay_reference_no', '$pay_date');";
+                    mysqli_query($this->db, $query_paid2);
+
+                    $update_paid_query = "UPDATE bills SET is_paid = '2' WHERE id IN ($bill_ids)";
+                    $mesg = mysqli_query($this->db, $update_paid_query);
+
+                    $idsss = explode(",", $bill_ids);
+
+                    foreach ($idsss as $id) {
+                        $id = trim($id);
+                        $query_paid2 = "INSERT INTO `bill_payments` (`bill_id`, `payment_amount`, `payment_date`, `payment_mode`,`payment_reference_no`) VALUES ( '$id', '$pay_payment_amount', '$pay_date', '$pay_payment_mode','$pay_reference_no');";
+                        mysqli_query($this->db, $query_paid2);
+                    }
+                } else {
+
+                    $query_paid = "INSERT INTO `client_payment_voucher_payments` (`client_voucher_id`, `payment_amount`, `reference_no`, `payment_date`) VALUES ( '$last_insert_id', '$pay_payment_amount', '$pay_reference_no', '$pay_date');";
+                    mysqli_query($this->db, $query_paid);
+
+                    $update_paid_query = "UPDATE bills SET is_paid = '1' WHERE id IN ($bill_ids)";
+                    $mesg = mysqli_query($this->db, $update_paid_query);
+
+                    $idsss = explode(",", $bill_ids);
+
+                    foreach ($idsss as $id) {
+                        $id = trim($id);
+                        $query_paid2 = "INSERT INTO `bill_payments` (`bill_id`, `payment_amount`, `payment_date`, `payment_mode`,`payment_reference_no`) VALUES ( '$id', '$pay_payment_amount', '$pay_date', '$pay_payment_mode','$pay_reference_no');";
+                        mysqli_query($this->db, $query_paid2);
+                    }
+                }
+            }
+
+            $success = array(
+                'success' => "1",
+                'message' => "Multiple Bills Paid Successully",
+                'error' => $update_paid_query1
+            );
+            $this->response($this->json($success), 200);
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getAllClientPaymentVouchers()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+
+        $query = "SELECT * FROM `client_payment_vouchers` WHERE 1 ";
+        $sql = mysqli_query($this->db, $query);
+
+        if (mysqli_num_rows($sql) > 0) {
+            $result = array();
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                array_push($result, $rlt);
+            }
+            $result = array(
+                'access_token' => $token_id,
+                'ClientVouchers' => $result
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array(
+                'success' => "0",
+                'error' => 'No Result Found'
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getClientVouchersDetailsByid()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+        $voucher_id = $this->_request['id'];
+        $query = "SELECT * FROM `client_payment_vouchers` WHERE id ='$voucher_id' ";
+        $sql = mysqli_query($this->db, $query);
+
+        if (mysqli_num_rows($sql) > 0) {
+            $result = array();
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                array_push($result, $rlt);
+            }
+            $result = array(
+                'access_token' => $token_id,
+                'ClientVouchers' => $result
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array(
+                'success' => "0",
+                'error' => 'No Result Found'
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function getClientVouchersPaymentByid()
+    {
+        $token_id = $this->_request['access_token'];
+        $admin_id = $this->checkTaxivaxiAdmin($token_id);
+        $voucher_id = $this->_request['id'];
+        $query = "SELECT * FROM `client_payment_voucher_payments` WHERE client_voucher_id ='$voucher_id' ";
+        $sql = mysqli_query($this->db, $query);
+
+        if (mysqli_num_rows($sql) > 0) {
+            $result = array();
+            while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                array_push($result, $rlt);
+            }
+            $result = array(
+                'access_token' => $token_id,
+                'vouchers_payment' => $result
+            );
+            $success = array(
+                'success' => "1",
+                "error" => "",
+                "response" => $result
+            );
+            $this->response($this->json($success), 200);
+        } else {
+            $response = array(
+                'success' => "0",
+                'error' => 'No Result Found'
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+	private function downloadTicketbyServiceType()
+	{
+
+			$token_id = $this->_request['access_token'];
+			$admin = $this->checkTaxivaxiAdmin($token_id);
+			
+			$company_id = $this->_request['company_id'];
+			$service_type = $this->_request['service_type'];
+			$from_date = $this->_request['from_date'];
+			$to_date = $this->_request['to_date']." 23:59:59";
+
+			if( $service_type == 'taxi'){
+				$query = "SELECT b.id, b.duty_slip, b.reference_no from bookings `b` WHERE b.admin_id = '$company_id' AND (b.pickup_datetime between '$from_date' AND '$to_date')";
+			}
+			
+			elseif ($service_type == 'bus' ){
+				$query = "SELECT b.id, i.ticket, b.reference_no from bus_bookings `b` INNER JOIN bus_invoice `i` ON i.booking_id = b.id WHERE b.admin_id = '$company_id' AND (b.pickup_datetime_taxivaxi between '$from_date' AND '$to_date')";
+			}
+
+			elseif ($service_type == 'train' ){
+				$query = "SELECT b.id, i.ticket, b.reference_no from train_bookings `b` INNER JOIN train_invoice `i` ON i.booking_id = b.id WHERE b.admin_id = '$company_id' AND (b.pickup_datetime_taxivaxi between '$from_date' AND '$to_date')";
+			}
+
+			elseif ($service_type == 'flight' ){
+				$query = "SELECT b.id, i.ticket, b.reference_no from flight_bookings `b` INNER JOIN flight_invoice `i` ON i.booking_id = b.id WHERE b.admin_id = '$company_id' AND (b.departure_datetime_taxivaxi between '$from_date' AND '$to_date')";
+			}
+			
+			elseif ($service_type == 'hotel' ){
+				$query = "SELECT b.id, i.voucher, i.seller_voucher, i.hotel_voucher from hotel_bookings `b` INNER JOIN hotel_invoice `i` ON i.booking_id = b.id WHERE b.admin_id = '$company_id' AND (b.dep_datetime between '$from_date' AND '$to_date')";
+			}
+
+			elseif ($service_type == 'bill' ){
+				$query = "SELECT b.id, b.bill_copy, b.bill_reference_no from bills `b` WHERE b.admin_id = '$company_id' AND (b.created_at between '$from_date' AND '$to_date')";
+			}
+
+
+			try
+			{
+				
+				$sql = mysqli_query($this->db, $query);
+				if(mysqli_num_rows($sql) > 0)
+				{
+					$result = array();
+					while($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC))
+					{
+
+						array_push($result, $rlt);
+						// $result[] = $rlt;
+					}
+					$result = array('access_token' => $token_id,'TicketData'=>$result);
+					$success = array('success' => "1", "error" => "","response"=>$result);
+					$this->response($this->json($success), 200);
+				}
+				else
+				{
+					$response = array('success' => "0", 'error' => mysqli_error($this->db));
+					$this->response($this->json($response),200);
+				}
+			}
+			catch (Exception $e)
+			{
+				$response = array('success' => "0", 'error 2' => $e->getMessage());
+				$this->response($this->json($response),200);
+			}
+
+		}
+	
+	// Get All People with Details
+    private function getAllPeopleForFrro()
+    {
+        $token_id = $this->_request['access_token'];
+        $is_download = $this->_request['is_download'];
+        $user_type = $this->_request['user_type'];
+
+        $admin_id = 0;
+
+        if ($user_type == 'spoc')
+        {
+			$admin_id = $this->checkEmployee($token_id);
+                }else if($user_type == 'cauthone'){
+                    $admin_id = $this->checkAuthoneGetAdmin($token_id);
+                }
+            
+        else {
+            $admin = $this->checkAdmin($token_id);
+            $admin_id = $admin['admin_id'];
+        }
+        $is_client = $this->_request['is_client'];
+        try {
+            $query = "SELECT p.*,g.group_name,sg.subgroup_name,s.user_name `spoc_name` , q.*
+					from people `p`
+					left join groups `g` on p.group_id = g.id
+					left join subgroups `sg` on p.subgroup_id = sg.id
+					left join users `s` on p.user_id = s.id
+                                        left join frro_questionnaire_employee_details `q` on p.id = q.employee_id";
+            if ($user_type == 'spoc')
+                $query .= " where p.admin_id IN (SELECT admin_id from users where id = '$admin_id') and p.is_active = '1'";
+            else
+                $query .= " where p.admin_id ='$admin_id'";
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $rlt2['Employee Name'] = $rlt['people_name'];
+                    $rlt2['EMP ID'] = $rlt['people_cid'];
+                    $rlt2['Email'] = $rlt['people_email'];
+                    $rlt2['Contact'] = $rlt['people_contact'];
+                    $rlt2['Age'] = $rlt['age'];
+                    $rlt2['Gender'] = $rlt['gender'];
+                    $rlt2['SPOC'] = $rlt['spoc_name'];
+                    $rlt2['Group Name'] = $rlt['group_name'];
+                    $rlt2['Subgroup Name'] = $rlt['subgroup_name'];
+                    $rlt2['ID Proof Type'] = $rlt['id_proof_type'];
+                    $rlt2['ID Proof No'] = $rlt['id_proof_no'];
+                    $rlt2['Department'] = $rlt['department'];
+                    $rlt2['Designation'] = $rlt['designation'];
+                    $rlt2['Band'] = $rlt['band'];
+                    $rlt2['Reporting Manager'] = $rlt['reporting_manager_name'];
+                    $rlt2['Home Location'] = $rlt['home_city'];
+                    
+                    $rlt2['Passport Number'] = $rlt['passport_no'];
+                    if(!empty($rlt['passport_issue_date']) || $rlt['passport_issue_date'] == '1970-01-01'){
+                        $rlt2['Passport Issue Date'] = date('d-m-Y', strtotime($rlt['passport_issue_date']));
+                    }else{
+                        $rlt2['Passport Issue Date'] = '';
+                    }
+                    
+                    if(!empty($rlt['passport_expiry_date']) || $rlt['passport_expiry_date'] == '1970-01-01'){
+                        $rlt2['Passport Expiry Date'] = date('d-m-Y', strtotime($rlt['passport_expiry_date']));
+                    }else{
+                        $rlt2['Passport Expiry Date'] = '';
+                    }
+                    
+                    
+                    $rlt2['Visa Number'] = $rlt['visa_number'];
+                    
+                    if(!empty($rlt['visa_expiry_date']) || $rlt['visa_expiry_date'] == '1970-01-01'){
+                        $rlt2['Visa Expiry Date'] = date('d-m-Y', strtotime($rlt['visa_expiry_date']));
+                    }else{
+                        $rlt2['Visa Expiry Date'] = '';
+                    }
+                    
+                    
+                    $rlt2['Current Location'] = $rlt['current_location'];
+                    $rlt2['Current Stay Address'] = $rlt['current_stay_address'];
+                    
+                    if(!empty($rlt['company_contract_expiry_date']) || $rlt['company_contract_expiry_date'] == '1970-01-01'){
+                        $rlt2['Company Contract Expiry Date'] = date('d-m-Y', strtotime($rlt['company_contract_expiry_date']));
+                    }else{
+                        $rlt2['Company Contract Expiry Date'] = '';
+                    }
+                  
+                    if(!empty($rlt['formc_expiry_date']) || $rlt['formc_expiry_date'] == '1970-01-01'){
+                        $rlt2['Form-C Expiry Date'] = date('d-m-Y', strtotime($rlt['formc_expiry_date']));
+                    }else{
+                        $rlt2['Form-C Expiry Date'] = '';
+                    }
+                    
+                    $rlt2['Lease Status'] = $rlt['lease_status'];
+                    
+                    $rlt2['Father Name'] = $rlt['father_name'];
+                    $rlt2['Mother Name'] = $rlt['mother_name'];
+                    $rlt2['Spouse Name'] = $rlt['spouse_name'];
+                    $rlt2['Height'] = $rlt['height'];
+                    $rlt2['Relegion'] = $rlt['relegion'];
+                    $rlt2['Out India Address'] = $rlt['outind_address'];
+                    $rlt2['Out India City'] = $rlt['outind_city'];
+                    $rlt2['Out India Country'] = $rlt['outind_country'];
+                    $rlt2['India Address'] = $rlt['ind_address'];
+                    $rlt2['India City'] = $rlt['ind_city'];
+                    $rlt2['India Country'] = $rlt['ind_country'];
+                    $rlt2['Embarkation Place'] = $rlt['embarkation_place'];
+                    $rlt2['Embarkation City'] = $rlt['embarkation_city'];
+                    $rlt2['Embarkation Country'] = $rlt['embarkation_country'];
+                    
+                    if(!empty($rlt['date_of_arrival']) || $rlt['date_of_arrival'] == '1970-01-01'){
+                        $rlt2['date_of_arrival'] = date('d-m-Y', strtotime($rlt['date_of_arrival']));
+                    }else{
+                        $rlt2['date_of_arrival'] = '';
+                    }
+                    
+                    
+                    $rlt2['Disembarkation Place'] = $rlt['disembarkation_place'];
+                    $rlt2['Mode Of Journey'] = $rlt['mode_of_journey'];
+                    $rlt2['Trip Number'] = $rlt['trip_number'];
+                    $rlt2['Purpose Of Visit'] = $rlt['purpose_of_visit'];
+                    $rlt2['Is Military'] = $rlt['is_military'];
+
+                    if ($is_download == '1')
+                        array_push($result, $rlt2);
+                    else
+                        array_push($result, $rlt);
+                }
+
+                
+
+                $result = array(
+                    'access_token' => $token_id,
+                    'People' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found',
+                    'id' => $admin_id
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    private function searchRegex()
+    {
+        try 
+        {
+            $from = $this->_request['from'];
+        	$to = $this->_request['to'];
+        	
+        	mysqli_query($this->db, "SELECT * from bookings where pickup_location like '%$from%' and pickup_location like '%$to%'");
+        } 
+        catch (Exception $e) 
+        {
+            echo "123";
+        }
+    }
+    
+    private function sendErrorResponse($error_msg)
+    {
+        $response = array(
+            'success' => "0",
+            'error' => $error_msg
+        );
+        $this->response($this->json($response), 200);
+    }
+
+    private function sendSuccessResponse($resultArrLabel, $resultArr, $success_msg, $access_token)
+    {
+        if ($resultArrLabel != '')
+            $result = array(
+                'access_token' => $access_token,
+                "$resultArrLabel" => $resultArr,
+                'message' => $success_msg
+            );
+        else
+            $result = array(
+                'access_token' => $access_token,
+                'message' => $success_msg
+            );
+        $success = array(
+            'success' => "1",
+            "error" => "",
+            "response" => $result
+        );
+        $this->response($this->json($success), 200);
+    }
+
+    private function sendMultipleRequestCurl($nodes)
+    {
+        $curl_arr = array();
+        $master = curl_multi_init();
+        $node_count = count($nodes);
+
+        for ($i = 0; $i < $node_count; $i ++) {
+            $url = $nodes[$i];
+            $curl_arr[$i] = curl_init($url);
+            curl_setopt($curl_arr[$i], CURLOPT_RETURNTRANSFER, true);
+            // curl_setopt($curl_arr[$i], CURLOPT_POST,1);
+            curl_multi_add_handle($master, $curl_arr[$i]);
+        }
+
+        do {
+            curl_multi_exec($master, $running);
+        } while ($running > 0);
+    }
+
+    private function sendSMS()
+    {
+        $msg = $this->_request['msg'];
+        $contact_no = $this->_request['contact_no'];
+        $sms_sender_id = $this->_request['sms_sender_id'];
+        if ($sms_sender_id)
+            sendESMS($contact_no, $msg, $sms_sender_id);
+        else
+            sendESMS($contact_no, $msg);
+    }
+
+    private function clean($string)
+    {
+        $string = str_replace(' ', '-', $string); // Replaces all spaces with hyphens.
+        $string = preg_replace('/[^A-Za-z0-9\-]/', '', $string); // Removes special chars.
+
+        return preg_replace('/-+/', '-', $string); // Replaces multiple hyphens with single one.
+    }
+
+    /*
+     * Encode array into JSON
+     */
+    private function json($data)
+    {
+        if (is_array($data)) {
+            return json_encode($data);
+        }
+    }
+}
+
+// Initiiate Library
+$api = new API();
+$api->processApi();
+
+?>

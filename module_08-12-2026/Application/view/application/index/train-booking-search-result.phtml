@@ -1,0 +1,189 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // echo $this->bookings;
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    
+    $citiesData = json_decode($this->cities, true);
+	$citiesCount = count($citiesData['response']['Cities']);
+
+	$spocData = json_decode($this->spocs, true);
+	$spocCount = count($spocData['response']['Employees']);
+?>
+<?php echo $this->mess ;?>
+<div class="row rate-row"> 
+
+<div class="head-rate-cont-1">
+		<h4><i class="fa fa-train" aria-hidden="true"></i> Train </h4>
+	</div>
+
+	<div class="head-rate-cont-2">
+
+		<div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#" data-toggle="tab">Search Train Bookings</a>
+                </li>
+               
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+<hr/>
+	<form action="/businessadmin/train-booking/search/result" method="post">
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Booking ID" class="form-control" type="text" id="booking_id" name="booking_id" value="<?php echo isset($_POST['booking_id']) ? $_POST['booking_id'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="PNR No." class="form-control" type="text" id="pnr_no" name="pnr_no" value="<?php echo isset($_POST['pnr_no']) ? $_POST['pnr_no'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="City" class="form-control" type="text" id="city" name="city" value="<?php echo isset($_POST['city']) ? $_POST['city'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Journey Date" class="form-control" type="date" id="pickup_date" name="pickup_date"  value="<?php echo isset($_POST['pickup_date']) ? $_POST['pickup_date'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+				<input placeholder="Spoc Name" class="form-control" type="text" id="spoc_name" name="spoc_name" value="<?php echo isset($_POST['spoc_name']) ? $_POST['spoc_name'] : '' ?>" />
+			</div>
+		</div>
+		<div class="col-xs-2">
+			<div class="form-group">
+            <input type="submit" class="btn save_btn" value="Search">
+			</div>
+		</div>
+	</form>
+</div>
+<div id="my_table rate-row">
+    <!--<div style="text-align:center; font-weight:bold; font-size:18px;">
+       Active Train Bookings(Unassigned)
+    </div>-->
+    <div class="row" style="padding-top:18px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                    
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Booking DateTime</th>
+                                <th>Boarding Point</th>
+                                <th>Date of Journey</th>
+                                <th>Train Type Requested (Assigned)</th>
+                                <th>Spoc Details</th>
+                                <th>Status</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){
+                                    ?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['reference_no'] .'<br>('.$bookingsData['response']['Bookings'][$i]['corporate_name'].')' ?></td>
+
+                                <td><?php echo substr($bookingsData['response']['Bookings'][$i]['from_city'], 0, 20); ?></td>
+
+                                <td><?php echo substr($bookingsData['response']['Bookings'][$i]['to_city'], 0, 20); ?></td>
+
+                                <td><?php echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['auth_accept_time'])); ?></td>
+
+                                <td><?php echo substr($bookingsData['response']['Bookings'][$i]['boarding_point'], 0, 100); ?></td>
+
+                                <td><?php if($bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi'] == 3) {echo date("d M Y - H:i", strtotime($bookingsData['response']['Bookings'][$i]['pickup_datetime_taxivaxi']));} else { echo date("d M Y - H:i", strtotime(explode("::",$bookingsData['response']['Bookings'][$i]['time_range'])[1])); ?> To
+                                    <?php echo date("d M Y - H:i", strtotime(explode("::",$bookingsData['response']['Bookings'][$i]['time_range'])[0])); }?></td>
+
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['coach_type_priority_1']." (".$bookingsData['response']['Bookings'][$i]['coach_type_allocated'].")"; ?></td>
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['user_name']." (".$bookingsData['response']['Bookings'][$i]['user_contact'].")"; ?></td>
+                                
+                                <td>
+                                     <p style="color: <?php echo $bookingsData['response']['Bookings'][$i]['status_color'] ?>"><i class="fa fa-circle <?php echo $bookingsData['response']['Bookings'][$i]['status_color'] ?>" ></i> <?php echo $bookingsData['response']['Bookings'][$i]['status'] ?></p>                   
+                                </td>
+
+                                
+                                <td>
+                                    <?php $l = $bookingsData['response']['Bookings'][$i]['id']; ?>
+                                    <a id="viewbooking_group_button"  href="/businessadmin/view-train-booking/<?php echo $l ; ?>" >
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $bookingsData['response']['Bookings'][$i]['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $bookingsData['response']['Bookings'][$i]['is_assign']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $bookingsData['response']['Bookings'][$i]['is_invoice']; ?>">
+
+                                <!-- <input type="hidden" name="tt" id="tt" value="<?php echo $bookingsData['response']['Bookings'][$i]['tour_type']; ?>"> -->
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+
+$(document).ready(function() {
+
+	$(".js-basic-single").select2();
+	
+    $('#table_booking').DataTable({
+        'paging': true,
+        'sort': false,
+        "stateSave": true,
+        "scrollX": true,
+        "columns": [
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"},
+                {"orderDataType": "dom-text-numeric"}
+            ]
+    });
+
+});
+</script>
+

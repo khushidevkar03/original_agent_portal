@@ -1,0 +1,349 @@
+<?php 
+	header("Access-Control-Allow-Origin: *");
+    
+    $citiesData = json_decode($this->cities, true);
+    $cities = array();
+    if($citiesData['error'] == '')
+    	$cities = $citiesData['response']['Cities'];
+    
+    $assessment_citiesData = json_decode($this->assessment_cities, true);
+    $assessment_cities = array();
+    if($assessment_citiesData['error'] == '')
+    	$assessment_cities = $assessment_citiesData['response']['Cities'];
+    		
+    $centersData = json_decode($this->delivery_centers, true);
+    $centers = array();
+    if($centersData['error'] == '')
+    	$centers = $centersData['response']['DeliveryCenters'];
+    	
+    $employeesData = json_decode($this->employees, true);
+    $employees = array();
+    if(isset($employeesData['response'])){
+        $employees = $employeesData['response']['People'];
+    }
+    
+    $employeesCount = count($employees);
+   
+    $codeData = json_decode($this->ass_codes, true);
+    $codes = array();
+    if(isset($codeData['response'])){
+        $codes = $codeData['response']['AssCodes'];
+    }
+    
+    //var_dump($codes); die;
+
+?>
+
+<!-- Add Booking Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<?php if(isset($_COOKIE['success'])) { ?>
+		<div class="success-alert-box">
+			<p><?php echo $_COOKIE['success'] ?></p>
+		</div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		<div class="error-alert-box">
+			<p><?php echo $_COOKIE['fail'] ?></p>
+		</div>
+		<?php } ?>
+		<h4><i class="fa fa-train" aria-hidden="true"></i> Add New Meal Request</h4>
+	</div>
+	<div class="head-rate-cont-2">
+		<div id="group_add-user">
+			<form class="acode-form add_taxi_form" action="/postAddMealBooking" method="post">
+				<input type="hidden" name="admin_id" value="<?php echo intval($_COOKIE['admin_id_business_spoc']); ?>">
+                <input type="hidden" name="group_id" value="<?php echo intval($_COOKIE['group_id_business_spoc']); ?>">
+                <input type="hidden" name="subgroup_id" value="<?php echo intval($_COOKIE['subgroup_id_business_spoc']); ?>">
+                <div class="col-xs-4">
+					
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="city_id">City<span class="required">*</span>
+						</label>
+						<div class="col-xs-8 select_overflow">
+							<select class="form-control select2" name="city_id" id="city_id" required>
+							<option value="">--Select--</option>
+                            <?php foreach($cities as $city){ ?>
+                                <option value="<?php echo $city['id'] ?>"><?php echo $city['name']; ?></option>
+                            <?php } ?>
+                        	</select>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="city_id">Delivery Date<span class="required">*</span></label>
+						<div class="col-xs-8 input-group date-time-block" id="div_dep_date" style="width: 60%; margin-left: 112px">
+							<input id="delivery_date" class="form-control" name="delivery_date" required="required" type="text" placeholder="Delivery Date">
+							<span class="input-group-addon">
+					            <span class="glyphicon glyphicon-calendar"></span>
+					        </span>
+						</div>
+					</div>
+					<?php //if($_COOKIE['has_assessment_codes_business_spoc'] == '1') { ?>	
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="ass_code">Assessment Code<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<select class="form-control" name="ass_code" id="ass_code" required>
+							<option value="">--Select--</option>
+                            <?php foreach($codes as $code){ ?>
+                                <option value="<?php echo $code['assessment_code'] ?>"><?php echo $code['assessment_code']; ?></option>
+                            <?php } ?>
+                        	</select>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="assessment_city">Assessment City<span class="required">*</span>
+						</label>
+						<div class="col-xs-8 select_overflow">
+							<select class="form-control select2" name="assessment_city" id="assessment_city" required>
+							<option value="">--Select--</option>
+                            <?php foreach($assessment_cities as $city){ ?>
+                                <option value="<?php echo $city['name'] ?>"><?php echo $city['name']; ?></option>
+                            <?php } ?>
+                        	</select>
+						</div>
+					</div>
+					<?php //} ?>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="delivery_location">Delivery Location<span class="required">*</span>
+						</label>
+						<div class="col-xs-8 select_overflow">
+							<select class="form-control select2" name="location_id" id="location_id" required>
+							<option value="">--Select--</option>
+                            <?php foreach($centers as $center){ ?>
+                                <option value="<?php echo $center['id'] ?>"><?php echo $center['location_code']." / ". $center['location_name']; ?></option>
+                            <?php } ?>
+                        	</select>
+						</div>
+					</div>
+					<div class="item form-group">
+						<label class="control-label col-xs-2" for="reason_booking">Booking Reason/ Comment<span class="required">*</span>
+						</label>
+						<div class="col-xs-8">
+							<textarea class="form-control" name="reason_booking" required placeholder="Reason/Comment for Booking"></textarea>
+						</div>
+					</div>
+				</div>
+			</div>
+              <div>
+				<div class="col-sm-8 enclose_repeat">
+					<div class="col-sm-3 vertical_emp_repeat_block" >
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5 style="text-decoration: underline;">Contact Details</h5>
+							<div class="item form-group">
+								<div class="col-sm-12 text-center">
+									<ul>
+										<li>
+											<input class="form-control" type="text" id="contact_name_1" name="contact_name_1" placeholder="Contact Name" required style="width: 160px; margin-left: -90px;">
+										</li>
+										<li>
+											<input class="form-control" type="text" maxlength="10" id="contact_no_1" name="contact_no_1" placeholder="Contact No." pattern="[0-9]{10}" title="10 digit Mobile Number" required style="width: 160px; margin-left: -20px;">
+										</li>
+										<li class="alter-width">
+											<input class="form-control" type="email" maxlength="50" id="contact_email_1" name="contact_email_1" placeholder="Contact Email" style="width: 160px; margin-left: 40px;">
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>	
+					<div class="col-sm-3 vertical_emp_repeat_block">
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5 style="text-decoration: underline; font:xx-large;">Meal Types, Quantity & Delivery Time</h5>
+							<div class="item form-group">
+								<div class="col-sm-12 text-center">
+								<table class="table table-striped table-bordered">
+									<tr>
+										<th>Meal Type</th>
+										<th>Quantity</th>
+										<th>Delivery</th>
+									</tr>
+									<tr>
+										<td style="text-align: left">Breakfast</td>
+										<td><input class="form-control" type="number" step="1" min="0" value="0" id="quantity_1" name="quantity_1" placeholder="Quantity" ></td>
+										<td><input class="form-control" type="time" value="08:00" step="1800" id="time_1" name="time_1" placeholder="Delivery Time"/ ></td>
+									</tr>
+									<tr>
+										<td style="text-align: left">Lunch</td>
+										<td><input class="form-control" type="number" step="1" min="0" value="0" id="quantity_2" name="quantity_2" placeholder="Quantity" ></td>
+										<td><input class="form-control" type="time" value="12:00" step="1800" id="time_2" name="time_2" placeholder="Delivery Time"/></td>
+									</tr>
+									<tr>
+										<td style="text-align: left">Snacks</td>
+										<td><input class="form-control" type="number" step="1" min="0" value="0" id="quantity_4" name="quantity_4" placeholder="Quantity" ></td>
+										<td><input class="form-control" type="time" value="17:00" step="1800" id="time_4" name="time_4" placeholder="Delivery Time"/></td>
+									</tr>
+									<tr>
+										<td style="text-align: left">Morning Tea</td>
+										<td><input class="form-control" type="number" step="1" min="0" value="0" id="quantity_5" name="quantity_5" placeholder="Quantity" ></td>
+										<td><input class="form-control" type="time" value="08:00" step="1800" id="time_5" name="time_5" placeholder="Delivery Time"/></td>
+									</tr>
+									<tr>
+										<td style="text-align: left">Evening Tea</td>
+										<td><input class="form-control" type="number" step="1" min="0" value="0" id="quantity_8" name="quantity_8" placeholder="Quantity" ></td>
+										<td><input class="form-control" type="time" value="17:00" step="1800" id="time_8" name="time_8" placeholder="Delivery Time"/></td>
+									</tr>
+								</table>
+									<!--<div>
+									<hr><ul style="word-spacing: 124px; margin-left: 176px;">
+										<li>
+											<label class="control-label "><h5 style="text-decoration: underline;m">Meal</h5></label>
+											<h5 style="text-decoration: underline; margin-top: -22px; margin-left: -25px;">Type</h5>
+										</li>
+										<li>
+											<label class="control-label col-xs-2"><h5 style="text-decoration: underline;margin-bottom: -2px;">Quantity</h5></label>
+										</li>
+										<li class="alter-width">
+											<label class="control-label col-xs-2"><h5 style="text-decoration: underline; margin-bottom: 4px;">Delivery </h5></label>
+											<h5 style="text-decoration: underline;  margin-left: 60px;">Time</h5>
+										</li>
+								</ul>
+							</div>-->
+							<!--<div>
+			
+									<ul style="word-spacing: 124px; line-height: 61px; margin-left: 182px;">
+										<li>
+											<label>Breakfast</label>
+										</li>
+										<li style="margin-left: -30px;">
+											<input class="form-control" type="number" step="1" min="0" value="0" id="quantity_1" name="quantity_1" placeholder="Quantity" >
+										</li>
+										<li class="alter-width" style="margin-left: 25px;">
+											<input class="form-control" type="time" value="08:00" step="1800" id="time_1" name="time_1" placeholder="Delivery Time"/ >
+										</li>
+
+										<li>
+										<label>Lunch</label><br>
+										</li>
+										<li  style="margin-left: -30px;">
+											<input class="form-control" type="number" step="1" min="0" value="0" id="quantity_2" name="quantity_2" placeholder="Quantity" >
+										</li>
+										<li class="alter-width" style="margin-left: 25px;">
+											<input class="form-control" type="time" value="12:00" step="1800" id="time_2" name="time_2" placeholder="Delivery Time"/>
+										</li>
+											</li>
+										<li>
+											<label>Snacks</label>
+										</li>
+										<li  style="margin-left: -30px;">
+											<input class="form-control" type="number" step="1" min="0" value="0" id="quantity_4" name="quantity_4" placeholder="Quantity" >
+										</li>
+										<li class="alter-width" style="margin-left: 25px;">
+											<input class="form-control" type="time" value="17:00" step="1800" id="time_4" name="time_4" placeholder="Delivery Time"/>
+										</li>
+										
+										<li>
+											<label  style="display: inline-flex;">Morning Tea</label>
+										</li>
+										<li  style="margin-left: -30px;">
+											<input class="form-control" type="number" step="1" min="0" value="0" id="quantity_5" name="quantity_5" placeholder="Quantity">
+										</li>
+										<li class="alter-width" style="margin-left: 25px;">
+											<input class="form-control" type="time" value="08:00" step="1800" id="time_5" name="time_5" placeholder="Delivery Time"/>
+										</li>
+										<li>
+											<label style="display: inline-flex;" >Evening Tea</label>
+										</li>
+										<li style="margin-left: -30px;">
+											<input class="form-control" type="number" step="1" min="0" value="0" id="quantity_8" name="quantity_8" placeholder="Quantity">
+										</li>
+										<li class="alter-width" style="margin-left: 25px;">
+											<input class="form-control" type="time" value="17:00" step="1800" id="time_8" name="time_8" placeholder="Delivery Time"/>
+										</li>
+                                       
+									</ul>
+								</div>-->
+								</div>
+							</div>
+						</div>
+					</div>
+                 
+					<div class="col-xs-2 vertical_emp_repeat_block"  id="div_employee_2">
+						<div class="repeat_emp vertical_emp_repeat">
+							<h5 style="text-decoration: underline;">Delivery Address</h5>
+							<div class="item form-group">
+								<div class="col-xl-8 text-center">
+									<ul >
+										<li >
+											<input class="form-control" id="location_name" name="location_name" placeholder="Location Name" required style="margin-left: -150px;width: 250px;" >
+										</li>
+										<li class="alter-width">
+											<input class="form-control" id="location_address" name="location_address" placeholder="Delivery Address" required style="width: 350px;
+   margin-left: 0px;">
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+				<?php //if($_COOKIE['is_meal_business_spoc'] == '1') { ?>
+				<div class="row btn-row">
+					<div class="col-xs-12 text-center">
+						<input type="submit" id="send" class="btn save_btn" value="Apply for Approval and Book" name="">
+					</div>
+				</div>
+				<?php //} else { ?>
+				<!--<div class="row btn-row">
+					<div class="col-xs-12 text-center">
+						<strong style="color: red">You do not have access to add Meal Request.</strong>
+					</div>
+				</div>-->
+				<?php //} ?>
+			</form>
+		</div><!-- End Tab Panel -->
+		
+	</div><!-- End head-rate-cont-2 -->
+
+</div><!-- End rate-row -->
+
+
+<!-- End Add Booking code -->
+
+
+<script>
+	
+	var admin_id = "<?php echo $_COOKIE['admin_id_business_spoc']; ?>";
+    var at = "<?php echo $_COOKIE['access_token_business_spoc']; ?>";
+	
+   $("#location_id").change(function()
+   {
+        var location_id =  $("#location_id").val();
+        var fun = (function(at, location_id)
+        {
+            jQuery.ajax({
+                        url: '/api/meals/getCenterDetails',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            location_id: location_id
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Location found. Please select another');
+                            }
+                            else
+                            {
+                                $('#location_name').val('');
+                                $('#location_address').val('');
+                
+                                var Center = data.response.Center;
+								$('#location_name').val(Center.location_name);
+                                $('#location_address').val(Center.location_address);
+								
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, location_id);
+    });
+            
+	
+</script>

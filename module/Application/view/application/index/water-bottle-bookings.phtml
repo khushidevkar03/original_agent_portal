@@ -1,0 +1,553 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookings = json_decode($this->bookings, true);
+    $bookingsData = array();
+    
+    //var_dump($bookings); die;
+    if(isset($bookings['response'])){
+        $bookingsCount = count($bookings['response']['Bookings']);
+        $bookingsData = $bookings['response']['Bookings'];
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    $selectedAssessmentCode = $this->assessment_codes;
+    
+    $codes = array();
+    if(isset($bookings['response']))
+    {
+        $codes = $bookings['response']['assessment_codes'];
+    }
+    
+    
+    if (!$selectedAssessmentCode && isset($codes) && is_array($codes) && count($codes) > 0) {
+        $selectedAssessmentCode = $codes[0]; // Default to first
+    }
+    $status = $this->status;
+    // var_dump($bookings);die;
+
+?>
+<!-- Start Hotel Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<h4><i class="fa fa-hotel" aria-hidden="true"></i> Water Bottle</h4>
+	</div>
+
+	<div class="head-rate-cont-2">
+
+		<div class="panel-heading">
+            <ul class="booking-main-tab-block">
+                <li class="active tab1">
+                    <a href="#taxi-book" data-toggle="tab">Water Bottle Bookings</a>
+                </li>
+               <!-- <li class="tab2">
+                    <a href="#taxi-invoice" data-toggle="tab">Hotel Invoices</a>
+                </li>-->
+            </ul>
+        </div><!--booking-main-tab-block End  -->
+        
+        <div class="col-xs-12 text-center">
+            
+            
+            <?php foreach ($codes as $code) { 
+                $isActive = isset($_GET['assessment_code']) && $_GET['assessment_code'] == $code;
+                $btnClass = $isActive ? 'btn-info' : 'btn-default';
+                $customStyle = $isActive ? 'background-color: #5bc0de; border-color: #5bc0de; color: #fff;' : '';
+            ?>
+                <a 
+                    style="padding: 0px 18px; <?php echo $customStyle; ?>" 
+                    href="/businessadmin/water-bottle-bookings/<?php echo $this->status; ?>?assessment_code=<?php echo urlencode($code); ?>"
+                    class="btn <?php echo $btnClass; ?>">
+                    <?php echo $code; ?>
+                </a>
+            <?php } ?>
+            
+            
+            
+           
+        </div>
+        
+       
+        <div class="panel-body">
+			<div class="tab-content">
+				<div role="tabpanel" class="tab-pane active fade in" id="taxi-book">
+				    
+				    <ul class="nav nav-tabs sub-tabs">
+                        <?php
+                        $statusList = [
+                            'all' => 'Active Bookings: UnDelivered',
+                            'cancelled' => 'Active Bookings: Cancelled',
+                            'Changed' => 'Active Bookings: Centre Bottle Count Change',
+                            'Delivered' => 'Active Bookings: Delivered'
+                        ];
+                    
+                        $defaultStatus = 'all';
+                        $currentStatus = $this->status ?? $defaultStatus;
+                    
+                        foreach ($statusList as $statusKey => $label) {
+                            $url = "/businessadmin/water-bottle-bookings/{$statusKey}";
+                            if ($selectedAssessmentCode) {
+                                $url .= "?assessment_code=" . urlencode($selectedAssessmentCode);
+                            }
+                    
+                            $activeClass = ($currentStatus === $statusKey) ? 'active' : '';
+                            echo "<li class=\"$activeClass\"><a href=\"$url\">$label</a></li>";
+                        }
+                        ?>
+                        
+                        <form action="/download/water-bottle/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="hidden" name="from_date" value="<?php echo $selectedAssessmentCode; ?>">
+										</div>
+										<!--<div class="col-xs-3">-->
+										<!--	<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">-->
+										<!--</div>-->
+										<!--<div class="col-xs-2">-->
+										<!-- 	<select name="date_type" id="date_type" class="form-control">-->
+										<!-- 		<option value="">--By--</option>-->
+										<!--		<option value="booking_date">Booking Date</option>-->
+										<!--		<option value="service_date" selected>Assessment Date</option>-->
+										<!--	</select>-->
+										<!--</div>-->
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    </ul>
+                    
+                            
+
+
+					<!--<ul class="nav nav-tabs sub-tabs" id="">-->
+     <!--                   <li class="active"><a href="#bookings-undelivered" role="tab" data-toggle="tab">Active Bookings: UnDelivered</a></li>-->
+     <!--                   <li><a href="#bookings-delivered" role="tab" data-toggle="tab">Active Bookings: Delivered</a></li>-->
+     <!--                   <li><a href="#bookings-cancelled" role="tab" data-toggle="tab">Active Bookings: Centre Cancelled</a></li>-->
+     <!--                   <li><a href="#bookings-changed" role="tab" data-toggle="tab">Active Bookings: Centre Bottle Count Change</a></li>-->
+     <!--               </ul>-->
+
+                    <div class="tab-content">
+                    	<div role="tabpanel" class="tab-pane fade in active" id="bookings-undelivered">
+                    		
+							<table class="table table-bordered" id="table-undelivered">
+								<thead>
+									<tr>
+										<th>ID</th>
+		                                <th>City</th>
+		                                <th>Center Name</th>
+		                                <th>Due Delivery Date</th>
+		                                <th>Delivery Date</th>
+		                                <th>Category</th>
+		                                <th>Units</th>
+            		                   <?php if($status == 'Changed') { ?>
+                                        <th>Initial Bottle Count | Updated Bottle Count</th>
+                                        <?php }?>
+		                                <th>No. Of Cartons</th>
+		                                <th>Contact Details</th>
+		                                <th>Status</th>
+		                                <th>Remarks</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['city']; ?></td>
+										<td><?php echo $booking['center_name']; ?></td>
+										<td>
+                                        <?php
+                                            $dueDate = $booking['due_delivery_date'];
+                                            if ($dueDate == '0000-00-00' || $dueDate == '1899-12-30') {
+                                                echo "NA";
+                                            } else {
+                                                echo date('d M Y', strtotime($dueDate));
+                                            }
+                                        ?>
+                                        </td>
+                                        <td>
+                                        <?php
+                                            $deliveryDate = $booking['delivery_date'];
+                                            if ($deliveryDate == '0000-00-00' || $deliveryDate == '1899-12-30') {
+                                                echo "NA";
+                                            } else {
+                                                echo date('d M Y', strtotime($deliveryDate));
+                                            }
+                                        ?>
+                                        </td>
+                                        <td><?php echo $booking['category']; ?></td>
+										<td><?php echo $booking['units_to_be_delivered']; ?></td>
+										<?php if($status == 'Changed') { ?>
+								<td>
+                                    <?php 
+                                        echo (!empty($booking['old_units_required']) ? $booking['old_units_required'] : 0); 
+                                        echo " | "; 
+                                        echo (!empty($booking['units_required']) ? $booking['units_required'] : 0); 
+                                    ?>
+                                </td>
+                                <?php }?>
+										<td><?php echo $booking['no_of_cartons']; ?></td>
+										<td>
+                                            <?php  
+                                                echo $booking['contact_person_name'] . " (" . $booking['contact_person_contact'] . ")<br>";
+                                                echo $booking['contact_person_name2'] . " (" . $booking['contact_person_contact2'] . ")";
+                                            ?>	
+                                        </td>
+										<td bgcolor="<?php echo $booking['status_color']; ?>"><span style="color: #000000"><?php echo $booking['status']; ?></span></td>
+										<td><?php echo $booking['remarks']; ?></td>
+									</tr>
+									<?php } ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    	<div role="tabpanel" class="tab-pane fade in" id="bookings-delivered">
+                    		<form action="/download/water-bottle/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date" selected>Assessment Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-delivered">
+								<thead>
+									<tr>
+										<th>ID</th>
+		                                <th>City</th>
+		                                <th>Center Name</th>
+		                                <th>Delivery Date</th>
+		                                <th>Category</th>
+		                                <th>Units</th>
+		                                <th>No. Of Cartons</th>
+		                                <th>Contact Details</th>
+		                                <!--<th>Verify</th>
+		                                <th>Raise Issue</th>-->
+		                                <th>Status</th>
+		                                <th>Remarks</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'delivered') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['city']; ?></td>
+										<td><?php echo $booking['center_name']; ?></td>
+										<td>
+                                        <?php
+                                            $deliveryDate = $booking['delivery_date'];
+                                            if ($deliveryDate == '0000-00-00' || $deliveryDate == '1899-12-30') {
+                                                echo "NA";
+                                            } else {
+                                                echo date('d M Y', strtotime($deliveryDate));
+                                            }
+                                        ?>
+                                        </td>
+										<td><?php echo $booking['category']; ?></td>
+										<td><?php echo $booking['units_to_be_delivered']; ?></td>
+										<td><?php echo $booking['no_of_cartons']; ?></td>
+										<td><?php echo $booking['contact_person_name']." (".$booking['contact_person_contact'].")"; ?></td>
+										
+										<!--<td id="<?php echo $booking['id']; ?>" class="td_clear" style="cursor: pointer"><?php if($booking['status'] != 'Verified') { ?>Verify<?php } ?></td>-->
+                                       <!-- <td id="td_comment_<?php echo $booking['id']; ?>">
+	                                       	<textarea id="txt_comment_<?php echo $booking['id']; ?>" class="form-control txt_comment"></textarea><br>
+	                                       	<button type="button" class="btn btn-sm reject_btn btn_comment" id="btn_comment_<?php echo $booking['id']; ?>">Submit</button>
+                                    	</td> -->
+                                    	<td bgcolor="<?php echo $booking['status_color']; ?>"><span style="color: #000000"><?php echo $booking['status']; ?></span></td>
+                                    	<td><?php echo $booking['remarks']; ?></td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="bookings-cancelled">
+                    		<form action="/download/water-bottle/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date" selected>Assessment Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-cancelled">
+								<thead>
+									<tr>
+										<th>ID</th>
+		                                <th>City</th>
+		                                <th>Center Name</th>
+		                                <th>Delivery Date</th>
+		                                <th>Category</th>
+		                                <th>Units</th>
+		                                <th>No. Of Cartons</th>
+		                                <th>Contact Details</th>
+		                                <!--<th>Verify</th>
+		                                <th>Raise Issue</th>-->
+		                                <th>Status</th>
+		                                <th>Remarks</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'cancelled') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['city']; ?></td>
+										<td><?php echo $booking['center_name']; ?></td>
+										<td>
+                                        <?php
+                                            $deliveryDate = $booking['delivery_date'];
+                                            if ($deliveryDate == '0000-00-00' || $deliveryDate == '1899-12-30') {
+                                                echo "NA";
+                                            } else {
+                                                echo date('d M Y', strtotime($deliveryDate));
+                                            }
+                                        ?>
+                                        </td>
+										<td><?php echo $booking['category']; ?></td>
+										<td><?php echo $booking['units_to_be_delivered']; ?></td>
+										<td><?php echo $booking['no_of_cartons']; ?></td>
+										<td><?php echo $booking['contact_person_name']." (".$booking['contact_person_contact'].")"; ?></td>
+										
+										<!--<td id="<?php echo $booking['id']; ?>" class="td_clear" style="cursor: pointer"><?php if($booking['status'] != 'Verified') { ?>Verify<?php } ?></td>-->
+                                       <!-- <td id="td_comment_<?php echo $booking['id']; ?>">
+	                                       	<textarea id="txt_comment_<?php echo $booking['id']; ?>" class="form-control txt_comment"></textarea><br>
+	                                       	<button type="button" class="btn btn-sm reject_btn btn_comment" id="btn_comment_<?php echo $booking['id']; ?>">Submit</button>
+                                    	</td> -->
+                                    	<td bgcolor="<?php echo $booking['status_color']; ?>"><span style="color: #000000"><?php echo $booking['status']; ?></span></td>
+                                    	<td><?php echo $booking['remarks']; ?></td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+                    	
+                    	<div role="tabpanel" class="tab-pane fade in" id="bookings-changed">
+                    		<form action="/download/water-bottle/report" method="post">
+	                    		<div class="row">
+									<div class="pull-right from-to-col">
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="From Date" name="from_date" id="from_date">
+										</div>
+										<div class="col-xs-3">
+											<input type="date" class="form-control" placeholder="To Date" name="to_date" id="to_date">
+										</div>
+										<div class="col-xs-2">
+										 	<select name="date_type" id="date_type" class="form-control">
+										 		<option value="">--By--</option>
+												<option value="booking_date">Booking Date</option>
+												<option value="service_date" selected>Assessment Date</option>
+											</select>
+										</div>
+											<input type="submit" class="btn save_btn" value="Download Booking Report">
+									</div>
+								</div>
+							</form>
+                    		<table class="table table-bordered" id="table-changed">
+								<thead>
+									<tr>
+										<th>ID</th>
+		                                <th>City</th>
+		                                <th>Center Name</th>
+		                                <th>Delivery Date</th>
+		                                <th>Category</th>
+		                                <th>Units</th>
+		                                <th>No. Of Cartons</th>
+		                                <th>Contact Details</th>
+		                                <!--<th>Verify</th>
+		                                <th>Raise Issue</th>-->
+		                                <th>Status</th>
+		                                <th>Remarks</th>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach($bookingsData as $booking) { 
+									  		if($booking['booking_type'] == 'changed') {
+									?>
+									<tr>
+										<td><?php echo $booking['reference_no']; ?></td>
+										<td><?php echo $booking['city']; ?></td>
+										<td><?php echo $booking['center_name']; ?></td>
+										<td>
+                                        <?php
+                                            $deliveryDate = $booking['delivery_date'];
+                                            if ($deliveryDate == '0000-00-00' || $deliveryDate == '1899-12-30') {
+                                                echo "NA";
+                                            } else {
+                                                echo date('d M Y', strtotime($deliveryDate));
+                                            }
+                                        ?>
+                                        </td>
+										<td><?php echo $booking['category']; ?></td>
+										<td><?php echo $booking['units_to_be_delivered']; ?></td>
+										<td><?php echo $booking['no_of_cartons']; ?></td>
+										<td><?php echo $booking['contact_person_name']." (".$booking['contact_person_contact'].")"; ?></td>
+										
+										<!--<td id="<?php echo $booking['id']; ?>" class="td_clear" style="cursor: pointer"><?php if($booking['status'] != 'Verified') { ?>Verify<?php } ?></td>-->
+                                       <!-- <td id="td_comment_<?php echo $booking['id']; ?>">
+	                                       	<textarea id="txt_comment_<?php echo $booking['id']; ?>" class="form-control txt_comment"></textarea><br>
+	                                       	<button type="button" class="btn btn-sm reject_btn btn_comment" id="btn_comment_<?php echo $booking['id']; ?>">Submit</button>
+                                    	</td> -->
+                                    	<td bgcolor="<?php echo $booking['status_color']; ?>"><span style="color: #000000"><?php echo 'Bottle Count Changed'; ?></span></td>
+                                    	<td><?php echo $booking['remarks']; ?></td>
+									</tr>
+									<?php }} ?>
+								</tbody>
+							</table>
+
+                    	</div>
+
+                    </div>
+				</div><!-- End Tab Panel -->
+
+				
+			</div><!-- End Tab Content -->
+		</div>
+	</div><!-- End head-rate-cont-2 -->
+
+</div><!-- End Hotel Page -->
+<script>
+$(document).ready(function() {
+	
+		/*$("a[data-toggle=\"tab\"]").on("shown.bs.tab", function (e) {
+              $($.fn.dataTable.tables(true)).DataTable()
+                  .columns.adjust()
+                  .responsive.recalc();
+            });*/
+            
+		$('#table-undelivered').DataTable({
+			'paging': true,
+		    'sort': true,
+		    "stateSave": true
+		});
+		
+		$('#table-delivered').DataTable({
+			'paging': true,
+		    'sort': true,
+		    "stateSave": true
+		});
+		
+		$('#table-cancelled').DataTable({
+			'paging': true,
+		    'sort': true,
+		    "stateSave": true
+		});
+		
+		$('#table-changed').DataTable({
+			'paging': true,
+		    'sort': true,
+		    "stateSave": true
+		});
+		
+		
+		
+		
+		$("#table-delivered").on("click", ".td_clear", function(){
+        var booking_id = parseInt($(this).attr('id'));
+        //alert(invoice_id);
+       	var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var verifyBooking = (function(at, booking_id){
+            jQuery.ajax({
+                        url: '/api/water_bottles/adminVerifyBooking',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            booking_id: booking_id
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('Error');
+                            }
+                            else
+                            {
+                                $('#'+booking_id).html('<strong style="color: green">Verified</strong>');
+                                $('#td_comment_'+booking_id).html('');
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        verifyBooking(at, booking_id);
+    });
+		
+		$("#table-delivered").on("click", ".btn_comment", function(){
+        var btn_comment_id = $(this).attr('id');
+        var txt = btn_comment_id.split('_');
+        var booking_id = txt[2];
+        
+        //alert(invoice_id);
+        var comment = $('#txt_comment_'+booking_id).val();
+       	var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var commentBooking = (function(at, booking_id,comment){
+            jQuery.ajax({
+                        url: '/api/water_bottles/adminCommentBooking',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            booking_id: booking_id,
+                            comment: comment
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('Error');
+                            }
+                            else
+                            {
+                                $('#td_comment_'+booking_id).html(comment);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        commentBooking(at, booking_id, comment);
+    });
+});
+</script>

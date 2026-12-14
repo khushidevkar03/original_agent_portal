@@ -1,0 +1,165 @@
+<style>
+   .nav-tabs {
+    display: flex;           /* make sure it's flex */
+    justify-content: center; /* center horizontally */
+    align-items: center;     /* center vertically (optional) */
+}
+    .nav-tabs .nav-link {
+        font-weight: bold;
+        color: #333;
+    }
+    .nav-tabs .nav-link.active {
+    background: #007bff !important;
+    color: #fff !important;
+}
+
+    .sort-input {
+        width: 80px !important;
+        text-align: center;
+        margin: auto;
+    }
+</style>
+
+<?php 
+$corporateName = isset($this->company['corporate_name']) 
+    ? $this->company['corporate_name'] 
+    : 'Not Available';
+?>
+
+
+ <div class="row text-center mb-3">
+        <div class="col-md-12">
+            <h2 class="box-title" style="font-size: 16px; font-weight: bold;">
+                View Setting - <?php echo $corporateName; ?>
+            </h2>
+        
+        </div>
+    </div>
+
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-3" id="serviceTabs" role="tablist">
+    <li class="nav-item"><a class="nav-link active" data-service="Taxi" data-toggle="tab" href="#tabContent">Taxi</a></li>
+    <li class="nav-item"><a class="nav-link" data-service="Bus" data-toggle="tab" href="#tabContent">Bus</a></li>
+      <li class="nav-item"><a class="nav-link" data-service="Train" data-toggle="tab" href="#tabContent">Train</a></li>
+    <li class="nav-item"><a class="nav-link" data-service="Hotel" data-toggle="tab" href="#tabContent">Hotel</a></li>
+    <li class="nav-item"><a class="nav-link" data-service="Flight" data-toggle="tab" href="#tabContent">Flight</a></li>
+  
+</ul>
+
+<!-- Fields container -->
+<div id="fields_container" class="mb-4">
+    <div class="text-center text-muted">Please select a service tab above.</div>
+</div>
+
+<script>
+$(document).ready(function() {
+    var currentService = "Taxi"; // default
+
+    // on tab click
+    $(".nav-tabs .nav-link").on("click", function(e) {
+        e.preventDefault();
+
+        $(".nav-tabs .nav-link").removeClass("active");
+        $(this).addClass("active");
+
+        currentService = $(this).data("service");
+
+        var client_id = "<?php echo $this->admin_id; ?>";
+        var token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+        $.ajax({
+            url: '<?php echo API_COMPANY_URL ?>getmisfieldlist',
+            type: 'POST',
+            data: {
+                access_token: token,
+                client_id: client_id,
+                service_type: currentService
+            },
+            success: function(response) {
+                var data = (typeof response === "string") ? JSON.parse(response) : response;
+
+                if (String(data.success) === "1") {
+                    var fields = data.response.Company;
+
+                    if (fields.length === 0) {
+                    
+                        $("#fields_container").html(
+                            '<div class="col-md-12 text-center text-warning">No settings added for this service type.</div>'
+                        );
+                        return;
+                    }
+
+                    var total = fields.length;
+                    var third = Math.ceil(total / 3);
+
+                    var first = fields.slice(0, third);
+                    var second = fields.slice(third, 2*third);
+                    var thirdCol = fields.slice(2*third);
+
+                    var html = '<div class="row justify-content-center">';
+                    html += generateColumn(first);  
+                    html += generateColumn(second);  
+                    html += generateColumn(thirdCol);  
+                    html += '</div>'; 
+
+                    $("#fields_container").html(html);
+
+                } else {
+                    $("#fields_container").html(
+                        '<div class="col-md-12 text-center text-danger">'+data.error+'</div>'
+                    );
+                }
+            },
+            error: function() {
+                $("#fields_container").html(
+                    '<div class="col-md-12 text-center text-danger">Error fetching fields.</div>'
+                );
+            }
+        });
+    });
+
+function generateColumn(fields) {
+    var html = '<div class="col-md-4" style="margin-top:10px;">';
+    html += '<table class="table table-striped table-bordered">';
+    html += '<thead><tr><th>Field</th><th>Visible</th><th>Sort</th></tr></thead><tbody>';
+
+    $.each(fields, function(index, field){
+        var visibleText = (field.default_visible == "1") ? "Yes" : "No";
+        html += '<tr>';
+        html += '<td>' + field.default_label + '</td>';
+        
+        if(visibleText === "No"){
+            html += '<td style="color:red; font-weight:bold;">' + visibleText + '</td>';
+        } else {
+            html += '<td>' + visibleText + '</td>';
+        }
+        html += '<td>' + field.default_sort + '</td>';
+        html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    return html;
+}
+
+
+
+    // trigger first tab load (Taxi by default)
+    $(".nav-tabs .nav-link.active").trigger("click");
+});
+
+
+$(document).ready(function(){
+    $(".nav-tabs .nav-link").on("click", function(e){
+        e.preventDefault(); // prevent default tab switching
+
+        // Remove active class from all tabs
+        $(".nav-tabs .nav-link").removeClass("active");
+
+        // Add active class to clicked tab
+        $(this).addClass("active");
+
+        // your existing AJAX call goes here...
+    });
+});
+</script>

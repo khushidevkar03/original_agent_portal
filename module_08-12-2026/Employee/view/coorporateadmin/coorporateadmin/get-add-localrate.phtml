@@ -1,0 +1,168 @@
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+    $companiesData = json_decode($this->companies, true);
+    if(isset($companiesData['response'])){
+        $companiesCount = count($companiesData['response']['Companies']);
+        // echo $this->taximodels."----------";
+    }
+    else{
+        $companiesCount = 0;
+    }
+
+    $taxiData = json_decode($this->taximodels, true);
+    if(isset($taxiData['response'])){
+        $taxiCount = count($taxiData['response']['TaxiModels']);
+        // echo $this->taximodels."----------";
+    }
+    else{
+        $taxiCount = 0;
+    }
+?>
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+
+<?php if(isset($_COOKIE['error'])) { ?>
+
+        <div class="box-content alerts" style="width:200px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['error'] ?></strong>
+                </div>
+            </div>
+    <?php } ?>
+<br>
+<?php if($this->mess != "") { ?>
+
+        <div class="box-content alerts" style="width:400px; margin-left:435px;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->mess ?></strong>
+                </div>
+            </div>
+    <?php } ?>
+<div class="row">
+    <div class="box col-md-12">
+        <div class="box-inner">
+            <div class="box-header well" data-original-title="">
+                <h2><i class="glyphicon glyphicon-edit"></i>Form LocalRate</h2>
+
+                <div class="box-icon">
+                    <a href="#" class="btn btn-setting btn-round btn-default"><i
+                            class="glyphicon glyphicon-cog"></i></a>
+                    <a href="#" class="btn btn-minimize btn-round btn-default"><i
+                            class="glyphicon glyphicon-chevron-up"></i></a>
+                    <a href="#" class="btn btn-close btn-round btn-default"><i
+                            class="glyphicon glyphicon-remove"></i></a>
+                </div>
+            </div>
+            <div class="box-content">
+                <form id="add-operator-form" role="form" action="/postAddLocalrate" method="POST">
+                    <input type="hidden" name="tour_type" id="tour_type" value="0">
+                    <div class="form-group">
+                        <label for="name">Package Name</label>
+                        <input type="text" class="form-control" name="package_name" id="package_name" placeholder="Package Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="pickup_location">Kms</label>
+                        <input type="number" class="form-control" name="kms" id="kms" placeholder="kms Included">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pickup_location">Hours</label>
+                        <input type="number" class="form-control" name="hours" id="hours" placeholder="Hours Included">
+                    </div> 
+
+                    <div class="form-group">
+                        <label for="pickup_location">Extra Km Charge</label>
+                        <input type="number" class="form-control" name="km_rate" id="km_rate" placeholder="Extra Km Charge">
+                    </div> 
+
+                    <div class="form-group">
+                        <label for="pickup_location">Extra Hour Charge</label>
+                        <input type="number" class="form-control" name="hour_rate" id="hour_rate" placeholder="Extra Hour Charge">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pickup_location">Base Rate</label>
+                        <input type="number" class="form-control" name="base_rate" id="base_rate" placeholder="Base Rate">
+                    </div>
+
+                    <div class="control-group">
+                                <label class="control-label" for="selectError">Company</label><br>
+                                <div class="controls">
+                                    <select name="company_id" id="company_id" data-rel="chosen" style="width:150px" required>
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$companiesCount; $x++){ ?>
+                                                            <option value="<?php echo $companiesData['response']['Companies'][$x]['company_id'] ?>"><?php echo $companiesData['response']['Companies'][$x]['name']  ?></option>
+                                                          <?php } ?>
+                                    </select>
+                                </div>
+                            </div><br>
+
+                    <div class="control-group">
+                                <label class="control-label" for="selectError">Taxi</label><br>
+                                <div class="controls">
+                                    <select name="taxi_model_id" id="taxi_model_id" data-rel="chosen" required>
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$taxiCount; $x++){ ?>
+                                                            <option value="<?php echo $taxiData['response']['TaxiModels'][$x]['model_id'] ?>"><?php echo $taxiData['response']['TaxiModels'][$x]['car_company_name'] . " " . 
+                                                            $taxiData['response']['TaxiModels'][$x]['taxi_model'] ?></option>
+                                                          <?php } ?>
+                                    </select>
+                                </div>
+                            </div><br>
+
+                    <button type="submit" class="btn btn-default">Done</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!--/span-->
+
+</div><!--/row-->
+
+<div class="row">
+    <div class="box col-md-12">
+        <div class="box-inner">
+            <div class="box-header well" data-original-title="">
+                <h2><i class="glyphicon glyphicon-edit"></i>Bulk Upload</h2>
+
+                <div class="box-icon">
+                    <a href="#" class="btn btn-setting btn-round btn-default"><i
+                            class="glyphicon glyphicon-cog"></i></a>
+                    <a href="#" class="btn btn-minimize btn-round btn-default"><i
+                            class="glyphicon glyphicon-chevron-up"></i></a>
+                    <a href="#" class="btn btn-close btn-round btn-default"><i
+                            class="glyphicon glyphicon-remove"></i></a>
+                </div>
+            </div>
+            <div class="box-content">
+                <form id="bulk-city-form" role="form" action="/bulkCity" method="POST" enctype="multipart/form-data">
+                    Select Excel File to upload:
+                    <input type="file" name="spreadsheet"><br>
+                    <input type="submit" value="Upload File" name="submit" class="btn btn-default">
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script>
+    $("#add-city-form").validate({
+        rules: {
+            name: "required",
+            city_code: "required",
+            std_code: "required",
+            longitude: "required",
+            latitude: "required"
+        }
+    });
+
+    var input = document.getElementById('address');
+    var options = {
+        types: []
+    };
+    var autocomplete = new google.maps.places.Autocomplete(input, options);
+    
+    </script>

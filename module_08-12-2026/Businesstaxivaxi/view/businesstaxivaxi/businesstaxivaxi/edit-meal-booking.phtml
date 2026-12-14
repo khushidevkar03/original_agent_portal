@@ -1,0 +1,217 @@
+<?php 
+
+	$bookingData = json_decode($this->booking, true);
+    $booking = $bookingData['response']['BookingDetail'];
+   
+    $citiesData = json_decode($this->cities, true);
+    $cities = array();
+	if(isset($citiesData['response']))
+	  	$cities = $citiesData['response']['Cities'];
+	
+	
+	$companiesData = json_decode($this->companies, true);
+	$companies = array();
+	if(isset($companiesData['response'])){
+       	$companies = $companiesData['response']['Companies'];
+    }
+
+	//var_dump($booking); die;
+?>
+
+<?php if($this->err) { ?>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->err ?></strong>
+    </div>
+</div>
+<?php } ?>
+    
+<?php if($this->mess) { ?>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong><?php echo $this->mess ?></strong>
+    </div>
+</div>
+<?php } ?>
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<?php if(isset($_COOKIE['error'])) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['error'] ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+
+<div class="row">
+	<div class="col-md-3">&nbsp;</div>
+    <div class="col-md-6">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h5 class="box-title">Edit Meal Request</h5>
+            </div>
+            <div class="box-body">
+
+                    <div id="t" >
+                        <form id="meal-booking-form" action="/taxivaxi/edit-meal-booking/<?php echo $booking['id']; ?>" method="POST">
+
+                            <input type="hidden" name="booking_id" id="booking_id" value="<?php echo $booking['id']; ?>">
+                            <input type="hidden" name="admin_id" id="admin_id" value="<?php echo $booking['admin_id']; ?>">
+
+							<table class="table table-striped table-bordered">
+								<tr>
+									<td>City*</td>
+									<td>
+									<select name="city_id" id="city_id" data-rel="chosen" class="form-control js-basic-single"
+                                    style="width:200px; margin-left:0" required>
+                                        <option selected value="">Select</option>
+                                        <?php foreach($cities as $city){ ?>
+                                             <option value="<?php echo $city['id'] ?>"  <?php if($booking['city_id'] == $city['id']) echo 'selected'; ?>><?php echo $city['name'] ?></option>
+                                        <?php } ?>
+                                    </select>
+                                    </td>
+								</tr>
+								<tr>
+									<td>Delivery Date*</td>
+									<td><input type="date" class="form-control" name="delivery_date" id="delivery_date" value="<?php echo date('Y-m-d',strtotime($booking['delivery_date'])); ?>" placeholder="Delivery Date" required></td>
+								</tr>
+								<tr>
+									<th colspan="2">Meal Types, Quantity & Delivery Time</th>
+								</tr>
+								<tr>
+									<td colspan="2">
+										<table class="table table-bordered">
+											<thead>
+												<th>Meal Type</th>
+												<th>Unit</th>
+												<th>Delivery Time</th>
+											</thead>
+											<tr>
+												<td>Breakfast</td>
+												<td><input class="form-control" type="number" step="1" min="0" id="quantity_1" name="quantity_1" value="<?php echo $booking['quantity_Breakfast']; ?>"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Breakfast']; ?>" step="1800" id="time_1" name="time_1"/></td>
+											</tr>
+											<tr>
+												<td>Lunch</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Lunch']; ?>" id="quantity_2" name="quantity_2"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Lunch']; ?>" step="1800" id="time_2" name="time_2"/></td>
+											</tr>
+											<tr style="display: none">
+												<td>Dinner</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Dinner']; ?>" id="quantity_3" name="quantity_3"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Dinner']; ?>" step="1800" id="time_3" name="time_3"/></td>
+											</tr>
+											<tr>
+												<td>Snacks</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Snacks']; ?>" id="quantity_4" name="quantity_4"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Snacks']; ?>" step="1800" id="time_4" name="time_4"/></td>
+											</tr>
+											<tr>
+												<td>Morning Tea</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Morning_Tea']; ?>" id="quantity_5" name="quantity_5"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Morning_Tea']; ?>" step="1800" id="time_5" name="time_5"/></td>
+											</tr>
+											<tr style="display: none;">
+												<td>Coffee</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Coffee']; ?>" id="quantity_6" name="quantity_6"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Coffee']; ?>" step="1800" id="time_6" name="time_6"/></td>
+											</tr>
+											<tr style="display: none">
+												<td>Colddrink</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Colddrink']; ?>" id="quantity_7" name="quantity_7"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Colddrink']; ?>" step="1800" id="time_7" name="time_7"/></td>
+											</tr>
+											<tr>
+												<td>Evening Tea</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Evening_Tea']; ?>" id="quantity_8" name="quantity_8"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Evening_Tea']; ?>" step="1800" id="time_8" name="time_8"/></td>
+											</tr>
+											<tr>
+												<td>Cookies</td>
+												<td><input class="form-control" type="number" step="1" min="0" value="<?php echo $booking['quantity_Cookies']; ?>" id="quantity_9" name="quantity_9"></td>
+												<td><input class="form-control" type="time" value="<?php echo $booking['time_Cookies']; ?>" step="1800" id="time_9" name="time_9"/></td>
+											</tr>
+										</table>
+									</td>
+								</tr>
+								<tr>
+									<th colspan="2">Delivery Address</th>
+								</tr>
+								<tr>
+									<td>Location Name*</td>
+									<td>
+										<input class="form-control" id="location_name" name="location_name" value="<?php echo $booking['location_name']; ?>" placeholder="Location Name" required>
+									</td>
+								</tr>
+								<tr>
+									<td>Delivery Location Address*</td>
+									<td>
+										<input class="form-control" id="delivery_addr2" name="location_address" value="<?php echo $booking['location_address']; ?>" placeholder="Delivery Location" required>
+									</td>
+								</tr>
+								<tr>
+									<th colspan="2">Contact Details</th>
+								</tr>
+								<tr>
+									<td colspan="2">
+										<table class="table table-striped table-bordered">
+											<thead>
+												<th>Contact Name</th>
+												<th>Contact No.</th>
+												<th>Contact Email</th>
+											</thead>
+											<tr>
+												<td><input class="form-control" type="text" id="contact_name_1" name="contact_name_1" value="<?php echo $booking['Contacts'][0]['contact_name']; ?>" placeholder="Name" required></td>
+												<td><input class="form-control" type="text" maxlength="10" id="contact_no_1" name="contact_no_1" value="<?php echo $booking['Contacts'][0]['contact_no']; ?>" placeholder="Contact No." pattern="[0-9]{10}" title="10 digit Mobile Number" required></td>
+												<td><input class="form-control" type="email" maxlength="50" id="contact_email_1" name="contact_email_1" value="<?php echo $booking['Contacts'][0]['contact_email']; ?>" placeholder="Email"></td>
+											</tr>
+										</table>
+									</td>
+								</tr>
+								<tr>
+									<td>Assessment Code</td>
+									<td>
+										<input class="form-control" id="ass_code" name="ass_code" value="<?php echo $booking['assessment_code']; ?>" placeholder="Assessment Code">
+									</td>
+								</tr>
+								
+								<tr>
+									<td>Comment*</td>
+									<td>
+										<textarea rows="4" cols="50" class="form-control" name="reason_booking" id="reason_booking" maxlength="1500" required><?php echo $booking['reason_of_booking']; ?></textarea>
+									</td>
+								</tr>
+								<tr>
+									<td colspan="2">
+										<button type="submit" class="btn btn-primary">
+			                                Edit
+			                            </button>
+									</td>
+								</tr>
+							</table>
+                        </form>
+                    </div>
+
+                    
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">&nbsp;</div>
+
+</div><!--/row-->
+
+ <script>
+   
+   	$(document).ready(function() 
+   	{
+    	$(".js-basic-single").select2();
+    });
+         
+</script>

@@ -1,0 +1,1530 @@
+<?php 
+
+ini_set('disply_error',0);
+error_reporting(E_ERROR | E_PARSE);
+
+include "../common.php";
+require_once "../db.php";
+include "../GCM.php";
+require_once "../Rest.inc.php";
+// require_once '../phpMailer/class.phpmailer.php';
+require '../../../vendor/autoload.php';
+
+
+class Search extends REST {
+
+    public $data = "";
+
+    private $db = null;
+
+    public function __construct()
+    {
+        parent::__construct(); // Init parent contructor
+        $this->dbConnect(); // Initiate Database connection
+    }
+
+    public function __destruct()
+    {
+        $this->dbClose(); // Initiate Database connection
+    }
+
+    private function dbConnect()
+    {
+        $this->db = mysqli_connect(DB_SERVER, DB_USER, DB_PASSWORD);
+        if ($this->db) {
+            mysqli_select_db($this->db, DB);
+        }
+    }
+
+    private function dbClose()
+    {
+        mysqli_close($this->db);
+    }
+
+    public function processApi()
+    {
+        $func = strtolower(trim(str_replace("/", "", $_REQUEST['request'])));
+        if ((int) method_exists($this, $func) > 0) {
+            $this->$func();
+        } else {
+            $this->response('', 404);
+        }
+    }
+
+    private function searchTaxiBookings()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'Taxivaxi':
+                {
+                    $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                    break;
+                }
+            case 'cadmin':
+                {
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $pickup_date = $this->_request['pickup_date'];
+        $pickup_location = $this->_request['pickup_location'];
+        $city_id = $this->_request['city_id'];
+        $spoc_id = $this->_request['spoc_id'];
+        $people_id = $this->_request['people_id'];
+        $operator_name = $this->_request['operator_name'];
+        $external_reference_no = $this->_request['crn_no'];
+        $spoc_name = $this->_request['spoc_name'];
+        $status = $this->_request['status'];
+        if (is_string($status)) {
+            $status = explode(',', $status);
+        }
+
+        try {
+            $query = "SELECT b.*, g.group_name, a.corporate_name, tt.name `taxi_type_name`, c.name `city_name`, u.user_name `spoc_name`, u.user_contact `spoc_contact`,i.status AS `invoice_status`
+            from bookings `b`
+            LEFT JOIN `invoice` AS `i` ON b.invoice_id = i.id 
+            left join cities `c` on b.city_id = c.id
+            left join taxi_types `tt` on b.taxi_type_id = tt.id
+            left join `groups` `g` on b.group_id = g.id
+            left join user_bookings `ub` on b.id = ub.booking_id
+            left join users `u` on ub.user_id = u.id
+            left join admins `a` on b.admin_id = a.id";
+
+            if ($user_type == 'cadmin')
+                $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+            else
+                $query .= " WHERE b.reference_no like '%$booking_id%'";
+
+            if ($pickup_date) {
+                if ($booking_id)
+                    $query .= " OR b.pickup_datetime like '$pickup_date%'";
+                else
+                    $query .= " AND b.pickup_datetime like '$pickup_date%'";
+            }
+
+            if ($pickup_location) {
+                if ($booking_id)
+                    $query .= " OR b.pickup_location like '%$pickup_location%'";
+                else
+                    $query .= " AND b.pickup_location like '%$pickup_location%'";
+            }
+
+            if ($city_id) {
+                if ($booking_id)
+                    $query .= " OR b.city_id = '$city_id'";
+                else
+                    $query .= " AND b.city_id = '$city_id'";
+            }
+            if ($spoc_id) {
+                if ($booking_id)
+                    $query .= " OR ub.user_id = '$spoc_id'";
+                else
+                    $query .= " AND ub.user_id = '$spoc_id'";
+            }
+
+            if ($spoc_name) {
+                if ($booking_id)
+                    $query .= " OR u.user_name LIKE '%$spoc_name%'";
+                else
+                    $query .= " AND u.user_name LIKE '%$spoc_name%'";
+            }
+
+            if ($operator_name) {
+                if ($booking_id)
+                    $query .= " OR b.operator_name like '%$operator_name%'";
+                else
+                    $query .= " AND b.operator_name like '%$operator_name%' AND DATEDIFF( NOW( ) , b.pickup_datetime) < 366";
+            }
+            if ($external_reference_no) {
+                if ($booking_id)
+                    $query .= " OR b.external_reference_no like '%$external_reference_no%'";
+                else
+                    $query .= " AND b.external_reference_no like '%$external_reference_no%'";
+            }
+
+            if ($user_type == 'cadmin')
+                $query .= ") AND b.admin_id = '$auth_id'";
+            else
+                $query .= "";
+
+            $query .= " ORDER BY b.pickup_datetime desc LIMIT 0,1000";
+            // echo $query; die;
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    $booking_id = $rlt['id'];
+
+                    $sql2 = mysqli_query($this->db, "select p.people_name `employee_name`,p.people_contact `employee_contact`,p.people_email `employee_email`,p.people_cid `employee_cid` from people `p` inner join people_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id' LIMIT 1");
+
+                    if (mysqli_num_rows($sql2) > 0) {
+                        $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+                        $rlt['employee_name'] = $rlt2['employee_name'];
+                        $rlt['employee_contact'] = $rlt2['employee_contact'];
+                        $rlt['employee_email'] = $rlt2['employee_email'];
+                        $rlt['employee_cid'] = $rlt2['employee_cid'];
+                    }
+                    if(!empty($status)){
+                        if(in_array($rlt['invoice_status'], $status)) {
+                        $result[] = $rlt;
+                    } 
+                    }else{
+                        $result[] = $rlt;
+                    }
+                   
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'Taxivaxi': {
+                    $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                    break;
+                }
+            case 'cadmin': {
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $pnr_no = $this->_request['pnr_no'];
+        $city = $this->_request['city'];
+        $pickup_date = $this->_request['pickup_date'];
+        $spoc_id = $this->_request['spoc_id'];
+        $ass_code = $this->_request['ass_code'];
+        $spoc_name = $this->_request['spoc_name'];
+        $status = $this->_request['status'];
+        if (is_string($status)) {
+            $status = explode(',', $status);
+        }
+
+        $query = "SELECT b.*,u.user_cid,u.user_name,u.user_contact,u.email, a.corporate_name,i.status AS `invoice_status` from train_bookings `b` 
+        left join users `u` on b.user_id = u.id 
+        LEFT JOIN `train_invoice` AS `i` ON b.invoice_id = i.id 
+        left join admins `a` on b.admin_id=a.id";
+
+        $query .= " WHERE b.reference_no like '%$booking_id%'";
+
+        if ($ass_code) {
+            if ($booking_id)
+                $query .= " OR b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            else
+                $query .= " AND b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+        }
+
+        if ($pnr_no) {
+            if ($booking_id)
+                $query .= " OR b.pnr_number like '%$pnr_no%'";
+            else
+                $query .= " AND b.pnr_number like '%$pnr_no%'";
+        }
+
+        if ($city) {
+            if ($booking_id)
+                $query .= " OR b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%'";
+            else
+                $query .= " AND (b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%')";
+        }
+
+        if ($pickup_date) {
+            if ($booking_id)
+                $query .= " OR b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%'";
+            else
+                $query .= " AND (b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%')";
+        }
+
+        if ($spoc_id) {
+            if ($booking_id)
+                $query .= " OR b.user_id = '$spoc_id'";
+            else
+                $query .= " AND b.user_id = '$spoc_id'";
+        }
+
+        if ($spoc_name) {
+            if ($booking_id)
+                $query .= " OR u.user_name LIKE '%$spoc_name%'";
+            else
+                $query .= " AND u.user_name LIKE '%$spoc_name%'";
+        }
+
+        if ($user_type == 'cadmin')
+            $query .= " AND b.admin_id = '$auth_id'";
+
+        $query .= " ORDER BY b.date_of_journey desc";
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    if ($rlt['status_spoc'] == '1') {
+                        if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0') {
+                            $rlt['status'] = "Pending for Approval";
+                            $rlt['status_color'] = 'orange';
+                        } elseif ($rlt['status_auth1'] == '2' || $rlt['status_auth1'] == '2') {
+                            $rlt['status'] = "Cancelled By Approver";
+                            $rlt['status_color'] = 'red';
+                        } else {
+                            if ($rlt['status_auth_taxivaxi'] == '0') {
+                                $rlt['status'] = "Approved";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '1') {
+                                $rlt['status'] = "Confirmed By TaxiVaxi";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '2') {
+                                $rlt['status'] = "Cancelled By TaxiVaxi";
+                                $rlt['status_color'] = 'red';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '3') {
+                                $rlt['status'] = "Assigned";
+                                $rlt['status_color'] = 'green';
+                            }
+                        }
+                    } else {
+                        $rlt['status'] = "Cancelled By Spoc";
+                        $rlt['status_color'] = 'red';
+                    }
+
+                    $passengers = array();
+                    $query_p = "select p.people_name,p.people_contact,p.people_email,p.people_cid from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '" . $rlt['id'] . "'";
+
+                    $sql_p = mysqli_query($this->db, $query_p);
+
+                    if (mysqli_num_rows($sql_p) > 0) {
+                        while ($rlt_p = mysqli_fetch_array($sql_p, MYSQLI_ASSOC)) {
+                            $passengers[] = $rlt_p;
+                        }
+                    }
+                    $rlt['Passengers'] = $passengers;
+
+                    if(!empty($status)){
+                        if(in_array($rlt['invoice_status'], $status)) {
+                        $result[] = $rlt;
+                    } 
+                    }else{
+                        $result[] = $rlt;
+                    }
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchBusBookings() {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        $status = $this->_request['status'];
+        if (is_string($status)) {
+            $status = explode(',', $status);
+        }
+
+        switch ($user_type) {
+            case 'Taxivaxi': {
+                    $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                    break;
+                }
+            case 'cadmin': {
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        //$auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $ticket_no = $this->_request['ticket_no'];
+        $pnr_no = $this->_request['pnr_no'];
+        $city = $this->_request['city'];
+        $pickup_date = $this->_request['pickup_date'];
+        $spoc_id = $this->_request['spoc_id'];
+        $ass_code = $this->_request['ass_code'];
+        $spoc_name = $this->_request['spoc_name'];
+
+        $query = "SELECT b.*,u.user_cid,u.user_name,u.user_contact,u.email, a.corporate_name,i.status AS `invoice_status` from bus_bookings `b` 
+        left join users `u` on b.user_id = u.id
+        LEFT JOIN `bus_invoice` AS `i` ON b.invoice_id = i.id 
+        left join admins `a` on b.admin_id=a.id";
+
+        if ($user_type == 'cadmin')
+            $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+        else
+            $query .= " WHERE b.reference_no like '%$booking_id%'";
+
+        if ($ass_code) {
+            if ($booking_id)
+                $query .= " OR b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            else
+                $query .= " AND b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+        }
+
+        if ($pnr_no) {
+            if ($booking_id)
+                $query .= " OR b.pnr_number like '%$pnr_no%'";
+            else
+                $query .= " AND b.pnr_number like '%$pnr_no%'";
+        }
+        
+        if ($ticket_no) {
+            if ($booking_id)
+                $query .= " OR b.ticket_number like '%$ticket_no%'";
+            else
+                $query .= " AND b.ticket_number like '%$ticket_no%'";
+        }
+
+        if ($city) {
+            if ($booking_id)
+                $query .= " OR b.pickup_city like '%$city%' OR b.drop_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%'";
+            else
+                $query .= " AND (b.pickup_city like '%$city%' OR b.drop_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%')";
+        }
+
+        if ($pickup_date) {
+            if ($booking_id)
+                $query .= " OR b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%'";
+            else
+                $query .= " AND (b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%')";
+        }
+
+        if ($spoc_id) {
+            if ($booking_id)
+                $query .= " OR b.user_id = '$spoc_id'";
+            else
+                $query .= " AND b.user_id = '$spoc_id'";
+        }
+
+        if ($spoc_name) {
+            if ($booking_id)
+                $query .= " OR u.user_name LIKE '%$spoc_name%'";
+            else
+                $query .= " AND u.user_name LIKE '%$spoc_name%'";
+        }
+
+        if ($user_type == 'cadmin')
+            $query .= ") AND b.admin_id = '$auth_id'";
+
+
+        $query .= " ORDER BY b.date_of_journey desc";
+
+        
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    
+                    $passengers = array();
+                    $query_p = "select p.people_name,p.people_contact,p.people_email,p.people_cid from people `p` inner join people_bus_bookings `pb` on pb.people_id = p.id where pb.booking_id = '" . $rlt['id'] . "'";
+
+                    $sql_p = mysqli_query($this->db, $query_p);
+
+                    if (mysqli_num_rows($sql_p) > 0) {
+                        while ($rlt_p = mysqli_fetch_array($sql_p, MYSQLI_ASSOC)) {
+                            $passengers[] = $rlt_p;
+                        }
+                    }
+                    $rlt['Passengers'] = $passengers;
+                    if(!empty($status)){
+                        if(in_array($rlt['invoice_status'], $status)) {
+                        $result[] = $rlt;
+                    } 
+                    }else{
+                        $result[] = $rlt;
+                    }
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchFlightBookings()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        $status = $this->_request['status'];
+        if (is_string($status)) {
+            $status = explode(',', $status);
+        }
+
+        switch ($user_type) {
+            case 'Taxivaxi':{
+                    $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                    break;
+                }
+            case 'cadmin':{
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $pnr_no = $this->_request['pnr_no'];
+        $city = $this->_request['city'];
+        $pickup_date = $this->_request['pickup_date'];
+        $spoc_id = $this->_request['spoc_id'];
+        $ass_code = $this->_request['ass_code'];
+        $passenger_name = $this->_request['passenger_name'];
+        $spoc_name = $this->_request['spoc_name'];
+
+        $query = "SELECT DISTINCT b.id, b.passenger_details,b.reference_no, b.from_city, b.to_city, b.booking_datetime, b.auth_accept_time, b.departure_date, "
+            . "b.departure_datetime_taxivaxi, b.pnr_number, b.flight_name, b.flight_number, b.ticket_number, b.status, "
+            . "b.status_auth_taxivaxi, b.status_approver, b.status_spoc, b.admin_id, b.is_assign, i.status AS `invoice_status`, "
+            . "u.user_cid,u.user_name,u.user_contact,u.email, a.corporate_name,i.is_cancelled "
+            . "FROM flight_bookings `b` "
+            . "LEFT join users `u` on b.user_id = u.id "
+            . "LEFT join flight_invoice `i` on i.id = b.invoice_id "
+            . "LEFT join admins `a` on b.admin_id=a.id";
+
+        if ($user_type == 'cadmin') {
+            $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+        } else {
+            $query .= " WHERE b.reference_no like '%$booking_id%'";
+        }
+
+        if ($ass_code) {
+            if ($booking_id) {
+                $query .= " OR b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            } else {
+                $query .= " AND b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            }
+
+        }
+
+        if ($pnr_no) {
+            if ($booking_id) {
+                $query .= " OR (b.pnr_number like '%$pnr_no%' OR b.ticket_number like '%$pnr_no')";
+            } else {
+                $query .= " AND (b.pnr_number like '%$pnr_no%' OR b.ticket_number like '%$pnr_no')";
+            }
+
+        }
+
+        if ($city) {
+            if ($booking_id) {
+                $query .= " OR b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.departure_point_taxivaxi like '%$city%'";
+            } else {
+                $query .= " AND (b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.departure_point_taxivaxi like '%$city%')";
+            }
+
+        }
+
+        if ($pickup_date) {
+            if ($booking_id) {
+                $query .= " OR b.departure_date like '%$pickup_date%' OR b.departure_datetime_taxivaxi like '%$pickup_date%'";
+            } else {
+                $query .= " AND (b.departure_date like '%$pickup_date%' OR b.departure_datetime_taxivaxi like '%$pickup_date%')";
+            }
+
+        }
+
+        if ($spoc_id) {
+            if ($booking_id) {
+                $query .= " OR b.user_id = '$spoc_id'";
+            } else {
+                $query .= " AND b.user_id = '$spoc_id'";
+            }
+        }
+
+        if ($spoc_name) {
+            if ($booking_id)
+                $query .= " OR u.user_name LIKE '%$spoc_name%'";
+            else
+                $query .= " AND u.user_name LIKE '%$spoc_name%'";
+        }
+
+        if ($passenger_name) {
+            if ($booking_id) {
+                $query .= " OR b.passenger_details LIKE '%$passenger_name%'";
+            } else {
+                $query .= " AND b.passenger_details LIKE '%$passenger_name%'";
+            }
+
+        }
+
+        if ($user_type == 'cadmin') {
+            $query .= ") AND b.admin_id = '$auth_id'";
+        } else {
+            $query .= "";
+        }
+
+        $query .= " ORDER BY b.departure_date desc";
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $booking_id = $rlt['id'];
+                    if ($rlt['status_spoc'] == '1') {
+                        if ($rlt['status_approver'] == '0') {
+                            $rlt['status'] = "Pending for Approval";
+                            $rlt['status_color'] = 'orange';
+                        } elseif ($rlt['status_approver'] == '2') {
+                            $rlt['status'] = "Cancelled By Approver";
+                            $rlt['status_color'] = 'red';
+                        } else {
+                            if ($rlt['status_auth_taxivaxi'] == '0') {
+                                $rlt['status'] = "Approved";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '1') {
+                                $rlt['status'] = "Confirmed By TaxiVaxi";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '2') {
+                                $rlt['status'] = "Cancelled By TaxiVaxi";
+                                $rlt['status_color'] = 'red';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '3') {
+                                $rlt['status'] = "Assigned";
+                                $rlt['status_color'] = 'green';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '4') {
+                                $rlt['status'] = "Requested Price Approval";
+                                $rlt['status_color'] = 'orange';
+                            }
+                        }
+                    } else {
+                        $rlt['status'] = "Cancelled By Spoc";
+                        $rlt['status_color'] = 'red';
+                    }
+                    
+                    if($rlt['is_cancelled']) {
+                        $rlt['status'] = "Invoice Cancelled";
+                        $rlt['status_color'] = 'red';
+                    }
+
+                    $rlt['People'] = $rlt['passenger_details'];
+                    if(!empty($status)){
+                        if(in_array($rlt['invoice_status'], $status)) {
+                        $result[] = $rlt;
+                        } 
+                    }else{
+                        $result[] = $rlt;
+                    }
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchHotelBookings()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+        $status = $this->_request['status'];
+
+        if (is_string($status)) {
+            $status = explode(',', $status);
+        }
+
+        switch ($user_type) {
+            case 'Taxivaxi':{
+                    $auth_id = $this->checkTaxivaxiAdmin($token_id);
+                    break;
+                }
+            case 'cadmin':{
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $hotel_name = $this->_request['hotel_name'];
+        $city = $this->_request['city'];
+        $checkin_date = $this->_request['checkin_date'];
+        $spoc_id = $this->_request['spoc_id'];
+        $ass_code = $this->_request['ass_code'];
+        $voucher_no = $this->_request['voucher_no'];
+        $spoc_name = $this->_request['spoc_name'];
+
+        $query = "SELECT b.*,rt.name `room_type_name`, rt2.name `room_type_name2`, g.group_name, a.corporate_name,
+						u.user_name `spoc_name`,u.user_contact `spoc_contact`,i.status AS `invoice_status`
+						from hotel_bookings `b`
+						LEFT JOIN `hotel_invoice` AS `i` ON b.invoice_id = i.id 
+						left join room_types `rt` on b.room_type = rt.id
+						left join room_types `rt2` on b.room_type_2 = rt2.id
+						left join users `u` on b.user_id = u.id
+						left join `groups` `g` on b.group_id = g.id
+						left join admins `a` on g.admin_id = a.id";
+
+        if ($user_type == 'cadmin') {
+            $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+        } else {
+            $query .= " WHERE b.reference_no like '%$booking_id%'";
+        }
+
+        if ($ass_code) {
+            if ($booking_id) {
+                $query .= " OR b.ass_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            } else {
+                $query .= " AND b.ass_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            }
+
+        }
+
+        if ($hotel_name) {
+            if ($booking_id) {
+                $query .= " OR b.assigned_hotel like '%$hotel_name%' OR b.preferred_hotel like '%$hotel_name%'";
+            } else {
+                $query .= " AND b.assigned_hotel like '%$hotel_name%' OR b.preferred_hotel like '%$hotel_name%'";
+            }
+
+        }
+
+        if ($voucher_no) {
+            if ($booking_id) {
+                $query .= " OR b.voucher_number like '%$voucher_no%' OR b.agent_id like '%$voucher_no%'";
+            } else {
+                $query .= " AND b.voucher_number like '%$voucher_no%' OR b.agent_id like '%$voucher_no%'";
+            }
+
+        }
+
+        if ($city) {
+            if ($booking_id) {
+                $query .= " OR b.city like '%$city%'";
+            } else {
+                $query .= " AND (b.city like '%$city%')";
+            }
+
+        }
+
+        if ($checkin_date) {
+            if ($booking_id) {
+                $query .= " OR b.arrival_datetime like '%$checkin_date%'";
+            } else {
+                $query .= " AND b.arrival_datetime like '%$checkin_date%'";
+            }
+
+        }
+
+        if ($spoc_id) {
+            if ($booking_id) {
+                $query .= " OR b.user_id = '$spoc_id'";
+            } else {
+                $query .= " AND b.user_id = '$spoc_id'";
+            }
+        }
+
+        if ($spoc_name) {
+            if ($booking_id)
+                $query .= " OR u.user_name LIKE '%$spoc_name%'";
+            else
+                $query .= " AND u.user_name LIKE '%$spoc_name%'";
+        }
+
+        if ($user_type == 'cadmin') {
+            $query .= ") AND b.admin_id = '$auth_id'";
+        }
+
+        $query .= " ORDER BY b.arrival_datetime desc LIMIT 1000";
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $booking_id = $rlt['id'];
+
+                    $oes = array();
+
+                    $sql2 = mysqli_query($this->db, "select p.people_name `employee_name`,p.people_contact `employee_contact`,p.people_email `employee_email`,p.people_cid `employee_cid` from people `p` inner join people_hotel_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+
+                    if (mysqli_num_rows($sql2) > 0) {
+                        while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                            $oes[] = $rlt2;
+                        }
+                        $rlt['Employees'] = $oes;
+                    }
+                    if(!empty($status)){
+                        if(in_array($rlt['invoice_status'], $status)) {
+                        $result[] = $rlt;
+                    } 
+                    }else{
+                        $result[] = $rlt;
+                    }
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+    
+    
+    private function searchSpocTaxiBookings()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'spoc':
+                {
+                    $auth_id = $this->checkEmployee($token_id);
+                    break;
+                }
+            case 'cadmin':
+                {
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $pickup_date = $this->_request['pickup_date'];
+        $pickup_location = $this->_request['pickup_location'];
+        $city_id = $this->_request['city_id'];
+        $people_id = $this->_request['people_id'];
+        $operator_name = $this->_request['operator_name'];
+        $external_reference_no = $this->_request['crn_no'];
+        
+        try {
+            $query = "SELECT b.*, g.group_name, a.corporate_name, tt.name `taxi_type_name`, c.name `city_name`, u.user_name `spoc_name`, u.user_contact `spoc_contact`
+            from bookings `b`
+            left join cities `c` on b.city_id = c.id
+            left join taxi_types `tt` on b.taxi_type_id = tt.id
+            left join `groups` `g` on b.group_id = g.id
+            left join user_bookings `ub` on b.id = ub.booking_id
+            left join users `u` on ub.user_id = u.id
+            left join admins `a` on b.admin_id = a.id";
+
+            if ($user_type == 'cadmin')
+                $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+            else
+                $query .= " WHERE b.reference_no like '%$booking_id%'";
+
+            if ($pickup_date) {
+                if ($booking_id)
+                    $query .= " OR b.pickup_datetime like '$pickup_date%'";
+                else
+                    $query .= " AND b.pickup_datetime like '$pickup_date%'";
+            }
+
+            if ($pickup_location) {
+                if ($booking_id)
+                    $query .= " OR b.pickup_location like '%$pickup_location%'";
+                else
+                    $query .= " AND b.pickup_location like '%$pickup_location%'";
+            }
+
+            if ($city_id) {
+                if ($booking_id)
+                    $query .= " OR b.city_id = '$city_id'";
+                else
+                    $query .= " AND b.city_id = '$city_id'";
+            }
+            
+            if ($operator_name) {
+                if ($booking_id)
+                    $query .= " OR b.operator_name like '%$operator_name%'";
+                else
+                    $query .= " AND b.operator_name like '%$operator_name%' AND DATEDIFF( NOW( ) , b.pickup_datetime) < 366";
+            }
+            if ($external_reference_no) {
+                if ($booking_id)
+                    $query .= " OR b.external_reference_no like '%$external_reference_no%'";
+                else
+                    $query .= " AND b.external_reference_no like '%$external_reference_no%'";
+            }
+
+            if ($user_type == 'spoc')
+                $query .= " AND ub.user_id = '$auth_id'";
+            else
+                $query .= "";
+
+            $query .= " ORDER BY b.pickup_datetime desc LIMIT 0,1000";
+            // echo $query; die;
+            
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+
+                    $booking_id = $rlt['id'];
+
+                    $sql2 = mysqli_query($this->db, "select p.people_name `employee_name`,p.people_contact `employee_contact`,p.people_email `employee_email`,p.people_cid `employee_cid` from people `p` inner join people_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id' LIMIT 1");
+
+                    if (mysqli_num_rows($sql2) > 0) {
+                        $rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC);
+                        $rlt['employee_name'] = $rlt2['employee_name'];
+                        $rlt['employee_contact'] = $rlt2['employee_contact'];
+                        $rlt['employee_email'] = $rlt2['employee_email'];
+                        $rlt['employee_cid'] = $rlt2['employee_cid'];
+                    }
+                    $result[] = $rlt;
+                }
+                $result = array(
+                    'access_token' => $token_id,
+                    'Bookings' => $result
+                );
+                $success = array(
+                    'success' => "1",
+                    "error" => "",
+                    "response" => $result
+                );
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => 'No Result Found'
+                );
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'success' => "0",
+                'error' => $e->getMessage()
+            );
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchSpocTrainBookings() {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'spoc': {
+                    $auth_id = $this->checkEmployee($token_id);
+                    break;
+                }
+            case 'cadmin': {
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $pnr_no = $this->_request['pnr_no'];
+        $city = $this->_request['city'];
+        $pickup_date = $this->_request['pickup_date'];
+        $ass_code = $this->_request['ass_code'];
+        
+        $query = "SELECT b.*,u.user_cid,u.user_name,u.user_contact,u.email, a.corporate_name from train_bookings `b` 
+        left join users `u` on b.user_id = u.id 
+        left join admins `a` on b.admin_id=a.id";
+
+        $query .= " WHERE b.reference_no like '%$booking_id%'";
+
+        if ($ass_code) {
+            if ($booking_id)
+                $query .= " OR b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            else
+                $query .= " AND b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+        }
+
+        if ($pnr_no) {
+            if ($booking_id)
+                $query .= " OR b.pnr_number like '%$pnr_no%'";
+            else
+                $query .= " AND b.pnr_number like '%$pnr_no%'";
+        }
+
+        if ($city) {
+            if ($booking_id)
+                $query .= " OR b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%'";
+            else
+                $query .= " AND (b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%')";
+        }
+
+        if ($pickup_date) {
+            if ($booking_id)
+                $query .= " OR b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%'";
+            else
+                $query .= " AND (b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%')";
+        }
+
+        
+        if ($user_type == 'spoc')
+            $query .= " AND b.user_id = '$auth_id'";
+
+        $query .= " ORDER BY b.date_of_journey desc";
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    if ($rlt['status_spoc'] == '1') {
+                        if ($rlt['status_auth1'] == '0' && $rlt['status_auth2'] == '0') {
+                            $rlt['status'] = "Pending for Approval";
+                            $rlt['status_color'] = 'orange';
+                        } elseif ($rlt['status_auth1'] == '2' || $rlt['status_auth1'] == '2') {
+                            $rlt['status'] = "Cancelled By Approver";
+                            $rlt['status_color'] = 'red';
+                        } else {
+                            if ($rlt['status_auth_taxivaxi'] == '0') {
+                                $rlt['status'] = "Approved";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '1') {
+                                $rlt['status'] = "Confirmed By TaxiVaxi";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '2') {
+                                $rlt['status'] = "Cancelled By TaxiVaxi";
+                                $rlt['status_color'] = 'red';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '3') {
+                                $rlt['status'] = "Assigned";
+                                $rlt['status_color'] = 'green';
+                            }
+                        }
+                    } else {
+                        $rlt['status'] = "Cancelled By Spoc";
+                        $rlt['status_color'] = 'red';
+                    }
+
+                    $passengers = array();
+                    $query_p = "select p.people_name,p.people_contact,p.people_email,p.people_cid from people `p` inner join people_train_bookings `pb` on pb.people_id = p.id where pb.booking_id = '" . $rlt['id'] . "'";
+
+                    $sql_p = mysqli_query($this->db, $query_p);
+
+                    if (mysqli_num_rows($sql_p) > 0) {
+                        while ($rlt_p = mysqli_fetch_array($sql_p, MYSQLI_ASSOC)) {
+                            $passengers[] = $rlt_p;
+                        }
+                    }
+                    $rlt['Passengers'] = $passengers;
+
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchSpocBusBookings() {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'spoc': {
+                    $auth_id = $this->checkEmployee($token_id);
+                    break;
+                }
+            case 'cadmin': {
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        //$auth_id = $this->checkTaxivaxiAdmin($token_id);
+        $booking_id = $this->_request['booking_id'];
+        $pnr_no = $this->_request['pnr_no'];
+        $city = $this->_request['city'];
+        $pickup_date = $this->_request['pickup_date'];
+        $ass_code = $this->_request['ass_code'];
+       
+
+        $query = "SELECT b.*,u.user_cid,u.user_name,u.user_contact,u.email,p.people_cid,p.people_name,p.people_email,p.people_contact, a.corporate_name from bus_bookings `b` 
+        left join users `u` on b.user_id = u.id 
+        left join people `p` on b.people_id = p.id 
+        left join admins `a` on b.admin_id=a.id";
+
+        if ($user_type == 'cadmin')
+            $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+        else
+            $query .= " WHERE b.reference_no like '%$booking_id%'";
+
+        if ($ass_code) {
+            if ($booking_id)
+                $query .= " OR b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            else
+                $query .= " AND b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+        }
+
+        if ($pnr_no) {
+            if ($booking_id)
+                $query .= " OR b.pnr_number like '%$pnr_no%'";
+            else
+                $query .= " AND b.pnr_number like '%$pnr_no%'";
+        }
+
+        if ($city) {
+            if ($booking_id)
+                $query .= " OR b.pickup_city like '%$city%' OR b.drop_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%'";
+            else
+                $query .= " AND (b.pickup_city like '%$city%' OR b.drop_city like '%$city%' OR b.boarding_point like '%$city%' OR b.boarding_point_taxivaxi like '%city%')";
+        }
+
+        if ($pickup_date) {
+            if ($booking_id)
+                $query .= " OR b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%'";
+            else
+                $query .= " AND (b.date_of_journey like '%$pickup_date%' OR b.pickup_datetime_taxivaxi like '%$pickup_date%' OR b.time_range like '%$pickup_date%')";
+        }
+
+       
+        if ($user_type == 'spoc')
+            $query .= " AND b.user_id = '$auth_id'";
+
+
+        $query .= " ORDER BY b.date_of_journey desc";
+
+        //echo $query; die;
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchSpocFlightBookings()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'spoc':{
+                    $auth_id = $this->checkEmployee($token_id);
+                    break;
+                }
+            case 'cadmin':{
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $pnr_no = $this->_request['pnr_no'];
+        $city = $this->_request['city'];
+        $pickup_date = $this->_request['pickup_date'];
+        $ass_code = $this->_request['ass_code'];
+        $passenger_name = $this->_request['passenger_name'];
+       
+
+        $query = "SELECT DISTINCT b.id, b.passenger_details,b.reference_no, b.from_city, b.to_city, b.booking_datetime, b.auth_accept_time, b.departure_date, "
+            . "b.departure_datetime_taxivaxi, b.pnr_number, b.flight_name, b.flight_number, b.ticket_number, b.status, "
+            . "b.status_auth_taxivaxi, b.status_approver, b.status_spoc, b.admin_id, b.is_assign, "
+            . "u.user_cid,u.user_name,u.user_contact,u.email, a.corporate_name,i.is_cancelled "
+            . "FROM flight_bookings `b` "
+            . "LEFT join users `u` on b.user_id = u.id "
+            . "LEFT join flight_invoice `i` on b.id = i.booking_id "
+            . "LEFT join admins `a` on b.admin_id=a.id";
+
+        if ($user_type == 'cadmin') {
+            $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+        } else {
+            $query .= " WHERE b.reference_no like '%$booking_id%'";
+        }
+
+        if ($ass_code) {
+            if ($booking_id) {
+                $query .= " OR b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            } else {
+                $query .= " AND b.assessment_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            }
+
+        }
+
+        if ($pnr_no) {
+            if ($booking_id) {
+                $query .= " OR (b.pnr_number like '%$pnr_no%' OR b.ticket_number like '%$pnr_no')";
+            } else {
+                $query .= " AND (b.pnr_number like '%$pnr_no%' OR b.ticket_number like '%$pnr_no')";
+            }
+
+        }
+
+        if ($city) {
+            if ($booking_id) {
+                $query .= " OR b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.departure_point_taxivaxi like '%$city%'";
+            } else {
+                $query .= " AND (b.from_city like '%$city%' OR b.to_city like '%$city%' OR b.departure_point_taxivaxi like '%$city%')";
+            }
+
+        }
+
+        if ($pickup_date) {
+            if ($booking_id) {
+                $query .= " OR b.departure_date like '%$pickup_date%' OR b.departure_datetime_taxivaxi like '%$pickup_date%'";
+            } else {
+                $query .= " AND (b.departure_date like '%$pickup_date%' OR b.departure_datetime_taxivaxi like '%$pickup_date%')";
+            }
+
+        }
+
+        if ($passenger_name) {
+            if ($booking_id) {
+                $query .= " OR b.passenger_details LIKE '%$passenger_name%'";
+            } else {
+                $query .= " AND b.passenger_details LIKE '%$passenger_name%'";
+            }
+
+        }
+
+        if ($user_type == 'spoc') {
+            $query .= " AND b.user_id = '$auth_id'";
+        } else {
+            $query .= "";
+        }
+
+        $query .= " ORDER BY b.departure_date desc";
+        
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $booking_id = $rlt['id'];
+                    if ($rlt['status_spoc'] == '1') {
+                        if ($rlt['status_approver'] == '0') {
+                            $rlt['status'] = "Pending for Approval";
+                            $rlt['status_color'] = 'orange';
+                        } elseif ($rlt['status_approver'] == '2') {
+                            $rlt['status'] = "Cancelled By Approver";
+                            $rlt['status_color'] = 'red';
+                        } elseif ($rlt['is_cancelled'] == '1') {
+                            $rlt['status'] = "Invoice Cancelled";
+                            $rlt['status_color'] = 'red';
+                        } else {
+                            if ($rlt['status_auth_taxivaxi'] == '0') {
+                                $rlt['status'] = "Approved";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '1') {
+                                $rlt['status'] = "Confirmed By TaxiVaxi";
+                                $rlt['status_color'] = 'blue';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '2') {
+                                $rlt['status'] = "Cancelled By TaxiVaxi";
+                                $rlt['status_color'] = 'red';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '3') {
+                                $rlt['status'] = "Assigned";
+                                $rlt['status_color'] = 'green';
+                            } elseif ($rlt['status_auth_taxivaxi'] == '4') {
+                                $rlt['status'] = "Requested Price Approval";
+                                $rlt['status_color'] = 'orange';
+                            }
+                        }
+                    } else {
+                        $rlt['status'] = "Cancelled By Spoc";
+                        $rlt['status_color'] = 'red';
+                    }
+
+                    $rlt['People'] = $rlt['passenger_details'];
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    private function searchSpocHotelBookings()
+    {
+        $token_id = $this->_request['access_token'];
+        $user_type = $this->_request['user'];
+
+        switch ($user_type) {
+            case 'spoc':{
+                    $auth_id = $this->checkEmployee($token_id);
+                    break;
+                }
+            case 'cadmin':{
+                    $admin = $this->checkAdmin($token_id);
+                    $auth_id = $admin['admin_id'];
+                    break;
+                }
+        }
+        $booking_id = $this->_request['booking_id'];
+        $hotel_name = $this->_request['hotel_name'];
+        $city = $this->_request['city'];
+        $checkin_date = $this->_request['checkin_date'];
+        $ass_code = $this->_request['ass_code'];
+        $voucher_no = $this->_request['voucher_no'];
+       
+
+        $query = "SELECT b.*,rt.name `room_type_name`, rt2.name `room_type_name2`, g.group_name, a.corporate_name,
+						u.user_name `spoc_name`,u.user_contact `spoc_contact`
+						from hotel_bookings `b`
+						left join room_types `rt` on b.room_type = rt.id
+						left join room_types `rt2` on b.room_type_2 = rt2.id
+						left join users `u` on b.user_id = u.id
+						left join `groups` `g` on b.group_id = g.id
+						left join admins `a` on g.admin_id = a.id";
+
+        if ($user_type == 'cadmin') {
+            $query .= " WHERE ( b.reference_no like '%$booking_id%'";
+        } else {
+            $query .= " WHERE b.reference_no like '%$booking_id%'";
+        }
+
+        if ($ass_code) {
+            if ($booking_id) {
+                $query .= " OR b.ass_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            } else {
+                $query .= " AND b.ass_code like '%$ass_code%' OR b.tr_no like '%$ass_code%'";
+            }
+
+        }
+
+        if ($hotel_name) {
+            if ($booking_id) {
+                $query .= " OR b.assigned_hotel like '%$hotel_name%' OR b.preferred_hotel like '%$hotel_name%'";
+            } else {
+                $query .= " AND b.assigned_hotel like '%$hotel_name%' OR b.preferred_hotel like '%$hotel_name%'";
+            }
+
+        }
+
+        if ($voucher_no) {
+            if ($booking_id) {
+                $query .= " OR b.voucher_number like '%$voucher_no%' OR b.agent_id like '%$voucher_no%'";
+            } else {
+                $query .= " AND b.voucher_number like '%$voucher_no%' OR b.agent_id like '%$voucher_no%'";
+            }
+
+        }
+
+        if ($city) {
+            if ($booking_id) {
+                $query .= " OR b.city like '%$city%'";
+            } else {
+                $query .= " AND (b.city like '%$city%')";
+            }
+
+        }
+
+        if ($checkin_date) {
+            if ($booking_id) {
+                $query .= " OR b.arrival_datetime like '%$checkin_date%'";
+            } else {
+                $query .= " AND b.arrival_datetime like '%$checkin_date%'";
+            }
+
+        }
+
+        if ($user_type == 'spoc') {
+            $query .= " AND b.user_id = '$auth_id'";
+        }
+
+        $query .= " ORDER BY b.arrival_datetime desc LIMIT 1000";
+
+        try {
+
+            $sql = mysqli_query($this->db, $query);
+
+            if (mysqli_num_rows($sql) > 0) {
+                $result = array();
+                while ($rlt = mysqli_fetch_array($sql, MYSQLI_ASSOC)) {
+                    $booking_id = $rlt['id'];
+
+                    $oes = array();
+
+                    $sql2 = mysqli_query($this->db, "select p.people_name `employee_name`,p.people_contact `employee_contact`,p.people_email `employee_email`,p.people_cid `employee_cid` from people `p` inner join people_hotel_bookings `pb` on pb.people_id = p.id where pb.booking_id = '$booking_id'");
+
+                    if (mysqli_num_rows($sql2) > 0) {
+                        while ($rlt2 = mysqli_fetch_array($sql2, MYSQLI_ASSOC)) {
+                            $oes[] = $rlt2;
+                        }
+                        $rlt['Employees'] = $oes;
+                    }
+                    $result[] = $rlt;
+                }
+                $result = array('access_token' => $token_id, 'Bookings' => $result);
+                $success = array('success' => "1", "error" => "", "response" => $result);
+                $this->response($this->json($success), 200);
+            } else {
+                $response = array('success' => "0", 'error' => 'No Result Found');
+                $this->response($this->json($response), 200);
+            }
+        } catch (Exception $e) {
+            $response = array('success' => "0", 'error' => $e->getMessage());
+            $this->response($this->json($response), 200);
+        }
+    }
+
+    public function checkEmployee($token_id) {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array(
+                'success' => "0",
+                'error' => "Method Not Acceptable"
+            );
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array(
+                'success' => "0",
+                'error' => "Access Token Empty"
+            );
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select user_id from users_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $user_id = $user['user_id'];
+                return $user_id;
+            } else {
+                $response = array(
+                    'success' => "0",
+                    'error' => "Access Token Invalid"
+                );
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    private function checkTaxivaxiAdmin($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select taxivaxi_admin_id from taxivaxi_admins_access_tokens where access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $user = mysqli_fetch_array($sql);
+                $user_id = $user['taxivaxi_admin_id'];
+                return $user_id;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    private function checkAdmin($token_id)
+    {
+        // Cross validation if the request method is POST else it will return "Not Acceptable" status
+        if ($this->get_request_method() != "POST") {
+            $response = array('success' => "0", 'error' => "Method Not Acceptable");
+            $this->response($this->json($response), 406);
+        }
+
+        if (empty($token_id)) {
+            $response = array('success' => "0", 'error' => "Access Token Empty");
+            $this->response($this->json($response), 200);
+        } else {
+            $sql = mysqli_query($this->db, "select al.admin_id,al.id `admin_login_id` from admins_access_tokens `at` inner join admin_logins `al` on al.id = at.admin_id where at.access_token = '$token_id'");
+            if (mysqli_num_rows($sql) > 0) {
+                $admin = mysqli_fetch_array($sql, MYSQLI_ASSOC);
+                $admin_id = $admin['admin_id'];
+                //return $admin_id;
+                return $admin;
+            } else {
+                $response = array('success' => "0", 'error' => "Access Token Invalid");
+                $this->response($this->json($response), 200);
+            }
+        }
+    }
+
+    private function json($data)
+    {
+        if (is_array($data)) {
+            return json_encode($data);
+        }
+    }
+
+}
+
+$api=new SEARCH();
+$api->processApi();
+?>

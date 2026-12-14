@@ -1,0 +1,2435 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php } ?>
+
+<div class="alert alert-success alert-dismissable" id="success_response" style="display:none">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert">×</button>
+</div>
+
+<?php
+    $type = $this->type;
+    $current_url = $_SERVER['REQUEST_URI'];
+    $bookingsData = json_decode($this->bookings, true);
+
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+    
+    $billPaymentData = json_decode($this->bill_amounts, true);
+
+    $operatorsData = json_decode($this->operators, true);
+
+    if (isset($operatorsData['response'])) {
+        $operatorsCount = count($operatorsData['response']['Operators']);
+    } else {
+        $operatorsCount = 0;
+    }
+
+?>
+
+
+<style>
+.dataTables_wrapper .dataTables_filter input {
+    margin-right: 8px !important;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+.qr-preview img {
+    border: 1px solid #ccc;
+    padding: 2px;
+    border-radius: 5px;
+}
+
+</style>
+
+<div class="loader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div class="modal fade" role="dialog" id="modalInvoiceReject">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Invoice Reject Reason</h4>
+            </div>
+            <form id="invoice_reject_reason_form" action="" method="post">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th> Reject Reason </th>
+                            <td>
+                                <input type="text" class="form-control" id="reject_reasson" name="reject_reasson"
+                                    required>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="invoiceNotSelectActionModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Invoice Not Select Reason</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form id="invoice_not_select_reason_form" action="" method="post">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <p>Please note that you have not selected all bookings associated with the bill ID. Kindly
+                                provide a reason for this.</p>
+                            <th> Reason </th>
+                            <td>
+                                <textarea type="text" class="form-control" id="reason" name="reason"
+                                    required></textarea>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="booking_advance_payment_add">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Advance Payment Action</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/businesstaxivaxi/add-booking-advance-payment" method="post"
+                enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="booking_id" id="booking_id" value="">
+                <input type="hidden" name="booking_type" value="1">
+                <input type="hidden" name="type" value="Operator Invoice">
+
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Payment Date</th>
+                            <td><input type="date" name="payment_date" id="payment_date" class="form-control" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Amount</th>
+                            <td><input type="number" name="payment_amount" class="form-control" required=""></td>
+                        </tr>
+
+                        <tr>
+                            <th>Payment Slip</th>
+                            <td><input type="file" name="document" class="form-control"></td>
+                        </tr>
+
+                        <tr>
+                            <th>Comment(if any)</th>
+                            <td><textarea name="comment" class="form-control"></textarea> </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="modalCreatevoucher" class="modal fade" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" style="text-align-last: center">General Information</h4>
+            </div>
+            <div class="modal-body">
+                <form id="payment_request_form1" action="/businesstaxivaxi/voucher/advance/payment/process" method="post"
+                    enctype="multipart/form-data">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" name="booking_id" id="booking_id" value="">
+                    <input type="hidden" name="voucher_id" id="voucher_id_update" value="">
+                    <input type="hidden" name="approval_file_url" id="approval_file_url" value="">
+                    <input type="hidden" name="calculation_file_url" id="calculation_file_url" value="">
+                    <input type="hidden" name="billdoc_file_url" id="billdoc_file_url" value="">
+                    <input type="hidden" name="previous_status" id="previous_status" value="">
+                    <table class="table table-striped table-bordered">
+
+                        <input type="hidden" name="voucher_type" id="voucher_type" value="0" style="width:100%" required>
+
+                        <tr>
+                            <th>
+                                Service Type
+                            </th>
+                            <td>
+                                <input type="text" class="form-control" name="service_type" id="service_type" value="Taxi" readonly>
+                            </td>
+                        </tr>
+
+                        <tr id="vendor_name_taxi">
+                            <th>
+                                Select Vendor Name
+                            </th>
+                            <td>
+                                <select name="operator_id_select" id="operator_id_select" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required disabled>
+                                    <option value=""> Select Vendor Name </option>
+                                    <?php
+                                            $jj = 0;
+                                            for ($j = 0; $j < $operatorsCount; $j++) {
+                                                $operator = $operatorsData['response']['Operators'][$j];
+                                                ?>
+                                    <option value="<?php echo $operator['id']; ?>">
+                                        <?php echo $operator['operator_name']; ?>
+                                    </option>
+
+                                    <?php } ?>
+                                    <option value="other">Other</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <input type="hidden" name="operator_id" id="operator_id"/>
+
+                        <tr style="display:none;" id="vendor_name">
+                            <th>Vendor Name :</th>
+                            <td><input type="text" class="form-control" id="vendor_name_edit" name="vendor_name"
+                                    placeholder="Vendor Name"></td>
+                        </tr>
+
+                        <tr style="display:none;" id="beneficiary_name">
+                            <th>Vendor Beneficiary Name :</th>
+                            <td><input type="text" class="form-control" name="beneficiary_name"
+                                    id="beneficiary_name_edit" placeholder="Vendor Beneficiary Name"></td>
+                        </tr>
+
+                        <tr style="display:none;" id="account_number">
+                            <th>Account No. :</th>
+                            <td><input type="text" class="form-control" name="account_number" id="account_number_edit"
+                                    placeholder="Account No"></td>
+                        </tr>
+
+                        <tr style="display:none;" id="bank_name">
+                            <th>Bank Name :</th>
+                            <td><input type="text" class="form-control" name="bank_name" id="bank_name_edit"
+                                    placeholder="Bank Name"></td>
+                        </tr>
+
+                        <tr style="display:none;" id="bank_ifsc_code">
+                            <th>IFSC Code :</th>
+                            <td><input type="text" class="form-control" name="bank_ifsc_code" id="bank_ifsc_code_edit"
+                                    placeholder="IFSC Code"></td>
+                        </tr>
+
+                        <tr style="display:none;" id="onlineportal_value">
+                            <th>Online Portal Name :</th>
+                            <td><input type="text" class="form-control" name="onlineportal_value"
+                                    placeholder="Eg. OYO, Ola, Seatseller, Travelyaari "></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                Payment Type
+                            </th>
+                            <td>
+                              
+                                <input type="hidden" id="payment_type" name="payment_type" value="0" >
+                                <input type="text" class="form-control" name="" id="" value='Bill Payment' readonly>
+                            </td>
+                        </tr>
+
+                        <tr style="display:none;" id="reimbursement_value">
+                            <th>Reimbursement Name :</th>
+                            <td><input type="text" class="form-control" name="reimbursement_value"
+                                    placeholder="Eg. Amount To Be Paid, GST, Bigger Box for Remarks"></td>
+                        </tr>
+
+                        <tr style="display:none;" id="bill_number">
+                            <th> Bill Number</th>
+                            <td>
+                                <select id="bills" class="form-control js-basic-single" name="bill_no"
+                                    style="width:100%">
+                                    <option value="">Select Bill</option>
+                                    <option value="0">Other</option>
+                                </select>
+                            </td>
+                        </tr>
+
+
+                        <tr style="display:none;" id="bill_number_text">
+                            <th>
+                                Bill Number
+                            </th>
+                            <td>
+                                <input type="text" class="form-control" name="bill_number_text"
+                                    id="bill_number_text_val" placeholder="Bill Number">
+                            </td>
+                        </tr>
+
+
+                        <tr style="" id="vendor_bill_amount">
+                            <th>
+                               Taxable Amount (Includig Others)
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="vendor_bill_amount"
+                                    id="vendor_bill_amount_value" placeholder="Base Bill Amount" readonly>
+                            </td>
+                        </tr>
+
+                        <tr style="" id="gst">
+                            <th>
+                                GST
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="gst" id="gst_value" placeholder="GST" readonly>
+                            </td>
+                        </tr>
+
+                        <tr style="" id="total_amount">
+                            <th> Total </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="total_amount" id="total_amount" placeholder="Total Amount" onfocus="auto_calculate_total(this)" readonly>
+                            </td>
+                        </tr>
+
+                        <!--<tr style="" id="extras">-->
+                        <!--    <th>-->
+                        <!--        Extras-->
+                        <!--    </th>-->
+                        <!--    <td>-->
+                        <!--        <input type="number" step="0.01" class="form-control" name="extras" id="extras_value" placeholder="Extras" readonly>-->
+                        <!--    </td>-->
+                        <!--</tr>-->
+
+                        <tr style="display:none">
+                            <th>
+                                Final Bill Amount
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="total_bill_amount" id="total_bill_amount" placeholder="Total Bill Amount" readonly>
+                            </td>
+                        </tr>
+
+                        <tr style="" id="advance">
+                            <th>
+                                Advance Amount
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="advance_amount"
+                                    id="advance_amount" placeholder="Advance Amount" readonly>
+                            </td>
+                        </tr>
+
+                        <tr id="tds" style="display:none"> 
+                            <th>
+                                TDS
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="tds" id="tds_value" placeholder="TDS">
+                            </td>
+                        </tr>
+
+                        <tr id="adjustment" style="">
+                            <th>
+                                Adjustment Amount
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="adjustment_amount"
+                                    id="adjustment_amount_edit" placeholder="Adjustment / Deduction Amount" readonly>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                Grand Total
+                            </th>
+                            <td>
+                                <input type="number" step="0.01" class="form-control" name="netamount"
+                                    id="netamount_value" placeholder="Net Amount Payable"
+                                    onfocus="auto_calculate_total(this)" readonly>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <th>
+                               Operator Bill Ids
+                            </th>
+                            <td>
+                                <input type="text" step="0.01" class="form-control" name="operator_bill_id"
+                                    id="operator_bill_id" placeholder="Operator bill Ids" readonly>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>QR Code </th>
+                            <td>
+                                 <input type="hidden" name="qr_code_url" id="qr_code_url" value="">
+
+                                <input class="btn btn-default btn-sm" type="file" class="form-control"
+                                    name="qr_code" id="qr_code"
+                                    accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                                    style="width:100%">
+                            </td>
+                        </tr>
+
+
+                        <tr>
+                            <th> Calculation Doc </th>
+                            <td>
+                                <input class="btn btn-default btn-sm" type="file" class="form-control"
+                                    name="calculation_file" id="calculation_file"
+                                    accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                                    style="width:100%">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Bill Copy </th>
+                            <td>
+                                <input class="btn btn-default btn-sm" type="file" class="form-control"
+                                    name="billdoc_file" id="billdoc_file"
+                                    accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                                    style="width:100%">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                Remarks
+                            </th>
+                            <td>
+                                <textarea class="form-control" name="remarks" id="remarks"
+                                    placeholder="Eg. Booking ID"> </textarea>
+                            </td>
+                        </tr>
+                    </table>
+                    <div class="modal-footer">
+                        <input type="submit" class="btn btn-primary" id="create_voucher_btn">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalCreateBillId">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Generate Bill Id</h4>
+            </div>
+            <form id="generate_bill_id_form" action="" method="post">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <input type="hidden" name="booking_ids[]" id="selected_booking_ids">
+                        <tr>
+                            <th> Bill Id </th>
+                            <td>
+                                <input type="text" class="form-control" id="created_bill_id" name="created_bill_id"
+                                    required>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th> Bill Date </th>
+                            <td>
+                                <input type="date" class="form-control" id="bill_create_date" name="bill_create_date"
+                                    required>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalUpdateBillId">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Edit Bill Id</h4>
+            </div>
+            <form id="update_bill_id_form" action="" method="post">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <input type="hidden" name="booking_ids[]" id="selected_booking_ids_to_update_bill">
+                        <tr>
+                            <th> Booking Ids </th>
+                            <td>
+                                <input type="text" class="form-control" id="selected_reference_ids_to_update_bill" name="reference_ids[]"
+                                    required readonly>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th> Bill Id </th>
+                            <td>
+                                <input type="text" class="form-control" id="new_bill_id" name="new_bill_id"
+                                    required>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th> Bill Date </th>
+                            <td>
+                                <input type="date" class="form-control" id="new_bill_date" name="new_bill_date"
+                                    required>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="bookingMoveConfirmationModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Invoices Move Confirmation</h4>
+            </div>
+            <form id="booking_move_confirmation_form" action="" method="post">
+                <div class="modal-body">
+                   
+                    <input type="hidden" name="booking_ids[]" id="move_booking_ids">
+                      Are you sure you want to move the Invoices to the Operator Invoice Data section?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="bookingMoveInvoiceValidationConfirmationModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Invoices Move Confirmation</h4>
+            </div>
+            <form id="booking_move_invoice_validation_confirmation_form" action="" method="post">
+                <div class="modal-body">
+                   
+                    <input type="hidden" name="booking_ids[]" id="move_invoice_validation_booking_ids">
+                      Are you sure you want to move the Invoices to the Invoice Validation section?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">
+        <?php if($type=='0'){echo 'Operator Invoices: Operator Invoices Not Received (From Feb 1 Based on Pickup Date)';} elseif($type=='1'){echo 'Operator Invoices: Operator Invoice Data (From Feb 1 Based on Pickup Date)';} elseif($type=='2') echo 'Operator Invoices:Pending Approval (From Feb 1 Based on Pickup Date)'; elseif($type=='3') echo 'Operator Bill: Validated Invoices (From Feb 1 Based on Pickup Date)'; elseif($type=='4') echo 'Operator Bill: Pending For Payment Approval (From Feb 1 Based on Pickup Date)'; ?>
+    </div>
+    <div style="margin-left:470px; font-weight:bold; font-size:16px;"><br /></div>
+
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/operator-self-invoices/0"
+            class="btn <?php if($type == '0') echo "btn-info"; else echo "btn-default"; ?>">Operator Invoices Not Received</a>
+        <a href="/taxivaxi/operator-self-invoices/1"
+            class="btn <?php if($type == '1') echo "btn-info"; else echo "btn-default"; ?>">Operator Invoice Data</a>
+        <a href="/taxivaxi/getVendorBillDetails"
+            class="btn <?php if($current_url == '/taxivaxi/getVendorBillDetails') echo "btn-info"; else echo "btn-default"; ?>">Invoice
+            Validation</a>
+            <?php if($_SESSION['taxivaxi_user_id'] == '103' || $_SESSION['taxivaxi_user_id'] == '8' || $_SESSION['taxivaxi_user_id'] == '7' || $_SESSION['taxivaxi_user_id'] == '95' || $_SESSION['taxivaxi_user_id'] == '112') { ?>
+        <a href="/taxivaxi/operator-self-invoices/2"
+            class="btn <?php if($type == '2' ) echo "btn-info"; else echo "btn-default"; ?>">Pending Approval</a>
+            <?php } ?>
+        <a href="/taxivaxi/operator-self-invoices/3"
+            class="btn <?php if($type == '3') echo "btn-info"; else echo "btn-default"; ?>">Validated Invoices</a>
+        <br />
+        <hr />
+    </div>
+
+
+    <div style="text-align:left; float: left;">
+        <?php if($type == '1') { ?>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success " id="btn_approve_invoice">Approve Invoices</button>
+        </a>
+        <a href="#" style="margin-left:5px">
+            <form action="#" id="bookingInvoiceDetailsForm" style="display:none"
+                method="post">
+                <input type="hidden" name="booking_ids[]" id="booking_ids">
+                <input type="hidden" name="operator_id" id="operator_id">
+                <input type="hidden" name="bill_id" id="bill_id">
+            </form>
+            <button class="btn btn-danger" id="btn_check_invoice">Check Invoices</button>
+        </a>
+         <a href="#" style="margin-left:5px">
+            <button class="btn btn-success " id="btn_generate_bill_id">Generate Bill Id</button>
+        </a>
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success pull-right" id="btn_update_bill_id">Update Bill Id</button>
+        </a>
+        <?php } ?>
+        
+
+        
+        <?php if($type != '1' && $type != '0') { ?>
+        
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success pull-left" id="btn_move_op_invoice_data">Move To Operator Invoice Data</button>
+        </a>
+         
+        <a href="#" style="margin-left:5px">
+            <button class="btn btn-success" id="btn_move_invoice_validation">Move To Invoice Validation</button>
+        </a>
+
+        <a href="#" style="margin-left:5px">
+           <button id="autoSelectSameBillsToApprove" class="btn btn-primary pull-right">Auto Select Bookings</button>
+        </a>
+
+        <?php } ?>
+        
+
+    </div>
+    <?php if($type == '1' || $type == '0'){ ?>
+    <div style="text-align:right; float: right;">
+    <a href="/taxivaxi/download-operator-self-invoice-reports/<?php echo $type; ?>">
+            <button class="btn btn-success pull-left"><i class="fa fa-download"></i> Download Report </button>
+        </a>
+    </div>
+    <?php } ?>
+
+    <?php if($type=='0'){ ?>
+    <div style="text-align:right; float: right;">
+    <a href="#" data-toggle="modal" data-target="#modalUploadeVendorCalculation">
+                <button class="btn btn-success pull-right" id="" style="margin-right: 5px">
+                    <i class="fa fa-plus"></i>&nbsp;&nbsp;&nbsp;Update Operator Invoice&nbsp;&nbsp;&nbsp;
+                </button>
+            </a>
+    </div>
+    <?php } ?>
+    
+    <?php if($type == '1'){ ?>
+    <div style="color: red; font-weight: 500; margin-top: 10px;margin-right:10px;text-align:right; float: right;">
+        Note: Values in brackets represent operator invoice amounts. Any discrepancies between the expected
+        values and the actual amounts should be highlighted in red.
+    </div>
+    <?php } ?>
+    <?php if($type == '2' || $type == '3') { ?>
+    <div style="color: red; font-weight: 500; margin-top: 4px;margin-bottom: 4px;text-align:right; float: right;margin-right:10px;">
+        <?php if($type == '2')  { ?>
+    Instructions: Green: Final amount, Blue: System-generated invoice amount, black: Operator invoice amount, Orange: Client amount.    </div>
+       <?php } ?>
+       <?php if($type == '3')  { ?>
+    Instructions: Green: Final amount, Blue: System-generated invoice amount, black: Operator invoice amount.  <br>
+    Auto Select Bookings will be select all bookings of same operator. </div>
+       <?php } ?>
+    <?php } ?>
+    
+        
+    <div id="modalUploadeVendorCalculation" class="modal fade" role="dialog">
+        <div class="modal-dialog" style="width:700px">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    <h4 class="modal-title" style="text-align-last: center">Uploade Vendor Calculation File</h4>
+                </div>
+                <div class="modal-body">
+                    <form id="advance_payment_request_form" class="advancePaymentVoucherForm"
+                        action="/businesstaxivaxi/update/vendor/calculation" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Uploade File </th>
+                                <td>
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control"
+                                        name="vendor_invoice_calculation" id="vendor_invoice_calculation"
+                                        accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                                        style="width:100%" required>
+                                </td>
+                            </tr>
+
+                        </table>
+                        <div class="modal-footer">
+                            <p style="margin-left: -18px;float: left">Download Sample File : <a href="https://demo.taxivaxi.com/sxlsx/vendor_data_update_sample.xlsx">Download</a></p>
+                            <input type="submit" class="btn btn-primary">
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                        </div>
+
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    
+    
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12" style="margin-top:10px">
+
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                    <?php if($type == '1') { ?>
+                    <div class="box-tools">
+                        <div style="display:flex;justify-content:end">
+                            <label for="search_bill_id" style="padding-top:3px;margin-right:10px">Search Bill Id</label>
+                            <input type="text" id="search-input" autocomplete="off">
+                        </div>
+                        <?php } ?>
+                        <?php if($type == '2') { ?>
+                        <div class="box-tools" style="display:flex">
+                            <div class="input-group">
+                                <button class="btn btn-sm btn-success" style="margin-left:5px; margin-top:7px"
+                                    id="multiple_button">Approve Multiple Billing</button>
+                            </div>
+                            <div class="input-group">
+                                <button class="btn btn-sm btn-success" style="margin-left:5px; margin-top:7px"
+                                    id="multiple_reject_button">Reject Multiple Billing</button>
+                            </div>
+                            <?php } ?>
+                            <?php if($type == '3') { ?>
+                            <div class="box-tools" style="display:flex">
+                                <div class="input-group">
+                                    <a href="#" id="createVoucherLink">
+                                        <button class="btn btn-sm btn-success" style="margin-top:7px"
+                                            id="create_new_voucher_btn"><i
+                                                class="fa fa-plus"></i>&nbsp;&nbsp;&nbsp;Create New Voucher</button>
+                                    </a>
+                                </div>
+                                <?php } ?>
+                            </div>
+
+
+                            <div class="box-body table-responsive no-padding" style="overflow-x: scroll">
+                                <table class="table table-bordered datatable" id="table_invoices">
+                                    <thead>
+                                        <tr style="font-size: 11px">
+                                            <?php if(($type >= '1') || ($type == '0' && $_SESSION['taxivaxi_user_id'] == '103')) { ?>
+                                            <th></th>
+                                            <?php } ?>
+                                            <th>Booking ID</th>
+                                            <th>Operator Name</th>
+                                            <?php if($type != '0') { ?> 
+                                            <th>Operator Bill Id</th>
+                                            <?php } ?>
+                                            <th>Bill Date</th>
+                                            <th>Tour Type</th>
+                                            <th>Pickup Date</th>
+                                            <th>Pickup City</th>
+                                            <?php if($type == '1') { ?> 
+                                            <th>Total Days</th>
+                                            <th>Total Kms</th>
+                                            <th>Total Hours</th>
+                                            <? } ?>
+                                            <th>Base Amount</th>
+                                            <th>Extra KMS Charge</th>
+                                            <th>Extra Hours Charge</th>
+                                            <th>Driver Allowance</th>
+                                            <th>Fuel Allowance</th>
+                                            <th>Extras</th>
+                                             <th>Total Excluding Tax</th>
+                                            <th>GST</th>
+                                            <th>Total</th>
+                                            <th>Adjustment</th>
+                                            <th>Advance</th>
+                                      
+                                                <th>Net Payable Amount</th>
+                                           
+                                            <?php if($type == '2') { ?> 
+                                            <!--<th>Final Base Charges</th>-->
+                                            <th>Profitability</th>
+                                            <?php } ?>
+                                             <?php if($type == '0') { ?> 
+                                             <th>Edit</th>
+                                             <?php } ?>
+                                 
+                                             <th>Booking Logs</th>
+                                            
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+
+                                        <?php for($i=0; $i<$bookingsCount; $i++){ $bookingData=$bookingsData['response']['Bookings'][$i];?>
+                                       <?php if($type == '2' || $type == '3'){?>
+                                                <tr style="font-size:11px;" class="my_row" id="<?php echo $bookingData['id'] ?>">
+
+                                            <td> <input type="checkbox" name="multiple_select" class="multiple_select"
+                                                    id="<?php echo $bookingData['id'].'|'.$bookingData['operator_id'].'|'.$bookingData['bill_id'].'|'.$bookingData['op_invoice_id'].'|'.$bookingData['reference_no'].'|'.$bookingData['operator_bill_date']; ?>"
+                                                    class="<?php echo $bookingData['id'] ?> form-control">
+                                            </td>
+                                            <td><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingData['id'] ; ?>"
+                                                    style="margin-left:20px;color:#3c8dbc"
+                                                    target="_blank"><?php echo $bookingData['reference_no'] ?>
+                                            </td>
+                                            <td><?php echo $bookingData['operator_name'] ?></td>
+                                          
+                                            <td><?php echo $bookingData['bill_id'] ?></td>
+                                          
+                                            <td><?php echo date('d M Y',strtotime($bookingData['operator_bill_date'])) ?></td>
+                                            <td>
+                                                <?php if($bookingData['tour_type'] == '0'){ ?>
+                                                Radio
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }elseif ($bookingData['tour_type'] == '1') { ?>
+                                                Local
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }elseif($bookingData['tour_type'] == '2'){ ?>
+                                                Outstation
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }?>
+                                            </td>
+
+                                            <input type="hidden" id="tt" value="<?php echo $bookingData['tour_type']; ?>">
+
+                                            <td><?php echo date('d M Y',strtotime($bookingData['op_pickup_date'])) ?></td>
+                                            <td><?php echo $bookingData['city_name'] ?></td>
+                                            <td><span title="Final base fare" style="color:#008d4c"><?php echo "".number_format($bookingData['base_rate'], 2, '.', ''); ?></span><br>
+                                            <span title="System base fare" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_base_rate'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                             <span title="Client base fare" style="color:#fd971f"><?php echo "".number_format($bookingData['client_base_rate'], 2, '.', ''); ?></span><br>
+                                             <? } ?>
+                                            <span title="Operator base fare"><?php echo "".number_format($bookingData['recorded_base_package'], 2, '.', ''); ?></span>
+                                            </td>
+
+                                            <td><span title="Final extra Km charge" style="color:#008d4c"><?php echo "".number_format($bookingData['extra_kms_charge'], 2, '.', ''); ?></span><br>
+                                            <span title="System extra Km charge" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_extra_kms_charge'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client extra Km charge" style="color:#fd971f"><?php echo "".number_format($bookingData['client_extra_kms_charge'], 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator extra Km charge"><?php echo "".number_format($bookingData['recorded_extra_kms_charge'], 2, '.', ''); ?></span>
+                                            </td>
+
+                                            <td><span title="Final extra hour charge" style="color:#008d4c"><?php echo "".number_format($bookingData['extra_hour_charge'], 2, '.', ''); ?></span><br>
+                                            <span title="System extra hour charge" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_extra_hours_charge'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client extra hour charge" style="color:#fd971f"><?php echo "".number_format($bookingData['client_extra_hours_charge'], 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator extra hour charge"><?php echo "".number_format($bookingData['recorded_extra_hours_charge'], 2, '.', ''); ?></span>
+                                            </td>
+
+                                            <td><span title="Final Driver" style="color:#008d4c"><?php echo "".number_format($bookingData['driver'], 2, '.', ''); ?></span><br>
+                                            <span title="System driver" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_driver'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client driver" style="color:#fd971f"><?php echo "".number_format($bookingData['client_driver'], 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator driver"><?php echo "".number_format($bookingData['recorded_driver_allowance'], 2, '.', ''); ?></span>
+                                            </td>
+
+                                            <td><span title="Final fuel allowance" style="color:#008d4c"><?php echo "".number_format($bookingData['fuel_charges'], 2, '.', ''); ?></span><br>
+                                            <span title="System fuel allowance" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_fuel_allowance'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client fuel allowance" style="color:#fd971f">0.00</span><br>
+                                            <? } ?>
+                                            <span title="Operator fuel allowance"><?php echo "".number_format($bookingData['recorded_fuel_charge'], 2, '.', ''); ?></span>
+                                            </td>
+
+                                            <td><span style="color:#008d4c"><?php echo "".number_format($bookingData['extras'], 2, '.', ''); ?> </span><br>
+                                            <span title="System Extras" style="color:#3c8dbc"><?php echo "".number_format($bookingData['client_extras'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client Extras" style="color:#fd971f"><?php echo "".number_format($bookingData['client_extras'], 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span style=""><?php echo "".number_format($bookingData['sys_extras'], 2, '.', ''); ?></span>
+                                            </td>
+                                            
+                                            <td>
+                                               <?php 
+                                                $final_total_ex_tax=floatval($bookingData['base_rate'])+floatval($bookingData['extra_kms_charge'])+floatval($bookingData['extra_hour_charge'])+floatval($bookingData['driver'])+floatval($bookingData['fuel_charges'])+floatval($bookingData['extras']);
+                                                $system_total_ex_tax=floatval($bookingData['sys_base_rate'])+floatval($bookingData['sys_extra_kms_charge'])+floatval($bookingData['sys_extra_hours_charge'])+floatval($bookingData['sys_driver'])+floatval($bookingData['sys_fuel_allowance'])+floatval($bookingData['client_extras']);
+                                                $client_total_ex_tax=floatval($bookingData['client_base_rate'])+floatval($bookingData['client_extra_kms_charge'])+floatval($bookingData['client_extra_hours_charge'])+floatval($bookingData['client_driver'])+floatval(0)+floatval($bookingData['client_extras']);
+                                                $operator_total_ex_tax=floatval($bookingData['recorded_base_package'])+floatval($bookingData['recorded_extra_kms_charge'])+floatval($bookingData['recorded_extra_hours_charge'])+floatval($bookingData['recorded_driver_allowance'])+floatval($bookingData['recorded_fuel_charge'])+floatval($bookingData['sys_extras']);
+                                                ?> 
+                                            <span title="Final Total Ex Tax" style="color:#008d4c"><?php echo $final_total_ex_tax; ?></span><br>
+                                            <span title="System Total Ex Tax" style="color:#3c8dbc"><?php echo $system_total_ex_tax; ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client Total Ex Tax" style="color:#fd971f"><?php echo $client_total_ex_tax; ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator Total Ex Tax"><?php echo $operator_total_ex_tax ?></span>
+                                            </td>
+                                            
+
+                                            <td><span title="final Tax" style="color:#008d4c"><?php echo "".number_format($bookingData['tax'], 2, '.', ''); ?></span><br>
+                                            <span title="System Tax" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_tax'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                             <span title="Client Tax" style="color:#fd971f"><?php echo "".number_format(($bookingData['client_igst']+$bookingData['client_cgst']+$bookingData['client_sgst']), 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator Tax"><?php echo "".number_format($bookingData['op_self_basic_service_tax'], 2, '.', ''); ?></span>
+                                            </td>
+                                            
+                                            <td>
+                                                <?php 
+                                                $final_total=floatval($bookingData['base_rate'])+floatval($bookingData['extra_kms_charge'])+floatval($bookingData['extra_hour_charge'])+floatval($bookingData['driver'])+floatval($bookingData['fuel_charges'])+floatval($bookingData['extras'])+floatval($bookingData['tax']);
+                                                $system_total=floatval($bookingData['sys_base_rate'])+floatval($bookingData['sys_extra_kms_charge'])+floatval($bookingData['sys_extra_hours_charge'])+floatval($bookingData['sys_driver'])+floatval($bookingData['sys_fuel_allowance'])+floatval($bookingData['client_extras'])+floatval($bookingData['sys_tax']);
+                                                $client_total=floatval($bookingData['client_base_rate'])+floatval($bookingData['client_extra_kms_charge'])+floatval($bookingData['client_extra_hours_charge'])+floatval($bookingData['client_driver'])+floatval($bookingData['client_extras'])+floatval($bookingData['client_igst'])+floatval($bookingData['client_cgst'])+floatval($bookingData['client_sgst']);
+                                                $op_total=floatval($bookingData['recorded_base_package'])+floatval($bookingData['recorded_extra_kms_charge'])+floatval($bookingData['recorded_extra_hours_charge'])+floatval($bookingData['recorded_driver_allowance'])+floatval($bookingData['recorded_fuel_charge'])+floatval($bookingData['sys_extras'])+floatval($bookingData['op_self_basic_service_tax']);
+                                                ?>
+                                            <span title="final Total" style="color:#008d4c"><?php echo "".number_format($final_total, 2, '.', ''); ?></span><br>
+                                            <span title="System Total" style="color:#3c8dbc"><?php echo "".number_format($system_total, 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client Total" style="color:#fd971f"><?php echo "".number_format($client_total, 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator Total"><?php echo "".number_format($op_total, 2, '.', ''); ?></span>
+                                            </td>
+                                            
+                         
+                                            <td><span style="color:#008d4c"><?php echo "".number_format($bookingData['adjustment'], 2, '.', ''); ?></span><br>
+                                            <span title="System Adjustment Amount" style="color:#3c8dbc"><?php echo "".number_format($bookingData['sys_adjustment_level_2'], 2, '.', ''); ?></span><br>
+                                            <span title="Operator Adjustment Amount"><?php echo "".number_format($bookingData['op_self_adjustment_amount'], 2, '.', ''); ?></span><br>
+                                       
+                                            </td>
+
+                                            <td>
+                                                <!--<span title="final advance payment" style="color:#008d4c"><?php if($bookingData['voucher_status']==2) echo "".number_format($bookingData['advance_payment_amount'], 2, '.', ''); else echo '0.00'; ?></span><br>-->
+                                                 <span title="final advance payment" style="color:#008d4c"><?php echo "".number_format($bookingData['advance_payment'], 2, '.', ''); ?></span><br>
+                                            <span title="System advance payment" style="color:#3c8dbc"><?php echo "".number_format($bookingData['advance_payment_amount'], 2, '.', ''); ?></span><br>
+                                             <?php if($type == '2') { ?> 
+                                            <span title="Client advance payment" style="color:#fd971f"><?php echo "".number_format($bookingData['advance_payment_amount'], 2, '.', ''); ?></span><br>
+                                            <? } ?>
+                                            <span title="Operator advance payment"><?php echo "".number_format($bookingData['advance_payment_amount'], 2, '.', ''); ?></span>
+                                            </td>
+
+                                            <td>
+                                                <?php 
+                                                    $final_net_payable=$final_total-floatval($bookingData['adjustment'])-floatval($bookingData['advance_payment']);
+                                                    $sys_net_payable=$system_total-floatval($bookingData['sys_adjustment_level_2'])-floatval($bookingData['advance_payment_amount']);
+                                                    $client_net_payable=$client_total-floatval($bookingData['advance_payment_amount']);
+                                                    $op_net_payable=$op_total-floatval($bookingData['op_self_adjustment_amount'])-floatval($bookingData['advance_payment_amount']);
+                                                ?>
+                                                <input type="hidden" id="hid_invoice_<?php echo $bookingData['id']; ?>" value="<?php echo number_format($final_net_payable, 2, '.', '') ?>">
+                                                <span title="Final payable" style="color:#008d4c"> <?php echo "".number_format($final_net_payable, 2, '.', '') ; ?></span>
+                                                <br>
+                                            <span title="System final payable" style="color:#3c8dbc"><?php echo "".number_format($sys_net_payable, 2, '.', ''); ?></span><br>
+                                            <?php if($type == '2') { ?> 
+                                            <span title="Client final payable" style="color:#fd971f"><?php echo "".number_format($client_net_payable, 2, '.', ''); ?></span><br>
+                                             <? } ?>
+                                            <span title="Operator final payable" ><?php echo "".number_format($op_net_payable, 2, '.', ''); ?></span>
+                                            </td>
+                                            
+
+                                            <?php if($type == '2') { ?> 
+                                            <td>
+                                                
+                                                 <span title="Approved final payable" style="color:#008d4c"> <?php echo number_format(($bookingData['approve_op_total_ex_tax']-$bookingData['adjustment']), 2, '.', '') ?></span><br>
+                                                 <span title="System Final payable" style="color:#3c8dbc"> <?php echo number_format(($bookingData['sys_total_ex_tax']), 2, '.', '') ?></span><br/>
+                                                <span title="Client Final payable" style="color:#fd971f"> <?php echo number_format(($bookingData['total_ex_tax']+$bookingData['client_extras']), 2, '.', '') ?></span>
+                                                <br>
+                                              <?php
+                                                $profit = ($bookingData['total_ex_tax'] + $bookingData['client_extras']) - ($bookingData['approve_op_total_ex_tax']-$bookingData['adjustment']);
+                                                $color = $profit < 0 ? 'red' : 'yellow';
+                                                echo '<span title="Profit" style="background-color: ' . $color . ';">' . number_format($profit, 2, '.', '') . '</span>';
+                                                ?>
+
+                                            </td>
+                                            <?php } ?>
+ 
+                                           <td>
+                                            <a class="viewBookingLogs" 
+                                                    data-booking_id="<?= $bookingData['id'] ?>" 
+                                                    data-reference_no="<?= $bookingData['reference_no'] ?>" style="cursor:pointer;color: #3c8dbc">
+                                                View Logs
+                                            </a>
+
+                                          </td>
+                                  
+                                        </tr>
+                                        
+                                        
+                                        
+                                    <?php } else { ?>
+                                        <tr style="font-size:11px;" class="my_row"
+                                            id="<?php echo $bookingData['id'] ?>">
+                                        <?php if(($type == '1') || ($type == '0' && $_SESSION['taxivaxi_user_id'] == '103')) { ?>
+                                            <td> <input type="checkbox" name="multiple_select" class="multiple_select"
+                                                    id="<?php echo $bookingData['id'].'|'.$bookingData['operator_id'].'|'.$bookingData['bill_id'].'|'.$bookingData['op_invoice_id'].'|'.$bookingData['reference_no'].'|'.$bookingData['operator_bill_date']; ?>"
+                                                    class="<?php echo $bookingData['id'] ?> form-control">
+                                            </td>
+                                            <?php } ?>
+                                            <td><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingData['id'] ; ?>"
+                                                    style="margin-left:20px;color:#3c8dbc"
+                                                    target="_blank"><?php echo $bookingData['reference_no'] ?>
+                                            </td>
+                                            <td><?php echo $bookingData['operator_name'] ?></td>
+                                            <?php if($type != '0') { ?> 
+                                            <td><?php echo $bookingData['bill_id'] ?></td>
+                                            <?php } ?>
+                                            <td><?php echo date('d M Y',strtotime($bookingData['operator_bill_date'])) ?></td>
+
+                                            <td>
+                                                <?php if($bookingData['tour_type'] == '0'){ ?>
+                                                Radio
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }elseif ($bookingData['tour_type'] == '1') { ?>
+                                                Local
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }elseif($bookingData['tour_type'] == '2'){ ?>
+                                                Outstation
+                                                <?php echo "(". $bookingData['taxi_type_name'].")" ?>
+                                                <?php }?>
+                                            </td>
+                                            
+                                            <input type="hidden" id="tt" value="<?php echo $bookingData['tour_type']; ?>">
+                                                <td><?php echo date('d M Y',strtotime($bookingData['op_pickup_date'])) ?></td>
+                                                <td><?php echo $bookingData['city_name'] ?></td>
+                                                
+                                                <?php if($type == '1') { ?> 
+                                            <td><?php if($bookingData['tour_type'] == '2') echo $bookingData['total_days']; else echo 'NA'; ?></td>
+                                            <td><?php echo $bookingData['total_kms']; ?></td>
+                                            <td><?php if($bookingData['tour_type'] == '1') echo $bookingData['total_hours']; else echo 'NA'; ?></td>
+                                            <? } ?>
+                                            
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['base_rate'], 2, '.', ''); ?></span>
+                                                <?php if($bookingData['base_rate'] != $bookingData['recorded_base_package']) { ?>
+                                                <span style="color:red" title="Operator Generated"> <?php } else { ?>
+                                                    <span style="color:#3c8dbc" title="Operator Generated"><?php } ?>
+                                                        </br>(
+                                                        <?php echo "".number_format($bookingData['recorded_base_package'], 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['extra_kms_charge'], 2, '.', ''); ?></span>
+                                                <?php if($bookingData['extra_kms_charge'] != $bookingData['recorded_extra_kms_charge']) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated"><?php } ?></br> (
+                                                        <?php echo "".number_format($bookingData['recorded_extra_kms_charge'], 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['extra_hours_charge'], 2, '.', ''); ?></span><?php if($bookingData['extra_hours_charge'] != $bookingData['recorded_extra_hours_charge']) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated"><?php } ?></br> (
+                                                        <?php echo "".number_format($bookingData['recorded_extra_hours_charge'], 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['driver'], 2, '.', ''); ?></span><?php if($bookingData['driver'] != $bookingData['recorded_driver_allowance']) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated"><?php } ?></br> (
+                                                        <?php echo "".number_format($bookingData['recorded_driver_allowance'], 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['fuel_allowance'], 2, '.', ''); ?></span><?php if($bookingData['fuel_allowance'] != $bookingData['recorded_fuel_charge']) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated"><?php } ?></br> (
+                                                        <?php echo "".number_format($bookingData['recorded_fuel_charge'], 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['client_extras'], 2, '.', ''); ?></span><?php if($bookingData['client_extras'] != $bookingData['extras']) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated"><?php } ?></br> (
+                                                        <?php echo "".number_format($bookingData['extras'], 2, '.', ''); ?>
+                                                        )
+                                            </td>
+                                            
+                                            <td id="taxivaxi_operator_total_ex_tax_<?php echo $bookingData['id']; ?>">
+                                                <?php 
+                                                $system_total_ex_tax=floatval($bookingData['base_rate'])+floatval($bookingData['extra_kms_charge'])+floatval($bookingData['extra_hours_charge'])+floatval($bookingData['driver'])+floatval($bookingData['fuel_allowance'])+floatval($bookingData['client_extras']);
+                                                $operator_total_ex_tax=floatval($bookingData['recorded_base_package'])+floatval($bookingData['recorded_extra_kms_charge'])+floatval($bookingData['recorded_extra_hours_charge'])+floatval($bookingData['recorded_driver_allowance'])+floatval($bookingData['recorded_fuel_charge'])+floatval($bookingData['extras']);
+                                                ?> 
+                                                
+                                                <span
+                                                    title="System Generated Total Ex Tax"><?php echo $system_total_ex_tax ?></span><?php if($system_total_ex_tax != $operator_total_ex_tax) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated Total Ex Tax"><?php } ?></br> (
+                                                        <?php echo $operator_total_ex_tax; ?>
+                                                        )
+                                            </td>
+                                            
+                                            <td><span
+                                                    title="System Generated"><?php echo "".number_format($bookingData['tax'], 2, '.', ''); ?></span><?php if($bookingData['tax'] != $bookingData['op_self_basic_service_tax']) { ?>
+                                                <span style="color:red" title="Operator Generated">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Generated"><?php } ?></br> (
+                                                        <?php echo "".number_format($bookingData['op_self_basic_service_tax'], 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+                                            
+                                            <td id="taxivaxi_operator_total_<?php echo $bookingData['id']; ?>">
+                                                <?php
+                                                $taxivaxi_total = floatval($bookingData['base_rate']) + floatval($bookingData['extra_kms_charge']) + floatval($bookingData['extra_hours_charge']) + floatval($bookingData['driver']) + floatval($bookingData['fuel_allowance']) + floatval($bookingData['client_extras']) + floatval($bookingData['tax']);
+                                                 $operator_total=  floatval($bookingData['recorded_base_package'])+ floatval($bookingData['recorded_extra_kms_charge'])+floatval($bookingData['recorded_extra_hours_charge'])+floatval($bookingData['recorded_driver_allowance'])+floatval($bookingData['recorded_fuel_charge'])+floatval($bookingData['extras'])+floatval($bookingData['op_self_basic_service_tax']);            
+                                                ?>
+
+                                                <span title="System Total"><?php echo "".$taxivaxi_total; ?></span><?php if($taxivaxi_total != $operator_total) { ?>
+                                                <span style="color:red" title="Operator Total">
+                                                    <?php } else { ?><span style="color:#3c8dbc"
+                                                        title="Operator Total"><?php } ?></br> (
+                                                        <?php echo "".number_format($operator_total, 2, '.', ''); ?>
+                                                        )</span>
+                                            </td>
+                                            
+                                         
+                                            <td><span title="System Generated"><?php echo "".number_format($bookingData['op_self_adjustment_amount'], 2, '.', ''); ?></span></td>
+
+                                            <td><span title="System Generated"><?php echo "".number_format($bookingData['advance_payment_amount'], 2, '.', ''); ?></span>
+                                            
+                                            <td id="taxivaxi_operator_net_payable_<?php echo $bookingData['id']; ?>">
+                                                <?php
+                                                $taxivaxi_net_payable = $taxivaxi_total - floatval($bookingData['op_self_adjustment_amount']) - floatval($bookingData['advance_payment_amount']);
+                                                $operator_net_payable = $operator_total - floatval($bookingData['op_self_adjustment_amount']) - floatval($bookingData['advance_payment_amount']);
+                                                ?>
+                                            
+                                                <span title="Taxivaxi Net Payable"><?php echo number_format($taxivaxi_net_payable, 2, '.', ''); ?></span>
+                                                
+                                                <?php if ($taxivaxi_net_payable != $operator_net_payable) { ?>
+                                                    <span style="color:red;" title="Operator Net Payable">(<?php echo number_format($operator_net_payable, 2, '.', ''); ?>)</span>
+                                                <?php } else { ?>
+                                                    <span style="color:#3c8dbc;" title="Operator Net Payable">(<?php echo number_format($operator_net_payable, 2, '.', ''); ?>)</span>
+                                                <?php } ?>
+                                            </td>
+
+
+                                             <?php if($type == '0') { ?> 
+                                              <td><a href="/taxivaxi/edit-operator-invoices/<?= $bookingData['id']; ?>" target="_blank"  booking_id="<?php echo $bookingData['id']; ?>">Edit</a></td>
+                                             
+                                             <?php } ?>
+                      
+                                           <td>
+                                            <a class="viewBookingLogs" 
+                                                    data-booking_id="<?= $bookingData['id'] ?>" 
+                                                    data-reference_no="<?= $bookingData['reference_no'] ?>" style="cursor:pointer;color: #3c8dbc">
+                                                View Logs
+                                            </a>
+
+                                          </td>
+                                
+
+                                        </tr>
+                                        <?php } ?>
+                                        <?php }  ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+    <div class="modal fade" role="dialog" id="viewBookingLogsModal">
+    <div class="modal-dialog modal-dialog-centered" style="width: 1500px;">
+        <div class="modal-content">
+
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 class="modal-title-status" id="modal_title"></h4>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <thead>
+                             <tr style="width:100%; font-size:11px">
+                                <th>Recorded Base Rate</th>
+                                <th>Recorded Extra Kms Charge</th>
+                                <th>Recorded Extra Hour Charge</th>
+                                <th>Recorded Driver Allownace</th>
+                                <th>Recorded Fuel Charges</th>
+                                <th>IGST</th>
+                                <th>CGST</th>
+                                <th>SGST</th>
+                                <th>Extras</th>
+                                <th>Adjustment</th>
+                                <th>Comment</th>
+                                <th>Bill Date</th>
+                                <th>Bill Amount</th>
+                                <th>Bill Number</th>
+                                <th>Final Payable Amount</th>
+                                <th>Action Type</th>
+                                <th>Action Date</th>
+                                <th>Action By</th>
+                            </tr>
+                        </thead>
+                         <tbody id="modalBookingsBody">
+                            </tbody> 
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                </div>
+ 
+        </div>
+
+    </div>
+</div>
+
+
+            <input type="hidden" name="booking_count" id="booking_count">
+            <input type="hidden" name="total_booking_ids" id="total_booking_ids">
+            
+            <script>
+            $(document).ready(function() {
+                $(window).on('load', function() {
+                    setTimeout(function() {
+                        $('.loader').fadeOut();
+                    }, 100);
+                });
+
+                $('#modalUploadBillCalculation').on('show.bs.modal', function(event) {
+                    var button = $(event.relatedTarget);
+                });
+
+                $('#table_invoices').DataTable({
+                    'paging': true,
+                    'sort': false,
+                    "stateSave": true
+                });
+
+                var table = $('#table_invoices').DataTable();
+                window.onload = function() {
+                    document.getElementById('search-input').value = '';
+                    var searchValue = document.getElementById('search-input').value;
+                   
+                    if (searchValue !== '') {
+                        table.column(4).search('^' + searchValue + '$', true, false).draw();
+                    } else {
+                        table.column(4).search('').draw();
+                    }
+                }
+
+                $("input#search-input").bind('keyup', function(e) {
+
+                    if (this.value !== '') {
+                        table.column(3).search('^' + this.value + '$', true, false).draw();
+                    } else {
+                        table.column(3).search('').draw();
+                    }
+                });
+
+            });
+            </script>
+
+            <script>
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+            let hasChecked = false;
+
+            $('.multiple_select').on('click', function() {
+                if (hasChecked) return;
+
+                var bill_ids = [];
+                var operator_ids = [];
+                var bill_dates = [];
+                $("input:checkbox:checked").each(function() {
+                    var $this = $(this);
+                    var idParts = $this.attr("id").split("|");
+                    operator_ids.push(idParts[1]);
+                    bill_ids.push(idParts[2]);
+                    bill_dates.push(idParts[5]);
+                });
+
+                // Make AJAX call only for the first bill_id if it exists
+                if (bill_ids.length > 0 && bill_ids[0] > 0) {
+                    let bill_id = bill_ids[0];
+                    let op_id = operator_ids[0];
+                    let bill_date = bill_dates[0];
+                    $.ajax({
+                        type: "POST",
+                        url: '<?php echo API_OP_URL ?>' + "getInvoiceCountByBillId",
+                        data: {
+                            access_token: at,
+                            bill_id: bill_id,
+                            op_id: op_id,
+                            bill_date:bill_date
+                        },
+                        dataType: "json",
+                        success: function(data) {
+                     
+                            $('#total_booking_ids').val(data.response.booking_ids);
+
+                            $('#booking_count').val(data.response.booking_id_count);
+                            hasChecked = true;
+                        },
+                        error: function(data) {}
+                    });
+                }
+            });
+
+            // Optional: Reset hasChecked if checkboxes are unchecked
+            $("input:checkbox").on('change', function() {
+                if ($("input:checkbox:checked").length === 0) {
+                    hasChecked = false;
+                }
+            });
+            
+            var selectedBookingsForCheckInvoice = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookingsForCheckInvoice[id] = true; 
+                } else {
+                    delete selectedBookingsForCheckInvoice[id]; 
+                }
+            });
+
+            $('#btn_check_invoice').on('click', function() {
+                var booking_ids = [];
+                var operator_ids = [];
+                var bill_ids = [];
+                var bill_dates=[];
+
+                Object.keys(selectedBookingsForCheckInvoice).forEach(function (id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                    operator_ids.push(idParts[1]);
+                    bill_ids.push(idParts[2]);
+                    bill_dates.push(idParts[5]);
+                });
+           
+                // Check if all operator_ids are equal
+                if (!allEqual(operator_ids)) {
+                    alert("Operator should not be different.");
+                    return;
+                }
+
+                // Check if all bill_ids are equal
+                /*if (!allEqual(bill_ids)) {
+                    alert("Bill ID should not be different.");
+                    return;
+                }
+
+                if (!allEqual(bill_dates)) {
+                    alert("Bill dates should not be different.");
+                    return;
+                }*/
+
+                if (isZero(bill_ids)) {
+                    alert("Bill Id should not be Zero or Empty.");
+                    return;
+                }
+
+                $('#booking_ids').val(booking_ids);
+                $('#operator_id').val(operator_ids[0]);
+                $('#bill_id').val(bill_ids[0]);
+                var bill_id_count = bill_ids.length;
+                var booking_count = $('#booking_count').val();
+
+                if (bill_id_count < booking_count) {
+                    var totalBookingIds = $('#total_booking_ids').val().split(',');
+                    booking_ids.forEach(function(id) {
+                        totalBookingIds = totalBookingIds.filter(function(bookingId) {
+                            return bookingId.trim() !== id; 
+                        });
+                    });
+
+                    $('#total_booking_ids').val(totalBookingIds.join(','));
+                    $('#invoiceNotSelectActionModal').modal('show');
+
+                    $('#invoice_not_select_reason_form').on('submit', function() {
+                        $.ajax({
+                            type: "POST",
+                            url: '<?php echo API_OP_URL ?>' + "invoiceNotSelectReasonSave",
+                            data: {
+                                access_token: at,
+                                booking_ids: $('#total_booking_ids').val(),
+                                reason: $('#reason').val()
+                            },
+                            dataType: "JSON",
+                            success: function(data) {
+                                $('#bookingInvoiceDetailsForm').trigger('submit');
+                            },
+                            error: function(data) {
+                                $('#bookingInvoiceDetailsForm').trigger('submit');
+                            }
+                        });
+                    });
+                } else {
+                    $('#bookingInvoiceDetailsForm').trigger('submit');
+                }
+
+
+            });
+     
+            function allEqual(arr) {
+                return arr.every(function(element) {
+                    return element === arr[0];
+                });
+            }
+
+            function isZero(arr) {
+                return arr.every(function(element) {
+                    return element === "0" || element === 0 || element === 'NA' || element === 'N/A' || element === 'N|A' || element=== 'Pending' || element === '' ; 
+                });
+            }
+
+            var selectedBookings = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookings[id] = true; 
+                } else {
+                    delete selectedBookings[id]; 
+                }
+            });
+            
+           let globalSelectedIdsToApprove = new Set();
+
+            $('#autoSelectSameBillsToApprove').on('click', function () {
+             
+                const table = $('#table_invoices').DataTable();
+                const selected = $('.multiple_select:checked').first();
+            
+                if (selected.length === 0) {
+                    alert('Please select one checkbox first.');
+                    return;
+                }
+            
+                const selectedId = selected.attr('id');
+                const idParts = selectedId.split('|');
+        
+                if (idParts.length < 6) {
+                    alert('Invalid ID format.');
+                    return;
+                }
+            
+                const operatorId = idParts[1];
+                const billId = idParts[2];
+                const billDate = idParts[5];
+                const targetCombo = operatorId;
+            
+                table.rows().every(function () {
+                    const rowNode = this.node();
+                    const checkbox = $(rowNode).find('.multiple_select');
+                    if (checkbox.length > 0) {
+                        const cbId = checkbox.attr('id');
+                        const parts = cbId.split('|');
+                        if (parts.length >= 6) {
+                            const combo = parts[1];
+                            if (combo === targetCombo) {
+                                checkbox.prop('checked', true);
+                                globalSelectedIdsToApprove.add(cbId);
+                                selectedBookings[cbId] = true;
+                            }
+                        }
+                    }
+                });
+            });
+            
+            $('#multiple_button').on('click', function () {
+                var booking_ids = [];
+                var operator_bill_ids = [];
+                var operator_ids = [];
+                var operator_bill_dates = [];
+
+                Object.keys(selectedBookings).forEach(function (id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                    operator_ids.push(idParts[1]);
+                    operator_bill_ids.push(idParts[2]);
+                    operator_bill_dates.push(idParts[5]);
+                });console.log("booking_ids",booking_ids)
+
+                $('.loader').fadeIn();
+
+                $.ajax({
+                                type: "POST",
+                                url: '<?php echo API_OP_URL ?>' + "approveOperatorInvoices",
+                                data: {
+                                    access_token: at,
+                                    booking_ids: booking_ids
+                                },
+                                dataType: "JSON",
+                                success: function(data) {
+                                
+                                    console.log("data")
+                                    $('.loader').fadeOut();
+                                    $('#success_response').html(
+                                        '<i class="fa fa-check"></i> Approved successfully.').fadeIn();
+
+                                    setTimeout(() => {
+                                        location.reload();
+                                    }, 1000);
+                                },
+                                error: function(data) {
+                                    $('.loader').fadeOut();
+                                    location.reload();
+                                }
+                            });
+                        
+            //   . $.ajax({
+            //         type: "POST",
+            //         url: '<?php echo API_OP_URL ?>' + "checkInvoicesAnginstBillIds",
+            //         data: {
+            //             access_token: at,
+            //             operator_bill_ids: operator_bill_ids,
+            //             booking_ids:booking_ids,
+            //             operator_bill_dates:operator_bill_dates
+            //         },
+            //         dataType: "JSON",
+            //         success: function (data) {
+                    
+            //             if(data.success == 1){
+            //                 $.ajax({
+            //                     type: "POST",
+            //                     url: '<?php echo API_OP_URL ?>' + "approveOperatorInvoices",
+            //                     data: {
+            //                         access_token: at,
+            //                         booking_ids: booking_ids
+            //                     },
+            //                     dataType: "JSON",
+            //                     success: function(data) {
+            //                         alert(JSON.stringify(approveOperatorInvoices))
+            //                         $('.loader').fadeOut();
+            //                         $('#success_response').html(
+            //                             '<i class="fa fa-check"></i> Approved successfully.').fadeIn();
+
+            //                         setTimeout(() => {
+            //                             location.reload();
+            //                         }, 1000);
+            //                     },
+            //                     error: function(data) {
+            //                         $('.loader').fadeOut();
+            //                         location.reload();
+            //                     }
+            //                 });
+            //             }else{
+            //                 alert("Please validate all invoices against this bill.");
+            //                 $('.loader').fadeOut();
+            //             }
+            //         },
+            //         error: function (data) {
+            //             location.reload();
+            //         }
+            //     });
+            });
+
+            // Reject invoices logic
+            $('#multiple_reject_button').on('click', function(e) {
+                e.preventDefault();
+                var booking_ids = [];
+
+                Object.keys(selectedBookings).forEach(function (id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                });
+       
+                $('#modalInvoiceReject').modal('show');
+
+                $('#invoice_reject_reason_form').on('submit', function() {
+                    var reject_reasson = $('#reject_reasson').val();
+                    $('#modalInvoiceReject').modal('hide');
+                    $('.loader').fadeIn();
+                    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+                    $.ajax({
+                        type: "POST",
+                        url: '<?php echo API_OP_URL ?>' + "rejectOperatorInvoices",
+                        data: {
+                            access_token: at,
+                            booking_ids: booking_ids,
+                            level_2_reject_reason: reject_reasson
+                        },
+                        dataType: "JSON",
+                        success: function(data) {
+                            $('.loader').fadeOut();
+                            $('#success_response').html(
+                                    '<i class="fa fa-check"></i> Rejected successfully.')
+                                .fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        },
+                        error: function(data) {
+                            $('.loader').fadeOut();
+                            location.reload();
+                        }
+                    });
+                });
+
+            });
+
+            $('#booking_advance_payment_add').on('show.bs.modal', function(event) {
+                var button = $(event.relatedTarget);
+                var booking_id = button.data('booking_id');
+
+                var modal = $(this);
+                modal.find('#booking_id').val(booking_id);
+            });
+
+            $('#bookingInvoiceDetailsForm').on('submit', function (e) {
+                    e.preventDefault(); 
+                    $('.loader').fadeIn();
+
+                    $.ajax({
+                        type: "post",
+                        url: '<?php echo API_OP_URL ?>' + "getAllBookingInvoiceDetails",
+                        data: {
+                            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                            booking_ids: $('#booking_ids').val(),
+                            operator_id: $('#operator_id').val(),
+                            bill_id: $('#bill_id').val(),
+                            event: 'check_invoice',
+                        },
+                        dataType: "json",
+                        success: function (data) {
+                            $('.loader').fadeOut();
+                            $('#success_response')
+                                .html('<i class="fa fa-check"></i> Invoices Check Successfully.')
+                                .fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        },
+                        error: function (data) {
+                            $('.loader').fadeOut();
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        }
+                    });
+                });
+
+            </script>
+
+            <!-- Create Voucher logic -->
+            <script>
+            function updateButtonState() {
+                if ($("input:checkbox:checked").length > 0) {
+                    $('#create_new_voucher_btn').attr('disabled', false);  
+                } else {
+                    $('#create_new_voucher_btn').attr('disabled', true);  
+                }
+            }
+
+            $('#create_new_voucher_btn').on('click', function(e) {
+                 $('#create_new_voucher_btn').attr('disabled', true);  
+            })
+
+            updateButtonState();
+
+            $("input:checkbox").change(function() {
+                updateButtonState();
+            });
+
+            var selectedBookingsForVoucher = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookingsForVoucher[id] = true; // Store selected checkbox
+                } else {
+                    delete selectedBookingsForVoucher[id]; // Remove unchecked
+                }
+            });
+            
+            let globalSelectedIds = new Set();
+
+            $('#autoSelectSameBillsToApprove').on('click', function () {
+     
+                const table = $('#table_invoices').DataTable();
+                const selected = $('.multiple_select:checked').first();
+            
+                if (selected.length === 0) {
+                    alert('Please select one checkbox first.');
+                    return;
+                }
+            
+                const selectedId = selected.attr('id');
+                const idParts = selectedId.split('|');
+        
+                if (idParts.length < 6) {
+                    alert('Invalid ID format.');
+                    return;
+                }
+            
+                const operatorId = idParts[1];
+                const billId = idParts[2];
+                const billDate = idParts[5];
+                const targetCombo = operatorId;
+            
+                table.rows().every(function () {
+                    const rowNode = this.node();
+                    const checkbox = $(rowNode).find('.multiple_select');
+                    if (checkbox.length > 0) {
+                        const cbId = checkbox.attr('id');
+                        const parts = cbId.split('|');
+                        if (parts.length >= 6) {
+                            const combo = parts[1];
+                            if (combo === targetCombo) {
+                                checkbox.prop('checked', true);
+                                globalSelectedIds.add(cbId);
+                                selectedBookingsForVoucher[cbId] = true;
+                            }
+                        }
+                    }
+                });
+            });
+
+            $('#createVoucherLink').on('click', function(e) {
+                e.preventDefault();
+                var booking_ids = [];
+                var operator_ids = [];
+                var reference_ids = [];
+                var bill_ids= [];
+
+                Object.keys(selectedBookingsForVoucher).forEach(function (id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                    operator_ids.push(idParts[1]);
+                    bill_ids.push(idParts[2]);
+                    reference_ids.push(idParts[4]);
+                });
+
+                if (booking_ids.length === 0) {
+                    alert("Please select at least one checkbox.");
+                    return;
+                }
+                console.log("reference_ids",reference_ids)
+                    console.log("bill_ids",bill_ids)
+                var reference_ids_with_spaces = reference_ids.join(" ");
+                var bill_ids_with_spaces = bill_ids.join(", ");
+            
+                if (!allEqual(operator_ids)) {
+                    alert("Operator should not be different.");
+                    $('#modalCreatevoucher').modal('hide');
+                    return;
+                } else {
+                    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+
+                    $.ajax({
+                        type: "POST",
+                        url: '<?php echo API_OP_URL ?>' + "getInvoiceDetailsByBookingId",
+                        data: {
+                            booking_ids:booking_ids,
+                            access_token:at,
+                            operator_id:operator_ids[0]
+                        },
+                        dataType: "json",
+                        success: function (data) {
+                            var result=data.response;
+                            console.log("booking_ids",booking_ids)
+                      console.log("result.total_ex_tax",result.total_ex_tax);
+                            var operatorId = result.operator_id;
+                            $('#operator_id').val(operatorId).trigger('change');
+                            $('#operator_id_select').val(operatorId).trigger('change');
+                            $('#modalCreatevoucher #vendor_bill_amount_value').val(parseFloat(result.total_ex_tax));   //total_ex_tax from op invoice
+                            $('#modalCreatevoucher #gst_value').val(result.total_tax);
+                            
+                            // $('#modalCreatevoucher #tds_value').val(result.total_tds);
+                            $('#modalCreatevoucher #adjustment_amount_edit').val(result.adjustment);
+                            $('#modalCreatevoucher #advance_amount').val(parseFloat(result.advance_payment));
+                            $('#modalCreatevoucher #extras_value').val(parseFloat(result.extras));
+                            
+                            
+                   
+                            var total_amount = parseFloat($('#vendor_bill_amount_value').val()) + parseFloat($('#gst_value').val());
+
+                            $('#modalCreatevoucher #total_amount').val(parseFloat(total_amount));
+                        
+                            $('#modalCreatevoucher #total_bill_amount').val(parseFloat(result.final_bill_amount));
+
+                            var netamount_value= total_amount - (parseFloat($('#advance_amount').val())+parseFloat(result.adjustment));                                
+                            $('#modalCreatevoucher #netamount_value').val(parseFloat(netamount_value));
+                            $('#qr_code_url').val(result.qr_code); //  pass existing file path
+
+                            console.log("result.qr_code",result.qr_code)
+                            // Set QR Code preview
+                            if (result.qr_code) {
+                                const qrWrapper = $('#modalCreatevoucher #qr_code').closest('td');
+                                let ext = result.qr_code.split('.').pop().toLowerCase();
+                            
+                                let qrHtml = '';
+                                if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
+                                    qrHtml = `<a href="${result.qr_code}" target="_blank">
+                                                  <img src="${result.qr_code}" style="max-width: 100px; max-height: 100px;" />
+                                              </a>`;
+                                } else if (ext === 'pdf') {
+                                    qrHtml = `<a href="${result.qr_code}" target="_blank">View Uploaded PDF</a>`;
+                                }
+                            
+                                // Remove old preview if exists
+                                qrWrapper.find('.qr-preview').remove();
+                                qrWrapper.prepend(`<div class="qr-preview" style="margin-bottom:10px;">${qrHtml}</div>`);
+                            }
+
+            
+                        },
+                        error: function (data) {
+                        }
+                    });
+                    $('#modalCreatevoucher #operator_bill_id').val(bill_ids_with_spaces);
+                    $('#modalCreatevoucher #remarks').val(reference_ids_with_spaces);
+                    $('#modalCreatevoucher #no_of_booking').val(reference_ids.length);
+                    $('#modalCreatevoucher').modal('show');
+                }
+            });
+            </script>
+
+            <script>
+            $(document).ready(function () {
+            $(".js-basic-single").select2();            
+
+            // $('#total_amount,#advance_amount,#tds_value,#adjustment_amount_edit').on('change', function() {
+            //     var netamount_value= $('#total_amount').val() - ($('#advance_amount').val() + $('#tds_value').val() + $('#adjustment_amount_edit').val());
+            //     $('#netamount_value').val(netamount_value);  
+            // });
+
+            var selectedBookingsForApproveInvoices = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookingsForApproveInvoices[id] = true; 
+                } else {
+                    delete selectedBookingsForApproveInvoices[id]; 
+                }
+            });
+            
+            $('#btn_approve_invoice').on('click', function() {
+                    var booking_ids = [];
+                    var operator_ids = [];
+                    var bill_ids = [];
+                    var canApprove = true;
+      
+                     Object.keys(selectedBookingsForApproveInvoices).forEach(function (id) {
+                        var idParts = id.split("|");
+                        var booking_id = idParts[0];
+                        var operator_id = idParts[1];
+                        var bill_id = idParts[2];
+                        
+                        booking_ids.push(idParts[0]);
+                        operator_ids.push(idParts[1]);
+                        bill_ids.push(idParts[2]);
+                        
+                        // var totalText = $("#taxivaxi_operator_total_" + booking_id).text().trim();
+                        var totalText = $("#taxivaxi_operator_total_ex_tax_" + booking_id).text().trim();
+    
+                        var regex = /([0-9.,]+)\s*\(\s*([0-9.,]+)\s*\)/;
+                        var match = totalText.match(regex);
+        
+                        if (match) {
+                        var taxivaxitotal = parseFloat(match[1].replace(/,/g, ''));
+                        var operatorTotal = parseFloat(match[2].replace(/,/g, ''));
+        
+                        console.log("taxivaxitotalExtax: " + taxivaxitotal);
+                        console.log("operatorTotalExTax: " + operatorTotal);
+                        
+                        // console.log("taxivaxitotal: " + taxivaxitotal);
+                        // console.log("operatorTotal: " + operatorTotal);
+                        
+                         if (isNaN(taxivaxitotal) || isNaN(operatorTotal)) {
+                            alert('Could not parse one or both of the Total Ex Tax amount values for booking ID ' + booking_id);
+                            canApprove = false; 
+                            return false; 
+                        }
+        
+                        if (taxivaxitotal == operatorTotal) {
+                            canApprove = true; 
+                            return false; 
+                        }else{
+                             alert('The values of Total Ex Tax Amount do not match for booking ID ' + booking_id + '. Cannot proceed.');
+                            canApprove = false; 
+                            return false; 
+                        }
+                
+                        }
+                    });
+
+            if(canApprove){
+                $.ajax({
+                    type: "POST",
+                    url: '<?php echo API_OP_URL ?>' + "approveMultipleInvoicesFromLevelOne",
+                    data: {
+                        access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                        booking_ids: booking_ids,
+                    },
+                    dataType: "JSON",
+                    success: function (data) {
+                        console.log(data);
+                        
+                        $('.loader').fadeOut();
+                            $('#success_response')
+                                .html('<i class="fa fa-check"></i> Invoices approved Successfully.')
+                                .fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);  
+                    },
+                    error: function (data) {
+                        $('.loader').fadeOut();
+               
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);  
+                    }
+                });
+            }
+            });
+
+            });
+             
+            </script>
+
+            <script>
+            var selectedBookingsForGenerateBillId = {};
+        
+            $(document).on('change', '.multiple_select', function () {
+                var $this = $(this);
+                var id = $this.attr("id");
+            
+                if ($this.is(":checked")) {
+                    selectedBookingsForGenerateBillId[id] = true; 
+                } else {
+                    delete selectedBookingsForGenerateBillId[id]; 
+                }
+            });
+            
+            $('#btn_generate_bill_id').on('click', function() {
+                var booking_ids = [];
+                var operator_ids = [];
+                var bill_ids = [];
+                var counter = 1;
+                
+                Object.keys(selectedBookingsForGenerateBillId).forEach(function (id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                    operator_ids.push(idParts[1]);
+                    bill_ids.push(idParts[2]);
+                });
+
+                if (booking_ids.length === 0) {
+                    alert("Please select at least one checkbox!");
+                    return;
+                } 
+
+                if (!allEqual(operator_ids)) {
+                    alert("Operator should not be different.");
+                    return;
+                }
+
+                if (!isZero(bill_ids)) {
+                    alert("Any of the booking IDs already having a bill number.");
+                    return;
+                }
+
+                bill_id = generateBillId(); 
+                $('#created_bill_id').val(bill_id);
+                $('#selected_booking_ids').val(booking_ids);
+                
+                $('#modalCreateBillId').modal('show');
+            });
+
+            function generateBillId() {
+                var prefix = "TXI-"; 
+                var currentDate = new Date();
+
+                var formattedDate = currentDate.getFullYear().toString().slice(-2) + 
+                                    (currentDate.getMonth() + 1).toString().padStart(2, '0') + 
+                                    currentDate.getDate().toString().padStart(2, '0');
+
+                var formattedTime = currentDate.getHours().toString().padStart(2, '0') +
+                                    currentDate.getMinutes().toString().padStart(2, '0');
+
+                var billId = prefix + formattedDate + formattedTime;
+
+                return billId;
+            }
+
+            // Set the current date as the default value for the date input field
+            document.addEventListener("DOMContentLoaded", function () {
+                    var dateInput = document.getElementById("bill_create_date");
+                    var today = new Date();
+
+                    var formattedDate = today.getFullYear() + '-' +
+                                        (today.getMonth() + 1).toString().padStart(2, '0') + '-' +
+                                        today.getDate().toString().padStart(2, '0');
+                    dateInput.value = formattedDate;
+                });
+
+            $('#generate_bill_id_form').on('submit', function() {
+                $('#modalCreateBillId').modal('hide');
+                $('.loader').fadeIn();
+                $.ajax({
+                    type: "POST",
+                    url: '<?php echo API_OP_URL ?>' + "generateOperatorBillId",
+                    data: {
+                            access_token: at,
+                            created_bill_id: $('#created_bill_id').val(),
+                            selected_booking_ids: $('#selected_booking_ids').val(),
+                            bill_create_date:$('#bill_create_date').val(),
+                        },
+                    dataType: "JSON",
+                    success: function(data) {
+                        $('.loader').fadeOut();
+                            $('#success_response').html('<i class="fa fa-check"></i> Bill Id Created Successfully.').fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);  
+                    },
+                    error: function(data) {
+                        $('.loader').fadeOut();
+               
+               setTimeout(() => {
+                   location.reload();
+               }, 1000);  
+                    }
+                });
+            });
+
+            </script>
+ 
+        <!-- Update bill Id and bill date -->
+        <script>
+            var selectedBookingsForUpdateBillId = {};
+
+            $(document).on('change', '.multiple_select', function() {
+                var $this = $(this);
+                var id = $this.attr("id");
+
+                if ($this.is(":checked")) {
+                    selectedBookingsForUpdateBillId[id] = true; 
+                } else {
+                    delete selectedBookingsForUpdateBillId[id]; 
+                }
+            });
+
+            $('#btn_update_bill_id').on('click', function() {
+                var booking_ids = [];
+                var operator_ids = [];
+                var bill_ids = [];
+                var bill_dates = [];
+                var reference_ids = [];
+
+                var counter = 1;
+
+                Object.keys(selectedBookingsForUpdateBillId).forEach(function(id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                    operator_ids.push(idParts[1]);
+                    bill_ids.push(idParts[2]);
+                    reference_ids.push(idParts[4]);
+                    bill_dates.push(idParts[5]);
+                });
+
+                if (booking_ids.length === 0) {
+                    alert("Please select at least one checkbox!");
+                    return;
+                }
+
+                if (!allEqual(operator_ids)) {
+                    alert("Operator should not be different.");
+                    return;
+                }
+
+                // if (!allEqual(bill_ids)) {
+                //     alert("Bill should not be different.");
+                //     return;
+                // }
+
+                // if (!allEqual(bill_dates)) {
+                //     alert("Bill Date should not be different.");
+                //     return;
+                // }
+
+                // var formattedBillDate = bill_dates[0].split(" ")[0]; 
+                // $('#new_bill_id').val(bill_ids[0]);
+                // $('#new_bill_date').val(formattedBillDate);
+                $('#selected_booking_ids_to_update_bill').val(booking_ids);
+                $('#selected_reference_ids_to_update_bill').val(reference_ids);
+
+                $('#modalUpdateBillId').modal('show');
+            });
+            
+             $('#update_bill_id_form').on('submit', function() {
+                $('#modalUpdateBillId').modal('hide');
+                $('.loader').fadeIn();
+                $.ajax({
+                    type: "POST",
+                    url: '<?php echo API_OP_URL ?>' + "updateOperatorBillId",
+                    data: {
+                            access_token: at,
+                            new_bill_id: $('#new_bill_id').val(),
+                            selected_booking_ids: $('#selected_booking_ids_to_update_bill').val(),
+                            bill_date:$('#new_bill_date').val(),
+                        },
+                    dataType: "JSON",
+                    success: function(data) {
+                        $('.loader').fadeOut();
+                            $('#success_response').html('<i class="fa fa-check"></i> Bill Id Updated Successfully.').fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 3000);  
+                    },
+                    error: function(data) {
+                        $('.loader').fadeOut();
+               
+               setTimeout(() => {
+                   location.reload();
+               }, 3000);  
+                    }
+                });
+            });
+        </script>
+            
+        <!-- Move booking to operator invoice section -->
+        <script>
+            var selectedBookingsMoveOpInvoiceDataSection = {};
+
+            $(document).on('change', '.multiple_select', function() {
+                var $this = $(this);
+                var id = $this.attr("id");
+
+                if ($this.is(":checked")) {
+                    selectedBookingsMoveOpInvoiceDataSection[id] = true; 
+                } else {
+                    delete selectedBookingsMoveOpInvoiceDataSection[id]; 
+                }
+            });
+            
+            let globalSelectedIdsToMoveOpInvoiceData = new Set();
+
+            $('#autoSelectSameBillsToApprove').on('click', function () {
+ 
+                const table = $('#table_invoices').DataTable();
+                const selected = $('.multiple_select:checked').first();
+            
+                if (selected.length === 0) {
+                    alert('Please select one checkbox first.');
+                    return;
+                }
+            
+                const selectedId = selected.attr('id');
+                const idParts = selectedId.split('|');
+        
+                if (idParts.length < 6) {
+                    alert('Invalid ID format.');
+                    return;
+                }
+            
+                const operatorId = idParts[1];
+                const billId = idParts[2];
+                const billDate = idParts[5];
+                const targetCombo = operatorId;
+            
+                table.rows().every(function () {
+                    const rowNode = this.node();
+                    const checkbox = $(rowNode).find('.multiple_select');
+                    if (checkbox.length > 0) {
+                        const cbId = checkbox.attr('id');
+                        const parts = cbId.split('|');
+                        if (parts.length >= 6) {
+                            const combo = parts[1];
+                            if (combo === targetCombo) {
+                                checkbox.prop('checked', true);
+                                globalSelectedIdsToMoveOpInvoiceData.add(cbId);
+                                selectedBookingsMoveOpInvoiceDataSection[cbId] = true;
+                            }
+                        }
+                    }
+                });
+            });
+
+            $('#btn_move_op_invoice_data').on('click', function() {
+                var booking_ids = [];
+                var counter = 1;
+
+                Object.keys(selectedBookingsMoveOpInvoiceDataSection).forEach(function(id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                });
+
+                if (booking_ids.length === 0) {
+                    alert("Please select at least one checkbox!");
+                    return;
+                }
+
+                $('#move_booking_ids').val(booking_ids);
+
+                $('#bookingMoveConfirmationModal').modal('show');
+            });
+            
+            $('#booking_move_confirmation_form').on('submit', function() {
+                $('#bookingMoveConfirmationModal').modal('hide');
+                $('.loader').fadeIn();
+                $.ajax({
+                    type: "POST",
+                    url: '<?php echo API_OP_URL ?>' + "moveBookingsToOperatorInvoiceSection",
+                    data: {
+                            access_token: at,
+                            booking_ids: $('#move_booking_ids').val()
+                        },
+                    dataType: "JSON",
+                    success: function(data) {
+                        $('.loader').fadeOut();
+                            $('#success_response').html('<i class="fa fa-check"></i> Bookings moved Successfully.').fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 5000);  
+                    },
+                    error: function(data) {
+                        $('.loader').fadeOut();
+               
+               setTimeout(() => {
+                   location.reload();
+               }, 5000);  
+                    }
+                });
+            });
+        </script>
+
+        <!-- Move invoices in invoice validation section -->
+        <script>
+            var selectedBookingsMoveInvoiceValidationSection = {};
+
+            $(document).on('change', '.multiple_select', function() {
+                var $this = $(this);
+                var id = $this.attr("id");
+
+                if ($this.is(":checked")) {
+                    selectedBookingsMoveInvoiceValidationSection[id] = true; 
+                } else {
+                    delete selectedBookingsMoveInvoiceValidationSection[id]; 
+                }
+            });
+
+            let globalSelectedIdsToMoveIn = new Set();
+
+            $('#autoSelectSameBillsToApprove').on('click', function () {
+                
+                const table = $('#table_invoices').DataTable();
+                const selected = $('.multiple_select:checked').first();
+            
+                if (selected.length === 0) {
+                    alert('Please select one checkbox first.');
+                    return;
+                }
+            
+                const selectedId = selected.attr('id');
+                const idParts = selectedId.split('|');
+        
+                if (idParts.length < 6) {
+                    alert('Invalid ID format.');
+                    return;
+                }
+            
+                const operatorId = idParts[1];
+                const billId = idParts[2];
+                const billDate = idParts[5];
+                const targetCombo = operatorId;
+            
+                table.rows().every(function () {
+                    const rowNode = this.node();
+                    const checkbox = $(rowNode).find('.multiple_select');
+                    if (checkbox.length > 0) {
+                        const cbId = checkbox.attr('id');
+                        const parts = cbId.split('|');
+                        if (parts.length >= 6) {
+                            const combo = parts[1];
+                            if (combo === targetCombo) {
+                                checkbox.prop('checked', true);
+                                globalSelectedIdsToMoveIn.add(cbId);
+                                selectedBookingsMoveInvoiceValidationSection[cbId] = true;
+                            }
+                        }
+                    }
+                });
+            });
+            
+            $('#btn_move_invoice_validation').on('click', function() {
+                var booking_ids = [];
+                var counter = 1;
+
+                Object.keys(selectedBookingsMoveInvoiceValidationSection).forEach(function(id) {
+                    var idParts = id.split("|");
+                    booking_ids.push(idParts[0]);
+                });
+
+                if (booking_ids.length === 0) {
+                    alert("Please select at least one checkbox!");
+                    return;
+                }
+
+                $('#move_invoice_validation_booking_ids').val(booking_ids);
+
+                $('#bookingMoveInvoiceValidationConfirmationModal').modal('show');
+            });
+            
+            
+            $('#booking_move_invoice_validation_confirmation_form').on('submit', function() {
+                $('#bookingMoveInvoiceValidationConfirmationModal').modal('hide');
+                $('.loader').fadeIn();
+                $.ajax({
+                    type: "POST",
+                    url: '<?php echo API_OP_URL ?>' + "moveBookingsToInvoiceValidationSection",
+                    data: {
+                            access_token: at,
+                            booking_ids: $('#move_invoice_validation_booking_ids').val()
+                        },
+                    dataType: "JSON",
+                    success: function(data) {
+                        $('.loader').fadeOut();
+                            $('#success_response').html('<i class="fa fa-check"></i> Bookings moved Successfully.').fadeIn();
+
+                            setTimeout(() => {
+                                location.reload();
+                            }, 5000);  
+                    },
+                    error: function(data) {
+                        $('.loader').fadeOut();
+               
+               setTimeout(() => {
+                   location.reload();
+               }, 5000);  
+                    }
+                });
+            });
+            </script>
+            
+        <script>
+            document.getElementById('payment_request_form1').addEventListener('submit', function () {
+                document.getElementById('create_voucher_btn').disabled = true;
+            });
+        </script>
+
+<script>
+    $('.viewBookingLogs').on('click', function(event) {
+ $('.loader').fadeIn();
+          const booking_id = $(this).data('booking_id');
+          const reference_no = $(this).data('reference_no');
+
+        $.ajax({
+            type: "post",
+            url: '<?php echo API_OP_URL ?>'+'fetchOperatorInvoiceLogs',
+            data: {
+                access_token:'<?php echo $_SESSION["access_token_business_taxivaxi"]?>',
+                booking_id:booking_id
+            },
+            dataType: "JSON",
+            success: function (data) {
+
+                const tbody = $('#modalBookingsBody');
+                tbody.empty();
+                $('#modal_title').html(`Operator Invoice Logs - ${reference_no}`)
+                 if (!data || !data.response || data.response.length === 0) {
+                    tbody.html('<tr><td colspan="18">No booking data found</td></tr>');
+                } else {
+                    data.response.forEach(booking =>{
+                        let row=`<tr>
+                        <td>${booking.new_row_data.recorded_base_package}</td>
+                        <td>${booking.new_row_data.recorded_extra_kms_charge}</td>
+                        <td>${booking.new_row_data.recorded_extra_hours_charge}</td>
+                        <td>${booking.new_row_data.recorded_driver_allowance}</td>
+                        <td>${booking.new_row_data.recorded_fuel_charge}</td>
+                        <td>${booking.new_row_data.igst}</td>
+                        <td>${booking.new_row_data.cgst}</td>
+                        <td>${booking.new_row_data.sgst}</td>
+                        <td>${booking.op_new_row_data.extras}</td>
+                        <td>${booking.new_row_data.adjustment_level_2}</td>
+                        <td>${booking.new_row_data.comment_level_2}</td>
+                        <td>${new Date( booking.new_row_data.operator_bill_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                        <td>${booking.new_row_data.bill_amount}</td>
+                        <td>${booking.new_row_data.bill_number}</td>
+                        <td>${booking.new_row_data.amount_payable_level_2}</td>
+                        <td>${booking.dml_type}</td>
+                        <td>${ new Date(booking.dml_timestamp).toLocaleString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })
+                        }</td>
+
+                        <td>${booking.action_by}</td>
+                        </tr>`;
+                        tbody.append(row);
+                    })
+                }
+                 $('.loader').fadeOut();
+                    $('#viewBookingLogsModal').modal('show'); 
+            },
+            error: function (data) {
+                
+            }
+        });
+      
+    })
+</script>

@@ -1,0 +1,827 @@
+<?php
+$employeeData = json_decode($this->employee, true);
+
+$employee = array();
+$visa_bookings = array();
+
+if (isset($employeeData['employee'])) {
+    $employee = $employeeData['employee'];
+}
+
+if (isset($employeeData['visa_bookings'])) {
+    $visa_bookings = $employeeData['visa_bookings'];
+}
+
+function safeValue($arr, $key) {
+    return isset($arr[$key]) ? htmlspecialchars($arr[$key], ENT_QUOTES, 'UTF-8') : '';
+}
+?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+<div class="alert alert-danger alert-dismissable">
+    <button type="button" class="close" data-dismiss="alert">&times;</button>
+    <?php echo $_COOKIE['fail']; ?>
+</div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['success'])) { ?>
+<div class="alert alert-success alert-dismissable">
+    <button type="button" class="close" data-dismiss="alert">&times;</button>
+    <?php echo $_COOKIE['success']; ?>
+</div>
+<?php } ?>
+
+<form action="/taxivaxi/edit-visa-employee-document"
+      method="POST"
+      enctype="multipart/form-data">
+
+    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+    <input type="hidden" name="people_id" value="<?php echo safeValue($employee, 'people_id'); ?>">
+
+    <div class="row" style="font-size:12px;">
+
+        <div class="col-md-12 text-center">
+            <h2 style="font-size:18px; font-weight:bold;">Edit Employee Visa / Passport Documents</h2>
+            <hr>
+        </div>
+
+        <div class="col-md-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title" style="font-size:14px; font-weight:bold;">Employee Details</h3>
+                </div>
+                <div class="box-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Employee Name</th>
+                            <td><input type="text" class="form-control" value="<?php echo safeValue($employee, 'people_name'); ?>" readonly></td>
+                            <th>Email</th>
+                            <td><input type="text" class="form-control" value="<?php echo safeValue($employee, 'people_email'); ?>" readonly></td>
+                        </tr>
+                        <tr>
+                            <th>Employee Code</th>
+                            <td><input type="text" class="form-control" value="<?php echo safeValue($employee, 'people_cid'); ?>" readonly></td>
+                            <th>Contact</th>
+                            <td><input type="text" class="form-control" value="<?php echo safeValue($employee, 'people_contact'); ?>" readonly></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Passport Details -->
+        <div class="col-md-6">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title" style="font-size:14px; font-weight:bold;">Passport Details</h3>
+                </div>
+                <div class="box-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Passport No</th>
+                            <td><input type="text" name="passport_no" class="form-control" value="<?php echo safeValue($employee, 'passport_no'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Name As Per Passport</th>
+                            <td><input type="text" name="passport_name" class="form-control" value="<?php echo safeValue($employee, 'passport_name'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Passport Place</th>
+                            <td><input type="text" name="passport_place" class="form-control" value="<?php echo safeValue($employee, 'passport_place'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Issue Date</th>
+                            <td><input type="date" name="passport_issue_date" class="form-control" value="<?php echo safeValue($employee, 'passport_issue_date'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Expiry Date</th>
+                            <td><input type="date" name="passport_expiry_date" class="form-control" value="<?php echo safeValue($employee, 'passport_expiry_date'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Passport Copy</th>
+                            <td>
+                                <?php if (!empty($employee['passport_doc'])) { ?>
+                                    <a href="<?php echo safeValue($employee, 'passport_doc'); ?>" target="_blank" class="btn btn-xs btn-success">View Passport</a><br><br>
+                                <?php } ?>
+                                <input type="hidden" name="passport_doc_old" value="<?php echo safeValue($employee, 'passport_doc'); ?>">
+                                <input type="file" name="passport_doc" class="form-control" accept="image/*,.pdf,.doc,.docx">
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visa Details -->
+        <div class="col-md-6">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title" style="font-size:14px; font-weight:bold;">Visa Details</h3>
+                </div>
+                <div class="box-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Visa Number</th>
+                            <td><input type="text" name="visa_number" class="form-control" value="<?php echo safeValue($employee, 'visa_number'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Visa Expiry Date</th>
+                            <td><input type="date" name="visa_expiry_date" class="form-control" value="<?php echo safeValue($employee, 'visa_expiry_date'); ?>"></td>
+                        </tr>
+                        <tr>
+                            <th>Visa Copy</th>
+                            <td>
+                                <?php if (!empty($employee['visa_copy'])) { ?>
+                                    <a href="<?php echo safeValue($employee, 'visa_copy'); ?>" target="_blank" class="btn btn-xs btn-success">View Visa</a><br><br>
+                                <?php } ?>
+                                <input type="hidden" name="visa_copy_old" value="<?php echo safeValue($employee, 'visa_copy'); ?>">
+                                <input type="file" name="visa_copy" class="form-control" accept="image/*,.pdf,.doc,.docx">
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visa Booking Documents -->
+        <?php if (!empty($visa_bookings)) { ?>
+            <?php foreach ($visa_bookings as $booking) { ?>
+                <div class="col-md-12">
+                    <div class="box box-info">
+                        <div class="box-header">
+                            <h3 class="box-title" style="font-size:14px; font-weight:bold;">
+                                Visa Booking #<?php echo safeValue($booking, 'visa_booking_id'); ?>
+                                <?php if (!empty($booking['visa_country'])) { ?>
+                                    | Country: <?php echo safeValue($booking, 'visa_country'); ?>
+                                <?php } ?>
+                                | Date: <?php echo safeValue($booking, 'booking_created_date'); ?>
+                            </h3>
+                        </div>
+
+                        <div class="box-body table-responsive">
+                            <table class="table table-striped table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Document Name</th>
+                                        <th>Uploaded File</th>
+                                        <th>Status</th>
+                                        <th>Upload New File</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php if (!empty($booking['documents'])) { ?>
+                                    <?php foreach ($booking['documents'] as $i => $doc) { ?>
+                                        <tr>
+                                            <td><?php echo $i + 1; ?></td>
+                                            <td>
+                                                <?php echo nl2br(safeValue($doc, 'document_name')); ?>
+
+                                                <input type="hidden"
+                                                       name="document_row_ids[]"
+                                                       value="<?php echo safeValue($doc, 'visa_document_row_id'); ?>">
+
+                                                <input type="hidden"
+                                                       name="old_document_upload_<?php echo safeValue($doc, 'visa_document_row_id'); ?>"
+                                                       value="<?php echo safeValue($doc, 'document_upload'); ?>">
+                                            </td>
+                                            <td>
+                                                <?php if (!empty($doc['document_upload'])) { ?>
+                                                    <a href="<?php echo safeValue($doc, 'document_upload'); ?>" target="_blank" class="btn btn-xs btn-success">View File</a>
+                                                <?php } else { ?>
+                                                    <span class="label label-danger">Not Uploaded</span>
+                                                <?php } ?>
+                                            </td>
+                                            <td>
+                                                <?php if (!empty($doc['document_upload']) && $doc['document_status'] == '1') { ?>
+                                                    <span class="label label-success">Uploaded</span>
+                                                <?php } else { ?>
+                                                    <span class="label label-warning">Pending</span>
+                                                <?php } ?>
+                                            </td>
+                                            <td>
+                                                <input type="file"
+                                                       class="form-control"
+                                                       name="document_upload_<?php echo safeValue($doc, 'visa_document_row_id'); ?>"
+                                                       accept="image/*,.pdf,.doc,.docx">
+                                            </td>
+                                        </tr>
+                                    <?php } ?>
+                                <?php } else { ?>
+                                    <tr>
+                                        <td colspan="5" class="text-center">No documents found.</td>
+                                    </tr>
+                                <?php } ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            <?php } ?>
+        <?php } ?>
+
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 text-center">
+            <button type="submit" class="btn btn-primary btn-lg">Update All Details</button>
+        </div>
+    </div>
+</form>
+
+<script>
+   
+    document.addEventListener('change', function(event) {
+        if (event.target && event.target.matches('select.form-control')) {
+            const elementId = event.target.id;
+            const value = event.target.value;
+            const name = event.target.name;
+            
+            if (name.includes('total_gst')) {
+                const gst_value = value;
+                const serviceId = name.split('total_gst_')[1];
+                
+                const taxableAmount = parseFloat(document.querySelector(`input[name="basic_value_${serviceId}"]`).value);
+                const reimbursementAmount = parseFloat(document.querySelector(`input[name="reimbursement_amount_${serviceId}"]`).value);
+                
+                const gst_amount = (taxableAmount * gst_value) / 100;
+                const cgstAmount = gst_amount / 2;
+                const sgstAmount = gst_amount / 2;
+                const igstAmount = gst_amount;
+                
+                $(`#igst_tax_${serviceId}`).val(parseFloat(gst_amount).toFixed(2));
+                $(`#igst_percentage_${serviceId}`).val((parseFloat((gst_value/2)*2).toFixed(2)) + '%');
+                
+                $(`#cgst_tax_${serviceId}`).val(parseFloat(cgstAmount).toFixed(2));
+                $(`#cgst_percentage_${serviceId}`).val((parseFloat(gst_value / 2).toFixed(2)) + '%');
+                
+                $(`#sgst_tax_${serviceId}`).val(parseFloat(cgstAmount).toFixed(2));
+                $(`#sgst_percentage_${serviceId}`).val((parseFloat(gst_value / 2).toFixed(2)) + '%');
+                
+                const cgsttax = parseFloat($(`#cgst_tax_${serviceId}`).val());
+                const igsttax = parseFloat($(`#igst_tax_${serviceId}`).val());
+                const sgsttax = parseFloat($(`#sgst_tax_${serviceId}`).val());
+                
+                var billamount=0;
+                
+                if(igsttax > 0){
+                    billamount = taxableAmount + reimbursementAmount + igsttax;
+                }else{
+                    billamount = taxableAmount + reimbursementAmount + cgsttax + sgsttax;
+                }
+                
+                $(`#bill_amount_${serviceId}`).val(billamount.toFixed(2));
+                 
+            }
+            
+        
+            
+        }
+    });
+    
+    document.addEventListener('keyup', function(event) {
+        if (event.target && event.target.matches('input.form-control')) {
+            const elementId = event.target.id;
+            const value = event.target.value;
+            const name = event.target.name;
+            
+            if (name.includes('basic_value')) {
+                const serviceId = name.split('basic_value_')[1];
+                
+                const taxableAmount = parseFloat(document.querySelector(`input[name="basic_value_${serviceId}"]`).value);
+                const reimbursementAmount = parseFloat(document.querySelector(`input[name="reimbursement_amount_${serviceId}"]`).value);
+                const gst_value = parseFloat(document.querySelector(`select[name="total_gst_${serviceId}"]`).value);
+                
+                
+                var billamounts=0;
+                
+                if (isNaN(taxableAmount) || taxableAmount <= 0) {
+                    billamounts = reimbursementAmount;
+                    $(`#bill_amount_${serviceId}`).val(billamounts.toFixed(2));
+                }else{
+                    const gst_amount = (taxableAmount * gst_value) / 100;
+                    const cgstAmount = gst_amount / 2;
+                    const sgstAmount = gst_amount / 2;
+                    const igstAmount = gst_amount;
+                    
+                    $(`#igst_tax_${serviceId}`).val(parseFloat(gst_amount).toFixed(2));
+                    $(`#igst_percentage_${serviceId}`).val((parseFloat((gst_value/2)*2).toFixed(2)) + '%');
+                    
+                    $(`#cgst_tax_${serviceId}`).val(parseFloat(cgstAmount).toFixed(2));
+                    $(`#cgst_percentage_${serviceId}`).val((parseFloat(gst_value / 2).toFixed(2)) + '%');
+                    
+                    $(`#sgst_tax_${serviceId}`).val(parseFloat(cgstAmount).toFixed(2));
+                    $(`#sgst_percentage_${serviceId}`).val((parseFloat(gst_value / 2).toFixed(2)) + '%');
+                    
+                    const cgsttax = parseFloat($(`#cgst_tax_${serviceId}`).val());
+                    const igsttax = parseFloat($(`#igst_tax_${serviceId}`).val());
+                    const sgsttax = parseFloat($(`#sgst_tax_${serviceId}`).val());
+                    
+                    if(igsttax > 0){
+                        billamounts = taxableAmount + reimbursementAmount + igsttax;
+                    }else{
+                        billamounts = taxableAmount + reimbursementAmount + cgsttax + sgsttax;
+                    }
+                    
+                    $(`#bill_amount_${serviceId}`).val(billamounts.toFixed(2));
+                }
+                
+                
+            }
+            
+            if (name.includes('reimbursement_amount')) {
+                const serviceId = name.split('reimbursement_amount_')[1];
+                
+                const taxableAmount = parseFloat(document.querySelector(`input[name="basic_value_${serviceId}"]`).value);
+                const reimbursementAmount = parseFloat(document.querySelector(`input[name="reimbursement_amount_${serviceId}"]`).value);
+                const gst_value = parseFloat(document.querySelector(`select[name="total_gst_${serviceId}"]`).value);
+                
+                var billamount=0;
+                
+                if (isNaN(taxableAmount) || taxableAmount <= 0) {
+                    billamount = reimbursementAmount;
+                    $(`#bill_amount_${serviceId}`).val(billamount.toFixed(2));
+                }else{
+                    
+                    const gst_amount = (taxableAmount * gst_value) / 100;
+                    const cgstAmount = gst_amount / 2;
+                    const sgstAmount = gst_amount / 2;
+                    const igstAmount = gst_amount;
+                        
+                    $(`#igst_tax_${serviceId}`).val(parseFloat(gst_amount).toFixed(2));
+                    $(`#igst_percentage_${serviceId}`).val((parseFloat((gst_value/2)*2).toFixed(2)) + '%');
+                        
+                    $(`#cgst_tax_${serviceId}`).val(parseFloat(cgstAmount).toFixed(2));
+                    $(`#cgst_percentage_${serviceId}`).val((parseFloat(gst_value / 2).toFixed(2)) + '%');
+                        
+                    $(`#sgst_tax_${serviceId}`).val(parseFloat(cgstAmount).toFixed(2));
+                    $(`#sgst_percentage_${serviceId}`).val((parseFloat(gst_value / 2).toFixed(2)) + '%');
+                        
+                    const cgsttax = parseFloat($(`#cgst_tax_${serviceId}`).val());
+                    const igsttax = parseFloat($(`#igst_tax_${serviceId}`).val());
+                    const sgsttax = parseFloat($(`#sgst_tax_${serviceId}`).val());
+                    
+                    
+                    if(igsttax > 0){
+                        billamount = taxableAmount + reimbursementAmount + igsttax;
+                    }else{
+                        billamount = taxableAmount + reimbursementAmount + cgsttax + sgsttax;
+                    }
+                    
+                    $(`#bill_amount_${serviceId}`).val(billamount.toFixed(2));
+                }
+                
+                
+            }
+        }
+    });
+    
+$(document).ready(function() {
+    
+    
+    
+    if ($('#is_ac_room').val() == '1') {
+        $('#is_ac_room_btn button[value="1"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+    } else if ($('#is_ac_room').val() == '0') {
+        $('#is_ac_room_btn button[value="0"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+    }
+
+    $('#is_ac_room_btn button').click(function () {
+        $('input[name="is_ac_room"]').val($(this).val());
+        $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+    });
+    
+    if ($('#is_tax_invoice').val() == '1') {
+        $('#is_tax_invoice_btn button[value="1"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+    } else if ($('#is_tax_invoice').val() == '0') {
+        $('#is_tax_invoice_btn button[value="0"]').addClass('active btn-primary').siblings().removeClass('active btn-primary');
+    }
+
+    $('#is_tax_invoice_btn button').click(function () {
+        $('input[name="is_tax_invoice"]').val($(this).val());
+        // alert($(this).val());
+        $(this).addClass('active btn-primary').siblings().removeClass('active btn-primary');
+        
+        if($(this).val() == 0){
+            $("#bill_copy_div").hide();
+            $("#bill_no_div").hide();
+            $("#bill_no").removeAttr('required');
+            $("#bill_date_div").hide();
+            $("#bill_date").removeAttr('required');
+            $("#payment_detail_div").hide();
+        }else{
+            $("#bill_copy_div").show();
+            $("#bill_no_div").show();
+            $("#bill_no").attr('required', true);
+            $("#bill_date_div").show();
+            $("#bill_date").attr('required', true);
+            $("#payment_detail_div").show();
+        }
+    });
+    
+    var tax_invoice  = $('input[name="is_tax_invoice"]').val();
+    
+    if(tax_invoice == 0){
+        $("#bill_copy_div").hide();
+        $("#bill_no_div").hide();
+        $("#bill_no").removeAttr('required');
+        $("#bill_date_div").hide();
+        $("#bill_date").removeAttr('required');
+        $("#payment_detail_div").hide();
+    }else{
+        $("#bill_copy_div").show();
+        $("#bill_no_div").show();
+        $("#bill_no").attr('required', true);
+        $("#bill_date_div").show();
+        $("#bill_date").attr('required', true);
+        $("#payment_detail_div").show();
+    }
+    
+
+
+    $(".js-basic-single").select2();
+
+    $('#bill_date').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale: {
+            format: 'YYYY-MM-DD'
+        }
+    }, function(start, end, label) {
+        var billDate = start; 
+    
+        $('#payment_date').daterangepicker({
+            "singleDatePicker": true,
+            "timePicker": false,
+            "timePicker24Hour": true,
+            "minDate": billDate, 
+            "defaultDate": new Date(),
+            locale: {
+                format: 'YYYY-MM-DD'
+            }
+        });
+    });
+    
+    $('#payment_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+    $(`#billing_period`).daterangepicker({
+        "locale": {
+            "format": "YYYY-MM-DD" 
+        },
+        "autoUpdateInput": true, 
+        "showDropdowns": true, 
+        "opens": "left",   
+        "singleDatePicker": false, 
+    });
+
+    $("#taxivaxi_billing_entity").change(function(){
+        var selected = $(this).find('option:selected');
+        var gst_id = selected.data('gst_id'); 
+        $("#taxivaxi_gst").val(gst_id);
+        
+        var clientselectedOption = $('#billing_entity').find('option:selected');
+        var clientstateId = clientselectedOption.attr('client-state-id');
+        
+        var taxivaxistateId = selected.attr('taxivaxi-state-id');
+        
+        var selectedValues = $("#service_option").val();
+        
+        if(selectedValues){
+            billingservice(selectedValues,clientstateId,taxivaxistateId);
+        }
+    });
+
+    $("#billing_entity").change(function(){
+        var selected = $(this).find('option:selected');
+        var gst_id = selected.data('gst_id'); 
+        $("#client_gst").val(gst_id);
+        
+        var clientstateId = selected.attr('client-state-id');
+        
+        var taxivaxiselectedOption = $('#taxivaxi_billing_entity').find('option:selected');
+        var taxivaxistateId = taxivaxiselectedOption.attr('taxivaxi-state-id');
+        
+        var selectedValues = $("#service_option").val();
+        
+        if(selectedValues){
+            billingservice(selectedValues,clientstateId,taxivaxistateId);
+        }
+        
+    });
+
+    $("#service_option").change(function() {
+        var selectedValues = $(this).val();
+        
+        var clientselectedOption = $('#billing_entity').find('option:selected');
+        var clientstateId = clientselectedOption.attr('client-state-id');
+        
+        var taxivaxiselectedOption = $('#taxivaxi_billing_entity').find('option:selected');
+        var taxivaxistateId = taxivaxiselectedOption.attr('taxivaxi-state-id');
+        
+        $("#selected_service .col-md-12").each(function() {
+            var serviceId = $(this).attr('id').replace('service_', '');
+            if(selectedValues){
+                if (!selectedValues || !selectedValues.includes(serviceId)) {
+                    $(this).remove();
+                }
+            }else{
+                $(this).remove();
+            }
+            
+        });
+        // console.log(selectedValues);
+        if(selectedValues){
+            billingservice(selectedValues,clientstateId,taxivaxistateId);
+        }
+        
+    });
+    
+    var servicesData = <?php echo json_encode($bills['Services']); ?>;
+    // console.log(servicesData);
+    if (servicesData.length > 0) {
+        var selectedValues = $("#service_option").val();
+        
+        var clientselectedOption = $('#billing_entity').find('option:selected');
+        var clientstateId = clientselectedOption.attr('client-state-id');
+            
+        var taxivaxiselectedOption = $('#taxivaxi_billing_entity').find('option:selected');
+        var taxivaxistateId = taxivaxiselectedOption.attr('taxivaxi-state-id');
+        
+        // console.log(clientstateId);
+        // console.log(taxivaxistateId);
+        
+        servicesData.forEach(function(serviceData) {
+                var serviceId = serviceData['service_type']
+                var serviceDiv = $("#service_" + serviceId);
+        
+                // if (serviceDiv.length > 0) {
+                //     serviceDiv.remove(); 
+                // }
+                if ($("#service_" + serviceId).length === 0) {
+                    var serviceName = $("#service_option option[value='" + serviceId + "']").text();
+                    var newDiv = $('<div class="col-md-12" id="service_' + serviceId + '"></div>');
+                    
+                    var gstOptions = [
+                        {value: '12', label: '12%'},
+                        {value: '18', label: '18%'}
+                    ];
+            
+                    var gstSelect = $('<select name="total_gst_' + serviceId + '" class="form-control"></select>');
+                    gstSelect.append('<option disabled>Select GST</option>');
+            
+                    gstOptions.forEach(function(option) {
+                        var selected = (serviceData['gst_tax'] == option.value) ? 'selected' : '';
+                        gstSelect.append('<option value="' + option.value + '" ' + selected + '>' + option.label + '</option>');
+                    });
+                    
+                    if(taxivaxistateId == clientstateId){
+                        newDiv.append(`
+                        <div class="box" id="service_${serviceId}">
+                            <div class="box-header">
+                                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">${serviceName} Billing Details</h3>
+                            </div>
+                            <div class="box-body">
+                                <table class="table table-striped table-bordered">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>No.Of Bookings</th>
+                                        <th>Reimbursement Amount</th>
+                                        <th>Taxable Amount</th>
+                                        <th>Select GST</th>
+                                        <th>CGST Amount</th>
+                                        <th>SGST Amount</th>
+                                        <th>Bill Amount</th>
+                                        
+                                    </tr>  
+                                    <tr>
+                                        <td><input type="text" id="subject_${serviceId}" name="subject_${serviceId}" class="form-control" placeholder="Subject" required value="${serviceData['subject']}" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="quantity_${serviceId}" placeholder="No.Of Bookings" required value="${serviceData['no_of_bookings']}" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="reimbursement_amount_${serviceId}" id="reimbursement_amount_${serviceId}" placeholder="Reimbursement Amount" required value="${serviceData['reimbursement_amount']}" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="basic_value_${serviceId}" placeholder="Taxable Amount" required value="${serviceData['taxable_amount']}" ></td>
+                                        <td>${gstSelect[0].outerHTML}</td>
+                                        <td><input type="number" step="0.01" class="form-control" name="cgst_tax_${serviceId}" id="cgst_tax_${serviceId}" placeholder="CGST Amount" readonly required value="${serviceData['cgst_amount']}" ><input style="border:none;font-weight:bold;color:#3c8dbc;font-size:12px" type="text" name="cgst_percentage_${serviceId}" id="cgst_percentage_${serviceId}" value="${serviceData['cgst_tax']}%" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="sgst_tax_${serviceId}" id="sgst_tax_${serviceId}" placeholder="SGST Amount" readonly required value="${serviceData['sgst_amount']}" ><input style="border:none;font-weight:bold;color:#3c8dbc;font-size:12px" type="text" name="sgst_percentage_${serviceId}" id="sgst_percentage_${serviceId}" value="${serviceData['sgst_tax']}%" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="bill_amount_${serviceId}" id="bill_amount_${serviceId}" placeholder="Bill Amount" readonly required value="${serviceData['total_amount']}" ></td>
+                                    </tr>
+                                </table>     
+                            </div>
+                        </div>
+                    `);
+                    }else{
+                        newDiv.append(`
+                        <div class="box" id="service_${serviceId}">
+                            <div class="box-header">
+                                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">${serviceName} Billing Details</h3>
+                            </div>
+                            <div class="box-body">
+                                <table class="table table-striped table-bordered">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>No.Of Bookings</th>
+                                        <th>Reimbursement Amount</th>
+                                        <th>Taxable Amount</th>
+                                        <th>Select GST</th>
+                                        <th>IGST Amount</th>
+                                        <th>Bill Amount</th
+                                        
+                                    </tr>  
+                                    <tr>
+                                        <td><input type="text" id="subject_${serviceId}" name="subject_${serviceId}" class="form-control" placeholder="Subject" required value="${serviceData['subject']}" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="quantity_${serviceId}" placeholder="No.Of Bookings" required value="${serviceData['no_of_bookings']}" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="reimbursement_amount_${serviceId}" id="reimbursement_amount_${serviceId}" placeholder="Reimbursement Amount" required value="${serviceData['reimbursement_amount']}" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="basic_value_${serviceId}" placeholder="Taxable Amount" required value="${serviceData['taxable_amount']}" ></td>
+                                        <td>${gstSelect[0].outerHTML}</td>
+                                        <td><input type="number" step="0.01" class="form-control" name="igst_tax_${serviceId}" id="igst_tax_${serviceId}" placeholder="IGST Amount" readonly required value="${serviceData['igst_amount']}" ><input style="border:none;font-weight:bold;color:#3c8dbc;font-size:12px" type="text" name="igst_percentage_${serviceId}" id="igst_percentage_${serviceId}" value="${serviceData['igst_tax']}%" ></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="bill_amount_${serviceId}" id="bill_amount_${serviceId}" placeholder="Bill Amount" readonly required value="${serviceData['total_amount']}" ></td>
+                                    </tr>
+                                </table>     
+                            </div>
+                        </div>
+                    `);
+                    }
+                    
+                    $("#selected_service").append(newDiv);
+                    
+                }
+                
+            });
+        
+    }
+    
+    function billingservice(selectedValues,clientstateId,taxivaxistateId){
+        if(selectedValues){
+        
+            selectedValues.forEach(function(serviceId) {
+                var serviceDiv = $("#service_" + serviceId);
+        
+                // if (serviceDiv.length > 0) {
+                //     serviceDiv.remove(); 
+                // }
+                if ($("#service_" + serviceId).length === 0) {
+                    var serviceName = $("#service_option option[value='" + serviceId + "']").text();
+                    var newDiv = $('<div class="col-md-12" id="service_' + serviceId + '"></div>');
+                    
+                    if(taxivaxistateId == clientstateId){
+                        newDiv.append(`
+                        <div class="box" id="service_${serviceId}">
+                            <div class="box-header">
+                                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">${serviceName} Billing Details</h3>
+                            </div>
+                            <div class="box-body">
+                                <table class="table table-striped table-bordered">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>No.Of Bookings</th>
+                                        <th>Reimbursement Amount</th>
+                                        <th>Taxable Amount</th>
+                                        <th>Select GST</th>
+                                        <th>CGST Amount</th>
+                                        <th>SGST Amount</th>
+                                        <th>Bill Amount</th>
+                                        
+                                    </tr>  
+                                    <tr>
+                                        <td><input type="text" id="subject_${serviceId}" name="subject_${serviceId}" class="form-control" placeholder="Subject" required></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="quantity_${serviceId}" placeholder="No.Of Bookings" required></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="reimbursement_amount_${serviceId}" id="reimbursement_amount_${serviceId}" placeholder="Reimbursement Amount" required></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="basic_value_${serviceId}" placeholder="Taxable Amount" required></td>
+                                        <td><select name="total_gst_${serviceId}" class="form-control"><option selected disabled>Select GST</option><option value="12">12%</option><option value="18">18%</option></select></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="cgst_tax_${serviceId}" id="cgst_tax_${serviceId}" placeholder="CGST Amount" readonly required><input style="border:none;font-weight:bold;color:#3c8dbc;font-size:12px" type="text" name="cgst_percentage_${serviceId}" id="cgst_percentage_${serviceId}"></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="sgst_tax_${serviceId}" id="sgst_tax_${serviceId}" placeholder="SGST Amount" readonly required><input style="border:none;font-weight:bold;color:#3c8dbc;font-size:12px" type="text" name="sgst_percentage_${serviceId}" id="sgst_percentage_${serviceId}"></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="bill_amount_${serviceId}" id="bill_amount_${serviceId}" placeholder="Bill Amount" readonly required></td>
+                                    </tr>
+                                </table>     
+                            </div>
+                        </div>
+                    `);
+                    }else{
+                        newDiv.append(`
+                        <div class="box" id="service_${serviceId}">
+                            <div class="box-header">
+                                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">${serviceName} Billing Details</h3>
+                            </div>
+                            <div class="box-body">
+                                <table class="table table-striped table-bordered">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>No.Of Bookings</th>
+                                        <th>Reimbursement Amount</th>
+                                        <th>Taxable Amount</th>
+                                        <th>Select GST</th>
+                                        <th>IGST Amount</th>
+                                        <th>Bill Amount</th
+                                        
+                                    </tr>  
+                                    <tr>
+                                        <td><input type="text" id="subject_${serviceId}" name="subject_${serviceId}" class="form-control" placeholder="Subject" required></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="quantity_${serviceId}" placeholder="No.Of Bookings" required></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="reimbursement_amount_${serviceId}" id="reimbursement_amount_${serviceId}" placeholder="Reimbursement Amount" required></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="basic_value_${serviceId}" placeholder="Taxable Amount" required></td>
+                                        <td><select name="total_gst_${serviceId}" class="form-control"><option selected disabled>Select GST</option><option value="12">12%</option><option value="18">18%</option></select></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="igst_tax_${serviceId}" id="igst_tax_${serviceId}" placeholder="IGST Amount" readonly required><input style="border:none;font-weight:bold;color:#3c8dbc;font-size:12px" type="text" name="igst_percentage_${serviceId}" id="igst_percentage_${serviceId}"></td>
+                                        <td><input type="number" step="0.01" class="form-control" name="bill_amount_${serviceId}" id="bill_amount_${serviceId}" placeholder="Bill Amount" readonly required></td>
+                                    </tr>
+                                </table>     
+                            </div>
+                        </div>
+                    `);
+                    }
+                    
+                    $("#selected_service").append(newDiv);
+                    
+                }
+                
+            });
+        }
+    }
+    
+    $("#admin_id").change(function()
+    {
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var admin_id = $('#admin_id').val();
+        
+        var email_ids = $("#admin_id option:selected").data("email_ids");
+        // console.log(email_ids);
+        $('#email_ids').val(email_ids);
+        
+        if(admin_id)
+        {
+            getBillingEntities(at, admin_id);
+        }
+    });
+    
+    var getBillingEntities = (function(at, admin_id)
+    {
+        //alert("ajax call");
+        jQuery.ajax(
+            {
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                type: 'post',
+                data:
+                {
+                    access_token: at,
+                    admin_id : admin_id
+                },
+                dataType: 'json',
+                success: function (data)
+                {
+                    if(data.success == '0')
+                    {
+                        $('#billing_entity')
+                        .find('option')
+                        .remove();
+
+                        alert('No Billing Entity found. Please add one.');
+                    }
+                    else
+                    {
+                        //alert("success");
+                        $('#billing_entity')
+                        .find('option')
+                        .remove();
+
+                        var entities = data.response.BillingEntities;
+                        var len = entities.length;
+                        //alert(len);
+
+                        $('#billing_entity')
+                        .append($("<option></option>")
+                            .attr("value","")
+                            .text("--Select Entity--"));
+
+
+                        if(len>0)
+                        {
+                            for(var i=0; i<len; i++)
+                            {
+                                $('#billing_entity')
+                                .append($("<option></option>")
+                                    .attr("value",entities[i]['id'])
+                                    .attr("data-gst_id",entities[i]['gst_id'])
+                                    .attr("client-state-id",entities[i]['billing_state_id'])
+                                    .text(entities[i]['entity_name']));
+                            }
+                        }
+
+                    }
+                },
+                error: function(data)
+                {
+                }
+            });
+    });
+
+});
+</script>

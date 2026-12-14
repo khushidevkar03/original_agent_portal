@@ -1,0 +1,317 @@
+<?php
+    //echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+
+    $vendorsData = json_decode($this->vendors, true);
+    $vendors = array();
+    if(isset($vendorsData['response'])){
+        $vendors = $vendorsData['response']['Vendors'];
+        $vendorsCount = count($vendors);
+    }
+    else{
+        $vendorsCount = 0;
+    }
+
+?>
+
+<?php $meals = $bookingData['response']['BookingDetail']['Meals'] ; ?>
+
+<section class="content" style="font-size: 12px">
+<form id="assign-hotel-form" action="/taxivaxi/postAssignMealBooking" method="POST" enctype="multipart/form-data">
+<div class="row">
+    <div class="col-md-3">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Booking Details: <?php echo $bookingData['response']['BookingDetail']['reference_no']; ?>
+                </h2>
+                <input type="hidden" value="<?php echo $bookingData['response']['BookingDetail']['city_id']; ?>" id="city_id" name="city_id">
+                <input type="hidden" value="<?php echo $bookingData['response']['BookingDetail']['admin_id']; ?>" id="admin_id" name="admin_id">
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Booking Reference No</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['reference_no']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>City</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['city']; ?></td>
+                    </tr>
+                     <tr>
+                        <th>Booking Date</th>
+                        <td><?php echo date("d M Y - H:i", strtotime($bookingData['response']['BookingDetail']['created'])); ?></td>
+                    </tr>
+                    <tr>
+                        <th>Delivery Date</th>
+                        <td><?php echo date("d M Y", strtotime($bookingData['response']['BookingDetail']['delivery_date'])); ?></td>
+                    </tr>
+					<tr>
+                        <th>Location Name</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['location_name']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Location Address</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['location_address']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                        	<?php echo $bookingData['response']['BookingDetail']['status']; ?>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Assessment Code</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['assessment_code']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Comment</th>
+                        <td><?php echo $bookingData['response']['BookingDetail']['reason_of_booking']; ?></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+ <div class="col-md-9">
+            <div class="box">
+                <div class="box-header" data-original-title="">
+                    <h2 class="box-title">Meal Details</h2>
+                </div>
+                <div class="box-body">
+                    <table class="table table-striped table-bordered bootstrap-datatable datatable responsive">
+               			<thead>
+	                        <th>Meal Type</th>
+	                        <th>Unit</th>
+	                        <th>Delivery Time</th>
+	                        <th style="width:20%">Category</th>
+	                        <th style="width:25%">Vendor</th>
+	                        <th>Company Price</th>
+	                        <th>Vendor Amount</th>
+	                        <th>Delivery Fee</th>
+		                </thead>
+		                <?php foreach($meals as $meal) {
+		                	$meal_type = $meal['meal_type'];
+		                ?>
+		                <tr>
+							<td><?php echo $meal['meal_type'] ?></td>
+							<td><?php echo $meal['quantity'] ?>
+								<input type="hidden" id="quantity_<?php echo $meal_type; ?>" name="quantity_<?php echo $meal_type; ?>" value="<?php echo $meal['quantity']; ?>"
+							</td>
+							<td><?php echo $meal['delivery_time'] ?></td>
+							<td>
+								<select class="form-control js-basic-single meal_category" id="meal_category_<?php echo $meal_type; ?>" name="meal_category_<?php echo $meal_type; ?>" required>
+					        		<option value="">--Select Category--</option>
+					        		<option value="Category 1" <?php if(($bookingData['response']['BookingDetail']['is_invoice'] == 1 && $meal['category'] == 'Category 1')) echo 'selected' ;?>>Category 1</option>
+					        		<option value="Category 2" <?php if(($bookingData['response']['BookingDetail']['is_invoice'] == 1 && $meal['category'] == 'Category 2')) echo 'selected' ;?>>Category 2</option>
+					        		<option value="Category 3" <?php if(($bookingData['response']['BookingDetail']['is_invoice'] == 1 && $meal['category'] == 'Category 3')) echo 'selected' ;?>>Category 3</option>
+					        		<option value="Category 4" <?php if(($bookingData['response']['BookingDetail']['is_invoice'] == 1 && $meal['category'] == 'Category 4')) echo 'selected' ;?>>Category 4</option>
+        						</select>
+							</td>
+							<td>
+								<select id="vendor_id_<?php echo $meal_type; ?>" name="vendor_id_<?php echo $meal_type; ?>" class="form-control js-basic-single vendor_id">
+									<option value="">--Select Vendor--</option>
+									<?php foreach($vendors as $vendor) {
+										$vendor_id = $vendor['id'];
+										$vendor_name = $vendor['name'];
+										$vendor_contact = $vendor['contact'];
+									?>
+									<option value="<?php echo $vendor_id; ?>" <?php if($meal['vendor_id'] == $vendor_id) echo 'selected' ?> ><?php echo $vendor_name. "(".$vendor_contact.")"; ?></option>
+									<?php } ?>
+								</select>
+							</td>
+							<td><input type="text" pattern="[0-9.]*" required class="form-control" id="company_price_<?php echo $meal['meal_type'] ?>" name="company_price_<?php echo $meal['meal_type'] ?>" value="<?php echo number_format($meal['company_price'],2); ?>" min="1" ></td>
+							<td><input type="text" pattern="[0-9.]*" required class="form-control" id="vendor_price_<?php echo $meal['meal_type'] ?>" name="vendor_price_<?php echo $meal['meal_type'] ?>" value="<?php echo number_format($meal['vendor_price'],2); ?>" min="1"></td>
+							<td><input type="text" pattern="[0-9.]*" required class="form-control" id="delivery_fee_<?php echo $meal['meal_type'] ?>" name="delivery_fee_<?php echo $meal['meal_type'] ?>" value="<?php echo number_format($meal['delivery_fee'],2); ?>" min="1" ></td>
+						</tr>
+						<?php } ?>
+                    </table>
+                </div>
+            </div>
+
+   <div class="row">
+   		<div class="col-md-4">
+		    <div class="box">
+		    <div class="box-header" data-original-title="">
+		        <h2 class="box-title">Spoc Details</h2>
+		    </div>
+		    <div class="box-body">
+		    <table class="table table-striped table-bordered">
+
+		    <tr>
+		        <th>Spoc Name</th>
+		        <td><?php echo $bookingData['response']['BookingDetail']['user_name'] ?></td>
+		    </tr>
+		    <tr>
+		        <th>Spoc Contact Email</th>
+		        <td><?php echo $bookingData['response']['BookingDetail']['user_email'] ?></td>
+		    </tr>
+
+		    <tr>
+		        <th>Spoc Contact No</th>
+		        <td><?php echo $bookingData['response']['BookingDetail']['user_contact'] ?></td>
+		    </tr>
+
+		    </table>
+		    </div>
+		    </div>
+		</div>
+	<div class="col-md-4">
+	    <div class="box">
+	    <div class="box-header" data-original-title="">
+	        <h2 class="box-title">Contact Details</h2>
+	    </div>
+	    <div class="box-body">
+	    <table class="table table-striped table-bordered">
+	 	<?php $contacts = $bookingData['response']['BookingDetail']['Contacts'];
+	 		foreach($contacts as $contact){
+	 	?>
+	    <tr>
+	        <th>Name</th>
+	        <td><?php echo $contact['contact_name']; ?></td>
+	    </tr>
+	    <tr>
+	        <th>Contact No</th>
+	        <td><?php echo $contact['contact_no']; ?></td>
+	    </tr>
+	    <tr>
+	        <th>Email</th>
+	        <td><?php echo $contact['contact_email']; ?></td>
+	    </tr>
+
+	    <?php } ?>
+	    </table>
+	    </div>
+	    </div>
+	</div>
+	<div class="col-md-4">
+	<div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title"> Billing Details</h2>
+    </div>
+    <div class="box-body">
+    <?php //if($bookingData['response']['BookingDetail']['is_invoice'] == '1') { ?>
+    <table class="table table-striped">
+
+    <?php $meal_prices = $bookingData['response']['BookingDetail']['Meals'];
+    	foreach($meal_prices as $meal_price){ ?>
+		<tr>
+	        <th><?php echo $meal_price['meal_type']." (".$meal_price['quantity'].")" ?></th>
+	        <td>Rs. <?php echo $meal_price['company_price'] ?></td>
+	    </tr>
+	<?php } ?>
+	<tr>
+        <th>Total Price</th>
+        <td>Rs. <?php echo $bookingData['response']['BookingDetail']['total'] ?></td>
+    </tr>
+    <tr>
+        <th>Delivery Fee</th>
+        <td>Rs. <?php echo $bookingData['response']['BookingDetail']['delivery_fee'] ?></td>
+    </tr>
+   	<tr>
+        <th>Management Fee</th>
+        <td>Rs. <?php echo $bookingData['response']['BookingDetail']['taxivaxi_charge'] ?></td>
+    </tr>
+    <tr>
+        <th>Tax</th>
+        <td>Rs. <?php echo $bookingData['response']['BookingDetail']['taxivaxi_tax_charge'] ?></td>
+    </tr>
+    <tr>
+        <th>Sub Total</th>
+        <td>Rs. <?php echo $bookingData['response']['BookingDetail']['sub_total'] ?></td>
+    </tr>
+
+    </table>
+    <?php //} ?>
+    </div>
+    </div>
+    </div>
+   </div>
+ </div>
+
+
+<!--/span-->
+</div><!--/row-->
+<div class="row">
+	<div class="col-md-12">
+		<div class="box">
+			<div class="box-body" style="text-align: center">
+				 <input type="hidden" name="booking_id" value="<?php echo $bookingData['response']['BookingDetail']['id']; ?>">
+
+                 <button type="submit" class="btn-block btn-lg btn-primary"><?php if($bookingData['response']['BookingDetail']['status_auth_taxivaxi'] == '3') echo 'Re-Assign'; else echo 'Assign'; ?></button>
+			</div>
+		</div>
+	</div>
+</div>
+</form>
+</section>
+
+<script>
+	/*CKEDITOR.replace( 'footer_text' );*/
+
+$(document).ready(function() {
+
+   $(".js-basic-single").select2();
+
+});
+
+    var getMealPrice = (function(access_token, city_id, meal_type,category,vendor_id,admin_id,quantity){
+        jQuery.ajax({
+                    url: '<?php echo API_MEAL_URL; ?>' + 'getVendorCompanyRate',
+                    type: 'post',
+                    data: {
+                        access_token: access_token,
+                        city_id: city_id,
+                        meal_type: meal_type,
+                        admin_id : admin_id,
+                        vendor_id : vendor_id,
+                        category : category,
+                        quantity : quantity
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if(data.success == '0')
+                        {
+
+                        }
+                        else
+                        {
+                           console.log(data.response);
+                           var company_price = data.response.CompanyPrice;
+                           var vendor_price = data.response.VendorPrice;
+                           document.getElementById('company_price_'+meal_type).value = company_price;
+                           document.getElementById('vendor_price_'+meal_type).value = vendor_price;
+                           /*$('#company_price_'+meal_type).val(company_price);
+                           $('#vendor_price_'+meal_type).val(vendor_price);*/
+                        }
+                    },
+                    error: function(data)
+                    {
+                    }
+                });
+    });
+
+
+    $(".vendor_id, .meal_category").change(function()
+    {
+    	var this_id = this.id;
+    	var str = this_id.split("_");
+    	var meal_type = str[2];
+        var city_id = $('#city_id').val();
+       	var admin_id = $('#admin_id').val();
+       	var vendor_id = document.getElementById('vendor_id_'+meal_type).value;
+        var category = document.getElementById('meal_category_'+meal_type).value;
+        var quantity = document.getElementById('quantity_'+meal_type).value;
+        //alert(vendor_id);
+       	//console.log(vendor_id);
+
+        var access_token = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+
+        if(category && vendor_id)
+        {
+            getMealPrice(access_token, city_id, meal_type,category,vendor_id,admin_id,quantity);
+        }
+    });
+</script>

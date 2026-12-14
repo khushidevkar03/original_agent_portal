@@ -1,0 +1,688 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+// var_dump($ratesData);
+if (isset($companiesData['response'])) {
+    $companies = $companiesData['response']['Companies'];
+}
+?>
+<?php echo $this->mess; ?>
+
+<div id="my_table">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+  <div style="flex: 1; text-align: center; font-weight: bold; font-size: 16px;">
+    All Companies
+  </div>
+
+</div>
+
+    <!-- <div style="text-align:right; float: right;">
+       <a href="/download/operators/detail"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Companies Detail</button></a>
+   </div> -->
+    <br>
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Company Name</th>
+                                <th>Company Code</th>
+                                <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                                <th>Contact Name</th>
+                                <th>Contact Phone</th>
+                                <th>Contact Email</th>
+                                <?php } ?>
+                                <th>Address</th>
+                                <th>Billing Name</th>
+                                <th>Billing Address</th>
+                                <th>Relationship Manager</th>
+                                <th>Add Document</th>
+                                <th>Add Billing Entity</th>
+
+                               <th>Company Settings</th>
+
+                                <th>View/Edit/Settings</th>
+
+                                 <th>Report Setting</th>
+
+                                     <th>Add Managment Fee</th>
+                                       <th>Add Promo Code</th>
+                                       <th>Add Excaltion Matrix</th>
+                                
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($companies as $company) { ?>
+                                <tr style="font-size:11px;" class="my_row" >
+
+                                    <td><?php echo $company['id'] ?></td>
+
+                                    <td><?php echo $company['corporate_name'] ?></td>
+
+                                    <td><?php echo $company['corporate_code'] ?></td>
+
+                                    <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+
+                                    <td><?php echo $company['contact_name'] ?></td>
+
+                                    <td><?php echo $company['contact_no'] ?></td>
+
+                                    <td><?php echo $company['email']; ?></td>
+
+                                    <?php } ?>
+
+                                    <td><?php echo $company['contact_address'] ?></td>
+
+                                    <td><?php echo $company['billing_name'] ?></td>
+
+                                    <td>
+                                        <?php if ($company['billing_address_line1']) echo $company['billing_address_line1'] . ",<br>"; ?>
+                                        <?php if ($company['billing_address_line2']) echo $company['billing_address_line2'] . ",<br>"; ?>
+                                        <?php if ($company['billing_address_line3']) echo $company['billing_address_line3']; ?>
+                                    </td>
+                                    <td><?php if($company['rm_name'] != '') echo $company['rm_name']." (".$company['rm_contact_no'].")"; ?></td>
+                                    <td>
+                                        <a href="#" class="add_document_button" data-toggle="modal" data-target="#add_document" id="<?php echo $company['id']; ?>">Add Document</a>
+                                    </td>
+                                    <td>
+                                        <a href="#" class="add_entity_button" data-toggle="modal" data-target="#bill_entity_add" id="<?php echo $company['id']; ?>">Add Bill Entity</a>
+                                    </td>
+
+                                        <td>
+                    <a href="#" class="add_company_setting_button  btn-sm btn-outline-primary" 
+                        data-toggle="modal" 
+                        data-target="#add_company_setting"
+                        data-company-id="<?php echo $company['id']; ?>">
+                        Settings
+                    </a>
+                    </td>
+                                    
+                                    <td><a href="/taxivaxi/view-company/<?php echo $company['id'] ?>">View</a>
+                                        <?php if ($_SESSION['is_super_admin'] == '1') { ?>&nbsp;&nbsp;&nbsp;&nbsp;<a href="/taxivaxi/edit-company/<?php echo $company['id'] ?>">Edit</a><?php } ?>
+                                        
+                                    </td>
+
+                                     <td>
+    <a href="/taxivaxi/report-setting/<?php echo $company['id']; ?>">Add</a> 
+<?php if ($company['stay'] == 1) { ?>
+    |
+    <a href="/taxivaxi/view-setting/<?php echo $company['id']; ?>">View</a>
+<?php } ?>
+
+</td>
+<td>
+      <a href="/taxivaxi/add-managment-fee/<?php echo $company['id']; ?>">Add</a>
+ <?php if ($company['has_fee'] == 1) { ?>
+    |
+    <a href="/taxivaxi/view-managment-fee/<?php echo $company['id']; ?>">View</a>
+<?php } ?>
+</td>
+<td>
+    <a href="#" class="add_promocode_button" data-toggle="modal" data-target="#addPromocodeModal" data-company-id="<?php echo $company['id']; ?>">Add</a>
+</td>
+
+<td>
+    <a href="#" class="add_escalation_button" data-toggle="modal" data-target="#addEscalationModal" data-company-id="<?php echo $company['id']; ?>">Add</a>
+</td>
+
+
+                                    
+
+
+
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+    
+    <div class="modal fade" id="bill_entity_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form method="post" action="/taxivaxi/add-billing-entity">
+                <input type="hidden" id="admin_id" name="admin_id">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Billing Entity</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Billing Entity Name</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="entity_name" id="entity_name" required>
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Billing Company Name</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="billing_company_name" id="billing_company_name" required>
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Billing City</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="billing_city" id="billing_city" required>
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Billing Address 1</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="billing_address1" id="billing_address1">
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Billing Address 2</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="billing_address2" id="billing_address2">
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Billing Address 3</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="billing_address3" id="billing_address3">
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Contact Name</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="contact_name" id="contact_name">
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Contact No.</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="contact_no" id="contact_no">
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>Contact Email</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="contact_email" id="contact_email">
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-4">
+                                <label>GSTIN</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" name="gst_id" id="gst_id">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_bill_entity">Save changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+<div class="modal fade" id="add_company_setting" tabindex="-1" role="dialog" aria-labelledby="companySettingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content shadow">
+      
+      <div class="modal-header bg-primary text-white" style="display: flex; justify-content: space-between; align-items: center; background-color: #f0ec4d;">
+        <h5 class="modal-title mb-0" id="companySettingModalLabel">Company Settings</h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="font-size: 30px; line-height: 1;">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body text-center">
+        <p class="mb-4">Select which setting you'd like to configure for this company:</p>
+        <a href="#" id="color_settings_link" class="btn btn-outline-primary btn-block mb-2">Color Settings</a>
+        <a href="#" id="email_settings_link" class="btn btn-outline-secondary btn-block mb-2">Email Settings</a>
+        <a href="#" id="font_settings_link" class="btn btn-outline-success btn-block">Font Settings</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+<div class="modal fade" id="addPromocodeModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form id="add-promocode-form" action="/postaddpromocode" method="POST" enctype="multipart/form-data">
+       <input type="hidden" name="company_id" id="modal_company_id" value="">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">Add Promo Code</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row text-center mb-3">
+                       
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <table class="table table-striped table-bordered">
+                                <tr>
+                                    <th>Select Airline</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <select name="airline_id" id="airline_id" class="form-control js-basic-single" style="width:100%" required>
+                                                <option value="">Select Airline</option>
+                                                <?php if (!empty($this->airlines['response']['Airlines'])): ?>
+                                                    <?php foreach ($this->airlines['response']['Airlines'] as $airline): ?>
+                                                        <option value="<?php echo $airline['id']; ?>"
+                                                            <?php if (isset($_POST['airline_id']) && $_POST['airline_id'] == $airline['id']) echo 'selected'; ?>>
+                                                            <?php echo $airline['airline_short_name']; ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                <?php endif; ?>
+                                            </select>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <th>Promo Code</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <input id="promo_code" name="promo_code" type="text" class="form-control"
+                                                value="<?php echo isset($_POST['promo_code']) ? $_POST['promo_code'] : '' ?>" required />
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer with inline Close and Submit buttons -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Add Promo Code</button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<div class="modal fade" id="addEscalationModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form id="add-escalation-form" action="/postaddescalationmatrix" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="company_id" id="escalation_company_id" value="">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI']; ?>">
+
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">Add Escalation Matrix</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <table class="table table-striped table-bordered">
+                               
+                                <tr>
+                                    <th>TaxiVaxi User</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <select id="taxivaxi_user" name="taxivaxi_user" class="form-control" required>
+                                                <option value="">Select TaxiVaxi User</option>
+                                                <?php 
+                                                if (isset($taxivaxi_users['response']['taxivaxi_users']) && is_array($taxivaxi_users['response']['taxivaxi_users'])) {
+                                                    foreach ($taxivaxi_users['response']['taxivaxi_users'] as $user) {
+                                                        echo '<option value="' . htmlspecialchars($user['id']) . '">' . htmlspecialchars($user['username']) . '</option>';
+                                                    }
+                                                }
+                                                ?>
+                                            </select>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Service Type Dropdown -->
+                                <tr>
+                                    <th>Service Type</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <select id="service_type" name="service_type" class="form-control" required>
+                                                <option value="">Select Service Type</option>
+                                                <?php 
+                                                if (isset($service_types['response']['ServiceTypes']) && is_array($service_types['response']['ServiceTypes'])) {
+                                                    foreach ($service_types['response']['ServiceTypes'] as $stype) {
+                                                        echo '<option value="' . htmlspecialchars($stype['id']) . '">' . htmlspecialchars($stype['service_name']) . '</option>';
+                                                    }
+                                                }
+                                                ?>
+                                            </select>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Escalation Level Dropdown -->
+                                <tr>
+                                    <th>Escalation Level</th>
+                                    <td>
+                                        <div class="form-group">
+                                            <select id="escalation_level" name="escalation_level" class="form-control" required>
+                                                <option value="">Select Escalation Level</option>
+                                                <?php 
+                                                if (isset($escalation_levels['response']['escalationlevels']) && is_array($escalation_levels['response']['escalationlevels'])) {
+                                                    foreach ($escalation_levels['response']['escalationlevels'] as $level) {
+                                                        echo '<option value="' . htmlspecialchars($level['id']) . '">' . htmlspecialchars($level['level_name']) . '</option>';
+                                                    }
+                                                }
+                                                ?>
+                                            </select>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Add Escalation Matrix</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+
+
+
+   
+    <div class="modal fade" id="add_document" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form method="post" action="/taxivaxi/add-company-document" enctype="multipart/form-data">
+                <input type="hidden" id="doc_company_id" name="doc_company_id">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel">Add Document</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <table id="table_add_document" class="table table-striped table-bordered ">
+                            <thead>
+                                <tr>
+                                    <th>Document Name</th>
+                                    <th>Download</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                        <div class="row form-group">
+                            <div class="col-xs-6">
+                                <label>Document Name</label>
+                            </div>
+                            <div class="col-xs-6">
+                                <label>Upload File</label>
+                            </div>
+                        </div>
+                        <div class="row form-group">
+                            <div class="col-xs-6">
+                                <input type="text" class="form-control" placeholder="Document Name" id="document_name" name="document_name" required>
+                            </div>
+                            <div class="col-xs-6">
+                                <input class="btn btn-default" type="file" name="document" id="document" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-success" id="btn_add_document">Add</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+
+<script>
+    $(document).ready(function () {
+
+        $('#table_booking').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+
+        $('#table_booking').on('click', '.add_entity_button', function () {
+            var admin_id = parseInt($(this).attr('id'));
+            $('#admin_id').val(admin_id);
+        });
+
+        $('#table_booking').on('click', '.add_document_button', function () {
+            var company_id = parseInt($(this).attr('id'));
+            $('#doc_company_id').val(company_id);
+            
+            jQuery.ajax({
+                url: '<?php echo API_COMPANY_URL ?>' + 'fetchCompanyDocument',
+                type: 'post',
+                data: {
+                  id: company_id
+                },
+                dataType: 'json',
+                success: function (data) {
+                    console.log(data.response);
+                    var table = $('#table_add_document tbody');
+                    table.empty(); 
+                    
+                    if (data.success == "1" && data.response.length > 0) {
+                        data.response.forEach(function (document) {
+                            table.append('<tr><td>' + document.document_name + '</td><td><a target="_blank" href="' + document.document + '">Click to Open</a></td></tr>');
+                        });
+                    } else {
+                        table.append('<tr><td colspan="2">No Documents found</td></tr>');
+                    }
+                },
+                error: function(data)
+                {}
+            });
+        });
+
+
+    });
+</script>
+
+<script>
+$(document).ready(function () {
+ 
+  $(document).on('click', '.add_company_setting_button', function () {
+    const companyId = $(this).data('company-id');
+
+    $('#color_settings_link').attr('href', `/taxivaxi/color-settings-company/${companyId}`);
+    $('#email_settings_link').attr('href', `/taxivaxi/email-settings-company/${companyId}`);
+    $('#font_settings_link').attr('href', `/taxivaxi/font-settings-company/${companyId}`);
+  });
+});
+</script>
+
+
+
+<script>
+$(document).ready(function() {
+    $("#service_type").on("change", function() {
+        var serviceType = $(this).val();
+        var client_id = "<?php echo $this->admin_id; ?>";
+        var token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
+
+        console.log("Service type changed:", serviceType);
+        console.log("Client ID:", client_id);
+        console.log("Access Token:", token);
+
+        if(serviceType === ""){
+            console.log("No service type selected, resetting sub_service_type dropdown.");
+            $("#sub_service_type").html('<option value="">-- Select Sub Service Type --</option>');
+            return;
+        }
+
+        $.ajax({
+            url: '<?php echo BASE_URL_API ?>getsubservicetype',
+            type: 'POST',
+            data: {
+                access_token: token,
+                client_id: client_id,
+                service_type: serviceType
+            },
+            beforeSend: function() {
+                console.log("API Request sent to getsubservicetype with data:", {
+                    access_token: token,
+                    client_id: client_id,
+                    service_type: serviceType
+                });
+            },
+            success: function(response) {
+                console.log("Raw API Response:", response);
+
+                var data = (typeof response === "string") ? JSON.parse(response) : response;
+                console.log("Parsed API Response:", data);
+
+                if (String(data.success) === "1" && data.response.Company) {
+                    var options = '<option value="">-- Select Sub Service Type --</option>';
+                    $.each(data.response.Company, function(index, subservice) {
+                        console.log("Subservice received:", subservice);
+                        options += '<option value="'+subservice.sub_service_name+'">'+subservice.sub_service_name+'</option>';
+                    });
+                    $("#sub_service_type").html(options);
+                } else {
+                    console.warn("API returned error or no subservices:", data.error);
+                    $("#sub_service_type").html('<option value="">'+(data.error || 'No sub services available')+'</option>');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX Error -> Status:", status, "Error:", error);
+                console.error("XHR Object:", xhr);
+                $("#sub_service_type").html('<option value="">Error fetching sub services</option>');
+            }
+        });
+    });
+});
+</script>
+
+
+<script>
+$(document).ready(function(){
+    // When the Add Management Fee button is clicked
+    $(".add_mgmt_fee_button").on("click", function(){
+        var clientId = $(this).data("client-id");
+        console.log("Selected Client ID:", clientId);
+
+        // Set the hidden client_id input in modal
+        $("#client_id").val(clientId);
+
+        // Reset sub_service_type dropdown
+        $("#sub_service_type").html('<option value="">-- Select Sub Service Type --</option>');
+
+        // Reset other fields if needed
+        $("#service_type").val('');
+        $("#is_mgmt_fee_per_booking").val('1');
+        $("#mgmt_fee").val('');
+        $("#valid_from").val('');
+        $("#valid_to").val('');
+    });
+});
+</script>
+
+<script>
+$(document).ready(function(){
+    $("#mgmt_fee").on("change", function(){
+        var val = parseFloat($(this).val());
+        if(val < 0){
+            alert("Negative management fee is not allowed!");
+            $(this).val(''); // reset field
+        }
+    });
+});
+</script>
+
+<script>
+
+    $('#addPromocodeModal').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); 
+    var companyId = button.data('company-id'); 
+
+   
+    $('#modal_company_id').val(companyId);
+});
+
+    </script>
+
+    <script>
+$('#addEscalationModal').on('show.bs.modal', function (event) {
+    var button = $(event.relatedTarget); 
+    var companyId = button.data('company-id'); 
+    $('#escalation_company_id').val(companyId);
+});
+</script>
+
+
+
+
+

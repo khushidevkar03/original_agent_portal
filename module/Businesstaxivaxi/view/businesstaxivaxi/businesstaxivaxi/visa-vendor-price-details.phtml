@@ -1,0 +1,1047 @@
+<?php if (isset($_COOKIE['success'])) {?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo htmlspecialchars($_COOKIE['success'], ENT_QUOTES, 'UTF-8'); ?>
+    </div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo htmlspecialchars($_COOKIE['fail'], ENT_QUOTES, 'UTF-8'); ?>
+    </div>
+<?php }?>
+
+<?php
+$bookingsData = json_decode($this->bookings, true);
+$bookings = $bookingsData['response']['Bookings'] ?? [];
+$bookingsCount = count($bookings);
+// var_dump($bookings); die;
+$companiesData = json_decode($this->companies, true);
+$companies = $companiesData['response']['Companies'] ?? [];
+
+$countriesData = json_decode($this->countries, true);
+$countries = $countriesData['Countries'] ?? [];
+
+// var_dump($bookings); die;
+$vendorsData = json_decode($this->vendors, true);
+$vendors = $vendorsData['response']['Bookings'] ?? [];
+
+?>
+<div class="modal fade" role="dialog" id="changeBankingStatusModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Change Banking Status</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form id="change_banking_status_form">
+                <div class="modal-body">
+                    <input type="hidden" id="banking_vendor_id" name="vendor_id">
+
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Status</th>
+                            <td>
+                                <select id="banking_status" name="banking_status" class="form-control" required>
+                                    <option value="">--Select Status--</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+<!-- Modal Download Hotel Report -->
+<div class="modal fade" id="vendorChargesModal" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title">
+                    Visa Vendor Charges: <span id="vendor_charges_title"></span>
+                </h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <table class="table table-striped table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Sr No.</th>
+                            <th>Country</th>
+                            <th>Service Charges</th>
+                            <th>Remark</th>
+                            <th>Added By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendor_charges_body">
+                        <tr>
+                            <td colspan="5" class="text-center">No charges found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalDownloadVisaReport">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Documents Details</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="booking_download_form" action="/taxivaxi/document-vendor-visa-download/<?php echo $this->type; ?>" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input type="hidden" name="vendor_id" id="vendor_id">
+        
+       
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+        <tr>
+            <td>Select Document</td>
+            <td><input type="file" name="upload_document" id="upload_document" accept=".pdf,.jpg,.jpeg,.png" required></td>
+        </tr>
+            
+
+        
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Download</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">Vendor Pricing Master</div>
+    <div style="float:right">
+    <button type="button"
+            class="btn btn-primary"
+            id="addVendorPriceBtn">
+        Add Vendor Price
+    </button>
+    
+</div>
+      <br>
+      <br>
+    <div class="row" style="padding-top:10px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                                    <tr style="font-size:11px">
+                                        <th>Vendor ID</th>
+                                        <th>Vendor Name</th>
+                                        <th>Vendor Status</th>
+                                        <th>Country</th>
+                                        <th>Nationality</th>
+                                        <th>Application Processing Centre</th>
+                                        <th>Visa Type</th>
+                                        <th>Entry Type</th>
+                                        <th>Submission Channel</th>
+                                        <th>Processing Type</th>
+                                        <th>Vendor Service Charge</th>
+                                        <th>Embassy Visa Fee</th>
+                                        <th>Appointment Charges</th>
+                                        <th>Express Charge</th>
+                                        <th>Vendor Courier Charge</th>
+                                        <th>GST Applicable</th>
+                                        <th>GST %</th>
+                                        <th>Supporting Documents Required</th>
+                                        <th>Invoice Required</th>
+                                        <th>Receipt Required</th>
+                                        <th>Approval Status</th>
+                                        <th>Remark</th>
+                                        <th>Added By</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                        </thead>
+                        <tbody>
+
+                            <?php foreach ($bookings as $booking) { ?>
+                            
+                            <tr style="font-size:11px;"
+                                class="my_row"
+                                id="<?php echo $booking['id']; ?>">
+                            
+                                <!-- Vendor ID -->
+                                <td>
+                                    <?php echo $booking['id']; ?>
+                                </td>
+                            
+                                <!-- Vendor Name -->
+                                <td>
+                                    <?php echo htmlspecialchars($booking['vendor_name']); ?>
+                                </td>
+                            
+                                <!-- Vendor Status -->
+                                <td>
+                                    <?php
+                                    if ($booking['vendor_status'] == 1) {
+                                        echo 'Active';
+                                    } else {
+                                        echo 'Inactive';
+                                    }
+                                    ?>
+                                </td>
+                            
+                                <!-- Country -->
+                                <td>
+                                    <?php echo $booking['country_name']; ?>
+                                </td>
+                            
+                                <!-- Nationality -->
+                                <td>
+                                    <?php echo $booking['nationality']; ?>
+                                </td>
+                            
+                                <!-- Application Processing Centre -->
+                                <td>
+                                    <?php echo $booking['application_processing_centre']; ?>
+                                </td>
+                            
+                                <!-- Visa Type -->
+                                <td>
+                                    <?php echo $booking['visa_type_name']; ?>
+                                </td>
+                            
+                                <!-- Entry Type -->
+                                <td>
+                                    <?php echo $booking['entry_type']; ?>
+                                </td>
+                            
+                                <!-- Submission Channel -->
+                                <td>
+                                    <?php echo $booking['submission_channel']; ?>
+                                </td>
+                            
+                                <!-- Processing Type -->
+                                <td>
+                                    <?php
+                                    echo ($booking['processing_type'] == 1)
+                                        ? 'Normal'
+                                        : 'Express';
+                                    ?>
+                                </td>
+                            
+                                <!-- Vendor Service Charge -->
+                                <td>
+                                    <?php echo $booking['service_charges']; ?>
+                                </td>
+                            
+                                <!-- Embassy Visa Fee -->
+                                <td>
+                                    <?php echo $booking['embassy_visa_fee']; ?>
+                                </td>
+                            
+                                <!-- Appointment Charges -->
+                                <td>
+                                    <?php echo $booking['appointment_charges']; ?>
+                                </td>
+                            
+                                <!-- Express Charge -->
+                                <td>
+                                    <?php echo $booking['express_charge']; ?>
+                                </td>
+                            
+                                <!-- Vendor Courier Charge -->
+                                <td>
+                                    <?php echo $booking['vendor_courier_charge']; ?>
+                                </td>
+                            
+                                <!-- GST Applicable -->
+                                <td>
+                                    <?php
+                                    echo ($booking['gst_applicable'] == 1)
+                                        ? 'Yes'
+                                        : 'No';
+                                    ?>
+                                </td>
+                            
+                                <!-- GST Percentage -->
+                                <td>
+                                    <?php echo $booking['gst_percentage']; ?>%
+                                </td>
+                            
+                                <!-- Supporting Documents -->
+                                <td>
+                                    <?php
+                                    if ($booking['supporting_documents_required'] == 1) {
+                                        echo 'Vendor Invoice & Embassy';
+                                    } elseif ($booking['supporting_documents_required'] == 2) {
+                                        echo 'Vendor Invoice';
+                                    } elseif ($booking['supporting_documents_required'] == 3) {
+                                        echo 'Others';
+                                    } else {
+                                        echo 'NA';
+                                    }
+                                    ?>
+                                </td>
+                            
+                                <!-- Invoice Required -->
+                                <td>
+                                    <?php
+                                    echo ($booking['invoice_required'] == 1)
+                                        ? 'Yes'
+                                        : 'No';
+                                    ?>
+                                </td>
+                            
+                                <!-- Receipt Required -->
+                                <td>
+                                    <?php
+                                    echo ($booking['receipt_required'] == 1)
+                                        ? 'Yes'
+                                        : 'No';
+                                    ?>
+                                </td>
+                            
+                                <!-- Approval Status -->
+                                <td>
+                                    <?php
+                                    if ($booking['approval_status'] == 1) {
+                                        echo 'Pending';
+                                    } elseif ($booking['approval_status'] == 2) {
+                                        echo 'Approved';
+                                    }elseif ($booking['approval_status'] == 3) {
+                                        echo 'Rejected';
+                                    }else{
+                                        echo 'NA';
+                                    }
+                                    ?>
+                                </td>
+                            
+                                <!-- Remark -->
+                                <td>
+                                    <?php echo !empty($booking['remark'])
+                                        ? htmlspecialchars($booking['remark'])
+                                        : 'NA';
+                                    ?>
+                                </td>
+                            
+                                <!-- Added By -->
+                                <td>
+                                    <?php echo $booking['added_by_name']; ?>
+                                </td>
+                            
+                                <!-- Status -->
+                                <td>
+                                    <?php
+                                    echo ($booking['status'] == 1)
+                                        ? 'Active'
+                                        : 'Inactive';
+                                    ?>
+                                </td>
+                            
+                                <!-- Action -->
+                                <td>
+                                    <button type="button"
+                                            class="btn btn-xs btn-primary edit-vendor-price"
+                                            data-id="<?php echo $booking['id']; ?>">
+                                        Edit
+                                    </button>
+                                </td>
+                            
+                            </tr>
+                            
+                            <?php } ?>
+                            
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+<!-- Add Vendor Price Modal -->
+<!-- Add Vendor Price Modal -->
+<div class="modal fade" id="addVendorPriceModal" role="dialog">
+    <div class="modal-dialog modal-xl" style="width:95%; max-width:1400px;">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title" id="vendorPriceModalTitle">
+                    Add Vendor Price
+                </h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form id="add_vendor_price_form">
+                <input type="hidden" name="id" id="vendor_price_id" value="">
+
+                <div class="modal-body">
+
+                    <div class="row">
+
+                        <!-- Vendor ID -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Vendor Name</label>
+                                <select name="vendor_id" data-rel="chosen" class="form-control js-basic-single1" style="width: 100%"
+                                        required>
+                                    <option value="">Select Vendor</option>
+
+                                    <?php foreach ($vendors as $vendor) { ?>
+                                        <option value="<?php echo $vendor['id']; ?>">
+                                            <?php echo $vendor['vendor_name']; ?>
+                                        </option>
+                                    <?php } ?>
+
+                                </select>
+                            </div>
+                        </div>
+                        
+                          <!-- Country -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Country</label>
+                                    <select name="visa_country" id="visa_country" data-rel="chosen" class="form-control js-basic-single1" style="width: 100%" required>
+                                        <option value="">
+                                            --Select Country--
+                                        </option>
+                                        <?php foreach ($countries as $country) { ?>
+                                            <option value="<?php echo $country['to_country_id'] ?>" >
+                                                <?php echo $country['country_name']; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+                            </div>
+                        </div>
+
+
+                        <!-- Vendor Name -->
+                         <!-- Visa Type -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Visa Type</label>
+                        
+                                <select name="visa_type"
+                                        id="vendor_visa_type"
+                                        class="form-control js-basic-single1"
+                                        style="width: 100%"
+                                        required>
+                        
+                                    <option value="">
+                                        --Select Visa Type--
+                                    </option>
+                        
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Entry Type -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Entry Type</label>
+                        
+                                <select name="entry_type"
+                                        id="vendor_entry_type"
+                                        class="form-control js-basic-single1"
+                                        style="width: 100%"
+                                        required>
+                        
+                                    <option value="">
+                                        --Select Entry Type--
+                                    </option>
+                        
+                                </select>
+                            </div>
+                        </div>
+                        <!-- Vendor Status -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Vendor Status</label>
+                                <select name="vendor_status"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select Status</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+
+                      
+                        <!-- Nationality -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Nationality</label>
+                                <input type="text"
+                                       name="nationality"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Application Processing Centre -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Application Processing Centre</label>
+                                <input type="text"
+                                       name="application_processing_centre"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                       
+
+                        <!-- Submission Channel -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Submission Channel</label>
+                                <input type="text"
+                                       name="submission_channel"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Processing Type -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Processing Type</label>
+                                <select name="processing_type"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select</option>
+                                    <option value="1">Normal</option>
+                                    <option value="2">Express</option>
+                                </select>
+                               
+                            </div>
+                        </div>
+
+                       
+
+                        <!-- Vendor Service Charge -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Vendor Service Charge</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="service_charges"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Embassy Visa Fee -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Embassy Visa Fee</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="embassy_visa_fee"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Appointment Charges -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Appointment Charges</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="appointment_charges"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Express Charge -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Express Charge</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="express_charge"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Vendor Courier Charge -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Vendor Courier Charge</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="vendor_courier_charge"
+                                       class="form-control"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- GST Applicable -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>GST Applicable</label>
+                                <select name="gst_applicable"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select</option>
+                                    <option value="1">Yes</option>
+                                    <option value="0">No</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- GST % -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>GST %</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="gst_percentage"
+                                       class="form-control">
+                            </div>
+                        </div>
+
+                        <!-- Supporting Documents Required -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Supporting Documents Required</label>
+                                <select name="supporting_documents_required"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select</option>
+                                    <option value="1">Vendor Invoice & Embassy </option>
+                                    <option value="2">Vendor Invoice</option>
+                                    <option value="3">Others</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Invoice Required -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Invoice Required</label>
+                                <select name="invoice_required"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select</option>
+                                    <option value="1">Yes</option>
+                                    <option value="0">No</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Receipt Required -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Receipt Required</label>
+                                <select name="receipt_required"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select</option>
+                                    <option value="1">Yes</option>
+                                    <option value="0">No</option>
+                                </select>
+                            </div>
+                        </div>
+
+                       
+
+                        <!-- Approval Status -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Approval Status</label>
+                                <select name="approval_status"
+                                        class="form-control"
+                                        required>
+                                    <option value="">Select Status</option>
+                                    <option value="1">Pending</option>
+                                    <option value="2">Approved</option>
+                                    <option value="3">Rejected</option>
+                                </select>
+                            </div>
+                        </div>
+
+                       
+
+                        <!-- Remark -->
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Remark</label>
+                                <textarea name="remark"
+                                          class="form-control"
+                                          rows="3"></textarea>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-danger"
+                            data-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            id="vendorPriceSubmitBtn">
+                        Save Price
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+<script>
+$(function () {
+    'use strict';
+
+    var accessToken = <?php echo json_encode($_SESSION['access_token_business_taxivaxi'] ?? ''); ?>;
+    var apiBaseUrl = <?php echo json_encode(API_VISA_MISC_URL); ?>;
+
+    function showError(message) {
+        alert(message || 'Something went wrong. Please try again.');
+    }
+
+    function resetSelect(selector, placeholder) {
+        var $select = $(selector);
+        $select.empty().append(new Option(placeholder, '', true, true)).trigger('change');
+    }
+
+    function setButtonLoading($button, loading, normalText) {
+        if (loading) {
+            $button.data('normal-text', normalText || $button.text()).prop('disabled', true).text('Please wait...');
+        } else {
+            $button.prop('disabled', false).text($button.data('normal-text') || normalText);
+        }
+    }
+
+    function loadVisaTypes(countryId, selectedVisaTypeId) {
+        resetSelect('#vendor_visa_type', '--Select Visa Type--');
+        resetSelect('#vendor_entry_type', '--Select Entry Type--');
+
+        if (!countryId) {
+            return $.Deferred().resolve().promise();
+        }
+
+        return $.ajax({
+            url: apiBaseUrl + 'visaType',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                access_token: accessToken,
+                visa_country: countryId
+            }
+        }).then(function (response) {
+            if (String(response.success) !== '1' || !response.response || !Array.isArray(response.response.visa_types)) {
+                return $.Deferred().reject(response.error || 'No visa types found.').promise();
+            }
+
+            var seen = {};
+            response.response.visa_types.forEach(function (item) {
+                var name = item.visa_type || '';
+                var id = item.id || '';
+                if (name && !seen[name]) {
+                    seen[name] = true;
+                    $('#vendor_visa_type').append(new Option(name, id, false, String(id) === String(selectedVisaTypeId || '')));
+                }
+            });
+
+            $('#vendor_visa_type').val(selectedVisaTypeId || '').trigger('change.select2');
+        });
+    }
+
+    function loadEntryTypes(countryId, visaTypeId, selectedEntryType) {
+        resetSelect('#vendor_entry_type', '--Select Entry Type--');
+
+        if (!countryId || !visaTypeId) {
+            return $.Deferred().resolve().promise();
+        }
+
+        return $.ajax({
+            url: apiBaseUrl + 'getAllRequiredDocument',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                access_token: accessToken,
+                visa_type: visaTypeId,
+                visa_country: countryId
+            }
+        }).then(function (response) {
+            var entries = response.response && response.response.type_of_entry;
+            if (!Array.isArray(entries)) {
+                return $.Deferred().reject(response.error || 'No entry types found.').promise();
+            }
+
+            var seen = {};
+            entries.forEach(function (item) {
+                var entry = item.entry || '';
+                if (entry && !seen[entry]) {
+                    seen[entry] = true;
+                    $('#vendor_entry_type').append(new Option(entry, entry, false, String(entry) === String(selectedEntryType || '')));
+                }
+            });
+
+            $('#vendor_entry_type').val(selectedEntryType || '').trigger('change.select2');
+        });
+    }
+
+    $('.js-basic-single, .js-basic-single1').select2({
+        allowClear: true,
+        width: '100%',
+        dropdownParent: $('#addVendorPriceModal')
+    });
+
+    if ($.fn.DataTable) {
+        $('#table_booking').DataTable({
+            paging: true,
+            ordering: false,
+            stateSave: true,
+            autoWidth: false
+        });
+    }
+
+    if ($.fn.daterangepicker) {
+        $('#download_to_date, #download_from_date').daterangepicker({
+            singleDatePicker: true,
+            timePicker: false,
+            locale: { format: 'YYYY-MM-DD' }
+        });
+    }
+
+    $(document).on('click', '.getvendorid', function () {
+        $('#vendor_id').val(this.id);
+    });
+
+    $(document).on('click', '.change-banking-status', function () {
+        $('#banking_vendor_id').val($(this).data('vendor_id'));
+        $('#banking_status').val($(this).data('status'));
+        $('#changeBankingStatusModal').modal('show');
+    });
+
+    $(document).on('click', '.view-vendor-charges', function () {
+        var vendorName = $(this).data('vendor_name') || '';
+        var rawCharges = $(this).attr('data-charges') || '[]';
+        var charges = [];
+
+        try {
+            charges = JSON.parse(rawCharges);
+        } catch (error) {
+            charges = [];
+        }
+
+        $('#vendor_charges_title').text(vendorName);
+        $('#vendor_charges_body').empty();
+
+        if (!Array.isArray(charges) || charges.length === 0) {
+            $('#vendor_charges_body').append(
+                $('<tr>').append($('<td>', {
+                    colspan: 5,
+                    class: 'text-center',
+                    text: 'No charges found'
+                }))
+            );
+        } else {
+            charges.forEach(function (item, index) {
+                $('<tr>')
+                    .append($('<td>').text(index + 1))
+                    .append($('<td>').text(item.country_name || item.country_id || 'NA'))
+                    .append($('<td>').text(item.service_charges ?? 'NA'))
+                    .append($('<td>').text(item.remark || 'NA'))
+                    .append($('<td>').text(item.added_by_name || item.added_by || 'NA'))
+                    .appendTo('#vendor_charges_body');
+            });
+        }
+
+        $('#vendorChargesModal').modal('show');
+    });
+
+    $(document).on('click', '#addVendorPriceBtn', function () {
+        var form = document.getElementById('add_vendor_price_form');
+        if (form) {
+            form.reset();
+        }
+        $('#vendor_price_id').val('');
+        $('.js-basic-single1').val('').trigger('change');
+        resetSelect('#vendor_visa_type', '--Select Visa Type--');
+        resetSelect('#vendor_entry_type', '--Select Entry Type--');
+        $('#vendorPriceModalTitle').text('Add Vendor Price');
+        $('#vendorPriceSubmitBtn').text('Save Price');
+        $('#addVendorPriceModal').modal('show');
+    });
+
+    $('#visa_country').on('change', function () {
+        loadVisaTypes($(this).val()).fail(function (message) {
+            if (message) {
+                showError(message);
+            }
+        });
+    });
+
+    $('#vendor_visa_type').on('change', function () {
+        loadEntryTypes($('#visa_country').val(), $(this).val()).fail(function (message) {
+            if (message) {
+                showError(message);
+            }
+        });
+    });
+
+    $('#add_vendor_price_form').on('submit', function (event) {
+        event.preventDefault();
+
+        var $form = $(this);
+        var id = $('#vendor_price_id').val();
+        var $submitButton = $('#vendorPriceSubmitBtn');
+        var buttonText = id ? 'Update Price' : 'Save Price';
+
+        setButtonLoading($submitButton, true, buttonText);
+
+        $.ajax({
+            url: apiBaseUrl + (id ? 'updateVendorPrice' : 'addVendorPrice'),
+            type: 'POST',
+            dataType: 'json',
+            data: $form.serialize() + '&access_token=' + encodeURIComponent(accessToken)
+        }).done(function (response) {
+            if (String(response.success) === '1') {
+                alert(response.message || (id ? 'Vendor price updated successfully.' : 'Vendor price added successfully.'));
+                $('#addVendorPriceModal').modal('hide');
+                window.location.reload();
+                return;
+            }
+            showError(response.error || 'Operation failed.');
+        }).fail(function (xhr) {
+            showError(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Ajax request failed.');
+        }).always(function () {
+            setButtonLoading($submitButton, false, buttonText);
+        });
+    });
+
+    $(document).on('click', '.edit-vendor-price', function () {
+        var id = $(this).data('id');
+
+        $.ajax({
+            url: apiBaseUrl + 'getVendorPrice',
+            type: 'POST',
+            dataType: 'json',
+            data: { access_token: accessToken, id: id }
+        }).done(function (response) {
+            if (String(response.success) !== '1' || !response.response) {
+                showError(response.error || 'Vendor price not found.');
+                return;
+            }
+
+            var data = response.response;
+            var form = document.getElementById('add_vendor_price_form');
+            if (form) {
+                form.reset();
+            }
+
+            $('#vendor_price_id').val(data.id || id);
+            $('#vendorPriceModalTitle').text('Edit Vendor Price');
+            $('#vendorPriceSubmitBtn').text('Update Price');
+
+            $('[name="vendor_id"]').val(data.vendor_id || '').trigger('change.select2');
+            $('[name="vendor_status"]').val(data.vendor_status ?? '');
+            $('[name="nationality"]').val(data.nationality || '');
+            $('[name="application_processing_centre"]').val(data.application_processing_centre || '');
+            $('[name="submission_channel"]').val(data.submission_channel || '');
+            $('[name="processing_type"]').val(data.processing_type ?? '');
+            $('[name="service_charges"]').val(data.service_charges ?? '');
+            $('[name="embassy_visa_fee"]').val(data.embassy_visa_fee ?? '');
+            $('[name="appointment_charges"]').val(data.appointment_charges ?? '');
+            $('[name="express_charge"]').val(data.express_charge ?? '');
+            $('[name="vendor_courier_charge"]').val(data.vendor_courier_charge ?? '');
+            $('[name="gst_applicable"]').val(data.gst_applicable ?? '');
+            $('[name="gst_percentage"]').val(data.gst_percentage ?? '');
+            $('[name="supporting_documents_required"]').val(data.supporting_documents_required ?? '');
+            $('[name="invoice_required"]').val(data.invoice_required ?? '');
+            $('[name="receipt_required"]').val(data.receipt_required ?? '');
+            $('[name="approval_status"]').val(data.approval_status ?? '');
+            $('[name="remark"]').val(data.remark || '');
+
+            var countryId = data.country_id || data.visa_country || '';
+            var visaTypeId = data.visa_type_id || data.visa_type || '';
+            var entryType = data.entry_type || '';
+
+            $('#visa_country').val(countryId).trigger('change.select2');
+            loadVisaTypes(countryId, visaTypeId)
+                .then(function () {
+                    return loadEntryTypes(countryId, visaTypeId, entryType);
+                })
+                .fail(function (message) {
+                    showError(message);
+                })
+                .always(function () {
+                    $('#addVendorPriceModal').modal('show');
+                });
+        }).fail(function (xhr) {
+            showError(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Unable to load vendor price.');
+        });
+    });
+
+    $('#change_banking_status_form').on('submit', function (event) {
+        event.preventDefault();
+        $.ajax({
+            url: apiBaseUrl + 'changeVendorBankingStatus',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                access_token: accessToken,
+                vendor_id: $('#banking_vendor_id').val(),
+                banking_status: $('#banking_status').val()
+            }
+        }).done(function (response) {
+            if (String(response.success) === '1') {
+                alert('Banking status updated successfully.');
+                $('#changeBankingStatusModal').modal('hide');
+                window.location.reload();
+                return;
+            }
+            showError(response.error || 'Status update failed.');
+        }).fail(function () {
+            showError('Ajax request failed.');
+        });
+    });
+});
+</script>

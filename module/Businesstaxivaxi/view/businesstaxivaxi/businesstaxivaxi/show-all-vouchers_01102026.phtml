@@ -1,0 +1,5629 @@
+<?php
+
+//SELECT b.reference_no, os.bill_number FROM `operator_self_invoices` `os` inner join bookings `b` on b.id = os.booking_id WHERE b.operator_id = 33 and os.bill_number = 16
+
+// var_dump($_COOKIE['success']);die;
+
+$vouchersData = json_decode($this->vouchers, true);
+
+if (isset($vouchersData['response'])) {
+
+    $vouchersCount = count($vouchersData['response']['vouchers']);
+
+} else {
+
+    $vouchersCount = 0;
+
+}
+
+
+// var_dump($vouchersData['response']['vouchers'][1]);die;
+
+
+$vouchersPaymentData = json_decode($this->vouchers_amount, true);
+
+
+
+//print_r($vouchersPaymentData['response']['vouchers_amount'][0]['total_bill_amount']);
+
+// if(isset($vouchersPaymentData['response'])){
+
+//     $vouchersPaymentCount = count($vouchersPaymentData['response']['vouchers_amount']);
+
+// }
+
+// else{
+
+//     $vouchersPaymentCount = 0;
+
+// }
+
+function getOpTdsRate($pan) {
+    if (strlen($pan) < 4) return null;
+    $t = strtoupper($pan[3]);
+    if (in_array($t, array('P','H')))                          return 1;
+    if (in_array($t, array('F','C','A','T','B','L','J','G'))) return 2;
+    return null;
+}
+
+function calcGrossAdvance($advance, $tdsRate) {
+    $advance = floatval($advance);
+    if ($tdsRate === null || $advance <= 0) return $advance;
+    return round($advance * 100 / (100 - $tdsRate), 2);
+}
+
+
+
+
+
+$vouchers_paydone_Data = json_decode($this->voucher_pay_done, true);
+
+if (isset($vouchers_paydone_Data['response'])) {
+
+    $vouchers_paydone_Count = count($vouchers_paydone_Data['response']['vouchers_payment']);
+
+} else {
+
+    $vouchers_paydone_Count = 0;
+
+}
+
+$voucherPaymentFilesByVoucherId = array();
+if ($vouchers_paydone_Count > 0) {
+    foreach ($vouchers_paydone_Data['response']['vouchers_payment'] as $paymentRow) {
+        if (!empty($paymentRow['payment_voucher'])) {
+            $voucherId = $paymentRow['voucher_id'];
+            if (!isset($voucherPaymentFilesByVoucherId[$voucherId])) {
+                $voucherPaymentFilesByVoucherId[$voucherId] = array();
+            }
+            $voucherPaymentFilesByVoucherId[$voucherId][] = $paymentRow['payment_voucher'];
+        }
+    }
+}
+
+
+
+
+
+
+
+$operatorsData = json_decode($this->operators, true);
+
+if (isset($operatorsData['response'])) {
+
+    $operatorsCount = count($operatorsData['response']['Operators']);
+
+} else {
+
+    $operatorsCount = 0;
+
+}
+
+
+
+
+
+$water_bottel_vendorsData = json_decode($this->water_bottel_vendors, true);
+
+if (isset($water_bottel_vendorsData['response'])) {
+
+    $water_bottel_vendorsCount = count($water_bottel_vendorsData['response']['Vendors']);
+
+} else {
+
+    $water_bottel_vendorsCount = 0;
+
+}
+
+
+
+$meal_vendorsData = json_decode($this->meals_vendors, true);
+
+if (isset($meal_vendorsData['response'])) {
+
+    $meal_vendorsCount = count($meal_vendorsData['response']['Vendors']);
+
+} else {
+
+    $meal_vendorsCount = 0;
+
+}
+
+
+
+$bus_vendorsData = json_decode($this->bus_vendors, true);
+
+if (isset($bus_vendorsData['response'])) {
+
+    $bus_vendorsCount = count($bus_vendorsData['response']['Vendors']);
+
+} else {
+
+    $bus_vendorsCount = 0;
+
+}
+
+
+
+
+
+$train_vendorsData = json_decode($this->train_vendors, true);
+
+if (isset($train_vendorsData['response'])) {
+
+    $train_vendorsCount = count($train_vendorsData['response']['Vendors']);
+
+} else {
+
+    $train_vendorsCount = 0;
+
+}
+
+
+
+
+
+$flight_vendorsData = json_decode($this->flight_vendors, true);
+
+if (isset($flight_vendorsData['response'])) {
+
+    $flight_vendorsCount = count($flight_vendorsData['response']['Vendors']);
+
+} else {
+
+    $flight_vendorsCount = 0;
+
+}
+
+
+
+$hotel_vendorsData = json_decode($this->hotel_vendors, true);
+
+if (isset($hotel_vendorsData['response'])) {
+
+    $hotel_vendorsCount = count($hotel_vendorsData['response']['Hotels']);
+
+} else {
+
+    $hotel_vendorsCount = 0;
+
+}
+
+$canBulkMoveToPending = ($this->status == '12' && !empty($_SESSION['has_voucher_approval_access']) && $_SESSION['has_voucher_approval_access'] == '1');
+
+?>
+
+<style>
+    .qr-preview img {
+    border: 1px solid #ccc;
+    padding: 2px;
+    border-radius: 5px;
+}
+
+#ajax_status_container {
+    display: none;
+    width: 100%;
+    margin: 10px 0 15px;
+}
+
+#ajax_status_container .alert {
+    margin-bottom: 0;
+}
+
+.bulk-voucher-toolbar {
+    display: inline-block;
+    margin-left: 10px;
+}
+
+.voucher-action-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    float: left;
+}
+
+.voucher-action-toolbar .btn {
+    float: none !important;
+}
+
+#selected_voucher_ids_preview {
+    margin-bottom: 0;
+    max-height: 180px;
+    overflow-y: auto;
+    padding-left: 18px;
+}
+
+.advance-recon-ok {
+    color: #008d4c;
+    font-weight: bold;
+}
+
+.advance-recon-mismatch {
+    color: #d9534f;
+    font-weight: bold;
+}
+
+.advance-recon-muted {
+    color: #777;
+}
+</style>
+
+
+<div id="ajax_status_container"></div>
+
+
+
+<div id="my_table">
+
+
+
+    <!-- Modal Download Voucher Report -->
+
+
+
+    <div class="modal fade" role="dialog" id="modalDownloadVoucherReport">
+
+        <div class="modal-dialog">
+
+            <div class="modal-content">
+
+
+
+                <!-- Modal Header -->
+
+                <div class="modal-header">
+
+                    <h4 class="modal-title-status">Select Voucher Details</h4>
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                </div>
+
+                <form id="payment_request_form" action="/businesstaxivaxi/accounts/outflow/taxis/voucher-advance-payment-download-report" method="post" enctype="multipart/form-data">
+
+
+
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+
+
+                    <!-- Modal body -->
+
+                    <div class="modal-body">
+
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+
+                                <th id="download_from_date"> From Date </th>
+
+                                <td>
+
+                                    <input type="text" class="form-control" name="download_from_date" id="download_from_date" placeholder="From Date">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th id="download_to_date"> To Date </th>
+
+                                <td>
+
+                                    <input type="text" class="form-control" name="download_to_date" id="download_to_date" placeholder="To Date">
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr>
+
+                                <th > Service Type</th>
+
+                                <td>
+
+                                    <select class="form-control js-basic-single" name="download_service_type" id="download_service_type" style="width:100%">
+
+                                        <option value="">All</option>
+
+                                        <option value="Taxi">Taxi</option>
+
+                                        <option value="Meals">Meals</option>
+
+                                        <option value="Hotel">Hotel</option>
+
+                                        <option value="Bus">Bus</option>
+
+                                        <option value="Flight">Flight</option>
+
+                                        <option value="Train">Train</option>
+
+                                        <option value="WaterBottle">Water Bottle</option>
+
+                                        <option value="onlineportal">Online Portal Recharge</option>
+
+                                        <option value="reimbursement">Reimbursement</option>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_watterbottel">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="water_vendor_id" id="waterbottle_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $water_bottel_vendorsCount; $j++) {
+
+    $water_bottel_vendor = $water_bottel_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $water_bottel_vendor['id']; ?>">
+
+    <?php echo $water_bottel_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_taxi">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="operator_id" id="down_operator_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $operatorsCount; $j++) {
+
+    $operator = $operatorsData['response']['Operators'][$j];
+    $operatorPan = '';
+    if (isset($operator['pan_no'])) {
+        $operatorPan = $operator['pan_no'];
+    } elseif (isset($operator['pan_number'])) {
+        $operatorPan = $operator['pan_number'];
+    } elseif (isset($operator['op_pan_no'])) {
+        $operatorPan = $operator['op_pan_no'];
+    } elseif (isset($operator['op_pan_number'])) {
+        $operatorPan = $operator['op_pan_number'];
+    }
+
+    ?>
+
+                                            <option value="<?php echo $operator['id']; ?>" data-pan_no="<?php echo htmlspecialchars($operatorPan, ENT_QUOTES, 'UTF-8'); ?>">
+
+    <?php echo $operator['operator_name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_meals">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="meal_vendor_id" id="meal_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $meal_vendorsCount; $j++) {
+
+    $meal_vendor = $meal_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $meal_vendor['id']; ?>">
+
+    <?php echo $meal_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_bus">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="bus_vendor_id" id="bus_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $bus_vendorsCount; $j++) {
+
+    $bus_vendor = $bus_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $bus_vendor['id']; ?>">
+
+    <?php echo $bus_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_train">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="train_vendor_id" id="train_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $train_vendorsCount; $j++) {
+
+    $train_vendor = $train_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $train_vendor['id']; ?>">
+
+    <?php echo $train_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_flight">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="flight_vendor_id" id="flight_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $flight_vendorsCount; $j++) {
+
+    $flight_vendor = $flight_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $flight_vendor['id']; ?>">
+
+    <?php echo $flight_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="down_vendor_name_hotel">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="hotel_vendor_id" id="hotel_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $hotel_vendorsCount; $j++) {
+
+    $hotel_vendor = $hotel_vendorsData['response']['Hotels'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $hotel_vendor['id']; ?>">
+
+    <?php echo $hotel_vendor['hotel_name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr>
+
+                                <th id="download_status"> Voucher Status </th>
+
+                                <td>
+
+                                    <select class="form-control js-basic-single" name="download_status" id="download_status" style="width:100%">
+
+                                        <option value=""  > All </option>
+
+                                        <option value="0" <?php if ($this->status == '0') echo 'selected' ?>>Raised</option>
+
+                                        <!--<option value="5" <?php if ($this->status == '5') echo 'selected' ?>>Urgent</option>-->
+
+                                        <option value="1" <?php if ($this->status == '1') echo 'selected' ?> >Pending Accounts Verification</option>
+
+                                        <option value="12" <?php if ($this->status == '12') echo 'selected' ?>>Pending for Payment</option>
+
+                                        <option value="123" <?php if ($this->status == '123') echo 'selected' ?>>Pending for Payment Confirmation</option>
+
+                                        <option value="6" <?php if ($this->status == '6') echo 'selected' ?>>Partial Payment</option>
+
+                                        <option value="2" <?php if ($this->status == '2') echo 'selected' ?>>Paid</option>
+
+                                        <option value="3" <?php if ($this->status == '3') echo 'selected' ?>>Rejected</option>
+
+                                        <option value="4"<?php if ($this->status == '4') echo 'selected' ?> >Deleted</option>
+
+
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                        </table>
+
+
+
+
+
+                    </div>
+
+                    <!-- Modal footer -->
+
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+
+                        <button type="submit" class="btn btn-primary" >Save</button>
+
+                    </div>
+
+                </form>
+
+
+
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+
+
+    <!-- The Modal -->
+
+    <div class="modal fade" role="dialog" id="voucher_change_status">
+
+        <div class="modal-dialog">
+
+            <div class="modal-content">
+
+
+
+                <!-- Modal Header -->
+
+                <div class="modal-header">
+
+                    <h4 class="modal-title-status">Voucher Action</h4>
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                </div>
+
+                <form id="payment_request_form" action="/businesstaxivaxi/accounts/outflow/taxis/voucher-advance-payment-change-status" method="post" enctype="multipart/form-data">
+
+
+
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                    <input class="form-control" type="hidden" name="voucher_id" id="voucher_id">
+
+                    <input class="form-control" type="hidden" name="v_status" id="v_status">
+
+                    <input class="form-control" type="hidden" name="previous_status" id="previous_status">
+
+
+
+                    <!-- Modal body -->
+
+                    <div class="modal-body">
+
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+
+                                <th id="voucher_reason_lbl"> Enter Reason </th>
+
+                                <td>
+
+                                    <textarea class="form-control" name="voucher_reason" id="voucher_reason" placeholder="Enter Reason" required> </textarea>
+
+                                </td>
+
+                            </tr>
+
+                            <tr style="display:none;" id="reject_file_row_display">
+
+                                <th> Reject Doc </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="reject_file_log" id="reject_file_log" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+
+                                </td>
+
+                            </tr>
+
+                        </table>
+
+
+
+
+
+                    </div>
+
+                    <!-- Modal footer -->
+
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+
+                        <button type="submit" class="btn btn-primary" >Save</button>
+
+                    </div>
+
+                </form>
+
+
+
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal fade" role="dialog" id="voucher_undo">
+
+        <div class="modal-dialog">
+
+            <div class="modal-content">
+                <div class="modal-header">
+
+                    <h4 class="modal-title-status">Voucher Action</h4>
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                </div>
+
+                <form id="undo_voucher_form" action="/businesstaxivaxi/accounts/outflow/taxis/undo-voucher" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                    <input class="form-control" type="hidden" name="voucher_id" id="voucher_id">
+                    <input class="form-control" type="hidden" name="payment_type" id="payment_type1">
+                    
+                    <div class="modal-body">
+
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+                                <th> Enter Reason </th>
+                                <td>
+                                    <textarea class="form-control" name="voucher_undo_reason" id="voucher_undo_reason" placeholder="Enter Reason" required> </textarea>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Modal footer -->
+
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+
+                        <button type="submit" class="btn btn-primary" >Save</button>
+
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal fade" role="dialog" id="bulk_pending_confirmation_modal">
+
+        <div class="modal-dialog">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h4 class="modal-title">Confirm Move To Pending for Payment Confirmation</h4>
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                </div>
+
+                <form id="bulk_pending_form" action="/businesstaxivaxi/accounts/outflow/taxis/voucher-advance-payment-change-status" method="post">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                    <input type="hidden" name="voucher_id" id="bulk_pending_primary_voucher_id">
+                    <input type="hidden" name="voucher_ids" id="bulk_pending_voucher_ids">
+                    <input type="hidden" name="v_status" value="123">
+                    <input type="hidden" name="previous_status" value="12">
+                    <input type="hidden" name="voucher_reason" value="">
+
+                    <div class="modal-body">
+                        <p>The following voucher IDs will be moved to the Pending for Payment Confirmation tab:</p>
+                        <ol id="selected_voucher_ids_preview"></ol>
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+
+                        <button type="submit" class="btn btn-primary">Confirm</button>
+
+                    </div>
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal fade" role="dialog" id="advance_reconciliation_modal">
+
+        <div class="modal-dialog" style="width:95%; max-width:1200px;">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h4 class="modal-title"><i class="fa fa-exchange"></i> Voucher Reconciliation</h4>
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <div id="advance_reconciliation_message" class="alert alert-info"></div>
+
+                    <div class="table-responsive" style="max-height:420px; overflow:auto;">
+                        <table class="table table-striped table-bordered" id="advance_reconciliation_result_table">
+                            <thead>
+                                <tr>
+                                    <th>Voucher ID</th>
+                                    <th>Reason</th>
+                                    <th>Likely cause / next check</th>
+                                    <th>Value shown in table</th>
+                                    <th>Value as per booking / creation logic</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+    <!-- Create Voucher Model -->
+
+    <div id="modalCreatevoucher" class="modal fade" role="dialog">
+
+        <div class="modal-dialog">
+
+            <!-- Modal content-->
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                    <h4 class="modal-title" style="text-align-last: center">General Information</h4>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <form id="payment_request_form" action="/businesstaxivaxi/voucher/advance/payment/process" method="post" enctype="multipart/form-data">
+
+                        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                        <input type="hidden" name="booking_id" id="booking_id" value="">
+
+                        <input type="hidden" name="is_voucher_section" value="1">
+
+                        <input type="hidden" name="voucher_id" id="voucher_id_update" value="">
+
+                        <input type="hidden" name="approval_file_url" id="approval_file_url" value="">
+
+                        <input type="hidden" name="calculation_file_url" id="calculation_file_url" value="">
+
+                        <input type="hidden" name="billdoc_file_url" id="billdoc_file_url" value="">
+
+                        <input type="hidden" name="previous_status" id="previous_status" value="">
+                        <input type="hidden" name="advance_amount" id="paid_advance_amount_edit" value="">
+                        <input type="hidden" name="gross_advance_amount" id="gross_advance_amount_hidden" value="">
+
+                        <table class="table table-striped table-bordered">
+
+
+
+
+
+
+
+                            <tr>
+
+                                <th>
+
+                                    Voucher Type
+
+                                </th>
+
+                                <td id="">
+
+                                    <select class="form-control js-basic-single" name="voucher_type" id="voucher_type" style="width:100%" required>
+
+                                        <option value=""> Select Voucher Type </option>
+
+                                        <!--<option value="1"> Urgent </option>-->
+
+                                        <option value="0"> Normal </option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th>
+
+                                    Service Type
+
+                                </th>
+
+                                <td>
+                                    <input type="hidden" id="service_type1" name="service_type1">
+                                
+                                   <input type="hidden" id="service_type" name="service_type">
+                                
+                                    <select class="form-control js-basic-single" name="service_type_select" id="service_type_select" style="width:100%" required>
+
+                                        <option value=""> Select Service Type </option>
+
+                                        <option value="Taxi">Taxi</option>
+
+                                        <option value="Meals">Meals</option>
+
+                                        <option value="Hotel">Hotel</option>
+
+                                        <option value="Bus">Bus</option>
+
+                                        <option value="Flight">Flight</option>
+
+                                        <option value="Train">Train</option>
+
+                                        <option value="WaterBottle">Water Bottle</option>
+
+                                        <option value="onlineportal">Online Portal Recharge</option>
+
+                                        <option value="reimbursement">Reimbursement</option>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="vendor_name_watterbottel">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="water_vendor_id" id="waterbottle_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $water_bottel_vendorsCount; $j++) {
+
+    $water_bottel_vendor = $water_bottel_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $water_bottel_vendor['id']; ?>">
+
+    <?php echo $water_bottel_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="vendor_name_taxi">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <input type="hidden" name="operator_id" id="operator_id">
+                                    <select name="operator_id_select" id="operator_id_select" data-rel="chosen" class="form-control js-basic-single" style="width:100%" >
+
+                                    <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $operatorsCount; $j++) {
+
+    $operator = $operatorsData['response']['Operators'][$j];
+    $operatorPan = '';
+    if (isset($operator['pan_no'])) {
+        $operatorPan = $operator['pan_no'];
+    } elseif (isset($operator['pan_number'])) {
+        $operatorPan = $operator['pan_number'];
+    } elseif (isset($operator['op_pan_no'])) {
+        $operatorPan = $operator['op_pan_no'];
+    } elseif (isset($operator['op_pan_number'])) {
+        $operatorPan = $operator['op_pan_number'];
+    }
+
+    ?>
+
+                                            <option value="<?php echo $operator['id']; ?>" data-pan_no="<?php echo htmlspecialchars($operatorPan, ENT_QUOTES, 'UTF-8'); ?>">
+
+    <?php echo $operator['operator_name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="vendor_name_meals">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="meal_vendor_id" id="meal_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $meal_vendorsCount; $j++) {
+
+    $meal_vendor = $meal_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $meal_vendor['id']; ?>">
+
+    <?php echo $meal_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="vendor_name_bus">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="bus_vendor_id" id="bus_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $bus_vendorsCount; $j++) {
+
+    $bus_vendor = $bus_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $bus_vendor['id']; ?>">
+
+    <?php echo $bus_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="vendor_name_train">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="train_vendor_id" id="train_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $train_vendorsCount; $j++) {
+
+    $train_vendor = $train_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $train_vendor['id']; ?>">
+
+    <?php echo $train_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="vendor_name_flight">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="flight_vendor_id" id="flight_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $flight_vendorsCount; $j++) {
+
+    $flight_vendor = $flight_vendorsData['response']['Vendors'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $flight_vendor['id']; ?>">
+
+    <?php echo $flight_vendor['name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="vendor_name_hotel">
+
+                                <th>
+
+                                    Select Vendor Name
+
+                                </th>
+
+                                <td>
+
+                                    <select name="hotel_vendor_id" id="hotel_id" data-rel="chosen" class="form-control js-basic-single"
+
+                                            style="width:100%">
+
+                                        <option value="">  Select Vendor Name </option>
+
+<?php
+
+$jj = 0;
+
+for ($j = 0; $j < $hotel_vendorsCount; $j++) {
+
+    $hotel_vendor = $hotel_vendorsData['response']['Hotels'][$j];
+
+    ?>
+
+                                            <option value="<?php echo $hotel_vendor['id']; ?>">
+
+    <?php echo $hotel_vendor['hotel_name']; ?>
+
+                                            </option>
+
+
+
+                                        <?php } ?>
+
+                                        <option value="other">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="vendor_name">
+
+                                <th>Vendor Name :</th><td><input type="text" class="form-control" id="vendor_name_edit" name="vendor_name" placeholder="Vendor Name"></td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="beneficiary_name">
+
+                                <th>Vendor Beneficiary Name :</th><td><input type="text" class="form-control" name="beneficiary_name" id="beneficiary_name_edit" placeholder="Vendor Beneficiary Name"></td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="account_number">
+
+                                <th>Account No. :</th><td><input type="text" class="form-control" name="account_number" id="account_number_edit"placeholder="Account No"></td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="bank_name">
+
+                                <th>Bank Name :</th><td><input type="text" class="form-control" name="bank_name" id="bank_name_edit" placeholder="Bank Name"></td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="bank_ifsc_code">
+
+                                <th>IFSC Code :</th><td><input type="text" class="form-control" name="bank_ifsc_code" id="bank_ifsc_code_edit"placeholder="IFSC Code"></td>
+
+                            </tr>
+
+
+
+
+
+
+
+
+
+                            <tr style="display:none;" id="onlineportal_value">
+
+                                <th>Online Portal Name :</th><td><input type="text" class="form-control" name="onlineportal_value" placeholder="Eg. OYO, Ola, Seatseller, Travelyaari "></td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th>
+
+                                    Payment Type
+
+                                </th>
+
+                                <td >
+                                <input type="hidden" name="payment_type" id="payment_type">
+                                    <select class="form-control js-basic-single" name="payment_type_select" id="payment_type_select" style="width:100%" required >
+                                   
+                                        <option value=""> Select Payment Type </option>
+
+                                        <option value="1"> Advance </option>
+
+                                        <option value="0"> Bill Payment </option>
+
+                                        <option value="2"> Recharge </option>
+
+                                        <option value="3"> Reimbursement </option> 
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="reimbursement_value">
+
+                                <th>Reimbursement Name :</th><td><input type="text" class="form-control" name="reimbursement_value" placeholder="Eg. Amount To Be Paid, GST, Bigger Box for Remarks"></td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="bill_number">
+
+                                <th> Bill Number</th>
+
+                                <td>
+
+                                    <select id="bills" class="form-control js-basic-single" name="bill_no" style="width:100%">
+
+                                        <option value="">Select Bill</option>
+
+                                        <option value="0">Other</option>
+
+                                    </select>
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="bill_number_text">
+
+                                <th>
+
+                                    Bill Number
+
+                                </th>
+
+                                <td>
+
+                                    <input type="text" class="form-control" name="bill_number_text" id="bill_number_text_val" placeholder="Bill Number">
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr style="display:none;" id="vendor_bill_amount">
+
+                                <th>
+
+                                    Total Amount
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="vendor_bill_amount" id="vendor_bill_amount_value" placeholder="Total Amount">
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+
+
+                            <tr style="display:none;" id="adjustment">
+
+                                <th>
+
+                                    Adjustment / Deduction Amount
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="adjustment_amount" id="adjustment_amount_edit" placeholder="Adjustment / Deduction Amount">
+
+                                </td>
+
+                            </tr>
+                            
+                            <tr style="display:none;" id="advance_row">
+
+                                <th>
+
+                                   Advance Amount (Including TDS)
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="paid_advance_amount_edit" id="advance_amount_edit" placeholder="Advance Amount">
+
+                                </td>
+
+                            </tr>
+
+                            <tr style="display:none;" id="advance_reconciliation_row">
+
+                                <th>
+
+                                    Reconciliation
+
+                                </th>
+
+                                <td>
+
+                                    <span id="advance_reconciliation_status" class="advance-recon-muted">N/A</span><br>
+                                    <small id="advance_reconciliation_details" class="advance-recon-muted"></small>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr  style="display:none;" id="gst">
+
+                                <th>
+
+                                    GST
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="gst" id="gst_value" placeholder="GST">
+
+                                </td>
+
+                            </tr>
+                            <tr style="display:none;" id="create_pan_number_row">
+
+                                <th>
+
+                                    PAN Number
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly type="text" class="form-control" name="pan_no" id="create_pan_number" placeholder="PAN Number" maxlength="10" style="text-transform:uppercase;">
+                                    <small id="pan_number_missing_message" style="display:none; color:#d9534f;">PAN number not available for selected vendor.</small>
+
+                                </td>
+
+                            </tr>
+
+                            <tr style="display:none;" id="create_tds_rate_row">
+
+                                <th>
+
+                                    TDS Rate
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="text" class="form-control" name="create_tds_rate" id="create_tds_rate" placeholder="Auto">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="tds"> 
+
+                                <th>
+
+                                    TDS
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="tds" id="tds_value" placeholder="TDS">
+                                    <input type="hidden" name="system_generated_tds" id="system_generated_tds" value="">
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            
+
+                            <tr>
+
+                                <th>
+
+                                    Net Amount Payable
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="netamount" id="netamount_value" placeholder="Net Amount Payable" onfocus="auto_calculate_total(this)" required>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th>
+
+                                    Remarks
+
+                                </th>
+
+                                <td>
+
+                                    <textarea class="form-control" name="remarks" id="remarks" placeholder="Eg. Booking ID"> </textarea>
+
+                                </td>
+
+                            </tr>
+                            
+                            <tr id="remark2_row" style="display:none">
+
+                                <th>
+
+                                    Remarks
+
+                                </th>
+
+                                <td>
+
+                                    <textarea class="form-control" name="remarks2" id="remarks2" placeholder="Remark"> </textarea>
+
+                                </td>
+
+                            </tr>
+
+                            <tr>
+                                <th>QR Code </th>
+                                <td>
+                                     <input type="hidden" name="qr_code_url" id="qr_code_url" value="">
+    
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control"
+                                        name="qr_code" id="qr_code"
+                                        accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                                        style="width:100%">
+                                </td>
+                            </tr>
+
+                            <tr>
+
+                                <th> Approval Doc </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="approval_file" id="approval_file" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th> Calculation Doc </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="calculation_file" id="calculation_file" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th> Bill Copy </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="billdoc_file" id="billdoc_file" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+
+                                </td>
+
+                            </tr>
+
+
+
+                    <!-- <textarea name="comment" id="comment" form="usrform">Enter text here...</textarea> -->
+
+
+
+                        </table>
+
+                        <div class="modal-footer">
+
+                            <input type="submit" class="btn btn-primary">
+
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+
+                        </div>
+
+
+
+                    </form>
+
+                </div>
+
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Make Payment Of Voucher -->
+
+
+
+    <div id="modalPaymentvoucher" class="modal fade" role="dialog">
+
+        <div class="modal-dialog">
+
+            <!-- Modal content-->
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                    <h4 class="modal-title" style="text-align-last: center">General Information</h4>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <form id="payment_request_form" action="/businesstaxivaxi/accounts/outflow/taxis/make-voucher-payment" method="post" enctype="multipart/form-data">
+
+                        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+
+                                <th>
+
+                                    Select Voucher ID
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" class="form-control" type="text" name="voucher_id" id="voucher_id" required />
+
+
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr  style="display:none;" id="pay_billno">
+
+                                <th> Bill No</th>
+
+                                <td>
+
+                                    <input  readonly="true" type="text"  class="form-control" name="billno" id="billno_val" placeholder="Bill No">
+
+                                </td>
+
+                            </tr>
+
+
+
+
+
+                            <tr>
+
+                                <th>
+
+                                    Date of Payment
+
+                                </th>
+
+                                <td>
+
+                                    <input class="form-control" type="date" id="date_of_payment" name="date_of_payment" required />
+
+
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr id="vendor_bill_amount_pay">
+
+                                <th>
+
+                                    Bill Amount
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="vendor_bill_amount" id="vendor_bill_amount" placeholder="Vendor Bill Amount">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr id="pay_adjustment_amount">
+
+                                <th>
+
+                                    Adjustment / Correction by Accounts 
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="adjustment_amount" id="adjustment_amount" placeholder="Adjustment / Deduction Amount">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr id="pay_gst">
+
+                                <th>
+
+                                    GST
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="gst" id="gst" placeholder="GST">
+
+                                </td>
+
+                            </tr>
+
+                            <tr id="pay_tds">
+
+                                <th>
+
+                                    TDS Deducted
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="tds" id="tds" placeholder="TDS">
+
+                                </td>
+
+                            </tr>
+                            <tr>
+
+                                <th>
+
+                                    Final Amount
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="final_amount_pay" id="final_amount_pay" placeholder="Final Amount">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="pay_paid_total">
+
+                                <th>
+
+                                    Total Paid Amount
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="total_paid" id="total_paid" placeholder="Total Paid Amount">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr style="display:none;" id="pay_remaning">
+
+                                <th>
+
+                                    Total Remaning Amount
+
+                                </th>
+
+                                <td>
+
+                                    <input readonly="true" type="number" step="0.01" class="form-control" name="total_remaning" id="total_remaning" placeholder="Total Remaning Amount">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th>
+
+                                    Amount Paid
+
+                                </th>
+
+                                <td>
+
+                                    <input type="number" step="0.01" class="form-control" name="final_amount_pay_paid" id="final_amount_pay_paid" placeholder="Paid Amount " required>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th> Comments </th>
+
+                                <td>
+
+                                    <input type="text" class="form-control" name="remarks" id="remarks" placeholder="E.g. Booking IDs">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th> Payment Voucher </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="payment_voucher" id="approval_file" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" required>
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th> Other Documents 1 </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="other_documents_1" id="calculation_file" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+
+                                </td>
+
+                            </tr>
+
+
+
+                            <tr>
+
+                                <th> Other Documents 2 </th>
+
+                                <td>
+
+                                    <input class="btn btn-default btn-sm" type="file" class="form-control" name="other_documents_2" id="billdoc_file" accept="image/*,.pdf,.doc,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+
+                                </td>
+
+                            </tr>
+
+                            <!-- <textarea name="comment" id="comment" form="usrform">Enter text here...</textarea> -->
+
+                        </table>
+
+                        <div class="modal-footer">
+
+                            <input type="submit" class="btn btn-primary">
+
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+
+                        </div>
+
+
+
+                    </form>
+
+                </div>
+
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <br>
+
+
+
+<?php
+
+if (isset($_COOKIE['fail'])) { ?>
+
+        <div class="alert alert-danger alert-dismissable">
+            <i class="fa fa-check"> </i>
+            <button type="button" class="close" data-dismiss="alert">  � </button>
+        <?php echo $_COOKIE['fail'] ?>  </div> <?php } ?>
+
+<?php if (isset($_COOKIE['success'])) { ?>
+
+        <div class="alert alert-success alert-dismissable">
+            <i class="fa fa-check"> </i>
+            <button type="button" class="close" data-dismiss="alert">  � </button>
+
+        <?php echo $_COOKIE['success'] ?>
+        </div>  <?php }  ?>
+
+
+    <div id="my_table">
+
+        <div style="text-align:center; font-weight:bold; font-size:18px;">
+
+<?php
+
+switch ($this->status) {
+
+    case '0': echo "Voucher : Raised";
+
+        break;
+
+    case '1': echo "Voucher : Pending Accounts Verification";
+
+        break;
+
+    case '12': echo "Voucher : Pending for Payment";
+
+        break;
+
+    case '123': echo "Voucher : Pending for Payment Confirmation";
+
+        break;
+
+    case '2': echo "Voucher : Paid";
+
+        break;
+
+    case '3': echo "Voucher : Raised For Correction";
+
+        break;
+
+    case '4': echo "Voucher : Deleted";
+
+        break;
+
+    // case '5': echo "Voucher : Urgent";
+
+    //     break;
+
+    case '6': echo "Voucher : Partial Payment";
+
+        break;
+
+}
+
+?>
+
+        </div><br>
+
+
+
+        <div class="col-xs-12 text-center">
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/0" class="btn <?php if ($this->status == '0') echo "btn-info";
+
+            else echo "btn-default"; ?>">Raised</a>
+
+         <!--   <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/5" class="btn <?php if ($this->status == '5') echo "btn-info";
+
+            else echo "btn-default"; ?>">Urgent</a> -->
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/1" class="btn <?php if ($this->status == '1') echo "btn-info";
+
+            else echo "btn-default"; ?>">Pending Accounts Verification</a>
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/12" class="btn <?php if ($this->status == '12') echo "btn-info";
+
+            else echo "btn-default"; ?>">Pending for Payment (Send by Operation Team)</a>
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/123" class="btn <?php if ($this->status == '123') echo "btn-info";
+
+            else echo "btn-default"; ?>">Pending for Payment Confirmation</a>
+
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/6" class="btn <?php if ($this->status == '6') echo "btn-info";
+
+            else echo "btn-default"; ?>">Partial Payment</a>
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/2" class="btn <?php if ($this->status == '2') echo "btn-info";
+
+            else echo "btn-default"; ?>">Paid</a>
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/3" class="btn <?php if ($this->status == '3') echo "btn-info";
+
+            else echo "btn-default"; ?>">Raised For Correction</a>
+
+            <a href="/businesstaxivaxi/accounts/outflow/taxis/show-all-vouchers/4" class="btn <?php if ($this->status == '4') echo "btn-info";
+
+            else echo "btn-default"; ?>">Deleted</a>
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+        <br/>
+
+        <hr/>
+
+
+
+
+
+        <div class="col-xs-12 text-center">
+
+            <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Bill Amount : <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_bill_amount'], 2); ?></span>
+
+            <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Adjustment / Deduction Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_adj_dedu_amount'], 2); ?></span>
+
+            <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> TDS: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_tds'], 2); ?></span>
+
+            <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> GST: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_gst'], 2); ?></span>
+
+            <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Net Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_net_amount'], 2); ?></span>
+
+
+
+<?php
+
+if ($this->status == '6')
+
+    echo '<span class="btn btn-primary" style="font-size: 12pt; font-weight :bold;"> Total Paid Amount: ' . number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_voucher_paid_amount'], 2) . '</span> <span class="btn btn-primary" style="font-size: 12pt; font-weight :bold;"> Total Remaining Amount: ' . number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_voucher_remaining_amount'], 2) . '</span>'
+
+    ?>
+
+
+
+        </div>
+
+  <br>
+
+
+    <?php if (($this->status == '123' ) && ($_SESSION['taxivaxi_user_id'] == '103' || $_SESSION['taxivaxi_user_id'] == '8' || $_SESSION['taxivaxi_user_id'] == '154' )){ ?>
+    
+    
+        <form action="/taxivaxi/download-voucher-pending-payments" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+            <button type="submit" style="float:right;margin-left:5px" class="btn btn-primary" >Export</button>
+          
+        </form>
+     
+        
+    <?php }?>
+
+
+  <br>
+
+        <div style="text-align:right; float: right;">
+
+            <a href="#" data-toggle="modal" data-target="#modalDownloadVoucherReport">
+
+                <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp; Download </button>
+
+            </a>
+
+        </div>
+
+
+
+        <div class="voucher-action-toolbar">
+            <?php if($_SESSION['taxivaxi_user_id']=='103') { ?>
+            <a href="#"  data-toggle="modal" data-target="#modalCreatevoucher">
+
+                <button class="btn btn-success"><i class="fa fa-plus"></i>&nbsp;&nbsp;&nbsp;Create New Vouchers &nbsp;&nbsp;&nbsp;</button>
+
+            </a>
+            <?php } ?>
+            <?php if ($canBulkMoveToPending) { ?>
+                <div class="bulk-voucher-toolbar" style="margin-left:0px">
+                    <button type="button" class="btn btn-primary" id="open_bulk_pending_modal" disabled>
+                        Move to Pending for Payment Confirmation
+                    </button>
+                </div>
+            <?php } ?>
+      
+            <?php if($_SESSION['taxivaxi_user_id']==103){ ?>
+                      <button type="button" class="btn btn-warning" id="show_advance_reconciliation_mismatch">
+                Reconciliation
+            </button>
+            <?php } ?>
+
+        </div>
+
+        <br>
+
+
+        <div class="row" style="padding-top:30px">
+
+            <div class="col-xs-12">
+
+                <div class="box">
+
+                    <div class="box-header">
+
+                        <h3 class="box-title"></h3>
+
+                    </div>
+
+
+
+                    <div class="box-body table-responsive no-padding">
+
+                        <table class="table table-striped table-bordered datatable" id="table_voucher">
+
+                            <thead>
+
+                               <tr style="width:100%; font-size:11px">
+                                    <?php if ($canBulkMoveToPending) { ?>
+                                        <th><input type="checkbox" id="select_all_pending_vouchers"></th>
+                                    <?php } ?>
+
+                                    <th>Voucher ID</th>
+
+                                    
+                                    <?php if ($this->status == '2' || $this->status == '12') { ?>
+                                      <th>Voucher Breakdown</th>
+                                    <?php } ?>
+
+                                    <th>Vendor Name</th>
+                                    
+                                    <th>Vendor Account Details</th>
+                                    <th>Vendor PAN No</th>
+                                    
+                                    <th>QR Code</th>
+
+                                    <th>Service Type</th>
+
+                                    <th>Payment Type</th>
+
+                                    <th>Bill Amount</th>
+
+                                    <th>Bill Number</th>
+
+                                    <th>Advance Amount</th>
+                                    
+                                    <th>Gross Advance Amount</th>
+                                    
+                                    <th>Adjest/Deduction Amount</th>
+                                    
+                                     <th>Advance Breakdown</th>
+
+                                    <th>GST</th>
+
+                                    <th>TDS</th>
+
+                                    <th>Net Amount</th>
+
+
+
+<?php
+
+if ($this->status == '6')
+
+    echo '<th>Paid Amount</th> <th>Remaining Amount</th>'
+
+    ?>
+
+
+
+                                    <th>Remark</th>
+                              
+                                    <th>Usage Approve Status</th>
+                              
+                                    
+                                    <th>Remark2</th>
+
+                                    <th>Approval File</th>
+
+                                    <th>Calculation File</th>
+
+                                    <th>Billdoc File</th>
+
+
+
+                                    <th>Status</th>
+                                    
+                                    
+
+                                    <th>Date & Time </th>
+                                    <?php if($_SESSION['taxivaxi_user_id'] == '103'){ ?>
+                                    <th>Remove Booking </th>
+                                    <?php } ?>
+
+                                    <th>Action</th>
+
+                                    <th>Details</th>
+
+                                </tr>
+
+                            </thead>
+
+
+
+                            <tbody>
+
+
+
+
+
+
+
+<?php
+
+$voucherReconciliationRows = array();
+
+for ($i = 0; $i < $vouchersCount; $i++) {
+
+    $voucher = $vouchersData['response']['vouchers'][$i];
+    $bookingAdvanceAmount = isset($voucher['booking_advance_amount']) ? floatval($voucher['booking_advance_amount']) : 0;
+    $bookingGrossAdvanceAmount = isset($voucher['booking_gross_advance_amount']) ? floatval($voucher['booking_gross_advance_amount']) : 0;
+    $voucherAdvanceAmount = isset($voucher['advance_amount']) ? floatval($voucher['advance_amount']) : 0;
+    $voucherGrossAdvanceAmount = isset($voucher['gross_advance_amount']) ? floatval($voucher['gross_advance_amount']) : 0;
+    $voucherNetAmount = isset($voucher['net_amount']) ? floatval($voucher['net_amount']) : 0;
+    $voucherBillAmount = isset($voucher['bill_amount']) ? floatval($voucher['bill_amount']) : 0;
+    $voucherGstAmount = isset($voucher['gst']) ? floatval($voucher['gst']) : 0;
+    $voucherTdsAmount = isset($voucher['tds']) ? floatval($voucher['tds']) : 0;
+    $voucherAdjustmentAmount = isset($voucher['adj_dedu_amount']) ? floatval($voucher['adj_dedu_amount']) : 0;
+    $bookingBillAmount = isset($voucher['booking_bill_amount']) ? floatval($voucher['booking_bill_amount']) : 0;
+    $bookingGstAmount = isset($voucher['booking_gst']) ? floatval($voucher['booking_gst']) : 0;
+    $bookingAdjustmentAmount = isset($voucher['booking_adjustment_amount']) ? floatval($voucher['booking_adjustment_amount']) : 0;
+    $reconciledBookingCount = isset($voucher['reconciled_booking_count']) ? intval($voucher['reconciled_booking_count']) : 0;
+    $tdsRateForVoucher = getOpTdsRate(isset($voucher['pan_no']) ? $voucher['pan_no'] : '');
+    $voucherCreatedDate = !empty($voucher['created']) ? substr($voucher['created'], 0, 10) : '';
+    $isGrossAdvanceFeatureLiveForVoucher = ($voucherCreatedDate >= '2026-03-01');
+    $voucherAdvanceTotalForReconciliation = ($voucher['payment_type'] == "1")
+            ? ($voucherBillAmount > 0 ? $voucherBillAmount : $voucherNetAmount)
+            : $voucherAdvanceAmount;
+    $isGrossAdvanceFallbackAtCreation = ($voucherGrossAdvanceAmount > 0
+            && $voucherAdvanceTotalForReconciliation > 0
+            && abs(round($voucherGrossAdvanceAmount - $voucherAdvanceTotalForReconciliation, 2)) <= 1);
+    $wasPanAvailableAtVoucherCreation = ($isGrossAdvanceFeatureLiveForVoucher
+            && !$isGrossAdvanceFallbackAtCreation
+            && $tdsRateForVoucher !== null);
+    $calculatedGrossAdvanceAmount = $wasPanAvailableAtVoucherCreation ? calcGrossAdvance($bookingAdvanceAmount, $tdsRateForVoucher) : $voucherGrossAdvanceAmount;
+    $expectedGrossAdvanceAmount = $calculatedGrossAdvanceAmount;
+    $expectedAdvanceDeductionAmount = $isGrossAdvanceFeatureLiveForVoucher ? $expectedGrossAdvanceAmount : $bookingAdvanceAmount;
+    $isPanBasedGrossAdvance = ($wasPanAvailableAtVoucherCreation
+            && $bookingAdvanceAmount > 0
+            && $expectedGrossAdvanceAmount > $bookingAdvanceAmount);
+    $reconLabel = 'N/A';
+    $reconType = '';
+    $reconReason = '';
+    $reconNextCheck = '';
+    $reconVoucherValue = '';
+    $reconBookingValue = '';
+    $grossAdvanceNote = $isPanBasedGrossAdvance ? '' : ($isGrossAdvanceFeatureLiveForVoucher ? ' (PAN not available at voucher creation/fallback)' : '');
+
+    if ($voucher['service_type'] == 'Taxi') {
+        if ($voucher['payment_type'] == "1") {
+            $voucherAdvanceTotal = $voucherAdvanceTotalForReconciliation;
+            $advanceDifference = round($voucherAdvanceTotal - $bookingAdvanceAmount, 2);
+            $grossDifference = $isGrossAdvanceFeatureLiveForVoucher ? round($voucherGrossAdvanceAmount - $expectedGrossAdvanceAmount, 2) : 0;
+
+            if ($bookingAdvanceAmount <= 0) {
+                $reconLabel = 'Mismatch';
+            } elseif (abs($advanceDifference) <= 1 && abs($grossDifference) <= 1) {
+                $reconLabel = 'Matched';
+            } else {
+                $reconLabel = 'Mismatch';
+            }
+
+            if ($reconLabel != 'N/A') {
+                $reconType = 'Advance';
+                $reconReason = $bookingAdvanceAmount <= 0 ? 'Booking advance details missing' : ($reconLabel == 'Mismatch' ? 'Advance amount mismatch' : 'Matched');
+                $reconNextCheck = $bookingAdvanceAmount <= 0 ? 'Check booking advance entry against this voucher.' : ($reconLabel == 'Mismatch' ? 'Check voucher advance amount against booking advance and gross advance fallback/PAN based gross advance.' : 'No action required.');
+                $reconVoucherValue = 'Advance: ' . number_format($voucherAdvanceTotal, 2, '.', '') .
+                        ', Gross: ' . number_format($voucherGrossAdvanceAmount, 2, '.', '');
+                $reconBookingValue = 'Advance: ' . number_format($bookingAdvanceAmount, 2, '.', '') .
+                        ', Gross: ' . number_format($expectedGrossAdvanceAmount, 2, '.', '') . $grossAdvanceNote;
+            }
+        } elseif ($voucher['payment_type'] == "0") {
+            $expectedBillAmount = $bookingBillAmount;
+            $expectedGstAmount = $bookingGstAmount;
+            $expectedAdjustmentAmount = $bookingAdjustmentAmount;
+            $expectedTdsBaseAmount = $isPanBasedGrossAdvance ? ($expectedBillAmount - $expectedGrossAdvanceAmount) : $expectedBillAmount;
+            $expectedTdsAmount = ($tdsRateForVoucher === null || $expectedTdsBaseAmount <= 0) ? 0 : round($expectedTdsBaseAmount * $tdsRateForVoucher / 100);
+            $expectedNetAmount = round($expectedBillAmount + $expectedGstAmount - $expectedAdjustmentAmount - $expectedAdvanceDeductionAmount - $expectedTdsAmount, 2);
+            $billMismatchFields = array();
+
+            if ($reconciledBookingCount <= 0) {
+                $billMismatchFields[] = 'approved booking invoice details missing';
+            } else {
+                if (abs(round($voucherBillAmount - $expectedBillAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'bill amount';
+                }
+                if (abs(round($voucherGstAmount - $expectedGstAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'GST';
+                }
+                if (abs(round($voucherAdjustmentAmount - $expectedAdjustmentAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'adjustment';
+                }
+                if ($isGrossAdvanceFeatureLiveForVoucher && abs(round($voucherGrossAdvanceAmount - $expectedGrossAdvanceAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'gross advance';
+                }
+                if (!$isGrossAdvanceFeatureLiveForVoucher && abs(round($voucherAdvanceAmount - $bookingAdvanceAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'advance';
+                }
+                if (abs(round($voucherTdsAmount - $expectedTdsAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'TDS';
+                }
+                if (abs(round($voucherNetAmount - $expectedNetAmount, 2)) > 1) {
+                    $billMismatchFields[] = 'net amount';
+                }
+            }
+
+            $reconLabel = empty($billMismatchFields) ? 'Matched' : 'Mismatch';
+            $reconType = 'Bill Payment';
+            $reconReason = $reconLabel == 'Mismatch' ? 'Mismatch in ' . implode(', ', $billMismatchFields) : 'Matched';
+            $reconNextCheck = $reconLabel == 'Mismatch' ? 'Check approved operator invoice values used while creating bill payment voucher.' : 'No action required.';
+            $reconVoucherValue = 'Bill: ' . number_format($voucherBillAmount, 2, '.', '') .
+                    ', GST: ' . number_format($voucherGstAmount, 2, '.', '') .
+                    ', Adj: ' . number_format($voucherAdjustmentAmount, 2, '.', '') .
+                    ', Gross Adv: ' . number_format($voucherGrossAdvanceAmount, 2, '.', '') .
+                    ', TDS: ' . number_format($voucherTdsAmount, 2, '.', '') .
+                    ', Net: ' . number_format($voucherNetAmount, 2, '.', '');
+            $reconBookingValue = 'Bill: ' . number_format($expectedBillAmount, 2, '.', '') .
+                    ', GST: ' . number_format($expectedGstAmount, 2, '.', '') .
+                    ', Adj: ' . number_format($expectedAdjustmentAmount, 2, '.', '') .
+                    ', Gross Adv: ' . number_format($expectedGrossAdvanceAmount, 2, '.', '') . $grossAdvanceNote .
+                    ', TDS: ' . number_format($expectedTdsAmount, 2, '.', '') .
+                    ', Net: ' . number_format($expectedNetAmount, 2, '.', '');
+        }
+    }
+
+    if ($reconLabel != 'N/A') {
+        $voucherReconciliationRows[] = array(
+            'voucher_id' => 'VCH-' . $voucher['service_type'] . '-' . $voucher['id'],
+            'voucher_status' => isset($voucher['voucher_status']) ? (string) $voucher['voucher_status'] : '',
+            'status' => $reconLabel,
+            'type' => $reconType,
+            'reason' => $reconReason,
+            'next_check' => $reconNextCheck,
+            'voucher_value' => $reconVoucherValue,
+            'booking_value' => $reconBookingValue,
+        );
+    }
+
+    ?>
+
+                                   <tr style="font-size:11px;" class="my_row" id="<?php echo $vouchersData['response']['vouchers'][$i]['id'] ?>">
+    <?php if ($canBulkMoveToPending) { ?>
+    <td>
+        <input
+            type="checkbox"
+            class="bulk-pending-checkbox"
+            value="<?php echo $voucher['id']; ?>"
+            data-voucher-label="<?php echo 'VCH-' . $voucher['service_type'] . '-' . $voucher['id']; ?>">
+    </td>
+    <?php } ?>
+
+     <?php if ($voucher['service_type'] == 'Taxi' && $voucher['payment_type'] == "1") { ?>
+
+                                        <td style="text-transform:uppercase;">
+                                            <a
+                                                href="<?php echo BASE_URL_API ?>paymentvoucher/getAdvancePyamentBreakDownInFile?voucher_id=<?php echo $voucher['id']; ?>">
+                                                <?php echo 'VCH-' . $voucher['service_type'] . '-' . $voucher['id']; ?>
+                                            </a>
+                                        </td>
+                                        <?php if ($this->status == '2' || $this->status == '12') { ?>
+                                         <td></td>
+                                         <?php } ?>
+                                        <?php } else if($voucher['service_type'] == 'Taxi' && $voucher['payment_type'] == "0") { ?>
+                                        <td style="text-transform:uppercase;">
+                                            <a
+                                                href="<?php echo BASE_URL_API ?>paymentvoucher/getBillPyamentBreakDownInFile?voucher_id=<?php echo $voucher['id']; ?>">
+                                                <?php echo 'VCH-' . $voucher['service_type'] . '-' . $voucher['id']; ?> (As per Paid)  
+                                            </a>
+                                        </td>
+                                        <?php if ($this->status == '2' || $this->status == '12') { ?>
+                                        <td style="">
+                                            <a
+                                                href="<?php echo BASE_URL_API ?>paymentvoucher/getVoucherBookingsInFile?voucher_id=<?php echo $voucher['id']; ?>">
+                                               Download Booking Details (As per Vendor)
+                                            </a>
+                                        </td>
+                                        <?php } ?>
+                                        <?php } else {?>
+                                        <td style="text-transform:uppercase;">
+                                            <?php echo 'VCH-' . $voucher['service_type'] . '-' . $voucher['id']; ?></td>
+                                        <?php } ?>
+
+                                        <td><?php
+
+                                            if ($voucher['vendor_id'] == '0') {
+
+
+
+                                                echo $voucher['voucher_vendor_name'];
+
+                                            } else {
+
+
+
+                                                if ($voucher['service_type'] == 'Taxi') {
+
+                                                    echo $voucher['operator_name'];
+
+                                                } elseif ($voucher['service_type'] == 'WaterBottle') {
+
+                                                    echo $voucher['water_bottel_vendor_name'];
+
+                                                } elseif ($voucher['service_type'] == 'Meals') {
+
+                                                    echo $voucher['meal_vendor_name'];
+
+                                                } elseif ($voucher['service_type'] == 'Bus') {
+
+                                                    echo $voucher['bus_vendor_name'];
+
+                                                } elseif ($voucher['service_type'] == 'Flight') {
+
+                                                    echo $voucher['flight_vendor_name'];
+
+                                                } elseif ($voucher['service_type'] == 'Train') {
+
+                                                    echo $voucher['train_vendor_name'];
+
+                                                } elseif ($voucher['service_type'] == 'Hotel') {
+
+                                                    echo $voucher['hotel_vendor_name'];
+
+                                                } else {
+
+                                                    echo $voucher['vendor_name'];
+
+                                                }
+
+                                            }
+
+                                            ?></td>
+
+
+                                        <td>
+                                            <?php 
+                                            if ($voucher['service_type'] == 'Taxi') {
+                                                if (!empty($voucher['op_beneficiary_name'])) {
+                                                    echo $voucher['op_beneficiary_name'] . " | <br>";
+                                                }
+                                                if (!empty($voucher['op_beneficiary_account_no'])) {
+                                                    echo $voucher['op_beneficiary_account_no'] . " | <br>";
+                                                }
+                                                if (!empty($voucher['op_bank_name'])) {
+                                                    echo $voucher['op_bank_name'] . " | <br>";
+                                                }
+                                                if (!empty($voucher['op_ifsc_code'])) {
+                                                    echo $voucher['op_ifsc_code'];
+                                                }
+                                            }
+                                            ?>
+                                        </td>
+                                        
+                                        <td>
+                                            <?php 
+                                            if ($voucher['service_type'] == 'Taxi') {
+                                                if (!empty($voucher['pan_no'])) {
+                                                    echo $voucher['pan_no'];
+                                                }
+                                               
+                                            }
+                                            ?>
+                                        </td>
+                                        
+                                        <td>
+                                            <img style="width: 120px" src="<?php echo $voucher['qr_code'] ?>" />
+                                        </td>
+
+
+                                        <td style="text-transform:uppercase;"><?php echo $voucher['service_type']; ?></td>
+
+                                        <td><?php
+
+                                            if ($voucher['payment_type'] == "0") {
+
+                                                echo 'Bill Payment';
+
+                                            } elseif ($voucher['payment_type'] == "1") {
+
+                                                echo 'Advance';
+
+                                            } elseif ($voucher['payment_type'] == "2") {
+
+                                                echo 'Recharge';
+
+                                            } elseif ($voucher['payment_type'] == "3") {
+
+                                                echo 'Reimbursement';
+
+                                            } else {
+
+                                                echo 'Other';
+
+                                            }
+
+                                            ?></td>
+
+                                        <td><?php echo $voucher['bill_amount']; ?></td>
+
+                                        <td><?php if ($voucher['payment_type'] == "0") {
+                               
+                                        if ($voucher['created'] >= '2025-03-05') { 
+                                            if(!empty($voucher['voucher_bill_number']) )
+                                            {
+                                             $billNumbersString = $voucher['voucher_bill_number'];
+
+                                            $billNumbersString = preg_replace('/[\s,]+/', ',', $billNumbersString); 
+                                            
+                                            $billNumbers = explode(',', $billNumbersString); 
+                                            
+                                            $billNumbers = array_map('trim', $billNumbers); 
+                                            $billNumbers = array_filter($billNumbers); 
+                                            $billNumbers = array_unique($billNumbers); 
+                                            
+                                            echo implode(', ', $billNumbers);
+                                            }
+                                             else
+                                            echo $voucher['bill_numbers'];
+                                         
+                                            } else { 
+                                                $billNumbersString = $voucher['voucher_bill_number'];
+
+                                                $billNumbersString = preg_replace('/[\s,]+/', ',', $billNumbersString); 
+                                                
+                                                $billNumbers = explode(',', $billNumbersString); 
+                                                
+                                                $billNumbers = array_map('trim', $billNumbers); 
+                                                $billNumbers = array_filter($billNumbers); 
+                                                $billNumbers = array_unique($billNumbers); 
+                                                
+                                                echo implode(', ', $billNumbers);
+                                        } 
+                                        } ?></td>
+
+
+
+                                        <td><?php
+
+                                            echo $voucher['advance_amount'];
+
+                                            ?></td>
+                                            <td><?php
+                                                    echo $voucher['gross_advance_amount'];
+                                            // echo number_format(calcGrossAdvance($voucher['advance_amount'], getOpTdsRate($voucher['pan_no'] ?? '')), 2, '.', '');
+
+                                            ?></td>
+                                            
+                                            <td><?php  if ($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+
+                                                echo'N/A';
+
+                                            else echo $voucher['adj_dedu_amount']; ?></td>
+
+                                    <?php if ($voucher['service_type'] == 'Taxi' && $voucher['payment_type'] == "1" ) { ?>
+                                        <td style="">
+                                            <a
+                                                href="<?php echo BASE_URL_API ?>paymentvoucher/getAdvanceBreakDownAginstVoucherInFile?voucher_id=<?php echo $voucher['id']; ?>">
+                                                View
+                                            </a>
+                                        </td>
+                                        <?php } else { ?>
+                                        <td></td>
+                                    <?php } ?>
+
+                                        <td><?php
+
+                                        if ($voucher['gst'] == '0' && $voucher['payment_type'] == "1")
+
+                                            echo'N/A';
+
+                                        else
+
+                                            echo $voucher['gst'];
+
+                                        ?></td>
+
+
+
+                                        <td><?php
+
+                                        if ($voucher['tds'] == '0' && $voucher['payment_type'] == "1")
+
+                                            echo'N/A';
+
+                                        else
+
+                                            echo $voucher['tds'];
+
+                                        ?></td>
+
+                                        <td><?php echo $voucher['net_amount'] ?></td>
+
+
+
+                                            <?php if ($this->status == '6') {
+
+                                                ?>
+
+                                            <td><?php echo $voucher['voucher_paid_amount'] ?></td>
+
+                                            <td><?php echo $voucher['voucher_remaining_amount'] ?></td>
+
+                                            <?php }
+
+                                            ?>
+
+
+                                        <td style="max-width: 383px; overflow-wrap: break-word;">
+                                            <?php echo $voucher['remarks']; ?>
+                                        </td>
+                                 
+                                        <td>
+                                            <?php echo $voucher['voucher_booking_approve_status']; ?>
+                                        </td>
+                                       
+                                        <td style="max-width: 383px; overflow-wrap: break-word;">
+                                            <?php if(empty($voucher['remark_by_account_team'])) echo 'NA'; echo $voucher['remark_by_account_team']; ?>
+                                        </td>
+
+                                        <td><?php if (!empty($voucher['approval_file'])) { ?> <a href="<?php echo $voucher['approval_file']; ?>" target="_blank" >Download</a><?php } else echo 'N/A' ?></td>
+
+                                        <td><?php if (!empty($voucher['calculation_file'])) { ?> <a href="<?php echo $voucher['calculation_file']; ?>" target="_blank" >Download</a><?php } else echo 'N/A' ?></td>
+
+                                        <td><?php if (!empty($voucher['billdoc_file'])) { ?> <a href="<?php echo $voucher['billdoc_file']; ?>" target="_blank" >Download</a><?php } else echo 'N/A' ?></td>
+
+
+
+                                        <td><?php
+
+                                            if ($voucher['voucher_status'] == '0')
+
+                                                echo 'Raised' . "<br/> By :(" . $voucher['raised_by_name'] . ' )';
+
+                                            elseif ($voucher['voucher_status'] == '1')
+
+                                                echo 'Pending Accounts Verification' . "<br/> Accept By :(" . $voucher['voucher_approved_by_name'] . ' )';
+
+                                            elseif ($voucher['voucher_status'] == '12')
+
+                                                echo 'Pending for Payment' . "<br/> Accept By :(" . $voucher['account_approved_by_name'] . ' )';
+
+                                            elseif ($voucher['voucher_status'] == '123')
+
+                                                echo 'Pending for Payment Confirmation' . "<br/> Accept By :(" . $voucher['approved_level2_by_name'] . ' )';
+
+                                            elseif ($voucher['voucher_status'] == '2') {
+
+                                                echo 'Paid';
+                                                if (!empty($voucherPaymentFilesByVoucherId[$voucher['id']])) {
+                                                    foreach ($voucherPaymentFilesByVoucherId[$voucher['id']] as $paymentVoucherFile) {
+                                                        echo '<br/> <a href="' . $paymentVoucherFile . '" target="_blank" >Download</a> <br/>';
+                                                    }
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '3') {
+
+                                                echo'Raised For Correction' . "<br/> Rejected By :(" . $voucher['voucher_reject_name'] . ' )' . '<br/> Reason : <b>' . $voucher['voucher_reject_reason'] . '</b><br>';
+
+
+
+                                                if (!empty($voucher['reject_doc_file_name'])) {
+
+                                                    echo '<a href="' . $voucher['reject_doc_file_name'] . '" target="_blank" >Download</a>';
+
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '5')
+
+                                                echo'Urgent' . "<br/> Raised By :(" . $voucher['raised_by_name'] . ' )';
+
+                                            elseif ($voucher['voucher_status'] == '6') {
+
+                                                echo 'Partial Payment';
+                                                if (!empty($voucherPaymentFilesByVoucherId[$voucher['id']])) {
+                                                    foreach ($voucherPaymentFilesByVoucherId[$voucher['id']] as $paymentVoucherFile) {
+                                                        echo '<br/><a href="' . $paymentVoucherFile . '" target="_blank" >Download</a> <br/>';
+                                                    }
+                                                }
+
+                                            } else
+
+                                                echo'Deleted' . "<br/> By :(" . $voucher['voucher_delete_name'] . ' )' . '<br/> Reason : <b>' . $voucher['voucher_delete_reason'] . '</b>';
+
+                                            ?></td>
+
+
+                                        
+                                        
+                                        <?php
+
+                                        if ($this->status == '0')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['created'])) . ' </td>';
+
+                                        elseif ($this->status == '1')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['approved_date'])) . ' </td>';
+
+                                        elseif ($this->status == '12')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['voucher_account_approved_date'])) . ' </td>';
+
+                                        elseif ($this->status == '123')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['voucher_approved_level2_date'])) . ' </td>';
+
+                                        elseif ($this->status == '2')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['payment_status_updated_date'])) . ' </td>';
+
+                                        elseif ($this->status == '3')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['voucher_reject_date'])) . ' </td>';
+
+                                        elseif ($this->status == '4')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['voucher_delete_date'])) . ' </td>';
+
+                                        elseif ($this->status == '5')
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['created'])) . ' </td>';
+
+                                        else
+
+                                            echo '<td> ' . date('d-m-Y H:i', strtotime($voucher['payment_status_updated_date'])) . ' </td>';
+
+                                        ?>
+                                        <?php if($_SESSION['taxivaxi_user_id'] == '103'){ ?>
+                                         <td><a href="/businesstaxivaxi/getVoucherBookings/<?php echo $voucher['id'] ?>" target=_blank>Remove Boooking</a></td>
+                                        <?php } ?>
+                                        <td>
+
+                                            <?php
+
+                                            if ($voucher['voucher_status'] == '123' || $voucher['voucher_status'] == '6') {
+
+                                                if ($_SESSION['has_voucher_payment_access'] == '1') {
+
+                                                    ?>
+
+                                                    <a  href="#" id="todolink"  class="btn btn-warning" data-toggle="modal"  data-target="#modalPaymentvoucher"  data-voucher_id="<?php echo $voucher['id']; ?>" data-bill_amount="<?php echo $voucher['bill_amount']; ?>" data-adj_dedu_amount="<?php echo $voucher['adj_dedu_amount']; ?>" data-tds="<?php echo $voucher['tds']; ?>" data-gst="<?php echo $voucher['gst']; ?>" data-net_amount="<?php echo $voucher['net_amount']; ?>" data-paid_amount="<?php echo $voucher['voucher_paid_amount']; ?>" data-remaining_amount="<?php echo $voucher['voucher_remaining_amount']; ?>" data-remarks="<?php echo $voucher['remarks']; ?>" data-payment_type="<?php echo $voucher['payment_type']; ?>" data-voucher_status="<?php echo $voucher['voucher_status']; ?>" data-pan_no="<?php echo !empty($voucher['pan_no']) ? $voucher['pan_no'] : ''; ?>" <?php if (!empty($voucher['voucher_bill_no'])) { ?> data-billno="<?php echo $voucher['voucher_bill_no']; ?>" <?php } ?>>Pay</a>
+                                                    <?php
+
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '0') {
+
+
+
+                                                if ($_SESSION['has_voucher_approval_access'] == '1') {
+
+                                                    ?>  
+
+                                                    <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="1"><i class="glyphicon glyphicon-ok icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="3" data-previous_status="0"><i class="glyphicon glyphicon-remove icon-green"></i></a> &nbsp;&nbsp;
+
+                                                    <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="4" data-previous_status="0"><i class="glyphicon glyphicon-trash"></i></a>
+
+                                                    <?php
+
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '1') {
+
+                                                if ($_SESSION['has_voucher_payment_access'] == '1') {
+
+                                                    ?>  
+
+                                                    <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="12"><i class="glyphicon glyphicon-ok icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="3" data-previous_status="1"><i class="glyphicon glyphicon-remove icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="4" data-previous_status="1"><i class="glyphicon glyphicon-trash"></i></a>
+
+                                                    <?php
+
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '12') {
+
+                                                if ($_SESSION['has_voucher_approval_access'] == '1') {
+
+                                                    ?>  
+
+                                                    <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="123"><i class="glyphicon glyphicon-ok icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="3" data-previous_status="12"><i class="glyphicon glyphicon-remove icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="4" data-previous_status="12"><i class="glyphicon glyphicon-trash"></i></a>
+
+                                                    <?php
+
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '5') {
+
+                                                if ($_SESSION['has_voucher_approval_access'] == '1') {
+
+                                                    ?>  
+
+                                                    <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="1"><i class="glyphicon glyphicon-ok icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="3" data-previous_status="5"><i class="glyphicon glyphicon-remove icon-green"></i></a> &nbsp;&nbsp; <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="4" data-previous_status="5"><i class="glyphicon glyphicon-trash"></i></a>
+
+                                                    <?php
+
+                                                }
+
+                                            } elseif ($voucher['voucher_status'] == '3') {
+
+                                                ?>  
+
+                                                <a href="#" data-toggle="modal" data-target="#voucher_change_status" data-voucher_id="<?php echo $voucher['id']; ?>" data-status="4" data-previous_status="3"><i class="glyphicon glyphicon-trash"></i></a>
+
+                                              <?php }  elseif ($voucher['voucher_status'] == '4' && $voucher['service_type'] == 'Taxi' && $voucher['payment_type']=='0') { ?>  
+
+                                                <!--<a href="#" data-toggle="modal" data-target="#voucher_undo" data-voucher_id="<?php echo $voucher['id']; ?>" data-payment_type="<?php echo $voucher['payment_type']; ?>">Undo</a>-->
+
+
+                                <?php } else {  }  ?>
+
+                                        </td>
+
+
+
+                                        <td><a href="/businesstaxivaxi/accounts/outflow/taxis/show-vouchers-details/<?php echo $voucher['id']; ?>">  <i class="glyphicon glyphicon-search icon-white"></i>  &nbsp;&nbsp; </a>  <?php
+
+                                        if ($_SESSION['has_voucher_approval_access'] == '1') {
+
+                                            if ($voucher['voucher_status'] == "3" || $voucher['voucher_status'] == "0" || $voucher['voucher_status'] == "5") {
+
+                                                ?><a  href="#" id="todolink" data-toggle="modal" 
+
+                                                        data-target="#modalCreatevoucher" data-voucher_reference_no="<?php echo $voucher['voucher_reference_no']; ?>" data-voucher_id="<?php echo $voucher['id']; ?>" data-voucher_type="<?php echo $voucher['voucher_type']; ?>" data-service_type="<?php echo $voucher['service_type']; ?>" data-vendor_id="<?php echo $voucher['vendor_id']; ?>" data-vendor_name="<?php echo ($voucher['service_type'] == 'Taxi' && $voucher['vendor_id'] != '0' && !empty($voucher['operator_name'])) ? $voucher['operator_name'] : $voucher['vendor_name']; ?>" data-beneficiary_name="<?php echo $voucher['beneficiary_name']; ?>" data-account_number="<?php echo $voucher['account_number']; ?>" data-bank_name="<?php echo $voucher['bank_name']; ?>" data-bank_ifsc_code="<?php echo $voucher['bank_ifsc_code']; ?>" data-bill_amount="<?php echo $voucher['bill_amount']; ?>"
+
+                                                        data-approval_file="<?php echo $voucher['approval_file']; ?>" data-calculation_file="<?php echo $voucher['calculation_file']; ?>" data-billdoc_file="<?php echo $voucher['billdoc_file']; ?>" data-adj_dedu_amount="<?php echo $voucher['adj_dedu_amount']; ?>" 
+
+                                                        data-tds="<?php echo $voucher['tds']; ?>" data-gst="<?php echo $voucher['gst']; ?>" data-net_amount="<?php echo $voucher['net_amount']; ?>" data-advance_amount="<?php echo $voucher['advance_amount']; ?>" data-gross_advance_amount="<?php echo $voucher['gross_advance_amount']; ?>"
+
+                                                        data-booking_advance_amount="<?php echo number_format($bookingAdvanceAmount, 2, '.', ''); ?>" data-booking_gross_advance_amount="<?php echo number_format($expectedGrossAdvanceAmount, 2, '.', ''); ?>" data-advance_reconciliation_status="<?php echo $reconLabel; ?>"
+
+                                                        data-remarks="<?php echo $voucher['remarks']; ?>" data-remarks2="<?php echo $voucher['remark_by_account_team']; ?>" data-payment_type="<?php echo $voucher['payment_type']; ?>" data-pan_no="<?php echo !empty($voucher['pan_no']) ? $voucher['pan_no'] : ''; ?>" <?php if (!empty($voucher['voucher_bill_number'])) { ?> data-billno="<?php echo $voucher['voucher_bill_number']; ?>" <?php } ?> data-previous_status="<?php echo $voucher['voucher_previous_status']; ?>" data-op_qr_code="<?php echo $voucher['qr_code']; ?>"> <i class="glyphicon glyphicon-pencil"></i>   </a> <?php }
+
+                        } ?> </td>
+
+                                    </tr>
+
+
+
+    <?php }
+
+?>
+
+                            </tbody>
+
+
+
+                        </table>
+
+                    </div>
+
+
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+    </div>
+
+
+
+    <script>
+
+
+
+        var isCreateTdsManuallyEdited = false;
+        var currentVoucherStatus = '<?php echo $this->status; ?>';
+        var currentSectionVoucherCount = <?php echo (int) $vouchersCount; ?>;
+        var voucherReconciliationRows = <?php echo json_encode($voucherReconciliationRows); ?>;
+
+        function renderAdvanceReconciliation(serviceType, paymentType, voucherBillAmount, voucherNetAmount, voucherAdvanceAmount, voucherGrossAdvanceAmount, bookingAdvanceAmount, bookingGrossAdvanceAmount) {
+            var $row = $("#advance_reconciliation_row");
+            var $status = $("#advance_reconciliation_status");
+            var $details = $("#advance_reconciliation_details");
+
+            if (serviceType !== 'Taxi' || (parseFloat(voucherAdvanceAmount) <= 0 && parseFloat(bookingAdvanceAmount) <= 0 && paymentType !== '1')) {
+                $row.hide();
+                $status.removeClass('advance-recon-ok advance-recon-mismatch').addClass('advance-recon-muted').text('N/A');
+                $details.text('');
+                return;
+            }
+
+            voucherBillAmount = parseFloat(voucherBillAmount) || 0;
+            voucherNetAmount = parseFloat(voucherNetAmount) || 0;
+            voucherAdvanceAmount = parseFloat(voucherAdvanceAmount) || 0;
+            voucherGrossAdvanceAmount = parseFloat(voucherGrossAdvanceAmount) || 0;
+            bookingAdvanceAmount = parseFloat(bookingAdvanceAmount) || 0;
+            bookingGrossAdvanceAmount = parseFloat(bookingGrossAdvanceAmount) || 0;
+
+            var voucherAdvanceTotal = paymentType === '1'
+                ? (voucherBillAmount > 0 ? voucherBillAmount : voucherNetAmount)
+                : voucherAdvanceAmount;
+            var advanceDifference = voucherAdvanceTotal - bookingAdvanceAmount;
+            var grossDifference = voucherGrossAdvanceAmount - bookingGrossAdvanceAmount;
+            var hasBookingAdvance = bookingAdvanceAmount > 0;
+            var isMatched = hasBookingAdvance && Math.abs(advanceDifference) <= 1 && Math.abs(grossDifference) <= 1;
+            var label = isMatched ? 'Matched' : 'Mismatch';
+            var className = isMatched ? 'advance-recon-ok' : 'advance-recon-mismatch';
+
+            $row.show();
+            $status.removeClass('advance-recon-ok advance-recon-mismatch advance-recon-muted').addClass(className).text(label);
+            $details.text(
+                'Voucher: ' + voucherAdvanceTotal.toFixed(2) +
+                ' | Booking Advance: ' + bookingAdvanceAmount.toFixed(2) +
+                ' | Gross as per PAN: ' + bookingGrossAdvanceAmount.toFixed(2) +
+                ' | Difference: ' + advanceDifference.toFixed(2)
+            );
+        }
+
+        function updateCreateVoucherTotals() {
+
+            var vendor_bill_amount = parseFloat($("#vendor_bill_amount_value").val()) || 0;
+
+            var advance_amount = parseFloat($("#advance_amount_edit").val()) || 0;
+
+            var gst = parseFloat($("#gst_value").val()) || 0;
+
+            var adjustment_amount = parseFloat($("#adjustment_amount_edit").val()) || 0;
+
+            var enteredTds = parseFloat($("#tds_value").val()) || 0;
+
+           
+
+            var panNumber = $.trim($("#create_pan_number").val()).toUpperCase();
+            var panType = '';
+            var tdsRate = null;
+            var systemGeneratedTds = 0;
+
+            $("#create_pan_number").val(panNumber);
+
+            if (panNumber.length >= 4) {
+                panType = panNumber.charAt(3);
+                tdsRate = getPanTdsRate(panType);
+ 
+                    console.log("gst "+gst)
+                var totalAmount = vendor_bill_amount + gst;
+                if (tdsRate !== null) {
+                    systemGeneratedTds = Math.round(((vendor_bill_amount - advance_amount) * tdsRate) / 100);
+                }
+            }
+
+            $("#system_generated_tds").val(systemGeneratedTds.toFixed(0));
+
+            if (!isCreateTdsManuallyEdited) {
+                $("#tds_value").val(systemGeneratedTds.toFixed(0));
+                enteredTds = systemGeneratedTds;
+            }
+            
+            $("#create_tds_rate").val(tdsRate === null ? '' : tdsRate + '%');
+            // Backward calculation: advance_amount (visible field) is GROSS
+            // NET = gross * (100 - rate) / 100
+            var advance_to_save = (tdsRate !== null && advance_amount > 0)
+                ? Math.round(advance_amount * (100 - tdsRate) / 100)
+                : advance_amount;
+            var tdsOnAdvance = advance_amount - advance_to_save;
+            $("#paid_advance_amount_edit").val(advance_to_save.toFixed(2));
+            $("#gross_advance_amount_hidden").val(advance_amount.toFixed(2));
+
+            // For advance payment: Net = Gross Advance - TDS (e.g. 1010 - 10 = 1000)
+            // For bill payment: Net = Bill + GST - Adjustment - Advance - TDS
+            var lbl_total_final;
+            if ($("#payment_type").val() === '1') {
+                lbl_total_final = advance_amount - enteredTds;
+            } else {
+                lbl_total_final = vendor_bill_amount + gst - adjustment_amount - advance_amount - enteredTds;
+            }
+            $("#netamount_value").val(lbl_total_final.toFixed(2));
+        }
+
+        function auto_calculate_total(lbl_total) {
+            updateCreateVoucherTotals();
+        }
+
+        $('#voucher_change_status').on('show.bs.modal', function (event) {
+
+            var button = $(event.relatedTarget); // Button that triggered the modal
+
+            var voucher_id = button.data('voucher_id'); // Extract info from data-* attributes
+
+            var v_status = button.data('status');
+
+            var previous_status = button.data('previous_status');
+
+
+
+            if (v_status == '3') {
+
+                var modal = $(this);
+
+                $('.modal-title-status').html("Please Enter Reason");
+
+                modal.find('#voucher_id').val(voucher_id);
+
+                modal.find('#v_status').val(v_status);
+
+                modal.find('#previous_status').val(previous_status);
+
+                $('#reject_file_row_display').show();
+
+            } else {
+
+                $('#reject_file_row_display').hide();
+
+            }
+
+
+
+            if (v_status == '4') {
+
+                var modal = $(this);
+
+                $('.modal-title-status').html("Please Enter Reason");
+
+                modal.find('#voucher_id').val(voucher_id);
+
+                modal.find('#v_status').val(v_status);
+
+                modal.find('#previous_status').val(previous_status);
+
+            }
+
+
+
+
+
+
+
+            if (v_status == '1') {
+
+                var modal = $(this);
+
+                $('.modal-title-status').html("Are you sure you want to Approve?");
+
+                modal.find('#voucher_id').val(voucher_id);
+
+                modal.find('#v_status').val(v_status);
+
+                modal.find('#previous_status').val(previous_status);
+
+            }
+
+
+
+            if (v_status == '12') {
+
+                var modal = $(this);
+
+                $('.modal-title-status').html("Are you sure you want to Approve?");
+
+                modal.find('#voucher_id').val(voucher_id);
+
+                modal.find('#v_status').val(v_status);
+
+            }
+
+
+
+            if (v_status == '123') {
+
+                var modal = $(this);
+
+                $('.modal-title-status').html("Are you sure you want to Approve?");
+
+                modal.find('#voucher_id').val(voucher_id);
+
+                modal.find('#v_status').val(v_status);
+
+            }
+
+
+
+        });
+
+
+
+        $(document).ready(function () {
+
+            $(".js-basic-single").select2();
+
+            var ajaxStatusTimer = null;
+
+            $('#vendor_bill_amount_value, #advance_amount_edit, #gst_value, #adjustment_amount_edit, #create_pan_number').on('input change', function () {
+                if (this.id === 'create_pan_number') {
+                    isCreateTdsManuallyEdited = false;
+                }
+                updateCreateVoucherTotals();
+            });
+
+            $('#tds_value').on('input', function () {
+                isCreateTdsManuallyEdited = true;
+                updateCreateVoucherTotals();
+            });
+
+            function showStatusMessage(message, type) {
+                var alertType = type === 'error' ? 'alert-danger' : 'alert-success';
+                var html = '<div class="alert ' + alertType + ' alert-dismissable ajax-runtime-alert">' +
+                    '<i class="fa fa-check"> </i>' +
+                    '<button type="button" class="close ajax-status-close">�</button>' +
+                    '<span>' + $('<div>').text(message).html() + '</span>' +
+                    '</div>';
+
+                $('#ajax_status_container')
+                    .html(html)
+                    .show();
+
+                $('html, body').stop(true, true).animate({
+                    scrollTop: $('#ajax_status_container').offset().top - 20
+                }, 150);
+            }
+
+            showStatusMessage = function (message, type) {
+                var alertType = type === 'error' ? 'alert-danger' : 'alert-success';
+                var iconClass = type === 'error' ? 'fa fa-times' : 'fa fa-check';
+                var html = '<div class="alert ' + alertType + ' alert-dismissable ajax-runtime-alert">' +
+                    '<i class="' + iconClass + '"> </i>' +
+                    '<button type="button" class="close ajax-status-close">&times;</button>' +
+                    '<span>' + $('<div>').text(message).html() + '</span>' +
+                    '</div>';
+
+                $('#ajax_status_container').html(html).show();
+
+                $('html, body').stop(true, true).animate({
+                    scrollTop: $('#ajax_status_container').offset().top - 20
+                }, 150);
+
+                if (ajaxStatusTimer) {
+                    clearTimeout(ajaxStatusTimer);
+                }
+
+                ajaxStatusTimer = setTimeout(function () {
+                    $('#ajax_status_container').fadeOut(300, function () {
+                        $(this).empty().show().hide();
+                    });
+                }, 3000);
+            }; 
+
+            $(document).on('click', '.ajax-status-close', function () {
+                $('#ajax_status_container').hide().empty();
+            });
+
+            function getSelectedPendingVouchers() {
+    return $('.bulk-pending-checkbox:checked').map(function () {
+        return {
+            id: $(this).val(),
+            label: $(this).data('voucher-label') || $(this).val()
+        };
+    }).get();
+}
+
+function updateBulkPendingButtonState() {
+    var selectedCount = getSelectedPendingVouchers().length;
+    $('#open_bulk_pending_modal').prop('disabled', selectedCount === 0);
+    $('#select_all_pending_vouchers').prop(
+        'checked',
+        selectedCount > 0 && selectedCount === $('.bulk-pending-checkbox').length
+    );
+}
+
+function closeBulkPendingModal() {
+    $('#bulk_pending_confirmation_modal').modal('hide');
+    $('body').removeClass('modal-open');
+    $('.modal-backdrop').remove();
+}
+
+$(document).on('change', '#select_all_pending_vouchers', function () {
+    $('.bulk-pending-checkbox').prop('checked', $(this).is(':checked'));
+    updateBulkPendingButtonState();
+});
+
+$(document).on('change', '.bulk-pending-checkbox', function () {
+    updateBulkPendingButtonState();
+});
+
+$('#open_bulk_pending_modal').on('click', function () {
+    var selectedVouchers = getSelectedPendingVouchers();
+    var $preview = $('#selected_voucher_ids_preview');
+
+    if (!selectedVouchers.length) {
+        showStatusMessage('Please select at least one voucher.', 'error');
+        return;
+    }
+
+    $('#bulk_pending_voucher_ids').val($.map(selectedVouchers, function (voucher) {
+        return voucher.id;
+    }).join(','));
+    $('#bulk_pending_primary_voucher_id').val(selectedVouchers[0].id);
+    $preview.empty();
+
+    $.each(selectedVouchers, function (_, voucher) {
+        $('<li>').text(voucher.label).appendTo($preview);
+    });
+
+    $('#bulk_pending_confirmation_modal').modal('show');
+});
+
+            $("#modalCreatevoucher form").on("submit", function () {
+                $("#advance_amount_edit").val((parseFloat($("#advance_amount_edit").val()) || 0).toFixed(2));
+            });
+
+
+            $('#bulk_pending_form').on('submit', function (e) {
+                e.preventDefault();
+
+                var $form = $(this);
+                var $submitButton = $form.find('input[type="submit"], button[type="submit"]').prop('disabled', true);
+                var formData = new FormData(this);
+
+                $.ajax({
+                    url: $form.attr('action'),
+                    type: 'POST',
+                    dataType: 'json',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    success: function (response) {
+                        var processedIds = [];
+
+                        if (response && $.isArray(response.processed_voucher_ids)) {
+                            processedIds = response.processed_voucher_ids;
+                        } else if (response && response.voucher_id) {
+                            processedIds = [response.voucher_id];
+                        }
+
+                        if (processedIds.length) {
+                            var dataTable = $('#table_voucher').DataTable();
+
+                            $.each(processedIds, function (_, voucherId) {
+                                var $row = $('tr.my_row[id="' + voucherId + '"]');
+
+                                if ($row.length) {
+                                    dataTable.row($row).remove().draw(false);
+                                }
+                            });
+                        }
+
+                        $('.bulk-pending-checkbox').prop('checked', false);
+                        $('#select_all_pending_vouchers').prop('checked', false);
+                        updateBulkPendingButtonState();
+
+                        if (response && (response.success === '1' || response.success === 1 || response.success === true)) {
+                            closeBulkPendingModal();
+                            showStatusMessage(response.message || 'Selected vouchers moved successfully.', 'success');
+                        } else {
+                            closeBulkPendingModal();
+                            showStatusMessage((response && response.message) || 'Operation failed. Please try again.', 'error');
+                        }
+                    },
+                    error: function (xhr) {
+                        var errorMessage = 'Operation failed. Please try again.';
+
+                        if (xhr && xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+
+                        closeBulkPendingModal();
+                        showStatusMessage(errorMessage, 'error');
+                    },
+                    complete: function () {
+                        $submitButton.prop('disabled', false);
+                    }
+                });
+            });
+
+            $('#voucher_change_status form').on('submit', function (e) {
+                e.preventDefault();
+
+                var $form = $(this);
+                var $submitButton = $form.find('input[type="submit"], button[type="submit"]').prop('disabled', true);
+                var formData = new FormData(this);
+
+                $.ajax({
+                    url: $form.attr('action'),
+                    type: 'POST',
+                    dataType: 'json',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    success: function (response) {
+                        var isSuccess = response && (
+                            response.success === '1' ||
+                            response.success === 1 ||
+                            response.success === true ||
+                            response.status === 'success'
+                        );
+
+                        if (isSuccess) {
+                            var voucherId = formData.get('voucher_id');
+                            var dataTable = $('#table_voucher').DataTable();
+                            var $row = $('tr.my_row[id="' + voucherId + '"]');
+
+                            if ($row.length) {
+                                dataTable.row($row).remove().draw(false);
+                            }
+
+                            $('#voucher_change_status').modal('hide');
+                            $form[0].reset();
+                            $('#reject_file_row_display').hide();
+                            setTimeout(function () {
+                                showStatusMessage(response.message || 'Voucher approved Successfully!!', 'success');
+                            }, 200);
+                        } else {
+                            showStatusMessage((response && response.message) || 'Voucher not approved. Please try again.', 'error');
+                        }
+                    },
+                    error: function (xhr) {
+                        var errorMessage = 'Operation failed. Please try again.';
+
+                        if (xhr && xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+
+                        showStatusMessage(errorMessage, 'error');
+                    },
+                    complete: function () {
+                        $submitButton.prop('disabled', false);
+                    }
+                });
+            });
+
+
+            $('#modalPaymentvoucher').on('show.bs.modal', function (event) {
+
+                var button = $(event.relatedTarget); // Button that triggered the modal
+
+                var bill_amount = parseFloat(button.data('bill_amount')) || 0; // Extract info from data-* attributes
+
+                var net_amount = parseFloat(button.data('net_amount')) || 0;
+
+                var payment_type = button.data('payment_type');
+
+                var voucher_id = button.data('voucher_id');
+
+                var paid_amount = parseFloat(button.data('paid_amount')) || 0;
+
+                var remaining_amount = parseFloat(button.data('remaining_amount')) || 0;
+
+                var voucher_status = button.data('voucher_status');
+
+                var adj_dedu_amount = parseFloat(button.data('adj_dedu_amount')) || 0;
+
+                var existing_tds = parseFloat(button.data('tds')) || 0;
+
+                var gst = parseFloat(button.data('gst')) || 0;
+
+                var remarks = button.data('remarks');
+
+                var billno = button.data('billno');
+
+
+
+                var modal = $(this);
+
+
+
+                if (voucher_status == '6') {
+
+
+
+                    $("#pay_remaning").show();
+
+                    $("#pay_paid_total").show();
+
+                    modal.find('#total_paid').val(paid_amount.toFixed(2));
+
+                    modal.find('#total_remaning').val(remaining_amount.toFixed(2));
+
+                } else {
+
+                    $("#pay_remaning").hide();
+
+                    $("#pay_paid_total").hide();
+
+                    modal.find('#final_amount_pay').val(net_amount.toFixed(2));
+
+
+
+                }
+                
+                modal.find('#final_amount_pay').val(net_amount.toFixed(2));
+
+
+
+                if (payment_type == '1') {
+
+                    //alert(net_amount);
+
+                    $("#vendor_bill_amount_pay").hide();
+
+                    $("#pay_adjustment_amount").hide();
+
+                    $("#pay_tds").hide();
+
+                    $("#pay_gst").hide();
+
+                    modal.find('#voucher_id').val(voucher_id);
+
+
+
+                    $('#bill_number').attr('required', false);
+
+                    $('#adjustment').attr('required', false);
+
+                    $('#vendor_bill_amount').attr('required', false);
+
+                    $('#pan_number').attr('required', false);
+
+                    $('#tds').attr('required', false);
+
+                    $('#gst').attr('required', false);
+
+                    $('#advance_row').attr('required', false);
+                     modal.find('#tds').val(existing_tds.toFixed(2));
+
+                } else {
+
+
+
+                    $('#bill_number').attr('required', true);
+
+                    $('#adjustment').attr('required', true);
+                    
+                    $('#vendor_bill_amount').attr('required', true);
+
+                    $('#tds').attr('required', false);
+
+                    $('#gst').attr('required', true);
+
+                   if (payment_type == '0') {
+                        $('#advance_row').attr('required', true);
+                   }
+
+                    $('#advance_row').attr('required', false);
+                    $("#vendor_bill_amount_pay").show();
+
+                    $("#pay_adjustment_amount").show();
+
+                    $("#pay_tds").show();
+
+                    $("#pay_gst").show();
+
+
+
+                    modal.find('#vendor_bill_amount').val(bill_amount.toFixed(2));
+
+                    modal.find('#adjustment_amount').val(adj_dedu_amount.toFixed(2));
+
+                    modal.find('#tds').val(existing_tds.toFixed(2));
+
+                    modal.find('#gst').val(gst.toFixed(2));
+
+                    modal.find('#remarks').val(remarks);
+
+                    modal.find('#voucher_id').val(voucher_id);
+
+                    modal.find('#billno_val').val(billno);
+
+                    if (billno)
+
+                        $("#pay_billno").show();
+
+                    else
+
+                        $("#pay_billno").hide();
+
+
+
+                }
+
+
+
+
+
+
+
+
+
+
+
+
+
+            });
+
+
+
+            $('#modalCreatevoucher').on('show.bs.modal', function (event) {
+                // $('#service_type option[value="Taxi"]').prop("disabled", true);
+                $('#payment_type option[value="1"]').prop("disabled", true);
+                var button = $(event.relatedTarget); // Button that triggered the modal
+
+                var voucher_id = button.data('voucher_id'); // Extract info from data-* attributes
+
+                var service_type = button.data('service_type');
+
+                var vendor_id = button.data('vendor_id');
+
+                var payment_type = button.data('payment_type');
+
+                var voucher_reference_no = button.data('voucher_reference_no');
+
+                var vendor_name = button.data('vendor_name');
+
+                var beneficiary_name = button.data('beneficiary_name');
+
+                var account_number = button.data('account_number');
+
+                var bank_name = button.data('bank_name');
+
+                var bank_ifsc_code = button.data('bank_ifsc_code');
+
+                var adj_dedu_amount = parseFloat(button.data('adj_dedu_amount')).toFixed(2);
+                
+                var advance_payment = parseFloat(button.data('advance_amount')).toFixed(2);
+                var gross_advance_payment = parseFloat(button.data('gross_advance_amount') || button.data('advance_amount')).toFixed(2);
+                var booking_advance_amount = parseFloat(button.data('booking_advance_amount')) || 0;
+                var booking_gross_advance_amount = parseFloat(button.data('booking_gross_advance_amount')) || 0;
+
+                var tds = parseFloat(button.data('tds')).toFixed(2);
+
+                var gst = parseFloat(button.data('gst')).toFixed(2);
+
+                var net_amount = parseFloat(button.data('net_amount')).toFixed(2);
+
+                var bill_amount = parseFloat(button.data('bill_amount')).toFixed(2);
+
+                var remarks = button.data('remarks');
+                
+                var remarks2 = button.data('remarks2');
+ 
+                var billno = button.data('billno');
+
+                var approval_file = button.data('approval_file');
+
+                var calculation_file = button.data('calculation_file');
+
+                var billdoc_file = button.data('billdoc_file');
+
+                var previous_status = button.data('previous_status');
+                
+                var op_qr_code = button.data('op_qr_code');
+                var createPanNo = $.trim((button.data('pan_no') || '') + '').toUpperCase();
+
+                var modal = $(this);
+
+                isCreateTdsManuallyEdited = false;
+                modal.find('#create_pan_number').val(createPanNo);
+                modal.find('#create_tds_rate').val('');
+                modal.find('#system_generated_tds').val('');
+                modal.find('#paid_advance_amount_edit').val('0.00');
+                modal.find('#voucher_reference_no').val(voucher_reference_no);
+                renderAdvanceReconciliation('', '', 0, 0, 0, 0, 0, 0);
+
+       
+
+                if (voucher_id) {
+                    // $('#service_type option[value="Taxi"]').prop("disabled", false);
+                    var voucher_type = button.data('voucher_type');
+
+                    $('#remark2_row').show();
+ 
+                    $("#voucher_type").val(voucher_type).trigger('change');
+                    $("#payment_type").val(payment_type).trigger('change');
+                    $("#payment_type_select").val(payment_type).trigger('change');
+                    $("#payment_type_select").prop("disabled", true);
+                    $("#service_type").val(service_type).trigger('change');
+                    $("#service_type1").val(service_type);
+                    $("#service_type_select").val(service_type).trigger('change');
+                    $("#service_type_select").prop("disabled", true);
+                    $('#payment_type option[value="1"]').prop("disabled", false);
+                    
+                      $('#qr_code_url').val(op_qr_code); //  pass existing file path
+
+                            console.log("op_qr_code",op_qr_code)
+                            // Set QR Code preview
+                            if (op_qr_code) {
+                                const qrWrapper = $('#modalCreatevoucher #qr_code').closest('td');
+                                let ext = op_qr_code.split('.').pop().toLowerCase();
+                            
+                                let qrHtml = '';
+                                if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
+                                    qrHtml = `<a href="${op_qr_code}" target="_blank">
+                                                  <img src="${op_qr_code}" style="max-width: 100px; max-height: 100px;" />
+                                              </a>`;
+                                } else if (ext === 'pdf') {
+                                    qrHtml = `<a href="${op_qr_code}" target="_blank">View Uploaded PDF</a>`;
+                                }
+                            
+                                // Remove old preview if exists
+                                qrWrapper.find('.qr-preview').remove();
+                                qrWrapper.prepend(`<div class="qr-preview" style="margin-bottom:10px;">${qrHtml}</div>`);
+                            }
+                            
+                    if (vendor_id == '0') {
+
+                        if (service_type == 'Taxi'){
+
+                            pendingOperatorSelection = "other";
+                            $("#operator_id").val("other");
+                            $("#operator_id_select").val("other").trigger('change');
+                            $("#operator_id_select").prop("disabled", true);
+                            
+                        }else if (service_type == 'Meals')
+
+                            $("#meal_id").val("other").trigger('change');
+
+                        else if (service_type == 'WaterBottle')
+
+                            $("#waterbottle_id").val("other").trigger('change');
+
+                        else if (service_type == 'Train')
+
+                            $("#train_id").val("other").trigger('change');
+
+                        else if (service_type == 'Flight')
+
+                            $("#flight_id").val("other").trigger('change');
+
+                        else if (service_type == 'Bus')
+
+                            $("#bus_id").val("other").trigger('change');
+
+                        else if (service_type == 'Hotel')
+
+                            $("#hotel_id").val("other").trigger('change');
+
+
+
+                        $("#operator_id").val("other").trigger('change');
+
+                        modal.find('#vendor_name_edit').val(vendor_name);
+
+                        modal.find('#beneficiary_name_edit').val(beneficiary_name);
+
+                        modal.find('#account_number_edit').val(account_number);
+
+                        modal.find('#bank_name_edit').val(bank_name);
+
+                        modal.find('#bank_ifsc_code_edit').val(bank_ifsc_code);
+
+                    } else {
+
+                        if (service_type == 'Taxi'){
+                            pendingOperatorSelection = String(vendor_id);
+                            $("#operator_id").val(vendor_id);
+                            if ($("#operator_id_select option[value='" + vendor_id + "']").length === 0 && vendor_name) {
+                                $('#operator_id_select').append(
+                                    $('<option>', {
+                                        value: vendor_id,
+                                        text: vendor_name
+                                    })
+                                );
+                            }
+                            $("#operator_id_select").val(vendor_id).trigger('change');
+                            applyPendingOperatorSelection();
+                            $("#operator_id_select").prop("disabled", true);
+                        }else if (service_type == 'Meals')
+
+                            $("#meal_id").val(vendor_id).trigger('change');
+
+                        else if (service_type == 'WaterBottle')
+
+                            $("#waterbottle_id").val(vendor_id).trigger('change');
+
+                        else if (service_type == 'Train')
+
+                            $("#train_id").val(vendor_id).trigger('change');
+
+                        else if (service_type == 'Flight')
+
+                            $("#flight_id").val(vendor_id).trigger('change');
+
+                        else if (service_type == 'Bus')
+
+                            $("#bus_id").val(vendor_id).trigger('change');
+
+                        else if (service_type == 'Hotel')
+
+                            $("#hotel_id").val(vendor_id).trigger('change');
+
+                    }
+
+                    var payment_type = button.data('payment_type');
+
+                    $("#payment_type").val(payment_type).trigger('change');
+                    $("#payment_type_select").val(payment_type).trigger('change');
+                    $("#payment_type_select").prop("disabled", true);
+
+                    if (payment_type == '1') {
+
+                        $("#pay_adjustment_amount").hide();
+
+                        $("#pay_tds").hide();
+
+                        $("#pay_gst").hide();
+
+                    }
+
+
+                    modal.find('#vendor_bill_amount_value').val(parseFloat(bill_amount).toFixed(2));
+
+                    modal.find('#adjustment_amount_edit').val(adj_dedu_amount);
+                 
+                    // Use gross_advance_amount directly from DB (no recalculation)
+                    var netAdvance = parseFloat(advance_payment) || 0;
+                    var grossAdvance = parseFloat(gross_advance_payment) || netAdvance;
+
+                    modal.find('#paid_advance_amount_edit').val(netAdvance.toFixed(2));
+                    modal.find('#advance_amount_edit').val(grossAdvance.toFixed(2));
+                    modal.find('#tds_value').val(parseFloat(tds).toFixed(2));
+                    // If stored TDS is 0 but PAN is present, allow auto-recalculation (e.g. PAN added after voucher creation)
+                    isCreateTdsManuallyEdited = (parseFloat(tds) > 0);
+
+                    modal.find('#gst_value').val(gst);
+
+                    modal.find('#remarks').val(remarks);
+                    
+                    modal.find('#remarks2').val(remarks2);
+
+                    modal.find('#voucher_id').val(voucher_id);
+                    
+                    modal.find('#netamount_value').val(parseFloat(net_amount).toFixed(2));
+                    updateCreateVoucherTotals();
+                    renderAdvanceReconciliation(
+                        service_type,
+                        payment_type,
+                        bill_amount,
+                        net_amount,
+                        advance_payment,
+                        grossAdvance,
+                        booking_advance_amount,
+                        booking_gross_advance_amount
+                    );
+
+                    var final_amount = parseFloat(net_amount) + parseFloat(gst) - parseFloat(adj_dedu_amount) - parseFloat(advance_payment) - parseFloat(tds);
+
+                    modal.find('#final_amount_pay').val(parseFloat(final_amount).toFixed(2));
+
+                    modal.find('#billno_val').val(billno);
+
+                    modal.find('#voucher_id_update').val(voucher_id);
+
+                    modal.find('#approval_file_url').val(approval_file);
+
+                    modal.find('#calculation_file_url').val(calculation_file);
+
+                    modal.find('#billdoc_file_url').val(billdoc_file);
+
+                    modal.find('#previous_status').val(previous_status);
+                    
+                    $('#bill_number_text_val').attr('readonly', true);
+                    $('#vendor_bill_amount_value').attr('readonly', true);
+                    $('#adjustment_amount_edit').attr('readonly', true);
+                    $('#advance_amount_edit').attr('readonly', true);
+                    $('#remarks').attr('readonly', true);
+                    $('#gst_value').attr('readonly', true);
+                    $('#netamount_value').attr('readonly', true);
+                 
+                  
+
+                    if (billno) {
+
+                        if ($("#bills option[value='" + billno + "']").length > 0) {
+
+                            $("#bills").val(billno).trigger('change');
+
+                        } else {
+
+                            $("#bills").val(0).trigger('change');
+
+                            $("#bill_number_text").show();
+
+                            modal.find('#bill_number_text_val').val(billno);
+
+                        }
+
+
+
+                    }
+
+                }
+
+                updateCreateVoucherTotals();
+                if (!voucher_id) {
+                    renderAdvanceReconciliation('', '', 0, 0, 0, 0, 0, 0);
+                }
+
+          
+            });
+
+
+
+            var getBookingDetails = (function (booking_id)
+
+            {
+
+                //alert("ajax call");
+
+                jQuery.ajax(
+
+                        {
+
+                            url: '<?php echo API_VOUCHER_URL; ?>' + 'getOperator_Self_InvoicesByBookingID',
+
+                            type: 'post',
+
+                            data:
+
+                                    {
+
+                                        access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+
+                                        booking_id: booking_id,
+
+                                    },
+
+                            dataType: 'json',
+
+                            success: function (data)
+
+                            {
+
+
+
+                                console.log(data.response.BookingDetail);
+
+                                var booking = data.response.BookingDetail;
+
+
+
+
+
+                                if (data.response == '0')
+
+                                {
+
+                                    alert('No Details found');
+
+                                } else
+
+                                {
+
+                                    // alert("success");
+
+                                    // var msg = booking.join("\n");
+
+                                    // $('textarea#comment').val(JSON.stringify(booking, undefined, 2)); // spacing level = 2);
+
+                                    booking.forEach(function (item) {
+
+                                        // $("#operator_id").val(item.bill_amount).change();
+
+                                        $("#vendor_bill_amount_val").val(item.bill_amount);
+
+                                        $("#adjustment_val").val(item.adjustment_amount);
+
+                                        $("#tds_val").val(item.tds);
+
+                                        $("#gst").val(item.igst);
+
+                                        $("#netamount").val(item.amount_payable);
+
+
+
+
+
+                                    });
+
+
+
+
+
+                                }
+
+                            },
+
+                            error: function (data)
+
+                            {
+
+                            }
+
+                        });
+
+            });
+
+
+
+
+
+            $('#payment_type_select').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var valueSelected = this.value;
+
+
+
+                if (valueSelected == '0') {
+
+                    $("#bill_number").show();
+
+                    $("#adjustment").show();
+                    
+                    $("#advance_row").show();
+                    
+
+                    $("#vendor_bill_amount").show();
+
+                    $("#tds").show();
+
+                    $("#create_pan_number_row").show();
+
+                    $("#create_tds_rate_row").show();
+
+                    $("#gross_amount_row").show();
+
+                    $("#gst").show();
+
+                    $('#bill_number').attr('required', true);
+
+                    $('#adjustment_amount_edit').attr('required', true);
+
+                    $('#vendor_bill_amount_value').attr('required', true);
+
+                    $('#tds_value').attr('required', false);
+
+                    $('#gst_value').attr('required', true);
+
+                }
+
+
+
+                if (valueSelected == '1') {
+
+                    $("#bill_number").hide();
+
+                    $("#adjustment").hide();
+                    
+                    $("#advance_row").hide();
+
+                    $("#vendor_bill_amount").hide();
+
+                    $("#tds").hide();
+
+                    $("#create_pan_number_row").hide();
+
+                    $("#create_tds_rate_row").hide();
+
+                    $("#gross_amount_row").hide();
+
+                    $("#gst").hide();
+
+                    $('#bill_number').attr('required', false);
+
+                    $('#adjustment_amount_edit').attr('required', false);
+
+                    $('#vendor_bill_amount_value').attr('required', false);
+
+                    $('#tds_value').attr('required', false);
+
+                    $('#gst_value').attr('required', false);
+
+                }
+
+
+
+                if (valueSelected == '2') {
+
+                    $("#bill_number").hide();
+
+                    $("#adjustment").show();
+                    
+                    $("#advance_row").hide();
+
+                    $("#vendor_bill_amount").show();
+
+                    $("#gst").show();
+
+                    $("#tds").show();
+
+                    $("#create_pan_number_row").show();
+
+                    $("#create_tds_rate_row").show();
+
+                    $("#gross_amount_row").show();
+
+                    $('#bill_number').attr('required', false);
+
+                    $('#adjustment_amount_edit').attr('required', true);
+
+                    $('#vendor_bill_amount_value').attr('required', true);
+
+                    $('#tds_value').attr('required', false);
+
+                    $('#gst_value').attr('required', true);
+
+                }
+
+
+
+                if (valueSelected == '3') {
+
+                    $("#bill_number").hide();
+
+                    $("#adjustment").show();
+                    
+                     $("#advance_row").hide();
+
+                    $("#vendor_bill_amount").show();
+
+                    $("#gst").show();
+
+                    $("#tds").show();
+
+                    $("#create_pan_number_row").show();
+
+                    $("#create_tds_rate_row").show();
+
+                    $("#gross_amount_row").show();
+
+                    $('#bill_number').attr('required', false);
+
+                    $('#adjustment_amount_edit').attr('required', true);
+
+                    $('#vendor_bill_amount_value').attr('required', true);
+
+                    $('#tds_value').attr('required', false);
+
+                    $('#gst_value').attr('required', true);
+
+                }
+
+
+
+            });
+
+
+
+            $('#service_type_select').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var valueSelected = this.value;
+
+                if (valueSelected == 'onlineportal' || valueSelected == 'reimbursement' || valueSelected == 'other') {
+
+                    //alert('hotels');
+
+                    $("#vendor_name_taxi").show();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#operator_id").val("other").trigger('change');
+
+                    $("#operator_id").attr('required', true);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+
+
+                } else if (valueSelected == 'WaterBottle') {
+
+                    //alert('water');
+
+                    $("#vendor_name_taxi").hide();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").show();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#waterbottle_id").attr('required', true);
+
+                    $("#operator_id").attr('required', false);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+
+
+                } else if (valueSelected == 'Meals') {
+
+                    //alert('Meals');
+
+                    $("#vendor_name_meals").show();
+
+                    $("#vendor_name_taxi").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#meal_id").attr('required', true);
+
+                    $("#operator_id").attr('required', false);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+
+
+                } else if (valueSelected == 'Bus') {
+
+                    // alert('Bus');
+
+                    $("#vendor_name_bus").show();
+
+                    $("#vendor_name_taxi").hide();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#bus_id").attr('required', true);
+
+                    $("#operator_id").attr('required', false);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+
+
+                } else if (valueSelected == 'Flight') {
+
+                    //alert('Flight');
+
+                    $("#vendor_name_flight").show();
+
+                    $("#flight_id").show();
+
+                    $("#vendor_name_taxi").hide();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#flight_id").attr('required', true);
+
+                    $("#operator_id").attr('required', false);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+
+
+                } else if (valueSelected == 'Train') {
+
+                    //  alert('Train');
+
+                    $("#vendor_name_train").show();
+
+                    $("#vendor_name_taxi").hide();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#train_id").attr('required', true);
+
+                    $("#operator_id").attr('required', false);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+
+
+                } else if (valueSelected == 'Hotel') {
+
+                    //  alert('Hotel');
+
+                    $("#vendor_name_hotel").show();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_taxi").hide();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#hotel_id").attr('required', true);
+
+                    $("#operator_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+                } else {
+
+                    // alert('taxi');
+
+                    $("#vendor_name_taxi").show();
+
+                    $("#vendor_name_hotel").hide();
+
+                    $("#vendor_name_meals").hide();
+
+                    $("#vendor_name_watterbottel").hide();
+
+                    $("#vendor_name_bus").hide();
+
+                    $("#vendor_name_train").hide();
+
+                    $("#vendor_name_flight").hide();
+
+                    $("#operator_id").attr('required', true);
+
+                    $("#hotel_id").attr('required', false);
+
+                    $("#train_id").attr('required', false);
+
+                    $("#flight_id").attr('required', false);
+
+                    $("#bus_id").attr('required', false);
+
+                    $("#meal_id").attr('required', false);
+
+                    $("#waterbottle_id").attr('required', false);
+
+                }
+
+
+
+            });
+
+
+
+            $('#download_service_type').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var valueSelected = this.value;
+
+                if (valueSelected == 'onlineportal' || valueSelected == 'reimbursement' || valueSelected == 'other') {
+
+                    //alert('hotels');
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                    $("#down_vendor_name_hotel").hide();
+
+
+
+                } else if (valueSelected == 'WaterBottle') {
+
+                    //alert('water');
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").show();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                    $("#down_vendor_name_hotel").hide();
+
+
+
+                } else if (valueSelected == 'Meals') {
+
+                    //alert('Meals');
+
+                    $("#down_vendor_name_meals").show();
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                    $("#down_vendor_name_hotel").hide();
+
+
+
+                } else if (valueSelected == 'Bus') {
+
+                    // alert('Bus');
+
+                    $("#down_vendor_name_bus").show();
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                    $("#down_vendor_name_hotel").hide();
+
+
+
+                } else if (valueSelected == 'Flight') {
+
+                    //alert('Flight');
+
+                    $("#down_vendor_name_flight").show();
+
+                    $("#down_flight_id").show();
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_hotel").hide();
+
+
+
+                } else if (valueSelected == 'Train') {
+
+                    //  alert('Train');
+
+                    $("#down_vendor_name_train").show();
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                    $("#down_vendor_name_hotel").hide();
+
+
+
+                } else if (valueSelected == 'Hotel') {
+
+                    //  alert('Hotel');
+
+                    $("#down_vendor_name_hotel").show();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_taxi").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                } else {
+
+                    // alert('taxi');
+
+                    $("#down_vendor_name_taxi").show();
+
+                    $("#down_vendor_name_hotel").hide();
+
+                    $("#down_vendor_name_meals").hide();
+
+                    $("#down_vendor_name_watterbottel").hide();
+
+                    $("#down_vendor_name_bus").hide();
+
+                    $("#down_vendor_name_train").hide();
+
+                    $("#down_vendor_name_flight").hide();
+
+                }
+
+
+
+            });
+
+
+
+            // Fetch Operator Names and bill numbers
+
+            var operator_bill_data = {};
+
+            var operator_name_data = {};
+
+            var operator_pan_data = {
+<?php for ($j = 0; $j < $operatorsCount; $j++) {
+    $operator = $operatorsData['response']['Operators'][$j];
+    $operatorPan = '';
+    if (isset($operator['pan_no'])) {
+        $operatorPan = $operator['pan_no'];
+    } elseif (isset($operator['pan_number'])) {
+        $operatorPan = $operator['pan_number'];
+    } elseif (isset($operator['op_pan_no'])) {
+        $operatorPan = $operator['op_pan_no'];
+    } elseif (isset($operator['op_pan_number'])) {
+        $operatorPan = $operator['op_pan_number'];
+    }
+    ?>
+                "<?php echo $operator['id']; ?>": "<?php echo htmlspecialchars($operatorPan, ENT_QUOTES, 'UTF-8'); ?>",
+<?php } ?>
+            };
+
+            var pendingOperatorSelection = null;
+
+            function autofillCreatePanNumberByOperatorId(operator_id) {
+                var currentPan = $.trim($('#create_pan_number').val()).toUpperCase();
+                var selectedPan = $.trim($('#operator_id_select option:selected').attr('data-pan_no') || '').toUpperCase();
+
+                if (operator_id === 'other') {
+                    $('#create_pan_number').val('');
+                    $('#pan_number_missing_message').show();
+                    $('#create_tds_rate').val('');
+                    updateCreateVoucherTotals();
+                    return;
+                }
+
+                if (selectedPan) {
+                    $('#create_pan_number').val(selectedPan);
+                    $('#pan_number_missing_message').hide();
+                    updateCreateVoucherTotals();
+                    return;
+                }
+
+                if (operator_pan_data[operator_id]) {
+                    $('#create_pan_number').val(operator_pan_data[operator_id].toUpperCase());
+                    $('#pan_number_missing_message').hide();
+                    updateCreateVoucherTotals();
+                    return;
+                }
+
+                $('#create_pan_number').val('');
+                $('#create_tds_rate').val('');
+                $('#pan_number_missing_message').show();
+                updateCreateVoucherTotals();
+            }
+
+            function applyPendingOperatorSelection() {
+                if (pendingOperatorSelection === null) {
+                    return;
+                }
+
+                if ($("#operator_id_select option[value='" + pendingOperatorSelection + "']").length > 0) {
+                    $("#operator_id").val(pendingOperatorSelection);
+                    $("#operator_id_select").val(pendingOperatorSelection).trigger('change');
+                    pendingOperatorSelection = null;
+                }
+            }
+
+            function populateOperatorDropdowns() {
+                var option = '<option value="">Select Operator</option>';
+
+                for (var key in operator_name_data) {
+                    if (!operator_name_data[key]) {
+                        continue;
+                    }
+                    option += '<option value="' + key + '" data-pan_no="' + (operator_pan_data[key] || '') + '">' + operator_name_data[key] + '</option>';
+                }
+
+                option += '<option value="other">Other</option>';
+
+                $('#operator_id_select').html(option).trigger('change.select2');
+                $('#down_operator_id').html(option).trigger('change.select2');
+                applyPendingOperatorSelection();
+            }
+
+            jQuery.ajax({
+
+                url: '<?php echo API_BASE_URL ?>' + 'getAllOperators',
+
+                type: 'post',
+
+                data: {
+
+                    access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>'
+
+                },
+
+                dataType: 'json',
+
+                success: function (data) {
+
+                    if (data.success == '0')
+
+                    {
+
+                    } else
+
+                    {
+
+                        data.response.Operators.forEach(function (item) {
+                            if (!item.id || !item.operator_name) {
+                                return;
+                            }
+                            operator_name_data[item.id] = item.operator_name;
+                            operator_pan_data[item.id] = item.pan_no || item.pan_number || operator_pan_data[item.id] || '';
+                        });
+
+                        populateOperatorDropdowns();
+                    }
+
+                },
+
+                error: function (data)
+
+                {}
+
+            });
+
+            jQuery.ajax({
+
+                url: '<?php echo API_ACCOUNTS_URL ?>' + 'fetchVerifiedBookingsOperators',
+
+                type: 'post',
+
+                data: {
+
+                    access_token: '<?= $_SESSION["access_token_business_taxivaxi"] ?>'
+
+                },
+
+                dataType: 'json',
+
+                success: function (data) {
+
+                    if (data.success == '0')
+
+                    {
+
+                    } else
+
+                    {
+
+                        data.response.Operators.forEach(function (item) {
+
+                            var operator_id = item.operator_id;
+
+                            var op_bill_number = item.op_bill_number;
+
+                            var operator_name = item.operator_name;
+
+                            if (!operator_id || !operator_name || operator_name === 'null') {
+                                return;
+                            }
+
+
+
+                            if (!(operator_id in operator_bill_data)) {
+
+                                operator_bill_data[operator_id] = [];
+
+                                operator_bill_data[operator_id].push(op_bill_number);
+
+                            } else {
+
+                                operator_bill_data[operator_id].push(op_bill_number);
+
+                            }
+
+
+
+                            if (!(operator_id in operator_name_data)) {
+
+                                operator_name_data[operator_id] = {};
+
+                                operator_name_data[operator_id] = operator_name;
+
+                            }
+
+                            if (!(operator_id in operator_pan_data) || !operator_pan_data[operator_id]) {
+                                operator_pan_data[operator_id] = item.pan_no || item.pan_number || '';
+                            }
+
+                        });
+
+                    }
+
+                },
+
+                error: function (data)
+
+                {}
+
+            });
+
+
+            $('#operator_id, #operator_id_select').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var operator_id = this.value;
+
+                $('#operator_id').val(operator_id);
+                if (this.id === 'operator_id') {
+                    $('#operator_id_select').val(operator_id).trigger('change.select2');
+                }
+
+                autofillCreatePanNumberByOperatorId(operator_id);
+
+
+
+                if (operator_id == 'other') {
+
+                    $("#vendor_name").show();
+
+                    $("#beneficiary_name").show();
+
+                    $("#account_number").show();
+
+                    $("#bank_name").show();
+
+                    $("#bank_ifsc_code").show();
+
+                    $("#vendor_name_edit").attr('required', true);
+
+                    $("#beneficiary_name_edit").attr('required', true);
+
+                    $("#account_number_edit").attr('required', true);
+
+                    $("#bank_name_edit").attr('required', true);
+
+                    $("#bank_ifsc_code_edit").attr('required', true);
+
+                } else {
+
+                    $("#vendor_name").hide();
+
+                    $("#beneficiary_name").hide();
+
+                    $("#account_number").hide();
+
+                    $("#bank_name").hide();
+
+                    $("#bank_ifsc_code").hide();
+
+                    $("#vendor_name_edit").attr('required', false);
+
+                    $("#beneficiary_name_edit").attr('required', false);
+
+                    $("#account_number_edit").attr('required', false);
+
+                    $("#bank_name_edit").attr('required', false);
+
+                    $("#bank_ifsc_code_edit").attr('required', false);
+
+                }
+
+
+
+                var option = '<option value="">Select Bill</option>';
+
+                if (operator_id in operator_bill_data) {
+
+                    for (var i = 0; i < operator_bill_data[operator_id].length; i++) {
+
+                        option += '<option value="' + operator_bill_data[operator_id][i] + '">' + operator_bill_data[operator_id][i] + '</option>';
+
+                    }
+
+
+
+                }
+
+                option += '<option value="0">Other</option>';
+
+
+
+                $('#bills').find('option').remove();
+
+                $('#bills').append(option);
+
+
+
+            });
+
+
+
+            $('#train_id').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var train_id = this.value;
+
+
+
+                if (train_id == 'other') {
+
+                    $("#vendor_name").show();
+
+                    $("#beneficiary_name").show();
+
+                    $("#account_number").show();
+
+                    $("#bank_name").show();
+
+                    $("#bank_ifsc_code").show();
+
+                    $("#vendor_name_edit").attr('required', true);
+
+                    $("#beneficiary_name_edit").attr('required', true);
+
+                    $("#account_number_edit").attr('required', true);
+
+                    $("#bank_name_edit").attr('required', true);
+
+                    $("#bank_ifsc_code_edit").attr('required', true);
+
+                } else {
+
+                    $("#vendor_name").hide();
+
+                    $("#beneficiary_name").hide();
+
+                    $("#account_number").hide();
+
+                    $("#bank_name").hide();
+
+                    $("#bank_ifsc_code").hide();
+
+                    $("#vendor_name_edit").attr('required', false);
+
+                    $("#beneficiary_name_edit").attr('required', false);
+
+                    $("#account_number_edit").attr('required', false);
+
+                    $("#bank_name_edit").attr('required', false);
+
+                    $("#bank_ifsc_code_edit").attr('required', false);
+
+                }
+
+
+
+            });
+
+
+
+            $('#bus_id').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var bus_id = this.value;
+
+
+
+                if (bus_id == 'other') {
+
+                    $("#vendor_name").show();
+
+                    $("#beneficiary_name").show();
+
+                    $("#account_number").show();
+
+                    $("#bank_name").show();
+
+                    $("#bank_ifsc_code").show();
+
+                    $("#vendor_name_edit").attr('required', true);
+
+                    $("#beneficiary_name_edit").attr('required', true);
+
+                    $("#account_number_edit").attr('required', true);
+
+                    $("#bank_name_edit").attr('required', true);
+
+                    $("#bank_ifsc_code_edit").attr('required', true);
+
+                } else {
+
+                    $("#vendor_name").hide();
+
+                    $("#beneficiary_name").hide();
+
+                    $("#account_number").hide();
+
+                    $("#bank_name").hide();
+
+                    $("#bank_ifsc_code").hide();
+
+                    $("#vendor_name_edit").attr('required', false);
+
+                    $("#beneficiary_name_edit").attr('required', false);
+
+                    $("#account_number_edit").attr('required', false);
+
+                    $("#bank_name_edit").attr('required', false);
+
+                    $("#bank_ifsc_code_edit").attr('required', false);
+
+                }
+
+
+
+            });
+
+
+
+            $('#flight_id').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var flight_id = this.value;
+
+
+
+                if (flight_id == 'other') {
+
+                    $("#vendor_name").show();
+
+                    $("#beneficiary_name").show();
+
+                    $("#account_number").show();
+
+                    $("#bank_name").show();
+
+                    $("#bank_ifsc_code").show();
+
+                    $("#vendor_name_edit").attr('required', true);
+
+                    $("#beneficiary_name_edit").attr('required', true);
+
+                    $("#account_number_edit").attr('required', true);
+
+                    $("#bank_name_edit").attr('required', true);
+
+                    $("#bank_ifsc_code_edit").attr('required', true);
+
+                } else {
+
+                    $("#vendor_name").hide();
+
+                    $("#beneficiary_name").hide();
+
+                    $("#account_number").hide();
+
+                    $("#bank_name").hide();
+
+                    $("#bank_ifsc_code").hide();
+
+                    $("#vendor_name_edit").attr('required', false);
+
+                    $("#beneficiary_name_edit").attr('required', false);
+
+                    $("#account_number_edit").attr('required', false);
+
+                    $("#bank_name_edit").attr('required', false);
+
+                    $("#bank_ifsc_code_edit").attr('required', false);
+
+                }
+
+
+
+            });
+
+
+
+            $('#waterbottle_id').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var waterbottle_id = this.value;
+
+
+
+                if (waterbottle_id == 'other') {
+
+                    $("#vendor_name").show();
+
+                    $("#beneficiary_name").show();
+
+                    $("#account_number").show();
+
+                    $("#bank_name").show();
+
+                    $("#bank_ifsc_code").show();
+
+                    $("#vendor_name_edit").attr('required', true);
+
+                    $("#beneficiary_name_edit").attr('required', true);
+
+                    $("#account_number_edit").attr('required', true);
+
+                    $("#bank_name_edit").attr('required', true);
+
+                    $("#bank_ifsc_code_edit").attr('required', true);
+
+                } else {
+
+                    $("#vendor_name").hide();
+
+                    $("#beneficiary_name").hide();
+
+                    $("#account_number").hide();
+
+                    $("#bank_name").hide();
+
+                    $("#bank_ifsc_code").hide();
+
+                    $("#vendor_name_edit").attr('required', false);
+
+                    $("#beneficiary_name_edit").attr('required', false);
+
+                    $("#account_number_edit").attr('required', false);
+
+                    $("#bank_name_edit").attr('required', false);
+
+                    $("#bank_ifsc_code_edit").attr('required', false);
+
+                }
+
+
+
+            });
+
+
+
+            $('#meal_id').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var meal_id = this.value;
+
+
+
+                if (meal_id == 'other') {
+
+                    $("#vendor_name").show();
+
+                    $("#beneficiary_name").show();
+
+                    $("#account_number").show();
+
+                    $("#bank_name").show();
+
+                    $("#bank_ifsc_code").show();
+
+                    $("#vendor_name_edit").attr('required', true);
+
+                    $("#beneficiary_name_edit").attr('required', true);
+
+                    $("#account_number_edit").attr('required', true);
+
+                    $("#bank_name_edit").attr('required', true);
+
+                    $("#bank_ifsc_code_edit").attr('required', true);
+
+                } else {
+
+                    $("#vendor_name").hide();
+
+                    $("#beneficiary_name").hide();
+
+                    $("#account_number").hide();
+
+                    $("#bank_name").hide();
+
+                    $("#bank_ifsc_code").hide();
+
+                    $("#vendor_name_edit").attr('required', false);
+
+                    $("#beneficiary_name_edit").attr('required', false);
+
+                    $("#account_number_edit").attr('required', false);
+
+                    $("#bank_name_edit").attr('required', false);
+
+                    $("#bank_ifsc_code_edit").attr('required', false);
+
+                }
+
+
+
+
+
+            });
+
+
+
+            $('#bills').on('change', function (e) {
+
+                var optionSelected = $("option:selected", this);
+
+                var booking_id = this.value;
+
+
+
+                var sd = booking_id.replace(/[^0-9]/gi, ''); // Replace everything that is not a number with nothing
+
+                var number = parseInt(sd, 10); // Always hand in the correct base since 010 != 10 in js
+
+
+
+                if (booking_id == '0') {
+
+                    $("#bill_number_text").show();
+
+                    $("#bill_number_text_val").attr('required', true);
+
+                } else {
+
+                    $("#bill_number_text").hide();
+
+                    $("#bill_number_text_val").attr('required', false);
+
+                    getBookingDetails(number);
+
+                }
+
+            });
+
+
+
+
+
+            var voucherDataTable = $('#table_voucher').DataTable({
+                'paging': true,
+                'sort': false,
+                "stateSave": true,
+                'scrollX': true,
+                // 'scrollY': '400px',
+                'scrollCollapse': true
+            });
+
+            $('#show_advance_reconciliation_mismatch').on('click', function () {
+                var $tbody = $('#advance_reconciliation_result_table tbody');
+                var sectionRows = $.grep(voucherReconciliationRows, function (row) {
+                    return row && row.voucher_status === currentVoucherStatus;
+                });
+                var totalCount = currentSectionVoucherCount;
+                var matchedCount = 0;
+                var mismatchCount = 0;
+
+                $tbody.empty();
+
+                $.each(sectionRows, function (_, row) {
+                    if (!row || row.status === 'N/A') {
+                        return;
+                    }
+
+                    if (row.status === 'Matched') {
+                        matchedCount++;
+                        return;
+                    }
+
+                    if (row.status === 'Mismatch') {
+                        mismatchCount++;
+
+                        $('<tr>')
+                            .append($('<td>').text(row.voucher_id))
+                            .append($('<td>').text((row.type ? row.type + ': ' : '') + row.reason))
+                            .append($('<td>').text(row.next_check))
+                            .append($('<td>').text(row.voucher_value))
+                            .append($('<td>').text(row.booking_value))
+                            .appendTo($tbody);
+                    }
+                });
+
+                if (mismatchCount > 0) {
+                    $('#advance_reconciliation_message')
+                        .removeClass('alert-success alert-info')
+                        .addClass('alert-warning')
+                        .text('Reconciliation found ' + mismatchCount + ' mismatch voucher(s) out of ' + totalCount + ' voucher(s).');
+                } else {
+                    $('#advance_reconciliation_message')
+                        .removeClass('alert-warning alert-info')
+                        .addClass('alert-success')
+                        .text('Reconciliation completed successfully. ' + matchedCount + ' comparable voucher(s) match out of ' + totalCount + ' voucher(s).');
+
+                    $('<tr>')
+                        .append($('<td colspan="5" class="text-center text-success">').text('No mismatches found.'))
+                        .appendTo($tbody);
+                }
+
+                $('#advance_reconciliation_modal').modal('show');
+            });
+
+            updateBulkPendingButtonState();
+
+
+            $('#download_to_date, #download_from_date').daterangepicker(
+
+                    {
+
+                        "singleDatePicker": true,
+
+                        "timePicker": true,
+
+                        "timePicker24Hour": true,
+
+                        "defaultDate": new Date(),
+
+                        locale:
+
+                                {
+
+                                    format: 'YYYY-MM-DD HH:mm'
+
+                                },
+
+                    });
+        });
+
+        function getPanTdsRate(panType) {
+
+            if (panType === 'P' || panType === 'H') {
+                return 1;
+            }
+
+            if ($.inArray(panType, ['F', 'C', 'A', 'T', 'B', 'L', 'J', 'G']) !== -1) {
+                return 2;
+            }
+
+            return null;
+        }
+
+    $(document).ready(function () {
+    $('#service_type_select').on('change', function () {
+        if ($('#service_type_select').val() === 'taxi') {
+            // Disable the "Advance" option
+            $('#payment_type option[value="1"]').prop("disabled", true);
+            
+            // If "Advance" is currently selected, change it
+            if ($('#payment_type').val() === "1") {
+                $('#payment_type').val(""); // Reset selection
+            }
+        } else {
+            // Enable the "Advance" option when another service type is selected
+            $('#payment_type option[value="1"]').prop("disabled", false);
+        }
+    });
+});
+
+   </script>
+
+<script>
+    $(document).ready(function () {
+    $('#service_type_select').on('change', function () {
+        if ($('#service_type_select').val() === 'Taxi') {
+            $('#payment_type_select option[value="1"]').prop("disabled", true);
+            if ($('#payment_type_select').val() === "1") {
+                $('#payment_type_select').val(""); 
+            }
+        } else {
+            $('#payment_type_select option[value="1"]').prop("disabled", false);
+        }
+    });
+
+    $('#payment_type_select').on('change', function () {
+        if ($('#payment_type').val() === '1') {
+            $('#service_type_select option[value="Taxi"]').prop("disabled", true);
+            if ($('#service_type_select').val() === "Taxi") {
+                $('#service_type_select').val(""); 
+            }
+        } else {
+            $('#service_type_select option[value="Taxi"]').prop("disabled", false);
+        }
+    });
+
+
+});
+
+</script>
+
+<script>
+$('#voucher_undo').on('show.bs.modal', function (event) {
+
+    var button = $(event.relatedTarget); // Button that triggered the modal
+
+    var voucher_id = button.data('voucher_id'); // Extract info from data-* attributes
+    var payment_type = button.data('payment_type');
+    
+    var modal = $(this);
+    $('.modal-title-status').html("Please Enter Voucher Undo Reason");
+
+    modal.find('#voucher_id').val(voucher_id);
+
+    modal.find('#payment_type1').val(payment_type);
+});
+
+ $('#final_amount_pay_paid').on('blur', function (e) {
+     let final_bill_amount=$('#final_amount_pay').val();
+     if( $('#final_amount_pay_paid').val() >final_bill_amount)
+     alert("Amount to Pay should not grater than Final Amount")
+     
+ })
+</script>
+
+

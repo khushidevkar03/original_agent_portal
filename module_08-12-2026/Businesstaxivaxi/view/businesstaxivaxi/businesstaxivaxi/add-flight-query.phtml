@@ -1,0 +1,743 @@
+<?php
+	header("Access-Control-Allow-Origin: *");
+  //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/jquery-ui.js')->appendFile('/js/additional-methods.min.js');
+  //var_dump($this->cities); die;
+  $citiesData = json_decode($this->cities, true);
+  if(isset($citiesData))
+  if($citiesData['error'] == '')
+  	$citiesCount = count($citiesData['response']['Cities']);
+	else
+		$citiesCount = 0;
+
+  $employeesData = json_decode($this->employees, true);
+  if(isset($employeesData['response'])){
+    $employeesCount = count($employeesData['response']['People']);
+  }
+  else{
+    $employeesCount = 0;
+  }
+
+  $codeData = json_decode($this->ass_codes, true);
+  if(isset($codeData['response'])){
+    $codeCount = count($codeData['response']['AssCodes']);
+  }
+  else{
+    $codeCount = 0;
+  }
+
+	$companiesData = json_decode($this->companies, true);
+	if(isset($companiesData['response'])){
+      $companiesCount = count($companiesData['response']['Companies']);
+  }
+  else{
+      $companiesCount = 0;
+  }
+
+  	$assitantsData = json_decode($this->assitants, true);
+
+	if(isset($assitantsData['assistant'])){
+		$assistants = $assitantsData['assistant'];
+	}
+
+  $spocData = json_decode($this->spocs, true);
+  if(isset($spocData))
+	$spocCount = count($spocData['response']['Employees']);
+  // var_dump($this->ass_codes);
+?>
+
+<?php
+  echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+  //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js')
+?>
+
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places&sensor=false&key=AIzaSyCh5uDu8XH48q_nQ3W4z9Zsfv-Z6dp5vYo"></script>
+
+<?php if($this->err) { ?>
+  <div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger">
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+      <strong><?php echo $this->err ?></strong>
+    </div>
+  </div>
+<?php } ?>
+
+<?php if($this->mess) { ?>
+	<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success">
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+      <strong><?php echo $this->mess ?></strong>
+    </div>
+  </div>
+<?php } ?>
+<div class="successMessage"></div>
+
+<section class="content" style="font-size: 12px">
+	<form action="/taxivaxi/add-flight-query" method="post" id="addflighquery" enctype="multipart/form-data" autocomplete="off">
+		<div class="row">
+			
+			<input type="hidden" id="subgroup_id" name="subgroup_id" />
+			<input type="hidden" id="group_id" name="group_id" />
+		</div>
+
+		<div class="row">&nbsp;</div>
+
+		<div class="row">
+            <div class="col-md-3"> </div>
+	  	<div class="col-md-5">
+				<div class="box">
+					<div class="box-header">
+						<h2 class="box-title">Query Details</h2>
+		    	</div>
+					<div class="box-body">
+						<table class="table table-striped table-bordered">
+							<tr>
+								<th>Company Name*</th>
+	              <td>
+	                <div class="form-group" style="clear:left;">
+	                  <select name="admin_id" id="admin_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+	                  	<option value="">Select Company</option>
+	                      <?php for($i=0; $i<$companiesCount; $i++) {?>
+	                        <option value="<?php echo $companiesData['response']['Companies'][$i]['id']; ?>">
+	                        	<?php echo $companiesData['response']['Companies'][$i]['corporate_name']; ?>
+	                        </option>
+	                      <?php } ?>
+	                  </select>
+	                </div>
+	                <span id ="admin_id_span" style="color:red;display:none;font-size:11px;font:weight:normal">Please select admin</span>
+	              </td>
+	        		</tr>
+	        	
+			
+	          	<tr>
+	              <th>Usage Type</th>
+	              <td>
+					<select id="usage_type" name="usage_type" class="form-control js-basic-single" style="width: 100%">
+						<option value="Flight">Flight</option>
+						<option value="Web Checkin">Web Checkin</option>
+					</select>
+	              </td>
+	            </tr>
+	            <tr>
+	              <th>Journey Type</th>
+	              <td>
+					<select id="trip_type" name="trip_type" class="form-control js-basic-single" style="width: 100%">
+						<option value="One Way">One Way</option>
+						<option value="Round Trip">Round Trip</option>
+						<option value="Multicity">Multicity</option>
+					</select>
+	              </td>
+	            </tr>
+							<tr id="tr_flight_type">
+								<th>Select Class*</th>
+								<td>
+									<select name="seat_type" id="seat_type" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+										<option value="Economy">Economy</option>
+										<option value="Premium Economy">Premium Economy</option>
+										<option value="Business">Business</option>
+											<option value="First Class">First Class</option>
+									</select>
+								</td>
+							</tr>
+	            <tr>
+				<th>From*</th>
+					<td>
+						<input type="text" class="form-control" id="from_city" name="from_city" placeholder="From" required />
+						<input type="hidden" id="selected_airport_id" name="selected_airport_id" />
+
+						<div id="airport_options" class="airport_options" style="width: 54.1%;"></div>
+						<span id ="from_city_span" style="color:red;display:none;font-size:11px;font:weight:normal">Please select city</span>
+					</td>
+					
+				</tr>
+	            <tr>
+	            	<th>To*</th>
+	            	<td>
+						<input class="form-control" type="text" id="to_city" name="to_city" placeholder="To" required="true" />
+						<input type="hidden" id="to_selected_airport_id" name="to_selected_airport_id" />
+
+						<div id="to_airport_options" class="to_airport_options" style="width: 54.1%;"></div>
+						<span id ="to_city_span" style="color:red;display:none;font-size:11px;font:weight:normal">Please select city</span>
+	            	</td>
+	            </tr>
+	      
+	            <tr>
+								<th>Departure Date</th>
+								<td>
+									<input class="form-control" type="date" id="departure_date" name="departure_date" value="<?php echo date('Y-m-d'); ?>" />
+									<span id ="departure_date_span" style="color:red;display:none;font-size:11px;font:weight:normal">Please select date</span>
+								</td>
+	            </tr>
+	            
+						</table>
+                         <div class="text-center" style="margin-top:20px;">
+        <button type="submit" id="submit_button" class="btn btn-primary">
+            Save Query
+        </button>
+    </div>
+					</div>
+                    
+				</div>
+               
+	    </div>
+			
+
+		<div class="row">&nbsp;</div>
+
+		<!--<div class="row">
+			<div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add New Booking</button></div>
+		</div>-->
+
+	</form>
+</section>
+
+<script>
+    $(document).ready(function() {
+		
+		
+        async function fetchData() {
+            try {
+                const response = await fetch('https://selfbooking.taxivaxi.com/api/airports');
+                const data = await response.json();
+				return data;
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                return [];
+            }
+        }
+
+        fetchData().then(function(airportData) {
+            $('#from_city').on('input', function() {
+                var inputText = $(this).val().trim().toLowerCase();
+                var filteredOptions = airportData.filter(function(airport) {
+					var nameMatches = airport.airport_name.toLowerCase().includes(inputText);
+					var iataCodeMatches = airport.airport_iata_code.toLowerCase().includes(inputText);
+					var municipalityMatches = airport.airport_municipality.toLowerCase().includes(inputText);
+					
+					// Return true if any of the criteria matches
+					return nameMatches || iataCodeMatches || municipalityMatches;
+				});
+
+                var optionsHtml = filteredOptions.map(function(airport) {
+                    return `<div class="airport_option" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+                }).join('');
+
+                $('#airport_options').html(optionsHtml);
+            });
+
+            $('#airport_options').on('click', '.airport_option', function() {
+                var airportId = $(this).data('airport-id');
+                var airportName = $(this).text();
+                $('#from_city').val(airportName); 
+                $('#selected_airport_id').val(airportId); 
+                $('#airport_options').html(''); 
+            });
+
+			$('#to_city').on('input', function() {
+                var toinputText = $(this).val().trim().toLowerCase();
+                var tofilteredOptions = airportData.filter(function(airport) {
+                    var tonameMatches = airport.airport_name.toLowerCase().includes(toinputText);
+					var toiataCodeMatches = airport.airport_iata_code.toLowerCase().includes(toinputText);
+					var tomunicipalityMatches = airport.airport_municipality.toLowerCase().includes(toinputText);
+					
+					return tonameMatches || toiataCodeMatches || tomunicipalityMatches;
+                });
+
+                var tooptionsHtml = tofilteredOptions.map(function(airport) {
+                    return `<div class="to_airport_option" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+                }).join('');
+
+                $('#to_airport_options').html(tooptionsHtml);
+            });
+
+            $('#to_airport_options').on('click', '.to_airport_option', function() {
+                var airportId = $(this).data('airport-id');
+                var airportName = $(this).text();
+                $('#to_city').val(airportName); 
+                $('#to_selected_airport_id').val(airportId); 
+                $('#to_airport_options').html(''); 
+            });
+        });
+    });
+</script>
+<script>
+	$(function() {
+		$(".js-basic-single").select2();
+
+		$('#employee_1_id').attr('required',true);
+
+		// var from_city = document.getElementById('from_city');
+		// var to_city = document.getElementById('to_city');
+		var options = {
+		  types: ['(cities)'],
+		  //componentRestrictions: {country: 'in'}
+		};
+
+    // var auto1 = new google.maps.places.Autocomplete(from_city, options);
+    // var auto2 = new google.maps.places.Autocomplete(to_city, options);
+		var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+
+		$("#admin_id").change(function() {
+			var admin_id = $('#admin_id').val();
+			// alert('tt');
+			if(admin_id) {
+				getSpocs(at,admin_id,'Taxivaxi');
+				getBillingEntities(at, admin_id);
+			}
+		});
+
+		$("#spoc_id").change(function() {
+			var spoc_id = $('#spoc_id').val();
+			if(spoc_id) {
+				getEmployees(at,spoc_id,'Taxivaxi');
+			}
+		});
+		
+		 $(".emp").change(function(){
+	    	var tid = $(this).attr('id');
+	    	var res = tid.split('_');
+	    	var i = res[1];
+	    	var people_id = parseInt($(this).val());
+	    	//alert(people_id);
+	        if(people_id)
+	        {
+	            jQuery.ajax({
+	                url: '/api/viewPeopleProfile',
+	                type: 'post',
+	                data: {
+	                    people_id: people_id
+	                },
+	                dataType: 'json',
+	                success: function (data) {
+	                    var employee_contact_id = "employee_"+i+"_contact_old".toString();
+	                    $('#'+employee_contact_id).val(data.response.people_contact);
+	                    var employee_cid_id = "employee_"+i+"_id_old".toString();
+	                    $('#'+employee_cid_id).val(data.response.people_cid);
+	                    var employee_email_id = "employee_"+i+"_email_old".toString();
+	                    $('#'+employee_email_id).val(data.response.people_email);
+	                    var employee_name_id = "employee_"+i+"_name_old".toString();
+	                    $('#'+employee_name_id).val(data.response.people_name);
+	                },
+	                error: function(data)
+	                {
+	                }
+	            });
+	        }
+	    });
+
+		
+
+		$('.add_existing').click(function() {	//On click of "Add Existing", show dropdown
+			var id = this.id;
+			var id_arr = id.split('_');
+			var i = id_arr[2];
+
+			$('#tr_new_emp_'+i.toString()).css('display','none');
+			$('#tr_old_emp_'+i.toString()).css('display','table-row');
+
+			$('#employee_'+i.toString()+'_id').attr('required',true);
+			$('#employee_'+i.toString()+'_name').attr('required',false);
+			$('#employee_'+i.toString()+'_contact').attr('required',false);
+		});
+
+		$("#no_of_seats").change(function() {
+			var count =  $("#no_of_seats").val();
+			for(i=1;i<=count;i++) {
+				//alert(i);
+				$('#tr_employee_'+i).css("display","table-row");
+				$('#employee_'+i+'_id').attr('required',true);
+			}
+
+			var j = parseInt(count) + 1;
+			for(j=j; j<=9; j++) {
+				$('#tr_employee_'+j).css("display","none");
+				$('#employee_'+j+'_id').attr('required',false);
+			}
+		});
+		
+		$("#trip_type").change(function() 
+		{
+			var trip_type = $("#trip_type").val();
+			if(trip_type == 'One Way')
+			{
+				$('#tr_return_date').css("display", "none");
+				$('#return_date').attr("required", false);
+			}	
+			if(trip_type == 'Round Trip')
+			{
+				$('#tr_return_date').css("display", "table-row");
+				$('#return_date').attr("required", true);
+			}
+			
+		});
+
+		var getBillingEntities = (function(at, admin_id)
+				{
+					//alert("ajax call");
+					jQuery.ajax(
+						{
+							url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+							type: 'post',
+							data:
+							{
+								access_token: at,
+								admin_id : admin_id
+							},
+							dataType: 'json',
+							success: function (data)
+							{
+								if(data.success == '0')
+								{
+									$('#billing_entity')
+									.find('option')
+									.remove();
+
+									alert('No Billing Entity found. Please add one.');
+								}
+								else
+								{
+									//alert("success");
+									$('#billing_entity')
+									.find('option')
+									.remove();
+
+									var entities = data.response.BillingEntities;
+									var len = entities.length;
+									//alert(len);
+
+									$('#billing_entity')
+									.append($("<option></option>")
+										.attr("value","")
+										.text("--Select Entity--"));
+
+
+									if(len>0)
+									{
+										for(var i=0; i<len; i++)
+										{
+											$('#billing_entity')
+											.append($("<option></option>")
+												.attr("value",entities[i]['entity_name'])
+												.text(entities[i]['entity_name']));
+										}
+									}
+
+								}
+							},
+							error: function(data)
+							{
+							}
+						});
+				});
+
+		var getSpocs = (function(at, admin_id,user_type){
+			//alert("ajax call");
+			jQuery.ajax({
+				url:  '<?php echo API_BASE_URL; ?>' +  'getAllSpocs',
+				type: 'post',
+				data: {
+					access_token: at,
+          			admin_id : admin_id,
+          			user : user_type,
+					only_active: 'yes'
+				},
+				dataType: 'json',
+				success: function (data) {
+					if(data.success == '0') {
+						$('#spoc_id')
+							.find('option')
+							.remove();
+						alert('No SPOC found');
+          }
+          else {
+						//alert("success");
+						$('#spoc_id')
+              .find('option')
+              .remove();
+
+            var spocs = data.response.Employees;
+            var len = spocs.length;
+            //alert(len);
+
+            $('#spoc_id')
+	            .append($("<option></option>")
+	            .attr("value","")
+	            .text("--Select SPOC--"));
+
+            if(len>0) {
+              for(var i=0; i<len; i++) {
+                $('#spoc_id')
+                  .append($("<option></option>")
+									.attr("value",spocs[i]['id'])
+									.text(spocs[i]['user_name']));
+							}
+            }
+
+						/*$('#spoc_id').selectmenu();
+						$('#spoc_id').selectmenu('refresh', false);*/
+						/*console.log(data.response.TaxiModels[0]);*/
+          }
+				},
+	      error: function(data)
+	      {
+	      }
+			});
+		});
+
+		var getEmployees = (function(at, spoc_id,user_type) {
+			//alert("ajax call");
+			jQuery.ajax({
+	      url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+	      type: 'post',
+	      data: {
+	        access_token: at,
+	        spoc_id : spoc_id,
+	        user : user_type
+	      },
+	      dataType: 'json',
+				success: function (data) {
+					if(data.success == '0') {
+						$('#employee_1_id').find('option').remove();
+						$('#employee_2_id').find('option').remove();
+						$('#employee_3_id').find('option').remove();
+						$('#employee_4_id').find('option').remove();
+						$('#employee_5_id').find('option').remove();
+						$('#employee_6_id').find('option').remove();
+						$('#employee_7_id').find('option').remove();
+						$('#employee_8_id').find('option').remove();
+						$('#employee_9_id').find('option').remove();
+						alert('No Employee found');
+					}
+					else {
+						//alert("success");
+						$('#employee_1_id').find('option').remove();
+						$('#employee_2_id').find('option').remove();
+						$('#employee_3_id').find('option').remove();
+						$('#employee_4_id').find('option').remove();
+						$('#employee_5_id').find('option').remove();
+						$('#employee_6_id').find('option').remove();
+						$('#employee_7_id').find('option').remove();
+						$('#employee_8_id').find('option').remove();
+						$('#employee_9_id').find('option').remove();
+
+            var employees = data.response.People;
+            var spoc = data.response.Spoc;
+            $('#subgroup_id').val(spoc['subgroup_id']);
+            $('#group_id').val(spoc['group_id']);
+            var admin_id = spoc['admin_id'];
+            
+            var len = employees.length;
+						//alert(len);
+						$('#employee_1_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_2_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_3_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_4_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_5_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_6_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_7_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_8_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+						$('#employee_9_id').append($("<option></option>").attr("value","").text("--Select Employee--"));
+
+							 if(len>0)
+							 {
+							 	for(var i=0; i<len; i++)
+							 	{
+							 		var supporting_info = employees[i]['people_contact'];
+											
+									if(admin_id == '1' || admin_id == '43' || admin_id == '46')
+									{
+										supporting_info = employees[i]['people_cid'];
+									}
+									
+							 		$('#employee_1_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_2_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_3_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_4_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_5_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_6_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_7_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_8_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 		$('#employee_9_id')
+							 		.append($("<option></option>")
+							 			.attr("value",employees[i]['id'])
+							 			.text(employees[i]['people_name']+" / "+ supporting_info));
+							 	}
+							 }
+
+						/*$('#spoc_id').selectmenu();
+						$('#spoc_id').selectmenu('refresh', false);*/
+						/*console.log(data.response.TaxiModels[0]);*/
+					}
+				},
+				error: function(data) {
+
+				}
+			});
+		});
+	});
+</script>
+<script>
+    $(document).ready(function() {
+		$('#date_of_birth').daterangepicker({
+			"singleDatePicker": true,
+			"timePicker": false,
+			"defaultDate": new Date(),
+			locale: {
+			format: 'YYYY-MM-DD'
+			}
+    	});
+		$('.add_new').click(function()
+		{
+			var id = this.id;
+			$('#emp_id').val(id);
+					
+		});
+		$('#is_cxo').change(function() {
+			var cxo = $(this).val(); 
+			
+			if (cxo === "1") {
+				$('#tr_assistant').css('display', 'table-row'); 
+			} else {
+				$('#tr_assistant').css('display', 'none');
+				$('#assistant_id').val('');
+			}
+		});
+		$('#admin_id').change(function() {
+			var company_id = $(this).val(); 
+			var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+			$.ajax({
+                url: '<?php echo API_BASE_URL ?>' + 'getAllAssistantAdmin',
+                type: 'POST',
+                data: {
+					access_token: at,
+					company_id: company_id
+				},
+                success: function(response) {
+					// console.log(response['assistant']);
+					var assistants = response['assistant'];
+					var select = $(`#assistant_id`);
+					select.empty();
+					select.append($('<option>', {
+						value: '',
+						text: '--Select Assistant--'
+					}));
+
+					assistants.forEach(function (assistant) {
+						select.append($('<option>', {
+							value: assistant.id,
+							text: assistant.people_name
+						}));
+					});
+				},
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                }
+			});
+		});
+        $('#add_new_people').submit(function(event) {
+            event.preventDefault();
+            
+            var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+            var spoc_id = $('#spoc_id').val();
+            var group_id = $('#group_id').val();
+            var subgroup_id = $('#subgroup_id').val();
+            var company_id = $('#admin_id').val();
+			var emp_id = $('#emp_id').val();
+			
+            var formData = $(this).serialize();
+
+			
+            
+            formData += '&access_token=' + encodeURIComponent(at);
+            formData += '&spoc_id=' + encodeURIComponent(spoc_id);
+            formData += '&group_id=' + encodeURIComponent(group_id);
+            formData += '&subgroup_id=' + encodeURIComponent(subgroup_id);
+            formData += '&company_id=' + encodeURIComponent(company_id);
+            $.ajax({
+                url: '<?php echo API_BASE_URL ?>' + 'addNewEmployee',
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+					console.log(response);
+					$('#modalDocumentReceived').modal('hide');
+					if(response['result']){
+						var optionValueToSelect = response['result']['employee_id'];
+						var selectId = 'employee_' + emp_id + '_id';
+						var newOption = $('<option>', {
+							value: optionValueToSelect,
+							text: response['result']['name'] + ' / ' + response['result']['number']
+						});
+
+						$('#' + selectId).append(newOption);
+							
+						
+						$('.successMessage').html('<div class="alert alert-success alert-dismissable">' +
+							'<i class="fa fa-check"></i>' +
+							'<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>' +
+							"Employee Added Successfully." +
+							'</div>').fadeIn();
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+							setTimeout(function() {
+								$('.successMessage').fadeOut();
+						}, 2000);
+					}else if(response['alreadyexist']){
+						$('.successMessage').html('<div class="alert alert-danger alert-dismissable">' +
+							'<i class="fa fa-check"></i>' +
+							'<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>' +
+							response['alreadyexist'] +
+							'</div>').fadeIn();
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+							setTimeout(function() {
+								$('.successMessage').fadeOut();
+						}, 2000);
+					}
+					else{
+						$('.successMessage').html('<div class="alert alert-danger alert-dismissable">' +
+							'<i class="fa fa-check"></i>' +
+							'<button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>' +
+							response.error  +
+							'</div>').fadeIn();
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+							setTimeout(function() {
+								$('.successMessage').fadeOut();
+						}, 2000);
+					}
+					
+
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                }
+            });
+        });
+        
+        
+</script>
+
+
+
+

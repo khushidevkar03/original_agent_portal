@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TaxiVaxi – MICE Trip Booking Management</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--bd:#e8edf5;--tx:#1a2332;--mu:#64748b;--mu2:#94a3b8;--pr:#775df9;--prd:#5b45d4;--prl:#f0eeff;--prb:#c4b8fd;--ok:#059669;--okl:#ecfdf5;--wn:#b45309;--wnl:#fffbeb;--er:#dc2626;--erl:#fef2f2;--inp:#fff;--hd:#f8f6ff;--sh:0 4px 16px rgba(0,0,0,.07)}
+body.dark{color-scheme:dark;--bg:#0f1117;--card:#1a1f2e;--bd:#2a3042;--tx:#e2e8f0;--mu:#94a3b8;--mu2:#64748b;--prl:#251f4a;--prb:#5b45d4;--okl:#0f2a22;--wnl:#2b2210;--erl:#2d1517;--inp:#12151f;--hd:#202638;--sh:0 4px 16px rgba(0,0,0,.4)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+a{color:var(--pr);text-decoration:none}
+button{font-family:inherit}
+[hidden]{display:none!important}
+/* AUTH */
+#auth{display:none!important;min-height:100vh}
+.auth-l{flex:0 0 460px;background:linear-gradient(160deg,#3d2b9e,#775df9);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between}
+.auth-l h1{font-size:32px;font-weight:800;line-height:1.2;margin-bottom:14px}
+.auth-l p{color:rgba(255,255,255,.75);line-height:1.7}
+.logo{display:flex;align-items:center;gap:11px;white-space:nowrap}
+.logo-b{width:42px;height:42px;border-radius:11px;background:#fff;color:var(--pr);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.logo-t{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.logo-t em{font-style:normal;opacity:.75;font-weight:600}
+.auth-st{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.auth-st div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:14px;font-size:12px;color:rgba(255,255,255,.75)}
+.auth-st b{display:block;font-size:22px;color:#fff}
+.auth-r{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;background:var(--bg)}
+.auth-box{width:100%;max-width:400px}
+.auth-box h2{font-size:26px;font-weight:800;margin-bottom:4px}
+.auth-box .sub{color:var(--mu);font-size:13px;margin-bottom:24px}
+/* TOP */
+.top{background:var(--card);border-bottom:3px solid var(--pr);height:56px;display:flex;align-items:center;padding:0 14px;gap:10px;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.top .logo-b{width:32px;height:32px;font-size:14px;background:linear-gradient(135deg,#3d2b9e,#775df9);color:#fff;border-radius:8px}
+.top .logo-t{font-size:17px;color:var(--tx)}.top .logo-t em{color:var(--pr);opacity:1}
+.tabs{display:flex;height:56px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:0 12px;font-size:12px;font-weight:600;color:var(--mu);display:flex;align-items:center;gap:5px;border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap}
+.tab:hover{color:var(--pr)}.tab.on{color:var(--pr);border-bottom-color:var(--pr);font-weight:700}
+.sw{position:relative;margin-left:auto;width:230px;min-width:120px}
+.sw input{width:100%;padding:7px 12px 7px 32px;border:1.5px solid var(--bd);border-radius:20px;font-size:12px;background:var(--inp);color:var(--tx);outline:none;font-family:inherit}
+.sw input:focus{border-color:var(--pr)}
+.sw input#gs{padding:7px 12px 7px 32px}
+.sw span{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mu2)}
+#sres{position:absolute;top:40px;left:0;right:0;min-width:320px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);max-height:360px;overflow:auto;z-index:400}
+#sres a{display:block;padding:9px 13px;border-bottom:1px solid var(--bd);color:var(--tx);font-size:12px}
+#sres a:hover{background:var(--hd)}#sres small{display:block;color:var(--mu);font-size:11px}
+.ubtn{display:flex;align-items:center;gap:7px;cursor:pointer;padding:4px 8px;border-radius:8px;position:relative;user-select:none}
+.ubtn:hover{background:var(--hd)}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3d2b9e,#775df9);color:#fff;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center}
+.un{font-size:12px;font-weight:700;line-height:1.2}.ur{font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
+.dd{position:absolute;top:46px;right:0;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);min-width:200px;overflow:hidden;z-index:300}
+.dd div,.dd a{display:block;padding:10px 14px;font-size:12px;color:var(--tx);cursor:pointer}
+.dd div:hover,.dd a:hover{background:var(--hd)}.dd hr{border:0;border-top:1px solid var(--bd)}
+.iconbtn{border:1.5px solid var(--bd);background:var(--card);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:14px;color:var(--tx)}
+.body{display:flex;min-height:calc(100vh - 56px)}
+#side{width:210px;background:var(--card);border-right:1px solid var(--bd);position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;flex-shrink:0}
+.side-h{padding:12px 14px 6px;font-size:10px;font-weight:700;color:var(--mu2);letter-spacing:.8px;text-transform:uppercase;display:flex;justify-content:space-between}
+.side-h button{background:none;border:0;color:var(--mu2);font-size:9px;cursor:pointer}
+.act{padding:8px 14px;border-bottom:1px solid var(--bd);font-size:11px;display:flex;gap:8px}
+.act i{width:8px;height:8px;border-radius:50%;background:var(--pr);margin-top:5px;flex-shrink:0}
+.act small{display:block;color:var(--mu2);font-size:10px}
+#view{flex:1;min-width:0;padding:18px 20px 40px}
+/* GENERIC */
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pt{font-size:20px;font-weight:800}.ps{font-size:12px;color:var(--mu);margin-top:2px}
+.pa{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:8px 14px;border-radius:8px;border:1.5px solid transparent;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.bp{background:var(--pr);color:#fff}.bp:hover{background:var(--prd)}
+.bo{background:var(--card);color:var(--tx);border-color:var(--bd)}.bo:hover{border-color:var(--prb);color:var(--pr)}
+.bg{background:var(--ok);color:#fff}
+.br{background:var(--erl);color:var(--er);border-color:#fca5a5}
+.bs{padding:5px 10px;font-size:11px;border-radius:6px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{font-size:13px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:7px;justify-content:space-between}
+.card h3 small{font-weight:500;color:var(--mu);font-size:11px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.stat .l{font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+.stat .v{font-size:21px;font-weight:800;margin-top:4px;line-height:1.15}
+.stat .s{font-size:11px;color:var(--mu2);margin-top:3px}
+.pos{color:var(--ok)}.neg{color:var(--er)}
+.flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:13px}
+.fld label{display:block;font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.fld.full{grid-column:1/-1}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:8px;font-size:13px;font-family:inherit;background:var(--inp);color:var(--tx);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--pr);box-shadow:0 0 0 3px rgba(119,93,249,.12)}
+input[readonly]{background:var(--hd);color:var(--mu)}
+textarea{min-height:64px;resize:vertical}
+input[type=checkbox]{accent-color:var(--pr);width:16px;height:16px}
+.hint{font-size:11px;color:var(--mu)}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;background:var(--prl);color:var(--pr);white-space:nowrap}
+.b-ok{background:var(--okl);color:var(--ok)}.b-wn{background:var(--wnl);color:var(--wn)}.b-er{background:var(--erl);color:var(--er)}.b-mu{background:var(--hd);color:var(--mu)}
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{padding:9px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;background:var(--hd);border-bottom:1px solid var(--bd);white-space:nowrap}
+table.t td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}
+table.t tr.row:hover td{background:var(--hd);cursor:pointer}
+table.t .r{text-align:right;white-space:nowrap}
+table.t tfoot td{font-weight:800;background:var(--hd)}
+.empty{padding:34px;text-align:center;color:var(--mu);font-size:13px}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.fbar input,.fbar select{width:auto;min-width:150px}
+.fbar .grow{flex:1;min-width:220px}
+.crumb{font-size:12px;color:var(--mu);margin-bottom:6px}
+.ptabs{display:flex;gap:2px;border-bottom:2px solid var(--bd);margin:12px 0 16px;overflow-x:auto}
+.ptab{padding:9px 15px;font-size:12px;font-weight:600;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.ptab:hover{color:var(--pr)}.ptab.on{color:var(--pr);border-bottom-color:var(--pr)}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--prl);border:1px solid var(--prb);color:var(--pr);border-radius:99px;padding:3px 11px;font-size:11px;font-weight:600}
+.flow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.node{flex:1;min-width:130px;border:1px solid var(--bd);background:var(--hd);border-radius:10px;padding:11px;text-align:center;font-size:12px;cursor:pointer}
+.node b{display:block}.node small{color:var(--mu)}.node:hover{border-color:var(--pr)}
+.arr{align-self:center;color:var(--pr);font-size:18px}
+.svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.svc{display:flex;align-items:center;gap:10px;border:1.5px solid var(--bd);border-radius:10px;padding:12px;cursor:pointer;user-select:none}
+.svc:hover{border-color:var(--prb)}.svc.on{border-color:var(--pr);background:var(--prl)}
+.svc small{display:block;color:var(--mu);font-size:11px}
+.split{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
+.rail{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;position:sticky;top:72px;max-height:calc(100vh - 90px);overflow-y:auto}
+.rail-s{padding:10px 12px;background:var(--hd);border-bottom:1px solid var(--bd);font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.rail-r{padding:9px 12px;border-bottom:1px solid var(--bd);cursor:pointer;font-size:12px;border-left:3px solid transparent}
+.rail-r:hover{background:var(--hd)}.rail-r.on{background:var(--prl);border-left-color:var(--pr)}
+.rail-r small{display:block;color:var(--mu);font-size:11px}
+.secs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.sec{border:0;background:var(--hd);color:var(--tx);border-radius:7px;padding:8px 12px;font-size:12px;cursor:pointer;font-weight:600}
+.sec.on{background:var(--pr);color:#fff}
+.sec i{display:inline-block;width:6px;height:6px;background:var(--ok);border-radius:50%;margin-left:6px;vertical-align:middle}
+.strip{display:flex;gap:18px;flex-wrap:wrap;background:var(--hd);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px}
+.strip b{display:block;font-size:15px}.strip span{color:var(--mu);font-size:10px;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.note{border-radius:9px;padding:10px 13px;font-size:12px;margin-bottom:12px}
+.n-wn{background:var(--wnl);color:var(--wn);border:1px solid #f4e3b8}
+.n-er{background:var(--erl);color:var(--er);border:1px solid #fca5a5}
+.n-in{background:var(--prl);color:var(--prd);border:1px solid var(--prb)}
+body.dark .n-in{color:#c4b8fd}
+.n-ok{background:var(--okl);color:var(--ok);border:1px solid #86efac}
+.chk{padding:8px 0;border-bottom:1px solid var(--bd);font-size:12px;display:flex;gap:9px;align-items:flex-start;justify-content:space-between}
+.bar{height:9px;border-radius:5px;background:var(--hd);overflow:hidden}.bar i{display:block;height:100%;background:var(--pr)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--mu);margin-top:8px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+svg text{fill:var(--mu);font-family:inherit}
+/* MODAL */
+#mroot{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.modal{background:var(--card);border-radius:16px;width:100%;max-width:760px;max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--card);z-index:2}
+.mh h2{font-size:15px;font-weight:800}
+.mb{padding:18px 20px}.mf{padding:12px 20px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:10px;position:sticky;bottom:0;background:var(--card)}
+.x{border:0;background:var(--hd);width:28px;height:28px;border-radius:7px;cursor:pointer;color:var(--mu);font-size:14px}
+#toasts{position:fixed;right:18px;bottom:18px;z-index:900;display:flex;flex-direction:column;gap:8px}
+.toast{background:#1a2332;color:#fff;border-radius:10px;padding:11px 15px;font-size:12px;min-width:230px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.toast.err{background:#991b1b}.toast.ok{border-left:4px solid #4ade80}
+.lk{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:9px}
+.lk label{display:flex;gap:9px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--bd);font-size:12px;cursor:pointer}
+.lk .gh{background:var(--hd);padding:6px 10px;font-size:10px;font-weight:800;color:var(--mu);text-transform:uppercase}
+.printonly{display:none}
+.ci{padding:6px 8px!important;font-size:12px!important;min-width:70px}
+.ci.n{width:92px;text-align:right}
+table.cost td{padding:6px 8px}
+<?php if (!empty($this->embedded)) { ?>
+.top{display:none!important}
+.body{min-height:100vh}
+#side{top:0;height:100vh}
+<?php } ?>
+@media(max-width:1100px){#side{display:none}.split{grid-template-columns:1fr}.rail{position:static;max-height:none}}
+@media(max-width:760px){.top .logo-t{display:none}.top{gap:6px}.auth-l{display:none}.g2,.g3,.g4{grid-template-columns:1fr}#view{padding:14px 12px}.sw{display:none}.un,.ur{display:none}}
+@media print{.top,#side,.ptabs,.pa,.no-print,#toasts,.crumb{display:none!important}.printonly{display:block}body{background:#fff;color:#000}.card,.stat{break-inside:avoid;box-shadow:none}#view{padding:0}.tw{overflow:visible}}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="auth-l">
+    <div class="logo"><div class="logo-b">TV</div><div class="logo-t">TaxiVaxi <em>MICE</em></div></div>
+    <div><h1>One place for every MICE project, cost and invoice</h1>
+      <p>Group, Bulk Hotel and FIT projects with multiple services, supplier costing, GST, consolidated client billing and payments — working fully offline in your browser.</p></div>
+    <div class="auth-st"><div><b>3</b>MICE categories</div><div><b>19</b>service types</div><div><b>5</b>record sections</div><div><b>100%</b>offline</div></div>
+  </div>
+  <div class="auth-r"><div class="auth-box" id="loginForm">
+    <h2>Welcome 👋</h2><p class="sub">Offline prototype — no password. Your name is stored only in this browser.</p>
+    <div class="fld" style="margin-bottom:14px"><label>Your name</label><input id="lname" required placeholder="e.g. Manoj Jetley" maxlength="60"></div>
+    <div class="fld" style="margin-bottom:20px"><label>Role</label><select id="lrole"><option>Admin</option><option>Operations</option><option>Finance</option><option>Sales</option></select></div>
+    <button class="btn bp" id="loginBtn" style="width:100%;justify-content:center;padding:12px" type="button">Enter MICE workspace →</button>
+  </div></div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <a class="logo" href="#/dashboard"><div class="logo-b">TV</div><div class="logo-t">Taxi<em>Vaxi</em> MICE</div></a>
+    <nav class="tabs" id="navtabs"></nav>
+    <div class="sw"><span>🔍</span><input id="gs" placeholder="Search projects, bookings, invoices…" autocomplete="off"><div id="sres" hidden></div></div>
+    <button class="iconbtn" data-act="dark" title="Dark / light">🌙</button>
+    <div class="ubtn" data-act="umenu"><div class="av" id="uav">A</div><div><div class="un" id="un"></div><div class="ur" id="ur"></div></div>▾
+      <div class="dd" id="umenu" hidden><a href="/taxivaxi/home">← Agent portal</a><a href="#/data">💾 Data &amp; Backup</a><hr><div data-act="logout">🚪 Sign out</div></div></div>
+  </header>
+  <div class="body">
+    <aside id="side"><div class="side-h"><span>Recent activity</span><button data-act="clearact">Clear</button></div><div id="feed"></div></aside>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="mroot" hidden></div>
+<div id="toasts"></div>
+<script>
+'use strict';
+/* ═════ TAXIVAXI MICE — database-backed agent workspace ═════ */
+const LS='taxivaxi_mice_v1',LSD='taxivaxi_mice_dark';
+const DATA_URL='/taxivaxi/mice-trip-bookings/data';
+const PORTAL_USER=<?php echo json_encode($this->miceUser, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+/* ── Catalogue (from the MICE reference) ── */
+const CATALOG={
+'MICE Group':{'Hotel':['Hotel Name','City','Check-in Date','Check-out Date','Room Category','Number of Rooms','Room Nights','Meal Plan','Rate per Room/Night','Banquet Charges'],'Flight':['Airline','PNR','Departure Date','Return Date','Passenger Count','Fare per Passenger','Airline Taxes','Baggage Charges'],'Taxi':['City','Vehicle Type','Vehicle Count','Pickup Date','Pickup Location','Drop Location','Package','Rate per Vehicle','Extra KM/Hours','Toll','Parking'],'Train':['Train Number','Origin','Destination','Journey Date','Passenger Count','Class','Fare'],'Bus':['Operator','Origin','Destination','Journey Date','Passenger Count','Bus Type','Fare / Charter Charges'],'Land Package':['Destination','Package Name','Start Date','End Date','Guest Count','Package Rate','Inclusions'],'Visa':['Destination Country','Visa Type','Applicant Count','Embassy Fee','Processing Fee','Service Fees','Application Status'],'Insurance':['Insurer','Policy Type','Policy Number','Traveller Count','Coverage Dates','Premium'],'Tour Manager':['Manager Name','Profile / Role','Contact Details','Deployment Location','Deployment Dates','Profile Notes']},
+'Bulk Hotel':{'Hotel':['Hotel Name','Event Name','Check-in Date','Check-out Date','Total Rooms','Room Nights','Rate per Room','Meal Plan','Banquet Charges'],'Transportation':['Hotel / Event','Route','Vehicle Category','Vehicle Count','Deployment Dates','Trips','Trip Rate','Extra Hours','Toll','Parking']},
+'Individual (FIT)':{'Hotel':['Guest Name','Hotel Name','City','Check-in Date','Check-out Date','Room Type','Room Nights','Room Rate'],'Flight':['Passenger Name','Airline','PNR','Origin','Destination','Travel Date','Fare','Airline Taxes'],'Tour':['Traveller Name','Destination','Start Date','End Date','Package Type','Package Cost'],'Train':['Passenger Name','Train Number','PNR','Origin','Destination','Journey Date','Class','Fare'],'Visa':['Applicant Name','Country','Visa Type','Application Date','Embassy Fee','Processing Fee','Service Fees'],'Insurance':['Traveller Name','Insurer','Policy Number','Coverage Dates','Premium']}};
+const CAT_INFO={'MICE Group':'Conferences, incentives, group travel — many services','Bulk Hotel':'Hotel blocks and event transportation','Individual (FIT)':'Single-traveller itineraries'};
+const SVC_ICON={Hotel:'🏨',Flight:'✈️',Taxi:'🚕',Train:'🚆',Bus:'🚌','Land Package':'🏝️',Visa:'🛂',Insurance:'🛡️','Tour Manager':'🧑‍💼',Transportation:'🚐',Tour:'🗺️'};
+const SECTIONS=['Booking Details','Supplier Costing','GST Details','Invoices & Documents','Payment Records'];
+const COMMON={
+ 'Booking Details':['Booking ID','Booking Date','Service Date','Traveller / Group Name','Booking Status','Remarks'],
+ 'Supplier Costing':['Vendor Name','Vendor GSTIN','Vendor Invoice Number','Vendor Invoice Date','Purchase Base Amount','Purchase GST Rate (%)','Purchase GST Amount','Other Purchase Charges','Package Rate','Currency','Exchange Rate','Amount in INR'],
+ 'GST Details':['Place of Supply','HSN / SAC','Tax Type (CGST+SGST / IGST)','GST Notes'],
+ 'Invoices & Documents':['CoTrav Invoice Number','Invoice Date','Invoice Status','Supplier Invoice Reference','Client Invoice Reference','Supporting Document Links'],
+ 'Payment Records':['Payment Status','Vendor Amount Paid','Payment Date','Payment Reference']};
+const NUMF=new Set(['Number of Rooms','Rate per Room/Night','Banquet Charges','Passenger Count','Fare per Passenger','Airline Taxes','Baggage Charges','Vehicle Count','Rate per Vehicle','Extra KM/Hours','Toll','Parking','Fare','Guest Count','Package Rate','Applicant Count','Embassy Fee','Processing Fee','Service Fees','Traveller Count','Premium','Total Rooms','Rate per Room','Trips','Trip Rate','Extra Hours','Room Rate','Package Cost','Fare / Charter Charges','Purchase Base Amount','Purchase GST Rate (%)','Purchase GST Amount','Other Purchase Charges','Exchange Rate']);
+const SELF={'Booking Status':['Pending','Confirmed','In Progress','Completed','Cancelled'],'Currency':['INR','USD','EUR','GBP','AED','SGD','Other'],'Meal Plan':['EP (Room only)','CP (Breakfast)','MAP (Breakfast + 1 meal)','AP (All meals)'],'Class':['SL','3A','2A','1A','CC','EC','2S'],'Application Status':['Not started','Documents received','Submitted','Approved','Rejected'],'Tax Type (CGST+SGST / IGST)':['CGST+SGST','IGST','Exempt / Nil']};
+const TEXTAREA=new Set(['Remarks','GST Notes','Profile Notes','Inclusions','Supporting Document Links']);
+const READONLY=new Set(['Room Nights','Amount in INR','CoTrav Invoice Number','Invoice Date','Invoice Status','Payment Status','Vendor Amount Paid','Payment Date','Payment Reference']);
+const INV_STATUS=['Draft','Issued','Cancelled'];
+const PSTATUS=['Draft','Planning','Confirmed','In Progress','Completed','Closed','Cancelled'];
+const PAYMODE=['Bank Transfer','UPI','Cheque','Cash','Card','Other'];
+const PALETTE=['#775df9','#0ea5e9','#f59e0b','#10b981','#ef4444','#ec4899','#64748b','#8b5cf6','#14b8a6'];
+const GSTIN_RE=/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
+
+/* ── Helpers ── */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const inr=n=>(n<0?'-':'')+'₹'+Math.abs(r2(n)).toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(r2(n))?0:2,maximumFractionDigits:2});
+const uid=p=>p+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
+const pad=n=>String(n).padStart(2,'0');
+const todayS=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=s=>{if(!s)return'—';const d=new Date(s+'T00:00:00');return isNaN(d)?esc(s):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const fyOf=s=>{const d=s?new Date(s+'T00:00:00'):new Date();const y=d.getFullYear(),m=d.getMonth();const a=m>=3?y:y-1;return String(a).slice(2)+'-'+String(a+1).slice(2)};
+const isSection=(s)=>SECTIONS.includes(s);
+
+/* ── Storage ── */
+let db=null,storageOK=true,saveTimer=null,saving=false,pendingSave=false;
+function emptyDB(){return{v:1,projects:[],activity:[],seq:{project:101},bseq:{}}}
+async function loadDB(){
+  const response=await fetch(DATA_URL,{credentials:'same-origin',headers:{Accept:'application/json'}});
+  const body=await response.json();
+  if(!response.ok||body.success!=='1')throw new Error(body.error||'Unable to load MICE workspace');
+  const data=body.response&&body.response.workspace;
+  return data&&Array.isArray(data.projects)?data:emptyDB();
+}
+async function saveNow(){
+  clearTimeout(saveTimer);if(!db)return;
+  if(saving){pendingSave=true;return}
+  saving=true;
+  try{
+    const response=await fetch(DATA_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({workspace:db})});
+    const body=await response.json();
+    if(!response.ok||body.success!=='1')throw new Error(body.error||'Save failed');
+    storageOK=true;
+  }catch(e){if(storageOK){storageOK=false;toast('Database save failed — '+e.message,'err')}}
+  finally{saving=false;if(pendingSave){pendingSave=false;saveNow()}}
+}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,250)}
+function logAct(msg){db.activity.unshift({t:Date.now(),m:msg,u:user?.name||''});db.activity=db.activity.slice(0,40);renderFeed()}
+
+/* ── Domain helpers ── */
+const getP=id=>db.projects.find(p=>p.id===id);
+const svcList=p=>Object.keys(CATALOG[p.category]||{});
+function bookingFields(p,svc){const extra=CATALOG[p.category][svc]||[];return svc==='Tour Manager'?['Booking ID','Booking Date',...extra]:[...COMMON['Booking Details'],...extra]}
+function fieldsOf(p,svc,sec){if(sec==='Booking Details')return bookingFields(p,svc);return COMMON[sec]}
+function* eachRec(p){for(const s of Object.keys(p.records))for(const r of p.records[s])yield[s,r]}
+function isBlank(r){return !(r.pay&&r.pay.length)&&Object.entries(r.f).every(([k,v])=>!v||v==='INR'||v==='1'||k==='Booking ID'||k==='Booking Date')}
+function newRec(){return{id:uid('R'),f:{},pay:[]}}
+function nightsOf(f){const a=f['Check-in Date'],b=f['Check-out Date'];if(!a||!b)return 0;return Math.max(0,Math.round((new Date(b)-new Date(a))/864e5))}
+function recFx(f){return(f['Currency']&&f['Currency']!=='INR')?(num(f['Exchange Rate'])||1):1}
+function paidOf(r){return r2((r.pay||[]).reduce((a,x)=>a+num(x.amount),0))}
+function recCalc(r){const f=r.f,x=recFx(f);const base=r2(num(f['Purchase Base Amount'])*x),gst=r2(num(f['Purchase GST Amount'])*x),other=r2(num(f['Other Purchase Charges'])*x);const total=r2(base+gst+other),paid=paidOf(r);return{base,gst,other,total,paid,due:r2(total-paid)}}
+function payStatus(c){return c.total<=0?(c.paid>0?'Paid':'Unpaid'):c.paid<=0?'Unpaid':c.paid>=c.total-0.005?'Paid':'Partially Paid'}
+function invFx(i){return(i.currency&&i.currency!=='INR')?(num(i.fx)||1):1}
+function invCalc(p,i){const x=invFx(i);const base=r2(num(i.base)*x),gst=r2(num(i.gst)*x),other=r2(num(i.other)*x);const total=r2(base+gst+other);const received=r2((p.receipts||[]).filter(t=>t.inv===i.id).reduce((a,t)=>a+num(t.amount),0));const cancelled=i.status==='Cancelled';
+  const due=cancelled?0:r2(total-received);let disp=i.status;if(!cancelled){if(received>0&&received>=total-0.005&&total>0)disp='Paid';else if(received>0)disp='Partially Paid'}
+  const overdue=!cancelled&&due>0.005&&i.due&&i.due<todayS()&&i.status!=='Draft';
+  return{base,gst,other,total,received,due,disp,overdue,cancelled}}
+function linkedInv(p,recId){return p.invoices.filter(i=>i.status!=='Cancelled'&&(i.linked||[]).includes(recId))}
+function projCalc(p){
+  const o={pBase:0,pGst:0,pOther:0,pTotal:0,paid:0,n:0,sBase:0,sGst:0,sOther:0,sTotal:0,recv:0,unbilledN:0,unbilledCost:0,bySvc:{},overdue:0,dueBilled:0};
+  const billed=new Set();p.invoices.forEach(i=>{if(i.status!=='Cancelled')(i.linked||[]).forEach(x=>billed.add(x))});
+  for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r);o.pBase+=c.base;o.pGst+=c.gst;o.pOther+=c.other;o.pTotal+=c.total;o.paid+=c.paid;o.n++;
+    const b=o.bySvc[s]||(o.bySvc[s]={n:0,cost:0,gst:0});b.n++;b.cost+=c.base+c.other;b.gst+=c.gst;
+    if(c.total>0&&!billed.has(r.id)){o.unbilledN++;o.unbilledCost+=c.base+c.other}}
+  p.invoices.forEach(i=>{const c=invCalc(p,i);if(c.cancelled)return;o.sBase+=c.base;o.sGst+=c.gst;o.sOther+=c.other;o.sTotal+=c.total;o.recv+=c.received;if(i.status!=='Draft')o.dueBilled+=c.due;if(c.overdue)o.overdue++});
+  ['pBase','pGst','pOther','pTotal','paid','sBase','sGst','sOther','sTotal','recv','unbilledCost'].forEach(k=>o[k]=r2(o[k]));
+  o.margin=r2(o.sBase+o.sOther-o.pBase-o.pOther);o.marginPct=(o.sBase+o.sOther)>0?o.margin/(o.sBase+o.sOther)*100:0;
+  o.dueBilled=r2(o.dueBilled);o.clientDue=o.dueBilled;o.vendorDue=r2(o.pTotal-o.paid);o.netGst=r2(o.sGst-o.pGst);return o}
+function allCalc(){const a={pBase:0,pOther:0,pTotal:0,paid:0,sBase:0,sOther:0,sTotal:0,recv:0,clientDue:0,vendorDue:0,margin:0,pGst:0,sGst:0,overdue:0,unbilledCost:0};
+  db.projects.forEach(p=>{if(p.status==='Cancelled')return;const c=projCalc(p);for(const k in a)a[k]+=c[k]});for(const k in a)a[k]=r2(a[k]);return a}
+
+/* derived record fields */
+function derive(r,svc,cat){const f=r.f;
+  if(svc==='Hotel'){const n=nightsOf(f);const rooms=cat==='MICE Group'?num(f['Number of Rooms']):cat==='Bulk Hotel'?num(f['Total Rooms']):1;f['Room Nights']=n?String(n*(rooms||1)):''}
+  f['Amount in INR']=num(f['Package Rate'])?String(r2(num(f['Package Rate'])*recFx(f))):'';
+  const c=recCalc(r);f['Vendor Amount Paid']=c.paid?String(c.paid):'';f['Payment Status']=payStatus(c);
+  const last=(r.pay||[])[r.pay.length-1];f['Payment Date']=last?last.date:'';f['Payment Reference']=last?last.ref||'':''}
+function autoGst(r){const f=r.f;f['Purchase GST Amount']=String(r2(num(f['Purchase Base Amount'])*num(f['Purchase GST Rate (%)'])/100))}
+function suggest(r,svc,cat){const f=r.f,n=k=>num(f[k]);let v=0;
+  if(svc==='Hotel')v=cat==='MICE Group'?n('Room Nights')*n('Rate per Room/Night')+n('Banquet Charges'):cat==='Bulk Hotel'?n('Room Nights')*n('Rate per Room')+n('Banquet Charges'):n('Room Nights')*n('Room Rate');
+  else if(svc==='Flight')v=cat==='MICE Group'?n('Passenger Count')*n('Fare per Passenger')+n('Airline Taxes')+n('Baggage Charges'):n('Fare')+n('Airline Taxes');
+  else if(svc==='Taxi')v=n('Vehicle Count')*n('Rate per Vehicle')+n('Extra KM/Hours')+n('Toll')+n('Parking');
+  else if(svc==='Transportation')v=n('Trips')*n('Trip Rate')+n('Extra Hours')+n('Toll')+n('Parking');
+  else if(svc==='Train')v=cat==='MICE Group'?n('Passenger Count')*n('Fare'):n('Fare');
+  else if(svc==='Land Package')v=n('Guest Count')*n('Package Rate');
+  else if(svc==='Visa')v=(cat==='MICE Group'?n('Applicant Count'):1)*(n('Embassy Fee')+n('Processing Fee'));
+  else if(svc==='Tour')v=n('Package Cost');
+  return r2(v)}
+function recTitle(r,svc){const f=r.f;const t=f['Hotel Name']||f['Airline']&&(f['Airline']+(f['PNR']?' · '+f['PNR']:''))||f['Operator']||f['Train Number']||f['Package Name']||f['Destination Country']||f['Country']||f['Insurer']||f['Manager Name']||f['Vehicle Type']||f['Vehicle Category']||f['Route']||f['Destination']||f['Vendor Name'];return t||'Untitled record'}
+function validateRec(r,svc,p){const f=r.f,m=[];
+  if(!f['Booking ID'])m.push('Booking ID is missing');
+  if(f['Vendor GSTIN']&&!GSTIN_RE.test(String(f['Vendor GSTIN']).toUpperCase().trim()))m.push('Vendor GSTIN format looks invalid (expected 15 characters, e.g. 27AABCU9603R1ZX)');
+  if(num(f['Purchase Base Amount'])>0&&!f['Vendor Name'])m.push('Vendor name missing while a purchase amount is entered');
+  if(f['Check-in Date']&&f['Check-out Date']&&f['Check-out Date']<f['Check-in Date'])m.push('Check-out is before check-in');
+  if(f['Return Date']&&f['Departure Date']&&f['Return Date']<f['Departure Date'])m.push('Return date is before departure');
+  if(f['End Date']&&f['Start Date']&&f['End Date']<f['Start Date'])m.push('End date is before start date');
+  const rate=num(f['Purchase GST Rate (%)']);if(rate<0||rate>28)m.push('GST rate should be between 0 and 28');
+  if(f['Currency']&&f['Currency']!=='INR'&&!num(f['Exchange Rate']))m.push('Exchange rate is required for '+f['Currency']);
+  const c=recCalc(r);if(c.paid>c.total+0.005&&c.total>0)m.push('Vendor payments exceed the purchase total');
+  return m}
+function checksFor(p){const out=[];const t=todayS();
+  for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const lab=s+' · '+recTitle(r,s);const msgs=validateRec(r,s,p);msgs.forEach(m=>out.push({lvl:'wn',msg:lab+' — '+m,go:['records',s,r.id]}));
+    const c=recCalc(r);if(c.total>0&&!linkedInv(p,r.id).length)out.push({lvl:'in',msg:lab+' — cost '+inr(c.base+c.other)+' is not linked to any client invoice',go:['billing']});
+    if(r.f['Booking Status']==='Cancelled'&&c.total>0)out.push({lvl:'in',msg:lab+' — cancelled booking still carries cost '+inr(c.total),go:['records',s,r.id]})}
+  p.invoices.forEach(i=>{const c=invCalc(p,i);if(c.cancelled)return;if(c.overdue)out.push({lvl:'er',msg:'Invoice '+i.no+' overdue — '+inr(c.due)+' outstanding since '+fmtD(i.due),go:['payments']});
+    if(!(i.linked||[]).length)out.push({lvl:'wn',msg:'Invoice '+i.no+' is not linked to any service record',go:['billing']});
+    if(i.status==='Issued'&&!(p.billing.gstin))out.push({lvl:'wn',msg:'Invoice '+i.no+' issued but client GSTIN is missing',go:['billing']})});
+  const pc=projCalc(p);if(pc.sBase>0&&pc.margin<0)out.push({lvl:'er',msg:'Project margin is negative ('+inr(pc.margin)+')',go:['financials']});
+  return out}
+
+/* ═════ UI INFRASTRUCTURE ═════ */
+let user=null,ui={pid:null,svc:null,rec:null,sec:'Booking Details'};
+function toast(m,k){const t=document.createElement('div');t.className='toast '+(k||'ok');t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
+function download(name,txt,type){const b=new Blob([txt],{type:type||'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function csvText(rows){return '﻿'+rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s)&&isNaN(Number(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(',')).join('\r\n')}
+function dlCSV(name,rows){download(name,csvText(rows),'text/csv;charset=utf-8');logAct('Exported '+name)}
+
+/* modal */
+let modalBtns=[];
+function modal(title,body,btns,wide){modalBtns=btns||[];const m=$('#mroot');m.hidden=false;
+  m.innerHTML=`<div class="modal" style="${wide?'max-width:920px':''}" role="dialog" aria-modal="true"><div class="mh"><h2>${esc(title)}</h2><button class="x" data-act="mclose" aria-label="Close">✕</button></div><div class="mb">${body}</div><div class="mf">${modalBtns.map((b,i)=>`<button class="btn ${b.cls||'bo'}" data-mb="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+  const f=m.querySelector('input:not([readonly]),select,textarea');if(f)f.focus()}
+function closeModal(){const m=$('#mroot');m.hidden=true;m.innerHTML='';modalBtns=[]}
+function askConfirm(title,msg,okLabel,danger){return new Promise(res=>{modal(title,`<p style="font-size:13px">${msg}</p>`,[{label:'Cancel',fn:()=>{modalOnClose=null;res(false)}},{label:okLabel||'Confirm',cls:danger?'br':'bp',fn:()=>{modalOnClose=null;setTimeout(()=>res(true),0)}}]);modalOnClose=()=>res(false)})}
+function mv(id){const e=$('#'+id);return e?e.value:''}
+
+/* router */
+function parseHash(){const h=location.hash.replace(/^#\/?/,'');const p=h.split('/').map(decodeURIComponent);return{pg:p[0]||'dashboard',a:p[1],b:p[2]}}
+function go(h){if(location.hash==='#/'+h)render();else location.hash='#/'+h}
+function curP(){return getP(ui.pid)}
+function curRec(){const p=curP();return p&&p.records[ui.svc]?p.records[ui.svc].find(r=>r.id===ui.rec):null}
+const NAV=[['dashboard','📊 Dashboard'],['projects','🗂️ Projects'],['invoices','🧾 Invoices'],['payments','💳 Payments'],['documents','📎 Documents'],['reports','📈 Reports']];
+function renderNav(){const {pg}=parseHash();$('#navtabs').innerHTML=NAV.map(([k,l])=>`<a class="tab ${pg===k||(pg==='project'&&k==='projects')?'on':''}" href="#/${k}">${l}</a>`).join('')}
+function renderFeed(){const f=$('#feed');if(!f||!db)return;f.innerHTML=db.activity.length?db.activity.slice(0,25).map(a=>`<div class="act"><i></i><div>${esc(a.m)}<small>${esc(a.u)} · ${ago(a.t)}</small></div></div>`).join(''):'<div class="empty" style="font-size:11px">Actions you take appear here</div>'}
+function render(keep){if(!db)return;renderNav();const r=parseHash();const v=$('#view');let html='';
+  try{
+    if(r.pg==='dashboard')html=pgDashboard();
+    else if(r.pg==='projects')html=pgProjects();
+    else if(r.pg==='project')html=pgProject(r.a,r.b||'overview');
+    else if(r.pg==='invoices')html=pgInvoices();
+    else if(r.pg==='payments')html=pgPayments();
+    else if(r.pg==='documents')html=pgDocuments();
+    else if(r.pg==='reports')html=pgReports(r.a||'pl');
+    else if(r.pg==='data')html=pgData();
+    else html='<div class="empty">Page not found</div>';
+  }catch(e){console.error(e);html=`<div class="note n-er">Something went wrong rendering this page: ${esc(e.message)}</div>`}
+  v.innerHTML=html;if(keep!==true)window.scrollTo(0,0);renderFeed()}
+
+/* charts (inline SVG, no libraries) */
+function barChart(items,names){if(!items.length)return'<div class="empty">No data yet</div>';const W=620,H=230,L=52,B=48,T=14,R=10;const mx=Math.max(1,...items.flatMap(i=>[i.a,i.b]));
+  const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p};const top=nice(mx);const cw=(W-L-R)/items.length;const bw=Math.min(26,cw/2.6);
+  const fmt=v=>v>=1e7?(v/1e7).toFixed(1).replace(/\.0$/,'')+'Cr':v>=1e5?(v/1e5).toFixed(1).replace(/\.0$/,'')+'L':v>=1e3?(v/1e3).toFixed(0)+'k':String(v);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(names.join(' versus '))} by project">`;
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*(1-i/4);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#94a3b8" stroke-opacity=".25"/><text x="${L-6}" y="${y+3}" font-size="10" text-anchor="end">${fmt(top*i/4)}</text>`}
+  items.forEach((it,i)=>{const cx=L+cw*i+cw/2;[[it.a,'#775df9',-1],[it.b,'#f59e0b',1]].forEach(([v,c,d])=>{const h=(H-T-B)*v/top;const x=d<0?cx-bw-1:cx+1;s+=`<rect x="${x}" y="${H-B-h}" width="${bw}" height="${Math.max(h,0)}" rx="3" fill="${c}"><title>${esc(it.label)} — ${d<0?names[0]:names[1]}: ${inr(v)}</title></rect>`});
+    s+=`<text x="${cx}" y="${H-B+14}" font-size="10" text-anchor="middle">${esc(it.label.length>12?it.label.slice(0,11)+'…':it.label)}</text><text x="${cx}" y="${H-B+27}" font-size="9" text-anchor="middle" opacity=".7">${esc(it.sub||'')}</text>`});
+  return s+'</svg><div class="leg"><span><i style="background:#775df9"></i>'+esc(names[0])+'</span><span><i style="background:#f59e0b"></i>'+esc(names[1])+'</span></div>'}
+function donut(items){const tot=items.reduce((a,i)=>a+i.v,0);if(tot<=0)return'<div class="empty">No costs recorded yet</div>';const r=58,C=2*Math.PI*r;let off=0,s='<svg viewBox="0 0 150 150" width="170" role="img" aria-label="Purchase cost by service">';
+  items.forEach((it,i)=>{const len=C*it.v/tot;s+=`<circle cx="75" cy="75" r="${r}" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)"><title>${esc(it.label)}: ${inr(it.v)}</title></circle>`;off+=len});
+  s+=`<text x="75" y="72" font-size="9" text-anchor="middle">Total cost</text><text x="75" y="88" font-size="12" font-weight="700" text-anchor="middle" style="fill:var(--tx)">${inr(tot).replace(/\.\d+$/,'')}</text></svg>`;
+  return `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${s}<div class="leg" style="flex-direction:column;margin:0;gap:5px">${items.map((it,i)=>`<span><i style="background:${PALETTE[i%PALETTE.length]}"></i>${esc(it.label)} — <b style="color:var(--tx)">${inr(it.v)}</b> (${it.v/tot<0.01?'<1':Math.round(it.v/tot*100)}%)</span>`).join('')}</div></div>`}
+
+const sBadge=s=>{const m={Confirmed:'b-ok','In Progress':'',Completed:'b-ok',Closed:'b-mu',Cancelled:'b-er',Draft:'b-mu',Planning:'b-wn',Issued:'',Paid:'b-ok','Partially Paid':'b-wn',Unpaid:'b-er'};return `<span class="badge ${m[s]??''}">${esc(s)}</span>`};
+const stat=(l,v,s,cls)=>`<div class="stat"><div class="l">${l}</div><div class="v ${cls||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+const pLink=(p,tab)=>`#/project/${encodeURIComponent(p.id)}/${tab||'overview'}`;
+
+/* ═════ PAGES ═════ */
+function pgDashboard(){const a=allCalc();const ps=db.projects;const active=ps.filter(p=>!['Closed','Cancelled','Completed'].includes(p.status)).length;
+  const top=[...ps].map(p=>({p,c:projCalc(p)})).sort((x,y)=>y.c.sTotal+y.c.pTotal-x.c.sTotal-x.c.pTotal).slice(0,7);
+  const svcCost={};ps.forEach(p=>{if(p.status==='Cancelled')return;const c=projCalc(p);for(const s in c.bySvc)svcCost[s]=(svcCost[s]||0)+c.bySvc[s].cost});
+  let sv=Object.entries(svcCost).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);if(sv.length>8)sv=[...sv.slice(0,7),['Other',sv.slice(7).reduce((q,x)=>q+x[1],0)]];
+  const attn=[];ps.forEach(p=>{if(p.status==='Cancelled'||p.status==='Closed')return;checksFor(p).filter(c=>c.lvl==='er').forEach(c=>attn.push({p,c}))});
+  const byCat={};ps.forEach(p=>byCat[p.category]=(byCat[p.category]||0)+1);
+  return `<div class="ph"><div><div class="pt">Dashboard</div><div class="ps">Hello ${esc(user.name.split(' ')[0])} — ${ps.length} project${ps.length===1?'':'s'} across ${Object.keys(byCat).length||0} categories</div></div>
+  <div class="pa"><button class="btn bo" data-act="newproj">+ New project</button><a class="btn bp" href="#/projects">Open projects</a></div></div>
+  ${db.demo?`<div class="note n-in">Sample data is loaded so you can try everything. Replace it any time from <a href="#/data"><b>Data &amp; Backup</b></a>.</div>`:''}
+  <div class="stats">${stat('Active projects',active,ps.length+' total')}${stat('Sales (pre-tax)',inr(a.sBase+a.sOther),'GST '+inr(a.sGst)+' · incl. drafts')}${stat('Purchase (pre-tax)',inr(a.pBase+a.pOther),'GST '+inr(a.pGst))}${stat('Gross margin',inr(a.margin),(a.sBase+a.sOther>0?(a.margin/(a.sBase+a.sOther)*100).toFixed(1)+'% of sales':'—'),a.margin<0?'neg':'pos')}${stat('Client outstanding',inr(a.clientDue),a.overdue+' overdue invoice'+(a.overdue===1?'':'s'),a.clientDue>0?'':'pos')}${stat('Vendor outstanding',inr(a.vendorDue),'Unbilled cost '+inr(a.unbilledCost))}</div>
+  <div class="grid g2"><div class="card"><h3>Sales vs purchase by project <small>pre-tax, ₹</small></h3>${barChart(top.map(x=>({label:x.p.id,sub:x.p.client.slice(0,12),a:x.c.sBase+x.c.sOther,b:x.c.pBase+x.c.pOther})),['Sales','Purchase'])}</div>
+  <div class="card"><h3>Where the cost goes <small>by service</small></h3>${donut(sv.map(([label,v])=>({label,v})))}</div></div>
+  <div class="grid g2"><div class="card"><h3>Needs attention</h3>${attn.length?attn.slice(0,8).map(x=>`<div class="chk"><span><b>${esc(x.p.id)}</b> — ${esc(x.c.msg)}</span><a href="${pLink(x.p,x.c.go[0])}">Open</a></div>`).join(''):'<div class="empty">Nothing urgent. 🎉</div>'}</div>
+  <div class="card"><h3>Recent projects <a href="#/projects" style="font-size:11px">View all</a></h3><div class="tw"><table class="t"><thead><tr><th>Project</th><th>Client</th><th>Status</th><th class="r">Margin</th></tr></thead><tbody>${[...ps].sort((a,b)=>b.created-a.created).slice(0,6).map(p=>{const c=projCalc(p);return `<tr class="row" onclick="location.hash='${pLink(p).slice(1)}'"><td><b>${esc(p.id)}</b><br><span class="hint">${esc(p.event)}</span></td><td>${esc(p.client)}</td><td>${sBadge(p.status)}</td><td class="r ${c.margin<0?'neg':''}">${inr(c.margin)}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No projects yet</td></tr>'}</tbody></table></div></div></div>`}
+
+function pgProjects(){const q=(ui.pq||'').toLowerCase(),fc=ui.pc||'',fs=ui.ps||'';
+  const rows=db.projects.filter(p=>(!fc||p.category===fc)&&(!fs||p.status===fs)&&(!q||(p.id+p.event+p.client+p.city).toLowerCase().includes(q)));
+  return `<div class="ph"><div><div class="pt">MICE Projects</div><div class="ps">Every event, its services, costs and billing</div></div><div class="pa"><button class="btn bo" data-act="exp-all-csv">⬇ Export all records (CSV)</button><button class="btn bp" data-act="newproj">+ New project</button></div></div>
+  <div class="fbar"><input class="grow" id="pq" placeholder="🔍 Search ID, event, client, city" value="${esc(ui.pq||'')}"><select id="pc"><option value="">All categories</option>${Object.keys(CATALOG).map(c=>`<option ${c===fc?'selected':''}>${c}</option>`).join('')}</select><select id="ps"><option value="">All statuses</option>${PSTATUS.map(c=>`<option ${c===fs?'selected':''}>${c}</option>`).join('')}</select></div>
+  <div class="card" style="padding:0"><div class="tw"><table class="t"><thead><tr><th>Project</th><th>Client</th><th>Category</th><th>Dates</th><th>Services</th><th class="r">Purchase</th><th class="r">Sales</th><th class="r">Margin</th><th class="r">Client due</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(p=>{const c=projCalc(p);return `<tr class="row" onclick="if(!event.target.closest('button'))location.hash='${pLink(p).slice(1)}'"><td><b>${esc(p.id)}</b><br><span class="hint">${esc(p.event)}</span></td><td>${esc(p.client)}</td><td><span class="badge b-mu">${esc(p.category)}</span></td><td>${fmtD(p.startDate)}<br><span class="hint">${p.endDate?'to '+fmtD(p.endDate):''}</span></td><td>${p.selected.length} <span class="hint">· ${c.n} rec.</span></td><td class="r">${inr(c.pBase+c.pOther)}</td><td class="r">${inr(c.sBase+c.sOther)}</td><td class="r ${c.margin<0?'neg':''}">${inr(c.margin)}</td><td class="r">${inr(c.clientDue)}</td><td>${sBadge(p.status)}</td><td style="white-space:nowrap"><button class="btn bo bs" data-act="editproj" data-p="${esc(p.id)}">✏️ Edit</button> <button class="btn br bs" data-act="delproj" data-p="${esc(p.id)}">🗑 Delete</button></td></tr>`}).join('')||`<tr><td colspan="11" class="empty">No projects match. <a href="#" data-act="newproj">Create one</a></td></tr>`}</tbody></table></div></div>`}
+
+function allInvoices(){const o=[];db.projects.forEach(p=>p.invoices.forEach(i=>o.push({p,i,c:invCalc(p,i)})));return o}
+function pgInvoices(){const q=(ui.iq||'').toLowerCase(),fs=ui.is||'';const rows=allInvoices().filter(x=>(!fs||x.c.disp===fs||(fs==='Overdue'&&x.c.overdue))&&(!q||(x.i.no+x.p.id+x.p.client+x.p.event).toLowerCase().includes(q))).sort((a,b)=>(b.i.date||'').localeCompare(a.i.date||''));
+  const t=rows.reduce((a,x)=>{if(!x.c.cancelled){a.t+=x.c.total;a.r+=x.c.received;a.d+=x.c.due}return a},{t:0,r:0,d:0});
+  return `<div class="ph"><div><div class="pt">Client Invoices</div><div class="ps">One consolidated invoice per project (or several, if billed in stages) — create them inside a project’s Billing tab</div></div><div class="pa"><button class="btn bo" data-act="exp-inv-csv">⬇ Export CSV</button></div></div>
+  <div class="stats">${stat('Invoiced (incl. GST)',inr(t.t))}${stat('Received',inr(t.r))}${stat('Outstanding',inr(t.d),'',t.d>0?'':'pos')}</div>
+  <div class="fbar"><input class="grow" id="iq" placeholder="🔍 Search invoice no., project, client" value="${esc(ui.iq||'')}"><select id="is"><option value="">All statuses</option>${['Draft','Issued','Partially Paid','Paid','Overdue','Cancelled'].map(c=>`<option ${c===fs?'selected':''}>${c}</option>`).join('')}</select></div>
+  <div class="card" style="padding:0"><div class="tw"><table class="t"><thead><tr><th>Invoice</th><th>Project</th><th>Client</th><th>Date</th><th>Due</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Total</th><th class="r">Received</th><th class="r">Outstanding</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(({p,i,c})=>`<tr class="row" onclick="location.hash='${pLink(p,'billing').slice(1)}'"><td><b>${esc(i.no)}</b></td><td>${esc(p.id)}<br><span class="hint">${esc(p.event)}</span></td><td>${esc(p.billing.name||p.client)}</td><td>${fmtD(i.date)}</td><td>${fmtD(i.due)}${c.overdue?' <span class="badge b-er">Overdue</span>':''}</td><td class="r">${inr(c.base+c.other)}</td><td class="r">${inr(c.gst)}</td><td class="r">${inr(c.total)}</td><td class="r">${inr(c.received)}</td><td class="r">${inr(c.due)}</td><td>${sBadge(c.disp)}</td></tr>`).join('')||'<tr><td colspan="11" class="empty">No invoices yet</td></tr>'}</tbody></table></div></div>`}
+
+function pgPayments(){const inv=allInvoices().filter(x=>!x.c.cancelled&&x.c.due>0.005&&x.i.status!=='Draft').sort((a,b)=>(a.i.due||'9').localeCompare(b.i.due||'9'));
+  const ven=[];db.projects.forEach(p=>{if(p.status==='Cancelled')return;for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r);if(c.due>0.005)ven.push({p,s,r,c})}});
+  const ti=inv.reduce((a,x)=>a+x.c.due,0),tv=ven.reduce((a,x)=>a+x.c.due,0);
+  return `<div class="ph"><div><div class="pt">Payments</div><div class="ps">Receivables from clients and payables to vendors across all projects</div></div><div class="pa"><button class="btn bo" data-act="exp-pay-csv">⬇ Export CSV</button></div></div>
+  <div class="stats">${stat('To collect from clients',inr(ti),inv.length+' open invoice'+(inv.length===1?'':'s'))}${stat('To pay vendors',inr(tv),ven.length+' open record'+(ven.length===1?'':'s'))}${stat('Net position',inr(ti-tv),'collect minus pay',ti-tv>=0?'pos':'neg')}</div>
+  <div class="card" style="padding:0"><h3 style="padding:14px 16px 0">Client receivables</h3><div class="tw"><table class="t"><thead><tr><th>Invoice</th><th>Project</th><th>Client</th><th>Due date</th><th class="r">Total</th><th class="r">Received</th><th class="r">Outstanding</th><th></th></tr></thead><tbody>${inv.map(({p,i,c})=>`<tr><td><b>${esc(i.no)}</b></td><td><a href="${pLink(p,'payments')}">${esc(p.id)}</a></td><td>${esc(p.billing.name||p.client)}</td><td>${fmtD(i.due)} ${c.overdue?'<span class="badge b-er">Overdue</span>':''}</td><td class="r">${inr(c.total)}</td><td class="r">${inr(c.received)}</td><td class="r"><b>${inr(c.due)}</b></td><td><button class="btn bo bs" data-act="gl-receipt" data-p="${esc(p.id)}" data-i="${i.id}">+ Receipt</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No outstanding client invoices</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="padding:0"><h3 style="padding:14px 16px 0">Vendor payables</h3><div class="tw"><table class="t"><thead><tr><th>Vendor</th><th>Project</th><th>Service</th><th>Vendor invoice</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Outstanding</th><th></th></tr></thead><tbody>${ven.map(({p,s,r,c})=>`<tr><td><b>${esc(r.f['Vendor Name']||'(no vendor)')}</b></td><td><a href="${pLink(p,'payments')}">${esc(p.id)}</a></td><td>${SVC_ICON[s]||''} ${esc(s)}<br><span class="hint">${esc(recTitle(r,s))}</span></td><td>${esc(r.f['Vendor Invoice Number']||'—')}</td><td class="r">${inr(c.total)}</td><td class="r">${inr(c.paid)}</td><td class="r"><b>${inr(c.due)}</b></td><td><button class="btn bo bs" data-act="gl-vpay" data-p="${esc(p.id)}" data-s="${esc(s)}" data-r="${r.id}">Pay</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No outstanding vendor payments</td></tr>'}</tbody></table></div></div>`}
+
+/* reports */
+function tableHTML(cols,rows,foot){return `<div class="tw"><table class="t"><thead><tr>${cols.map((c,i)=>`<th class="${c.r?'r':''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map((c,i)=>`<td class="${c.r?'r':''}">${c.m?inr(r[i]):esc(r[i])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="empty">No data</td></tr>`}</tbody>${foot?`<tfoot><tr>${cols.map((c,i)=>`<td class="${c.r?'r':''}">${foot[i]==null?'':c.m?inr(foot[i]):esc(foot[i])}</td>`).join('')}</tr></tfoot>`:''}</table></div>`}
+const REPORTS={
+ pl:{title:'Project P&L',cols:[{h:'Project'},{h:'Event'},{h:'Client'},{h:'Category'},{h:'Status'},{h:'Sales (pre-tax)',r:1,m:1},{h:'Purchase (pre-tax)',r:1,m:1},{h:'Margin',r:1,m:1},{h:'Margin %',r:1},{h:'Client outstanding',r:1,m:1},{h:'Vendor outstanding',r:1,m:1}],
+  rows:()=>db.projects.map(p=>{const c=projCalc(p);return[p.id,p.event,p.client,p.category,p.status,c.sBase+c.sOther,c.pBase+c.pOther,c.margin,(c.sBase+c.sOther>0?c.marginPct.toFixed(1)+'%':'—'),c.clientDue,c.vendorDue]}),sum:[5,6,7,9,10]},
+ service:{title:'Service-wise cost',cols:[{h:'Category'},{h:'Service'},{h:'Records',r:1},{h:'Cost (pre-tax)',r:1,m:1},{h:'Purchase GST',r:1,m:1},{h:'Total payable',r:1,m:1},{h:'Paid',r:1,m:1},{h:'Outstanding',r:1,m:1}],
+  rows:()=>{const m={};db.projects.forEach(p=>{if(p.status==='Cancelled')return;for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r),k=p.category+'|'+s;const o=m[k]||(m[k]=[p.category,s,0,0,0,0,0,0]);o[2]++;o[3]+=c.base+c.other;o[4]+=c.gst;o[5]+=c.total;o[6]+=c.paid;o[7]+=c.due}});return Object.values(m).sort((a,b)=>b[5]-a[5]).map(r=>r.map((v,i)=>i>=3?r2(v):v))},sum:[2,3,4,5,6,7]},
+ vendor:{title:'Vendor-wise payables',cols:[{h:'Vendor'},{h:'GSTIN'},{h:'Records',r:1},{h:'Total payable',r:1,m:1},{h:'Paid',r:1,m:1},{h:'Outstanding',r:1,m:1}],
+  rows:()=>{const m={};db.projects.forEach(p=>{if(p.status==='Cancelled')return;for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r),k=(r.f['Vendor Name']||'(no vendor)').trim();const o=m[k]||(m[k]=[k,r.f['Vendor GSTIN']||'',0,0,0,0]);if(!o[1])o[1]=r.f['Vendor GSTIN']||'';o[2]++;o[3]+=c.total;o[4]+=c.paid;o[5]+=c.due}});return Object.values(m).sort((a,b)=>b[5]-a[5]).map(r=>r.map((v,i)=>i>=3?r2(v):v))},sum:[2,3,4,5]},
+ gst:{title:'GST summary (input vs output)',cols:[{h:'Project'},{h:'Client'},{h:'Output GST (sales)',r:1,m:1},{h:'Input GST (purchase)',r:1,m:1},{h:'Net GST payable',r:1,m:1}],
+  rows:()=>db.projects.map(p=>{const c=projCalc(p);return[p.id,p.client,c.sGst,c.pGst,c.netGst]}),sum:[2,3,4]}};
+function reportRows(k){return REPORTS[k].rows()}
+function pgReports(k){if(!REPORTS[k])k='pl';const R=REPORTS[k];const rows=reportRows(k);const foot=R.cols.map((c,i)=>i===0?'Total':R.sum.includes(i)?r2(rows.reduce((a,r)=>a+num(r[i]),0)):null);
+  return `<div class="ph"><div><div class="pt">Reports</div><div class="ps">Computed live from your records</div></div><div class="pa"><button class="btn bo" data-act="rep-csv" data-k="${k}">⬇ Export CSV</button><button class="btn bo" onclick="window.print()">🖨 Print</button></div></div>
+  <div class="ptabs">${Object.entries(REPORTS).map(([id,r])=>`<a class="ptab ${id===k?'on':''}" href="#/reports/${id}">${r.title}</a>`).join('')}</div>
+  <div class="card" style="padding:0">${tableHTML(R.cols,rows,foot)}</div>${k==='gst'?'<div class="note n-wn">GST applicability, input tax credit, HSN/SAC, place of supply and margin recognition need Finance review. This view is an operational summary, not a tax computation.</div>':''}`}
+
+function pgData(){const recs=db.projects.reduce((a,p)=>a+[...eachRec(p)].filter(([s,r])=>!isBlank(r)).length,0);const inv=db.projects.reduce((a,p)=>a+p.invoices.length,0);let size='—';try{size=(new Blob([JSON.stringify(db)]).size/1024).toFixed(1)+' KB'}catch(e){}
+  return `<div class="ph"><div><div class="pt">Data &amp; Backup</div><div class="ps">Trips and bookings are saved to the TaxiVaxi database. Export a portable copy whenever required.</div></div></div>
+  <div class="stats">${stat('Projects',db.projects.length)}${stat('Service records',recs)}${stat('Client invoices',inv)}${stat('Stored size',size)}</div>
+  ${storageOK?'':'<div class="note n-er">Browser storage is blocked here — changes will be lost when you close the tab. Export a backup before leaving.</div>'}
+  <div class="grid g2"><div class="card"><h3>Backup &amp; restore</h3><p class="hint" style="margin-bottom:12px">The backup is one JSON file with all projects, records, invoices and payments. Importing a backup replaces everything; importing a single-project file adds that project. Files from the earlier editable reference are also accepted.</p><div class="pa"><button class="btn bp" data-act="exp-backup">⬇ Export full backup (JSON)</button><button class="btn bo" data-act="imp-backup">⬆ Import JSON</button><input type="file" id="impfile" accept=".json,application/json" hidden></div></div>
+  <div class="card"><h3>Sample data</h3><p class="hint" style="margin-bottom:12px">Three sample projects (Group, Bulk Hotel, FIT) with costs, invoices and payments to explore the flows.</p><div class="pa"><button class="btn bo" data-act="load-demo">Add sample projects</button><button class="btn br" data-act="reset-all">Delete ALL data</button></div></div></div>
+  ${bidSettingsCard()}
+  <div class="card"><h3>Documents <small>PIs, bills, proofs uploaded in each project</small></h3><p class="hint" style="margin-bottom:12px">Files live inside this browser (not in the normal backup JSON). Export them as one file to move or archive them.</p><div class="pa"><button class="btn bo" data-act="exp-docs">⬇ Export documents</button><button class="btn bo" data-act="imp-docs">⬆ Import documents</button><input type="file" id="impdocs" accept=".json,application/json" hidden></div></div>
+  <div class="card"><h3>Important notes</h3><ul class="hint" style="padding-left:18px;line-height:1.9"><li>One trip can contain any number of Hotel, Flight, Taxi, Train, Bus, Visa and other service bookings.</li><li>Invoices here are billing records, not statutory e-invoices — no IRN / e-way bill generation.</li><li>Uploaded document files remain on this device; trip, booking, costing, invoice and payment data is database-backed.</li><li>GST fields are for tracking only; Finance must confirm rates, HSN/SAC, place of supply and ITC.</li></ul></div>`}
+
+/* ═════ PROJECT WORKSPACE ═════ */
+const TABS=[['overview','Overview'],['costing','Costing Sheet'],['records','Services & Records'],['billing','Client Billing'],['payments','Payments'],['documents','Documents'],['financials','Financials']];
+function pgProject(id,tab){const p=getP(id);if(!p)return `<div class="empty">Project “${esc(id)}” not found. <a href="#/projects">Back to projects</a></div>`;
+  if(ui.pid!==p.id){ui.pid=p.id;ui.svc=null;ui.rec=null;ui.sec='Booking Details'}
+  const c=projCalc(p);
+  const head=`<div class="crumb"><a href="#/projects">Projects</a> / ${esc(p.id)}</div>
+  <div class="ph"><div><div class="pt">${esc(p.event)}</div><div class="ps">${esc(p.id)} · ${esc(p.client)} · <span class="badge b-mu">${esc(p.category)}</span> ${p.city?'· '+esc(p.city):''} ${p.startDate?'· '+fmtD(p.startDate)+(p.endDate?' – '+fmtD(p.endDate):''):''}</div></div>
+  <div class="pa"><select id="pstatus" style="width:auto">${PSTATUS.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select><button class="btn bo" data-act="editproj" data-p="${esc(p.id)}">✏️ Edit</button><button class="btn bo" data-act="exp-proj">⬇ Project JSON</button><button class="btn br" data-act="delproj">🗑 Delete</button></div></div>
+  <div class="ptabs">${TABS.map(([k,l])=>`<a class="ptab ${k===tab?'on':''}" href="${pLink(p,k)}">${l}${k==='records'?` <span class="badge b-mu">${c.n}</span>`:k==='billing'?` <span class="badge b-mu">${p.invoices.length}</span>`:k==='documents'?` <span class="badge b-mu">${(p.docs||[]).length}</span>`:''}</a>`).join('')}</div>`;
+  const body=tab==='documents'?tabDocuments(p):tab==='costing'?tabCosting(p):tab==='records'?tabRecords(p):tab==='billing'?tabBilling(p):tab==='payments'?tabPayments(p):tab==='financials'?tabFinancials(p):tabOverview(p,c);
+  return head+body}
+
+function tabOverview(p,c){const ch=checksFor(p);
+  return `<div class="card"><h3>Module flow <small>click a step</small></h3><div class="flow"><div class="node"><b>MICE</b><small>${esc(p.category)}</small></div><div class="arr">→</div><a class="node" href="${pLink(p,'overview')}" style="color:inherit"><b>${p.selected.length} services</b><small>Selected below</small></a><div class="arr">→</div><a class="node" href="${pLink(p,'records')}" style="color:inherit"><b>${c.n} records</b><small>Cost, GST, documents</small></a><div class="arr">→</div><a class="node" href="${pLink(p,'billing')}" style="color:inherit"><b>${p.invoices.length} invoice${p.invoices.length===1?'':'s'}</b><small>Consolidated client billing</small></a><div class="arr">→</div><a class="node" href="${pLink(p,'financials')}" style="color:inherit"><b>${inr(c.margin)}</b><small>Project summary</small></a></div></div>
+  <div class="stats">${(()=>{if(!p.cost)return'';const q=costTotals(p);return q.direct>0?stat('Quote (costing sheet)',inr(q.grand),'Direct '+inr(q.direct)+(q.pax>0?' · '+inr(q.pp(q.grand))+'/pax':'')):''})()}${stat('Purchase (pre-tax)',inr(c.pBase+c.pOther),'GST '+inr(c.pGst))}${stat('Sales (pre-tax)',inr(c.sBase+c.sOther),'GST '+inr(c.sGst))}${stat('Gross margin',inr(c.margin),c.sBase+c.sOther>0?c.marginPct.toFixed(1)+'%':'No sales yet',c.margin<0?'neg':'pos')}${stat('Client outstanding',inr(c.clientDue),'Received '+inr(c.recv))}${stat('Vendor outstanding',inr(c.vendorDue),'Paid '+inr(c.paid))}</div>
+  <div class="card"><h3>Select one or multiple services <small>${esc(CAT_INFO[p.category])}</small></h3><div class="svcs">${svcList(p).map(s=>{const on=p.selected.includes(s);const n=on?(p.records[s]||[]).filter(r=>!isBlank(r)).length:0;return `<label class="svc ${on?'on':''}"><input type="checkbox" data-act="svc" data-s="${esc(s)}" ${on?'checked':''}><span style="font-size:20px">${SVC_ICON[s]||'📦'}</span><span><b>${esc(s)}</b><small>${on?n+' record'+(n===1?'':'s'):'Not selected'}</small></span></label>`}).join('')}</div>
+  <div class="pa" style="margin-top:12px"><button class="btn bo bs" data-act="svc-all">Select all</button><button class="btn bo bs" data-act="svc-none">Clear empty services</button><a class="btn bp bs" href="${pLink(p,'records')}">Open records →</a></div></div>
+  <div class="grid g2"><div class="card"><h3>Project details</h3><div class="grid g2" style="font-size:12px;gap:8px">${[['Project / Event ID',p.id],['Client',p.client],['Category',p.category],['City / venue',p.city||'—'],['Dates',p.startDate?fmtD(p.startDate)+(p.endDate?' – '+fmtD(p.endDate):''):'—'],['Participants',p.pax||'—'],['Owner',p.owner||'—'],['Status',p.status]].map(([a,b])=>`<div><span class="hint">${a}</span><br><b>${esc(b)}</b></div>`).join('')}</div>${p.notes?`<hr style="border:0;border-top:1px solid var(--bd);margin:12px 0"><div class="hint">Notes</div><div style="font-size:12px;white-space:pre-wrap">${esc(p.notes)}</div>`:''}</div>
+  <div class="card"><h3>Checks <small>${ch.length} item${ch.length===1?'':'s'}</small></h3>${ch.length?ch.slice(0,10).map(x=>`<div class="chk"><span><span class="badge ${x.lvl==='er'?'b-er':x.lvl==='wn'?'b-wn':''}">${x.lvl==='er'?'Issue':x.lvl==='wn'?'Check':'Note'}</span> ${esc(x.msg)}</span><a href="#" data-act="gochk" data-t="${x.go.join('|')}">Open</a></div>`).join(''):'<div class="note n-ok">All records look consistent.</div>'}</div></div>`}
+
+/* ── Records tab ── */
+function ensureSel(p){const sel=svcList(p).filter(s=>p.selected.includes(s));if(!sel.includes(ui.svc))ui.svc=sel[0]||null;if(ui.svc){const arr=p.records[ui.svc]||(p.records[ui.svc]=[]);if(!arr.find(r=>r.id===ui.rec))ui.rec=arr[0]?.id||null}else ui.rec=null;return sel}
+function railHTML(p){const sel=ensureSel(p);return sel.map(s=>{const arr=p.records[s]||[];const tot=arr.reduce((a,r)=>a+recCalc(r).total,0);return `<div class="rail-s"><span>${SVC_ICON[s]||''} ${esc(s)} <span class="badge b-mu">${arr.length}</span></span><button class="btn bo bs" data-act="addrec" data-s="${esc(s)}">+ Add</button></div>`+
+  (arr.map((r,i)=>{const c=recCalc(r);return `<div class="rail-r ${ui.svc===s&&ui.rec===r.id?'on':''}" data-act="pickrec" data-s="${esc(s)}" data-r="${r.id}"><b>${i+1}. ${esc(recTitle(r,s))}</b><small>${esc(r.f['Booking ID']||'No booking ID')} · ${inr(c.total)} ${r.f['Booking Status']?'· '+esc(r.f['Booking Status']):''}</small></div>`}).join('')||'<div class="empty" style="padding:12px;font-size:11px">No records</div>')}).join('')||'<div class="empty">No services selected.<br><a href="'+pLink(p,'overview')+'">Select services</a></div>'}
+function tabRecords(p){ensureSel(p);const r=curRec();
+  return `<div class="split"><div class="rail" id="rail">${railHTML(p)}</div><div id="editor">${r?editorHTML(p,ui.svc,r):`<div class="card"><div class="empty">${ui.svc?'This service has no records yet.<br><br><button class="btn bp" data-act="addrec" data-s="'+esc(ui.svc)+'">+ Add record</button>':'Choose services on the Overview tab first.'}</div></div>`}</div></div>`}
+function derivedInv(p,r){const li=linkedInv(p,r.id);return{'CoTrav Invoice Number':li.map(i=>i.no).join(', ')||'',"Invoice Date":li.map(i=>i.date).filter(Boolean).sort().pop()||'','Invoice Status':li.length?li.map(i=>invCalc(p,i).disp).join(', '):'Not billed'}}
+function fieldHTML(name,r,p,svc){let v=r.f[name]??'';const d=derivedInv(p,r);if(name in d)v=d[name];
+  const k=esc(name),ro=READONLY.has(name);let lab=esc(name),ctl='',cls='';
+  if(SELF[name]){ctl=`<select data-f="${k}">${name!=='Currency'?'<option value="">Select…</option>':''}${SELF[name].map(o=>`<option ${(v||(name==='Currency'?'INR':''))===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`}
+  else if(TEXTAREA.has(name)){ctl=`<textarea data-f="${k}" placeholder="${name==='Supporting Document Links'?'Paste links, one per line':''}">${esc(v)}</textarea>`;cls='full'}
+  else if(name==='Booking ID'){ctl=`<div style="display:flex;gap:6px"><input data-f="${k}" value="${esc(v)}" placeholder="Booking ID"><button class="btn bo bs" data-act="genbid" title="Generate an ID offline (live auto-fetch needs portal integration)">Generate</button></div>`}
+  else{const t=/ Date$/.test(name)||name==='Date'||name==='Booking Date'?'date':NUMF.has(name)?'number':'text';
+    ctl=`<input data-f="${k}" type="${t}" ${t==='number'?'step="any" min="0"':''} value="${esc(v)}" ${ro?'readonly tabindex="-1"':''} ${name==='Purchase GST Rate (%)'?'list="gstrates"':''} ${name==='Vendor GSTIN'?'maxlength="15" style="text-transform:uppercase"':''} placeholder="${ro?'auto':'Enter '+esc(name)}">`}
+  let hint='';if(name==='Room Nights')hint=svc==='Hotel'&&p.category==='Individual (FIT)'?'Auto: nights between check-in and check-out':'Auto: rooms × nights';
+  if(ro&&name in d)hint='From Client Billing (read-only)';if(name==='Amount in INR')hint='Auto: Package Rate × Exchange Rate';if(name==='Purchase GST Amount')hint='Auto from base × rate; edit if the vendor invoice differs';
+  if(name==='Vendor Amount Paid'||name==='Payment Status'||name==='Payment Date'||name==='Payment Reference')hint='From the payment ledger below';
+  return `<div class="fld ${cls}"><label>${lab}</label>${ctl}${hint?`<div class="hint">${hint}</div>`:''}</div>`}
+function dynStrip(p,svc,r){const c=recCalc(r);const li=linkedInv(p,r.id);return `<div><span>Cost (pre-tax)</span><b>${inr(c.base+c.other)}</b></div><div><span>Purchase GST</span><b>${inr(c.gst)}</b></div><div><span>Total payable</span><b>${inr(c.total)}</b></div><div><span>Paid to vendor</span><b>${inr(c.paid)}</b></div><div><span>Vendor due</span><b class="${c.due>0.005?'neg':''}">${inr(c.due)}</b></div><div><span>Client invoice</span><b>${li.length?esc(li.map(i=>i.no).join(', ')):'Not billed'}</b></div>`}
+function dynSug(p,svc,r){const s=suggest(r,svc,p.category);const cur=num(r.f['Purchase Base Amount']);if(!(s>0)||Math.abs(s-cur)<0.005)return'';return `<div class="note n-in">Suggested purchase base from the operational details: <b>${inr(s)}</b> <button class="btn bo bs" data-act="usesug" style="margin-left:8px">Use this</button><div class="hint" style="margin-top:3px">Assumes the rates entered are per unit. Adjust if the vendor quoted a total.</div></div>`}
+function dynSplit(p,r){const g=num(r.f['Purchase GST Amount']);const t=r.f['Tax Type (CGST+SGST / IGST)'];if(!g)return'';return `<div class="note n-in">GST ${inr(g)}: ${t==='IGST'?'IGST '+inr(g):t==='CGST+SGST'?'CGST '+inr(g/2)+' + SGST '+inr(g/2):'choose the tax type to see the split'}</div>`}
+function editorHTML(p,svc,r){const sec=ui.sec;const msgs=validateRec(r,svc,p);
+  let inner='';
+  if(sec==='Booking Details'){const base=svc==='Tour Manager'?['Booking ID','Booking Date']:COMMON['Booking Details'];const ex=CATALOG[p.category][svc];
+    inner=`<div class="flds">${base.map(n=>fieldHTML(n,r,p,svc)).join('')}</div><h3 style="margin:18px 0 10px;font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px">${esc(svc)} details</h3><div class="flds">${ex.map(n=>fieldHTML(n,r,p,svc)).join('')}</div>`}
+  else if(sec==='Supplier Costing')inner=`<div id="ed-sug">${dynSug(p,svc,r)}</div><div class="flds">${COMMON[sec].map(n=>fieldHTML(n,r,p,svc)).join('')}</div>`;
+  else if(sec==='GST Details')inner=`<div id="ed-split">${dynSplit(p,r)}</div><div class="flds">${COMMON[sec].map(n=>fieldHTML(n,r,p,svc)).join('')}</div><p class="hint" style="margin-top:10px">Purchase GST is tracked here, service by service. Sales GST is entered once in <a href="${pLink(p,'billing')}">Client Billing</a>. Finance must confirm applicability, HSN/SAC, place of supply and ITC.</p>`;
+  else if(sec==='Invoices & Documents')inner=`<div class="note n-in">Client invoice details come from the consolidated invoice(s) this record is linked to. <a href="${pLink(p,'billing')}">Open Client Billing →</a></div><div class="flds">${COMMON[sec].map(n=>fieldHTML(n,r,p,svc)).join('')}</div>${recDocsHTML(p,r)}`;
+  else inner=`<div class="flds">${COMMON[sec].map(n=>fieldHTML(n,r,p,svc)).join('')}</div>${ledgerHTML(r,svc)}<p class="hint" style="margin-top:10px">Money received from the client is recorded once for the project, against invoices, in the <a href="${pLink(p,'payments')}">Payments</a> tab.</p>`;
+  const filled=s=>fieldsOf(p,svc,s).some(n=>!READONLY.has(n)&&r.f[n]);
+  return `<div class="card"><h3><span>${SVC_ICON[svc]||''} ${esc(svc)} — ${esc(recTitle(r,svc))}</span><span class="pa"><button class="btn bo bs" data-act="duprec">Duplicate</button><button class="btn br bs" data-act="delrec">Delete</button></span></h3>
+  <div class="strip" id="ed-strip">${dynStrip(p,svc,r)}</div>
+  <div class="secs">${SECTIONS.map(s=>`<button class="sec ${s===sec?'on':''}" data-act="sec" data-s="${esc(s)}">${s}${filled(s)?'<i></i>':''}</button>`).join('')}</div>
+  ${inner}<datalist id="gstrates">${[0,5,12,18,28].map(x=>`<option value="${x}">`).join('')}</datalist>
+  <div id="ed-val">${msgs.length?`<div class="note n-wn" style="margin-top:14px"><b>Please check:</b><ul style="padding-left:18px">${msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}</div>
+  <div class="pa" style="margin-top:16px"><button class="btn bp" data-act="saverec">Save booking</button><span class="hint">Changes are saved securely to the shared TaxiVaxi database.</span></div></div>`}
+function recDocsHTML(p,r){const ds=docList(p,r.id);return `<div style="margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:12px">Uploaded documents for this record</b><button class="btn bo bs" data-act="docup" data-l="rec:${r.id}">⬆ Attach PI / bill</button></div>${ds.length?ds.map(d=>`<div class="chk"><span>${docIcon(d)} <a href="#" data-act="doc-open" data-p="${esc(p.id)}" data-d="${d.id}">${esc(d.name)}</a> <span class="badge">${esc(d.cat)}</span> <span class="hint">${fmtSize(d.size)}</span></span><span class="badge ${d.status==='Reviewed'?'b-ok':d.status==='Query'?'b-er':'b-wn'}">${d.status}</span></div>`).join(''):'<div class="hint">No documents attached yet.</div>'}</div>`}
+function ledgerHTML(r,svc){const rows=r.pay||[];const c=recCalc(r);return `<div style="margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:12px">Vendor payment ledger</b><button class="btn bo bs" data-act="addvpay" data-s="${esc(svc)}" data-r="${r.id}">+ Add payment</button></div><div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Amount</th><th>Mode</th><th>Reference</th><th></th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${fmtD(x.date)}</td><td class="r">${inr(num(x.amount))}</td><td>${esc(x.mode||'')}</td><td>${esc(x.ref||'')}</td><td><button class="btn br bs" data-act="delvpay" data-i="${i}">✕</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty" style="padding:14px">No payments recorded</td></tr>'}</tbody></table></div><div class="hint" style="margin-top:6px">Total payable ${inr(c.total)} · Paid ${inr(c.paid)} · Due ${inr(c.due)}</div></div>`}
+function refreshEditor(){const p=curP(),r=curRec();if(!p||!r)return;const g=id=>$('#'+id);
+  if(g('ed-strip'))g('ed-strip').innerHTML=dynStrip(p,ui.svc,r);if(g('ed-sug'))g('ed-sug').innerHTML=dynSug(p,ui.svc,r);if(g('ed-split'))g('ed-split').innerHTML=dynSplit(p,r);
+  if(g('rail'))g('rail').innerHTML=railHTML(p)}
+function syncDerivedInputs(skip){const r=curRec();if(!r)return;document.querySelectorAll('#editor [data-f]').forEach(el=>{const k=el.dataset.f;if(k===skip)return;if(READONLY.has(k)||k==='Purchase GST Amount'){const d=derivedInv(curP(),r);const v=k in d?d[k]:(r.f[k]??'');if(el.value!==v)el.value=v}})}
+function onField(el){const p=curP(),r=curRec();if(!r)return;const k=el.dataset.f;let v=el.value;if(k==='Vendor GSTIN'){v=v.toUpperCase();}r.f[k]=v;
+  if(k==='Purchase Base Amount'||k==='Purchase GST Rate (%)')autoGst(r);
+  derive(r,ui.svc,p.category);syncDerivedInputs(k);refreshEditor();save()}
+
+/* ── Billing tab ── */
+function tabBilling(p){const b=p.billing;const c=projCalc(p);
+  const f=(k,lab,ph,full)=>`<div class="fld ${full?'full':''}"><label>${lab}</label><input data-b="${k}" value="${esc(b[k]||'')}" placeholder="${esc(ph||'')}" ${k==='gstin'?'maxlength="15" style="text-transform:uppercase"':''}></div>`;
+  return `<div class="stats">${stat('Invoiced (pre-tax)',inr(c.sBase+c.sOther),'GST '+inr(c.sGst))}${stat('Invoice total',inr(c.sTotal))}${stat('Received',inr(c.recv))}${stat('Outstanding',inr(c.clientDue),'issued invoices only',c.clientDue>0?'':'pos')}${stat('Unbilled cost',inr(c.unbilledCost),c.unbilledN+' record'+(c.unbilledN===1?'':'s'),c.unbilledN?'neg':'')}</div>
+  <div class="card"><h3>Consolidated client billing <small>maintained once at project level, not under every service</small></h3><div class="flds">${f('name','Client Billing Name',p.client)}${f('gstin','Client GSTIN','27AABCU9603R1ZX')}${f('pos','Place of Supply','State')}${f('po','PO / Reference no.')}${f('email','Billing email')}${f('address','Billing address','',1)}</div></div>
+  <div class="card" style="padding:0"><h3 style="padding:14px 16px 0">Client invoices <button class="btn bp bs" data-act="newinv">+ New invoice</button></h3><div class="tw"><table class="t"><thead><tr><th>Invoice no.</th><th>Date</th><th>Due</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Total</th><th class="r">Received</th><th class="r">Outstanding</th><th>Linked records</th><th>Status</th><th></th></tr></thead><tbody>
+  ${p.invoices.map(i=>{const x=invCalc(p,i);return `<tr><td><b>${esc(i.no)}</b></td><td>${fmtD(i.date)}</td><td>${fmtD(i.due)} ${x.overdue?'<span class="badge b-er">Overdue</span>':''}</td><td class="r">${inr(x.base+x.other)}</td><td class="r">${inr(x.gst)}</td><td class="r">${inr(x.total)}</td><td class="r">${inr(x.received)}</td><td class="r">${inr(x.due)}</td><td>${(i.linked||[]).length}</td><td>${sBadge(x.disp)}</td><td style="white-space:nowrap"><button class="btn bo bs" data-act="editinv" data-i="${i.id}">Edit</button> <button class="btn br bs" data-act="delinv" data-i="${i.id}">✕</button></td></tr>`}).join('')||'<tr><td colspan="11" class="empty">No invoices yet. Create one and link the service records it covers.</td></tr>'}</tbody></table></div></div>
+  <div class="note n-wn">Sales GST is entered here at invoice level. GST applicability, invoice structure, input tax credit, HSN/SAC, place of supply and margin recognition need Finance review. This is not a statutory e-invoice.</div>`}
+function nextInvNo(date){const fy=fyOf(date);const pre='TV/'+fy+'/';const all=new Set(allInvoices().map(x=>x.i.no));let n=allInvoices().filter(x=>x.i.no.startsWith(pre)).length+1;while(all.has(pre+String(n).padStart(4,'0')))n++;return pre+String(n).padStart(4,'0')}
+function invoiceModal(p,inv,pre){const isNew=!inv;const i=inv||{id:uid('I'),no:nextInvNo(todayS()),date:todayS(),due:'',status:'Draft',currency:'INR',fx:'1',base:'',rate:String(p.defGst||18),gst:'',other:'',linked:[],notes:'',...(pre||{})};
+  const opts=[];for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r);if(!c.total)continue;opts.push({s,r,c})}
+  const lk=opts.length?svcList(p).filter(s=>opts.some(o=>o.s===s)).map(s=>`<div class="gh">${SVC_ICON[s]||''} ${esc(s)}</div>`+opts.filter(o=>o.s===s).map(o=>{const other=linkedInv(p,o.r.id).filter(x=>x.id!==i.id);return `<label><input type="checkbox" class="iv-l" value="${o.r.id}" data-cost="${o.c.base+o.c.other}" ${(i.linked||[]).includes(o.r.id)?'checked':''}> <span style="flex:1">${esc(recTitle(o.r,s))}<span class="hint"> · ${esc(o.r.f['Booking ID']||'')}</span></span><b>${inr(o.c.base+o.c.other)}</b>${other.length?`<span class="badge b-wn" title="Already on ${esc(other.map(x=>x.no).join(', '))}">on ${esc(other[0].no)}</span>`:''}</label>`}).join('')).join(''):'<div class="empty">No costed records yet — add supplier costing first.</div>';
+  const body=`<div class="flds"><div class="fld"><label>Invoice no.</label><input id="iv-no" value="${esc(i.no)}"></div><div class="fld"><label>Invoice date</label><input id="iv-date" type="date" value="${esc(i.date)}"></div><div class="fld"><label>Due date</label><input id="iv-due" type="date" value="${esc(i.due)}"></div><div class="fld"><label>Status</label><select id="iv-status">${INV_STATUS.map(s=>`<option ${i.status===s?'selected':''}>${s}</option>`).join('')}</select><div class="hint">Paid / Partially Paid are set automatically from receipts</div></div>
+  <div class="fld"><label>Currency</label><select id="iv-cur">${SELF.Currency.map(s=>`<option ${i.currency===s?'selected':''}>${s}</option>`).join('')}</select></div><div class="fld"><label>Exchange rate</label><input id="iv-fx" type="number" step="any" min="0" value="${esc(i.fx)}"></div></div>
+  <h3 style="margin:16px 0 8px;font-size:12px">Link service records this invoice covers</h3><div class="lk" id="iv-lk">${lk}</div>
+  <div class="note n-in" style="margin:12px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Linked cost: <b id="iv-cost">₹0</b><span style="margin-left:auto">Markup %</span><input id="iv-mk" type="number" step="any" style="width:80px" placeholder="e.g. 12"><button class="btn bo bs" data-act="iv-mk">Apply to base</button></div>
+  <div class="flds" style="margin-top:12px"><div class="fld"><label>Selling base amount</label><input id="iv-base" type="number" step="any" min="0" value="${esc(i.base)}"></div><div class="fld"><label>Sales GST rate (%)</label><input id="iv-rate" type="number" step="any" min="0" list="gstrates" value="${esc(i.rate)}"></div><div class="fld"><label>Sales GST amount</label><input id="iv-gst" type="number" step="any" min="0" value="${esc(i.gst)}"></div><div class="fld"><label>Other sales charges</label><input id="iv-other" type="number" step="any" min="0" value="${esc(i.other)}"></div><div class="fld full"><label>Notes</label><textarea id="iv-notes">${esc(i.notes||'')}</textarea></div></div>
+  <div class="strip" style="margin:12px 0 0" id="iv-calc"></div><div id="iv-err"></div>`;
+  modal(isNew?'New client invoice — '+p.id:'Edit invoice '+i.no,body,[{label:'Cancel'},{label:'Save invoice',cls:'bp',fn:()=>{
+    const no=mv('iv-no').trim(),err=[];if(!no)err.push('Invoice number is required');if(allInvoices().some(x=>x.i.no.toLowerCase()===no.toLowerCase()&&x.i.id!==i.id))err.push('Invoice number already exists');
+    if(!mv('iv-date'))err.push('Invoice date is required');if(mv('iv-due')&&mv('iv-due')<mv('iv-date'))err.push('Due date is before invoice date');if(!(num(mv('iv-base'))>0))err.push('Selling base amount must be greater than 0');
+    if(mv('iv-cur')!=='INR'&&!num(mv('iv-fx')))err.push('Exchange rate is required');
+    if(err.length){$('#iv-err').innerHTML=`<div class="note n-er" style="margin-top:12px"><ul style="padding-left:18px">${err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`;return false}
+    Object.assign(i,{no,date:mv('iv-date'),due:mv('iv-due'),status:mv('iv-status'),currency:mv('iv-cur'),fx:mv('iv-fx')||'1',base:mv('iv-base'),rate:mv('iv-rate'),gst:mv('iv-gst')||'0',other:mv('iv-other'),notes:mv('iv-notes'),linked:[...document.querySelectorAll('.iv-l:checked')].map(x=>x.value)});
+    if(isNew)p.invoices.push(i);if(!isNew&&i.status==='Cancelled'&&(p.receipts||[]).some(t=>t.inv===i.id))toast('Invoice cancelled but it still has receipts — review the Payments tab','err');
+    logAct((isNew?'Invoice created ':'Invoice updated ')+no+' · '+p.id);saveNow();toast('Invoice saved');render()}}],true);
+  ivRecalc()}
+function ivRecalc(){if(!$('#iv-calc'))return;const linked=[...document.querySelectorAll('.iv-l:checked')];const cost=linked.reduce((a,x)=>a+num(x.dataset.cost),0);$('#iv-cost').textContent=inr(cost);
+  const x=(mv('iv-cur')!=='INR')?(num(mv('iv-fx'))||1):1;const base=num(mv('iv-base')),gst=num(mv('iv-gst')),oth=num(mv('iv-other'));const sell=(base+oth)*x,tot=(base+gst+oth)*x,mg=sell-cost;
+  $('#iv-calc').innerHTML=`<div><span>Taxable (INR)</span><b>${inr(sell)}</b></div><div><span>GST (INR)</span><b>${inr(gst*x)}</b></div><div><span>Invoice total</span><b>${inr(tot)}</b></div><div><span>Linked cost</span><b>${inr(cost)}</b></div><div><span>Margin on linked cost</span><b class="${mg<0?'neg':'pos'}">${inr(mg)}${sell>0?' ('+(mg/sell*100).toFixed(1)+'%)':''}</b></div>`}
+
+/* ── Payments tab ── */
+function tabPayments(p){const c=projCalc(p);const rc=(p.receipts||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));const recs=[];for(const[s,r]of eachRec(p)){if(isBlank(r))continue;recs.push({s,r,c:recCalc(r)})}
+  return `<div class="stats">${stat('Client outstanding',inr(c.clientDue),'Received '+inr(c.recv),c.clientDue>0?'':'pos')}${stat('Vendor outstanding',inr(c.vendorDue),'Paid '+inr(c.paid))}${stat('Cash position',inr(c.recv-c.paid),'received minus paid',c.recv-c.paid>=0?'pos':'neg')}</div>
+  <div class="card" style="padding:0"><h3 style="padding:14px 16px 0">Client receipts <button class="btn bp bs" data-act="newrec">+ Record receipt</button></h3><div class="tw"><table class="t"><thead><tr><th>Date</th><th>Invoice</th><th class="r">Amount</th><th>Mode</th><th>Reference</th><th></th></tr></thead><tbody>${rc.map(t=>{const iv=p.invoices.find(i=>i.id===t.inv);return `<tr><td>${fmtD(t.date)}</td><td>${esc(iv?.no||'—')}</td><td class="r">${inr(num(t.amount))}</td><td>${esc(t.mode||'')}</td><td>${esc(t.ref||'')}</td><td><button class="btn br bs" data-act="delreceipt" data-t="${t.id}">✕</button></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">No receipts yet</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="padding:0"><h3 style="padding:14px 16px 0">Vendor payables</h3><div class="tw"><table class="t"><thead><tr><th>Service</th><th>Vendor</th><th>Vendor invoice</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Due</th><th>Status</th><th></th></tr></thead><tbody>${recs.map(({s,r,c})=>`<tr><td>${SVC_ICON[s]||''} ${esc(s)}<br><span class="hint">${esc(recTitle(r,s))}</span></td><td>${esc(r.f['Vendor Name']||'—')}</td><td>${esc(r.f['Vendor Invoice Number']||'—')}</td><td class="r">${inr(c.total)}</td><td class="r">${inr(c.paid)}</td><td class="r">${inr(c.due)}</td><td>${sBadge(payStatus(c))}</td><td><button class="btn bo bs" data-act="addvpay" data-s="${esc(s)}" data-r="${r.id}" ${c.due<=0.005?'disabled':''}>Pay</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No costed records yet</td></tr>'}</tbody></table></div></div>`}
+function receiptModal(p,invId){const open=p.invoices.filter(i=>{const c=invCalc(p,i);return !c.cancelled&&i.status!=='Draft'&&c.due>0.005});if(!open.length){toast('No issued invoices with an outstanding balance — set a Draft invoice to Issued first','err');return}
+  const sel=open.find(i=>i.id===invId)||open[0];const dueOf=i=>invCalc(p,i).due;
+  modal('Record client receipt — '+p.id,`<div class="flds"><div class="fld"><label>Invoice</label><select id="rc-inv">${open.map(i=>`<option value="${i.id}" ${i.id===sel.id?'selected':''}>${esc(i.no)} — due ${inr(dueOf(i))}</option>`).join('')}</select></div><div class="fld"><label>Date</label><input id="rc-date" type="date" value="${todayS()}"></div><div class="fld"><label>Amount received (₹)</label><input id="rc-amt" type="number" step="any" min="0" value="${dueOf(sel)}"></div><div class="fld"><label>Mode</label><select id="rc-mode">${PAYMODE.map(m=>`<option>${m}</option>`).join('')}</select></div><div class="fld full"><label>Reference (UTR / cheque no.)</label><input id="rc-ref"></div></div><div id="rc-err"></div>`,[{label:'Cancel'},{label:'Save receipt',cls:'bp',fn:()=>{const iv=p.invoices.find(i=>i.id===mv('rc-inv'));const amt=num(mv('rc-amt'));const d=dueOf(iv);const err=[];if(!(amt>0))err.push('Enter an amount greater than 0');if(amt>d+0.005)err.push('Amount exceeds the outstanding '+inr(d));if(!mv('rc-date'))err.push('Date is required');
+    if(err.length){$('#rc-err').innerHTML=`<div class="note n-er" style="margin-top:12px">${err.map(esc).join('<br>')}</div>`;return false}
+    (p.receipts=p.receipts||[]).push({id:uid('T'),inv:iv.id,date:mv('rc-date'),amount:String(amt),mode:mv('rc-mode'),ref:mv('rc-ref')});logAct('Receipt '+inr(amt)+' on '+iv.no+' · '+p.id);saveNow();toast('Receipt recorded');render()}}])}
+function vpayModal(p,svc,recId){const r=(p.records[svc]||[]).find(x=>x.id===recId);if(!r)return;const c=recCalc(r);
+  modal('Vendor payment — '+(r.f['Vendor Name']||recTitle(r,svc)),`<p class="hint" style="margin-bottom:12px">${esc(svc)} · ${esc(recTitle(r,svc))} · total ${inr(c.total)} · paid ${inr(c.paid)} · <b>due ${inr(c.due)}</b></p><div class="flds"><div class="fld"><label>Amount paid (₹)</label><input id="vp-amt" type="number" step="any" min="0" value="${Math.max(0,c.due)}"></div><div class="fld"><label>Date</label><input id="vp-date" type="date" value="${todayS()}"></div><div class="fld"><label>Mode</label><select id="vp-mode">${PAYMODE.map(m=>`<option>${m}</option>`).join('')}</select></div><div class="fld"><label>Reference</label><input id="vp-ref"></div></div><div id="vp-err"></div>`,[{label:'Cancel'},{label:'Save payment',cls:'bp',fn:()=>{const amt=num(mv('vp-amt'));const err=[];if(!(amt>0))err.push('Enter an amount greater than 0');if(amt>c.due+0.005)err.push('Amount exceeds the vendor due of '+inr(c.due)+' (set the purchase amounts first)');
+    if(err.length){$('#vp-err').innerHTML=`<div class="note n-er" style="margin-top:12px">${err.map(esc).join('<br>')}</div>`;return false}
+    (r.pay=r.pay||[]).push({date:mv('vp-date'),amount:String(amt),mode:mv('vp-mode'),ref:mv('vp-ref')});derive(r,svc,p.category);logAct('Paid '+inr(amt)+' to '+(r.f['Vendor Name']||'vendor')+' · '+p.id);saveNow();toast('Payment recorded');render()}}])}
+
+/* ── Financials tab ── */
+function recRows(p){const o=[];for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r),li=linkedInv(p,r.id);o.push({s,r,c,li})}return o}
+function tabFinancials(p){const c=projCalc(p);const rows=recRows(p);const ch=checksFor(p);
+  const tot=rows.reduce((a,x)=>{a.b+=x.c.base;a.o+=x.c.other;a.g+=x.c.gst;a.t+=x.c.total;a.p+=x.c.paid;return a},{b:0,o:0,g:0,t:0,p:0});
+  return `<div class="printonly"><h2>${esc(p.event)} — ${esc(p.id)}</h2><p>${esc(p.client)} · ${esc(p.category)} · printed ${fmtD(todayS())}</p></div>
+  <div class="stats">${stat('Purchase base',inr(c.pBase),'+ other '+inr(c.pOther))}${stat('Purchase GST',inr(c.pGst),'input')}${stat('Consolidated sales base',inr(c.sBase),'+ other '+inr(c.sOther))}${stat('Consolidated sales GST',inr(c.sGst),'output')}${stat('Gross margin (pre-tax)',inr(c.margin),c.sBase+c.sOther>0?c.marginPct.toFixed(1)+'% of sales':'—',c.margin<0?'neg':'pos')}${stat('Net GST (output − input)',inr(c.netGst),'indicative only')}${stat('Client outstanding',inr(c.clientDue))}${stat('Vendor outstanding',inr(c.vendorDue))}</div>
+  <div class="card" style="padding:0"><h3 style="padding:14px 16px 0">All service records</h3><div class="tw"><table class="t"><thead><tr><th>Category</th><th>Service</th><th>Record</th><th>Booking ID</th><th>Vendor</th><th class="r">Purchase base</th><th class="r">Other</th><th class="r">Purchase GST</th><th class="r">Total</th><th class="r">Paid</th><th>Invoice no.</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr class="row" data-act="gochk" data-t="records|${esc(x.s)}|${x.r.id}"><td>${esc(p.category)}</td><td>${SVC_ICON[x.s]||''} ${esc(x.s)}</td><td>${esc(recTitle(x.r,x.s))}</td><td>${esc(x.r.f['Booking ID']||'—')}</td><td>${esc(x.r.f['Vendor Name']||'—')}</td><td class="r">${inr(x.c.base)}</td><td class="r">${inr(x.c.other)}</td><td class="r">${inr(x.c.gst)}</td><td class="r">${inr(x.c.total)}</td><td class="r">${inr(x.c.paid)}</td><td>${esc(x.li.map(i=>i.no).join(', ')||'—')}</td><td>${sBadge(x.r.f['Booking Status']||'Pending')}</td></tr>`).join('')||'<tr><td colspan="12" class="empty">No completed records yet</td></tr>'}</tbody><tfoot><tr><td colspan="5">Total</td><td class="r">${inr(tot.b)}</td><td class="r">${inr(tot.o)}</td><td class="r">${inr(tot.g)}</td><td class="r">${inr(tot.t)}</td><td class="r">${inr(tot.p)}</td><td colspan="2"></td></tr></tfoot></table></div></div>
+  <div class="card no-print"><h3>Checks <small>${ch.length}</small></h3>${ch.length?ch.map(x=>`<div class="chk"><span><span class="badge ${x.lvl==='er'?'b-er':x.lvl==='wn'?'b-wn':''}">${x.lvl==='er'?'Issue':x.lvl==='wn'?'Check':'Note'}</span> ${esc(x.msg)}</span><a href="#" data-act="gochk" data-t="${x.go.join('|')}">Open</a></div>`).join(''):'<div class="note n-ok">No issues found.</div>'}</div>
+  <div class="pa no-print"><button class="btn bp" data-act="exp-proj">Export editable JSON</button><button class="btn bo" data-act="exp-proj-csv">Export records to CSV</button><button class="btn bo" data-act="exp-proj-inv">Export invoices to CSV</button><button class="btn bo" onclick="window.print()">🖨 Print / Save PDF</button></div>
+  <div class="note n-wn" style="margin-top:14px">Reference only: GST applicability, invoice structure, input tax credit, HSN/SAC, place of supply and margin recognition require Finance review.</div>`}
+
+/* ── Project create / edit ── */
+const DEF_SEL={'MICE Group':['Hotel','Flight','Taxi'],'Bulk Hotel':['Hotel','Transportation'],'Individual (FIT)':['Hotel','Flight']};
+function svcGridHTML(cat,sel){return Object.keys(CATALOG[cat]).map(s=>`<label class="svc ${sel.includes(s)?'on':''}"><input type="checkbox" class="pm-s" value="${esc(s)}" ${sel.includes(s)?'checked':''}><span style="font-size:20px">${SVC_ICON[s]||'📦'}</span><span><b>${esc(s)}</b></span></label>`).join('')}
+function projModal(p){const isNew=!p;const d=p||{id:'EVT-'+db.seq.project,event:'',client:'',category:'MICE Group',status:'Draft',city:'',startDate:'',endDate:'',pax:'',owner:user.name,notes:''};const locked=!isNew&&Object.values(p.records).some(a=>a.some(r=>!isBlank(r)));
+  const clients=[...new Set(db.projects.map(x=>x.client))];
+  const catSel=`<select id="pm-cat" ${locked?'disabled':''}>${Object.keys(CATALOG).map(c=>`<option ${c===d.category?'selected':''}>${c}</option>`).join('')}</select>`;
+  const top=isNew?`<div class="card" style="background:var(--hd)"><h3>1 · What are you offering the client?</h3><div class="flds" style="margin-bottom:12px"><div class="fld"><label>MICE category</label>${catSel}<div class="hint" id="pm-catinfo">${esc(CAT_INFO[d.category])}</div></div></div><label class="hint" style="font-weight:700;text-transform:uppercase;letter-spacing:.4px">Select one or more services</label><div class="svcs" id="pm-svcs" style="margin-top:8px">${svcGridHTML(d.category,DEF_SEL[d.category])}</div></div><h3 style="font-size:13px;margin:4px 0 12px">2 · Project details</h3>`:'';
+  modal(isNew?'New MICE project':'Edit project',top+`<div class="flds"><div class="fld"><label>Project / Event ID</label><input id="pm-id" value="${esc(d.id)}" ${isNew?'':'readonly'} maxlength="30"></div><div class="fld"><label>Event name *</label><input id="pm-event" value="${esc(d.event)}" placeholder="Annual Conference"></div><div class="fld"><label>Client name *</label><input id="pm-client" list="pm-cl" value="${esc(d.client)}" placeholder="Client company"><datalist id="pm-cl">${clients.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+  ${isNew?'':`<div class="fld"><label>MICE category</label>${catSel}${locked?'<div class="hint">Locked because records exist</div>':''}</div>`}<div class="fld"><label>Status</label><select id="pm-status">${PSTATUS.map(c=>`<option ${c===d.status?'selected':''}>${c}</option>`).join('')}</select></div><div class="fld"><label>City / venue</label><input id="pm-city" value="${esc(d.city)}"></div><div class="fld"><label>Start date</label><input id="pm-start" type="date" value="${esc(d.startDate)}"></div><div class="fld"><label>End date</label><input id="pm-end" type="date" value="${esc(d.endDate)}"></div><div class="fld"><label>Participants</label><input id="pm-pax" type="number" min="0" value="${esc(d.pax)}"></div><div class="fld"><label>Owner</label><input id="pm-owner" value="${esc(d.owner)}"></div><div class="fld full"><label>Notes</label><textarea id="pm-notes">${esc(d.notes)}</textarea></div></div><div id="pm-err"></div>`,
+  [{label:'Cancel'},{label:isNew?'Create project':'Save changes',cls:'bp',fn:()=>{const id=mv('pm-id').trim(),err=[];const chosen=[...document.querySelectorAll('.pm-s:checked')].map(x=>x.value);if(isNew&&!chosen.length)err.push('Select at least one service you are offering');if(!/^[A-Za-z0-9_-]{2,30}$/.test(id))err.push('ID may only contain letters, numbers, - and _ (2–30 characters)');if(isNew&&getP(id))err.push('A project with this ID already exists');if(!mv('pm-event').trim())err.push('Event name is required');if(!mv('pm-client').trim())err.push('Client name is required');if(mv('pm-start')&&mv('pm-end')&&mv('pm-end')<mv('pm-start'))err.push('End date is before start date');
+    if(err.length){$('#pm-err').innerHTML=`<div class="note n-er" style="margin-top:12px"><ul style="padding-left:18px">${err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`;return false}
+    const vals={event:mv('pm-event').trim(),client:mv('pm-client').trim(),status:mv('pm-status'),city:mv('pm-city'),startDate:mv('pm-start'),endDate:mv('pm-end'),pax:mv('pm-pax'),owner:mv('pm-owner'),notes:mv('pm-notes')};
+    if(isNew){const cat=mv('pm-cat');const np={id,category:cat,created:Date.now(),selected:[],records:{},invoices:[],receipts:[],docs:[],billing:{name:vals.client},...vals};
+      Object.keys(CATALOG[cat]).filter(s=>chosen.includes(s)).forEach(s=>{np.selected.push(s);np.records[s]=[newRecFor(s)]});
+      db.projects.push(np);const m=id.match(/^EVT-(\d+)$/);if(m)db.seq.project=Math.max(db.seq.project,+m[1]+1);logAct('Project created '+id);saveNow();toast('Project created');location.hash=pLink(np,'records').slice(1)}
+    else{Object.assign(p,vals);if(!locked&&mv('pm-cat')!==p.category){p.category=mv('pm-cat');p.selected=[];p.records={}}logAct('Project updated '+p.id);saveNow();toast('Project saved');render()}}}])}
+
+/* ═════ COSTING SHEET (from MICE_Cost_Sheet.xlsx) ═════ */
+const C_=(k,l,o)=>({k,l,type:'num',...o});
+const TXT=(k,l,o)=>({k,l,type:'text',...o});
+const PCT=(k,l,d)=>({k,l,type:'pct',def:d});
+const nn=v=>num(v);
+const COST_DEF=[
+ {id:'hotel',label:'Hotel & Accommodation',short:'Hotel',icon:'🏨',tables:[
+  {id:'rooms',title:'Hotel room cost details',cols:[TXT('vendor','Hotel / property'),C_('rate','Rate / night'),C_('rooms','Rooms'),C_('nights','Nights',{fill:'nights'}),C_('meal','Meal plan / rm / night'),C_('extra','Extra charges')],
+   names:['Deluxe Room – Twin/Double Sharing','Deluxe Room – Single Occupancy','Superior / Club Room','Suite / Junior Suite','Conference Delegate Block','Staff / Tour Manager Room','Complimentary Rooms (Comps)'],fn:v=>(nn(v.rate)+nn(v.meal))*nn(v.rooms)*nn(v.nights)+nn(v.extra),sub:'Subtotal – rooms'},
+  {id:'services',title:'Additional hotel services',cols:[TXT('vendor','Vendor'),C_('unit','Unit rate'),C_('qty','Qty'),C_('days','Days',{def:'1'}),PCT('tax','Tax %','18'),C_('disc','Discount')],
+   names:['Welcome Lunch / Dinner','Pool-side Cocktail Reception','Gala / Theme Dinner','Coffee Breaks (per break)','Porterage / Luggage Handling','Early Check-in / Late Check-out','Laundry / Incidentals'],fn:v=>nn(v.unit)*nn(v.qty)*nn(v.days)*(1+nn(v.tax)/100)-nn(v.disc),sub:'Subtotal – additional services'}]},
+ {id:'airfare',label:'Airfare',short:'Airfare',icon:'✈️',tables:[
+  {id:'flights',title:'Flight cost details',cols:[TXT('vendor','Airline / class'),C_('ticket','Ticket / pax'),C_('pax','Pax',{fill:'pax'}),C_('atax','Airport tax / pax'),C_('bag','Baggage / pax'),C_('seat','Seat upgrade')],
+   names:['Outbound International','Return International','Domestic – Connecting (Outbound)','Domestic – Connecting (Return)','Charter / Group Flight Block','Airport Shuttle / Bus'],rowDef:i=>i<5?{vendor:'Economy'}:{},fn:v=>(nn(v.ticket)+nn(v.atax)+nn(v.bag)+nn(v.seat))*nn(v.pax),sub:'Subtotal – flights'},
+  {id:'anc',title:'Ancillary airfare charges',cols:[TXT('vendor','Provider'),C_('unit','Unit cost'),C_('qty','Qty / pax',{fill:'pax'}),C_('units','Units',{def:'1'}),PCT('tax','Tax %','18'),C_('disc','Discount')],
+   names:['Travel Insurance (per Pax)','Visa on Arrival Fees','Airport Lounge Access','Excess Baggage Charges','Seat Selection Fees','Group Booking Convenience Fee'],fn:v=>nn(v.unit)*nn(v.qty)*nn(v.units)*(1+nn(v.tax)/100)-nn(v.disc),sub:'Subtotal – ancillary'}]},
+ {id:'visa',label:'VISA & Documentation',short:'Visa',icon:'🛂',tables:[
+  {id:'visa',title:'Visa & travel document costs',cols:[TXT('vendor','Country / embassy'),C_('cost','Cost / pax'),C_('pax','Pax',{fill:'pax'}),C_('agency','Agency fee / pax'),C_('misc','Misc')],
+   names:['Tourist / Business Visa Fee','E-Visa Application Fee','VFS / Consulate Processing Fee','Visa Agency / Facilitation Fee','Travel Insurance (Visa Req.)','Passport Renewal Assistance','Police Clearance Certificate','Photo / Attestation / Notarization','Courier / Document Dispatch','Forex Card / Foreign Exchange','Embassy Appointment Charges'],fn:v=>(nn(v.cost)+nn(v.agency))*nn(v.pax)+nn(v.misc),sub:'Total'}]},
+ {id:'tours',label:'Tours & Sightseeing',short:'Tours',icon:'🎒',tables:[
+  {id:'tours',title:'Tour & excursion details',cols:[TXT('vendor','Operator / vendor'),C_('cost','Cost / pax'),C_('pax','Pax',{fill:'pax'}),C_('tickets','Entry tickets / pax'),C_('guide','Guide cost (total)')],
+   names:['City Tour – Half Day','City Tour – Full Day','Heritage / Museum Visit','Adventure Activity','Cruise / Boat Ride','Wildlife Safari / National Park','Cultural Show / Performance','Cooking Class / Workshop','Shopping Excursion','Team-building Activity (Outdoor)','CSR / Volunteering Activity','Theme Park / Leisure Park'],fn:v=>(nn(v.cost)+nn(v.tickets))*nn(v.pax)+nn(v.guide),sub:'Total'}]},
+ {id:'transport',label:'Ground Transportation',short:'Transport',icon:'🚌',tables:[
+  {id:'transport',title:'Ground transportation details',cols:[TXT('vendor','Vendor / operator'),C_('rate','Rate / vehicle'),C_('veh','Vehicles'),C_('trips','Trips',{def:'1'}),C_('toll','Toll / parking')],
+   names:['Airport Arrival Transfers – Coach','Airport Departure Transfers – Coach','Hotel ↔ Venue Daily Transfers','Intercity Coach (Day Trip)','Private Car – VIP Delegates','Mini-bus / Van – Small Groups','Tempo Traveller / Innova','Local Sightseeing Vehicle','Staff / TM Transport','Ferry / Water Taxi','Metro / Train Passes'],fn:v=>nn(v.rate)*nn(v.veh)*nn(v.trips)+nn(v.toll),sub:'Total'}]},
+ {id:'venue',label:'Venue, Events & AV',short:'Venue & AV',icon:'🎤',tables:[
+  {id:'venue',title:'Venue & event details',cols:[TXT('vendor','Vendor / supplier'),C_('unit','Unit cost'),C_('qty','Qty / units',{def:'1'}),C_('days','Days',{def:'1'}),C_('disc','Discount')],
+   names:['Conference Hall Rental','Pre-function / Foyer Area','Exhibition / Expo Space','Projector + Screen (Full HD)','LED Wall / Display Panels','PA System / Microphones','Lighting Setup','Stage / Podium / Backdrop','Live Streaming Setup','Event Photography','Event Videography','Simultaneous Translation Equip.','Registration Desk Setup','Floral Decoration','Event MC / Anchor / Host','Cultural Performance / Band','DJ Setup','Fireworks / Special FX'],fn:v=>nn(v.unit)*nn(v.qty)*nn(v.days)-nn(v.disc),sub:'Total'}]},
+ {id:'fnb',label:'F&B / Meals',short:'F&B',icon:'🍽️',tables:[
+  {id:'fnb',title:'Food & beverage details',cols:[TXT('vendor','Venue / caterer'),C_('cost','Cost / pax'),C_('pax','Pax',{fill:'pax'}),C_('events','Events',{def:'1'}),PCT('tax','Tax & service %','18')],
+   names:['Welcome Dinner (Day 1)','Breakfast – Day 2','Working Lunch – Day 2','Coffee Break – Morning','Coffee Break – Afternoon','Gala / Awards Dinner','Pool Party / Beach Party','Cocktail Reception / Hi-Tea','Farewell Dinner','In-room Welcome Amenity','Dietary / Special Meals','Staff / Crew Meals'],rowDef:i=>i===9?{tax:'0'}:{},fn:v=>nn(v.cost)*nn(v.pax)*nn(v.events)*(1+nn(v.tax)/100),sub:'Total'}]},
+ {id:'staff',label:'Tour Manager & Staff',short:'Staff',icon:'👨‍💼',tables:[
+  {id:'staff',title:'Staff cost details',cols:[TXT('vendor','Name / agency'),C_('daily','Daily rate'),C_('days','Days'),C_('fa','Flights & accomm'),C_('allow','Daily allowance')],
+   names:['Tour Manager – Lead','Tour Manager – Assistant','Local Ground Coordinator','English-Speaking Guide','On-site Event Coordinator','Registration / Help-Desk Staff','Language Interpreter','Medical / First Aid Attendant','Security Personnel','Driver / Liaison Officer'],fn:v=>(nn(v.daily)+nn(v.allow))*nn(v.days)+nn(v.fa),sub:'Total'}]},
+ {id:'gifts',label:'Gifts & Branding',short:'Gifts',icon:'🎁',tables:[
+  {id:'gifts',title:'Gifts & branding details',cols:[TXT('vendor','Vendor / supplier'),C_('unit','Unit cost'),C_('qty','Qty',{fill:'pax'}),C_('brand','Branding / print / unit'),C_('courier','Courier & packing')],
+   names:['Welcome Kit / Bag','Custom Branded Pen / Diary','Company T-Shirt / Polo','Branded Laptop Bag / Backpack','Customised Trophy / Award','Event Lanyard + Badge','Power Bank / USB Hub','Delegate Kit (Notepad, Pen, Folder)','Certificate of Participation','Photo Album / Digital Keepsake','Event Brochure / Programme Book','Standee / Roll-up Banner','Gift Hamper (Premium)','Custom Chocolates / Sweets'],fn:v=>(nn(v.unit)+nn(v.brand))*nn(v.qty)+nn(v.courier),sub:'Total'}]},
+ {id:'misc',label:'Insurance, Contingency & Misc',short:'Insurance & Misc',icon:'🏥',tables:[
+  {id:'misc',title:'Insurance & miscellaneous details',cols:[TXT('vendor','Provider / notes'),C_('unit','Unit cost'),C_('qty','Qty / pax',{fill:'pax'}),C_('units','Days / units',{def:'1'}),PCT('tax','Tax %','0')],
+   names:['Group Medical / Travel Insurance','Emergency Medical Evacuation','Trip Cancellation Insurance','Contingency Reserve (3-5%)','Porterage & Baggage Tips','Communication SIM / Roaming Pack','Health / Covid Certificate','Bank / Wire Transfer Charges','Company Administration Fee','Miscellaneous / Petty Cash'],fn:v=>nn(v.unit)*nn(v.qty)*nn(v.units)*(1+nn(v.tax)/100),sub:'Total'}]}
+];
+const ACT_MAP={hotel:['Hotel'],airfare:['Flight'],visa:['Visa'],tours:['Tour','Land Package'],transport:['Taxi','Transportation','Bus','Train'],staff:['Tour Manager'],misc:['Insurance']};
+const DEF_TERMS=['All prices are quoted in INR (Indian Rupees) unless otherwise specified.','Hotel and flight rates are subject to availability and confirmation at the time of booking.','Visa approvals are subject to Embassy / Consulate decisions; rejections are not covered.','50% advance payment is required at the time of programme confirmation.',"Balance 50% payment is due 30 days before the group's date of departure.",'Airfare is non-refundable once ticketed unless airline policy permits otherwise.','This quotation is valid for 7 working days from the date of issue.','Cancellation charges as per hotel, airline, and vendor policies will apply.'];
+function newCostRow(tb,i){const r={n:tb.names[i]||'',vendor:''};tb.cols.forEach(c=>{r[c.k]=c.def||''});if(tb.rowDef)Object.assign(r,tb.rowDef(i));return r}
+function blankCost(){const t={};COST_DEF.forEach(s=>{t[s.id]={};s.tables.forEach(tb=>{t[s.id][tb.id]=tb.names.map((_,i)=>newCostRow(tb,i))})});return{nights:'',markup:'20',gst:'5',t,itin:[],terms:[...DEF_TERMS]}}
+function nightsBetween(a,b){if(!a||!b)return 0;return Math.max(0,Math.round((new Date(b)-new Date(a))/864e5))}
+function ensureCost(p){if(!p.cost){p.cost=blankCost();const n=nightsBetween(p.startDate,p.endDate);p.cost.nights=n?String(n):''}
+  if(!p.cost.itin.length){for(let i=0;i<6;i++){let d='';if(p.startDate){const x=new Date(p.startDate+'T00:00:00');x.setDate(x.getDate()+i);d=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}p.cost.itin.push({day:'Day '+(i+1),date:d,time:'',act:'',venue:'',rem:''})}}return p.cost}
+function normCost(c){if(!c||typeof c!=='object')return undefined;const b=blankCost();
+  const S=v=>String(v??'').slice(0,300);b.nights=S(c.nights);b.markup=S(c.markup??'20');b.gst=S(c.gst??'5');
+  COST_DEF.forEach(s=>s.tables.forEach(tb=>{const rows=c.t&&c.t[s.id]&&c.t[s.id][tb.id];if(Array.isArray(rows))b.t[s.id][tb.id]=rows.filter(r=>r&&typeof r==='object').map(r=>{const o={n:S(r.n),vendor:S(r.vendor)};tb.cols.forEach(k=>o[k.k]=S(r[k.k]));return o})}));
+  if(Array.isArray(c.itin))b.itin=c.itin.filter(r=>r&&typeof r==='object').map(r=>({day:S(r.day),date:S(r.date),time:S(r.time),act:S(r.act),venue:S(r.venue),rem:S(r.rem)}));
+  if(Array.isArray(c.terms))b.terms=c.terms.map(S);return b}
+const rowTotal=(tb,r)=>r2(tb.fn(r));
+function costTotals(p){const c=ensureCost(p);const sec={},tbl={};let direct=0;
+  COST_DEF.forEach(s=>{let t=0;s.tables.forEach(tb=>{const x=r2(c.t[s.id][tb.id].reduce((a,r)=>a+rowTotal(tb,r),0));tbl[s.id+'-'+tb.id]=x;t+=x});sec[s.id]=r2(t);direct+=t});
+  direct=r2(direct);const markup=r2(direct*num(c.markup)/100),gst=r2(markup*num(c.gst)/100),grand=r2(direct+markup+gst),pax=num(p.pax);
+  return{sec,tbl,direct,markup,gst,grand,pax,pp:v=>pax>0?r2(v/pax):0}}
+function actualBySec(p){const o={};for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r);for(const id in ACT_MAP)if(ACT_MAP[id].includes(s))o[id]=r2((o[id]||0)+c.base+c.other)}return o}
+
+/* ── views ── */
+function tabCosting(p){const c=ensureCost(p);const T=costTotals(p);const v=ui.cs||'summary';
+  const pill=(id,lab,amt)=>`<button class="sec ${v===id?'on':''}" data-act="costsec" data-s="${id}">${lab}${amt!=null&&amt>0?` <span style="opacity:.75;font-weight:500">· ${inr(amt)}</span>`:''}</button>`;
+  const pills=`<div class="secs no-print">${pill('summary','📊 Summary')}${COST_DEF.map(s=>pill(s.id,s.icon+' '+s.short,T.sec[s.id])).join('')}${pill('itin','📋 Itinerary & Terms')}${pill('all','🖨 Full sheet')}</div>`;
+  let body='';
+  if(v==='summary')body=costSummary(p,T);
+  else if(v==='itin')body=costItin(p);
+  else if(v==='all')body=`<div class="printonly"><h2>${esc(p.event)} — costing sheet</h2><p>${esc(p.client)} · ${esc(p.city||'')} · ${fmtD(p.startDate)} – ${fmtD(p.endDate)}</p></div><div class="pa no-print" style="margin-bottom:12px"><button class="btn bp" onclick="window.print()">🖨 Print / Save PDF</button></div><div id="cs-sumwrap">${costSummary(p,T)}</div>${COST_DEF.map(s=>costSection(p,s)).join('')}${costItin(p)}`;
+  else{const s=COST_DEF.find(x=>x.id===v)||COST_DEF[0];body=costSection(p,s)}
+  return `${pills}${body}<div class="note n-wn no-print">Costing is a working estimate. GST on markup and all rates are assumptions — Finance must confirm. Actual vendor bills are tracked separately under Services &amp; Records.</div>`}
+function costSummary(p,T){const c=p.cost;
+  return `<div class="card no-print"><h3>Event &amp; pricing assumptions <small>pulls from the project; edit here or in Edit project</small></h3><div class="flds"><div class="fld"><label>Event / programme</label><input value="${esc(p.event)}" readonly></div><div class="fld"><label>Client</label><input value="${esc(p.client)}" readonly></div><div class="fld"><label>Destination</label><input value="${esc(p.city||'')}" readonly></div><div class="fld"><label>Dates</label><input value="${p.startDate?fmtD(p.startDate)+' – '+fmtD(p.endDate):''}" readonly></div>
+  <div class="fld"><label>No. of nights</label><input data-cs="nights" type="number" min="0" value="${esc(c.nights)}"></div><div class="fld"><label>No. of pax (delegates)</label><input data-cs="pax" type="number" min="0" value="${esc(p.pax||'')}"></div><div class="fld"><label>Markup / profit margin %</label><input data-cs="markup" type="number" step="any" min="0" value="${esc(c.markup)}"></div><div class="fld"><label>GST % (on markup)</label><input data-cs="gst" type="number" step="any" min="0" value="${esc(c.gst)}"></div></div></div>
+  <div id="cs-sumtbl">${costSumTable(p,T)}</div>`}
+function costSumTable(p,T){const c=p.cost;const act=actualBySec(p);const rows=COST_DEF.map(s=>{const a=act[s.id];const q=T.sec[s.id];const v=a!=null?r2(q-a):null;return `<tr><td>${s.icon} <b>${esc(s.label)}</b></td><td class="r">${inr(q)}</td><td class="r">${T.pax>0?inr(T.pp(q)):'—'}</td><td style="min-width:90px"><div class="bar"><i style="width:${T.direct>0?Math.round(q/T.direct*100):0}%"></i></div></td><td class="r">${T.direct>0?(q/T.direct*100).toFixed(1)+'%':'—'}</td><td class="r">${a!=null?inr(a):'<span class="hint">—</span>'}</td><td class="r ${v!=null&&v<0?'neg':''}">${v!=null?inr(v):'<span class="hint">—</span>'}</td></tr>`}).join('');
+  const pp=v=>T.pax>0?inr(T.pp(v)):'—';
+  return `<div class="card" style="padding:0"><h3 style="padding:14px 16px 0">Cost summary <span class="pa no-print"><button class="btn bo bs" data-act="costcsv">⬇ CSV</button><button class="btn bp bs" data-act="costinv">Create invoice from quote →</button></span></h3><div class="tw"><table class="t"><thead><tr><th>Cost component</th><th class="r">Total cost (INR)</th><th class="r">Cost per pax</th><th></th><th class="r">% of total</th><th class="r">Actual (records)</th><th class="r">Quote − actual</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><td>Subtotal – direct cost</td><td class="r">${inr(T.direct)}</td><td class="r">${pp(T.direct)}</td><td colspan="4"></td></tr>
+  <tr><td>Markup / profit margin (${esc(c.markup||0)}%)</td><td class="r">${inr(T.markup)}</td><td class="r">${pp(T.markup)}</td><td colspan="4"></td></tr>
+  <tr><td>GST on markup (${esc(c.gst||0)}%)</td><td class="r">${inr(T.gst)}</td><td class="r">${pp(T.gst)}</td><td colspan="4"></td></tr>
+  <tr style="font-size:14px"><td>💰 GRAND TOTAL — QUOTE TO CLIENT</td><td class="r">${inr(T.grand)}</td><td class="r">${pp(T.grand)}</td><td colspan="2" class="r">${T.direct>0?(T.grand/T.direct).toFixed(2)+'× direct cost':''}</td><td colspan="2"></td></tr></tfoot></table></div></div>
+  <div class="hint no-print" style="margin:-4px 2px 14px">“Actual” adds up your supplier records (cost before GST) for the matching service: Hotel, Flight, Visa, Tour + Land Package, Taxi + Transportation + Bus + Train, Tour Manager, Insurance. Venue, F&amp;B and Gifts have no service record.</div>`}
+function costSection(p,s){const T=costTotals(p);return `<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><b>${s.icon} ${esc(s.label)}</b><span>Total <b id="ct-${s.id}" style="font-size:16px">${inr(T.sec[s.id])}</b></span></div>${s.tables.map(tb=>costTable(p,s,tb,T)).join('')}`}
+function costTable(p,s,tb,T){const rows=p.cost.t[s.id][tb.id];
+  const hasFill=tb.cols.some(c=>c.fill);
+  return `<div class="card" style="padding:0"><h3 style="padding:14px 16px 0">${esc(tb.title)}<span class="pa no-print">${hasFill?`<button class="btn bo bs" data-act="costfill" data-s="${s.id}" data-t="${tb.id}" title="Fill blank pax / nights cells from the project">Fill pax / nights</button>`:''}<button class="btn bp bs" data-act="costadd" data-s="${s.id}" data-t="${tb.id}">+ Add line</button></span></h3><div class="tw"><table class="t cost"><thead><tr><th>#</th><th>Item</th>${tb.cols.map(c=>`<th class="${c.type==='text'?'':'r'}">${esc(c.l)}</th>`).join('')}<th class="r">Total (INR)</th><th class="no-print"></th></tr></thead><tbody>
+  ${rows.map((r,i)=>costRow(s,tb,r,i)).join('')}</tbody><tfoot><tr><td></td><td>${esc(tb.sub)}</td><td colspan="${tb.cols.length}"></td><td class="r" id="ct-${s.id}-${tb.id}">${inr(T.tbl[s.id+'-'+tb.id])}</td><td class="no-print"></td></tr></tfoot></table></div></div>`}
+function costRow(s,tb,r,i){const k=x=>`${s.id}|${tb.id}|${i}|${x}`;
+  return `<tr><td>${i+1}</td><td><input class="ci" style="min-width:190px" data-c="${k('n')}" value="${esc(r.n)}"></td>${tb.cols.map(c=>`<td class="${c.type==='text'?'':'r'}">${c.type==='text'?`<input class="ci" style="min-width:120px" data-c="${k(c.k)}" value="${esc(r[c.k]||'')}">`:`<input class="ci n" data-c="${k(c.k)}" type="number" step="any" min="0" value="${esc(r[c.k]||'')}" placeholder="0">`}</td>`).join('')}<td class="r" id="ct-${s.id}-${tb.id}-${i}"><b>${inr(rowTotal(tb,r))}</b></td><td class="no-print"><button class="btn br bs" data-act="costdel" data-s="${s.id}" data-t="${tb.id}" data-i="${i}" title="Remove line">✕</button></td></tr>`}
+function costItin(p){const c=p.cost;
+  return `<div class="card"><h3>Programme schedule <span class="pa no-print"><button class="btn bp bs" data-act="itinadd">+ Add row</button></span></h3><div class="tw"><table class="t"><thead><tr><th>Day</th><th>Date</th><th>Time</th><th>Activity / programme detail</th><th>Venue / location</th><th>Remarks</th><th class="no-print"></th></tr></thead><tbody>${c.itin.map((r,i)=>`<tr><td><input class="ci" style="width:70px" data-ci="${i}|day" value="${esc(r.day)}"></td><td><input class="ci" type="date" data-ci="${i}|date" value="${esc(r.date)}"></td><td><input class="ci" style="width:90px" data-ci="${i}|time" value="${esc(r.time)}" placeholder="09:00"></td><td><input class="ci" style="min-width:220px" data-ci="${i}|act" value="${esc(r.act)}"></td><td><input class="ci" style="min-width:140px" data-ci="${i}|venue" value="${esc(r.venue)}"></td><td><input class="ci" style="min-width:140px" data-ci="${i}|rem" value="${esc(r.rem)}"></td><td class="no-print"><button class="btn br bs" data-act="itindel" data-i="${i}">✕</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h3>Important notes &amp; payment terms <small>one per line</small></h3><textarea data-cterm style="min-height:190px">${esc(c.terms.join('\n'))}</textarea></div>`}
+
+/* ── refresh & handlers ── */
+function refreshCost(){const p=curP();if(!p||!p.cost)return;const T=costTotals(p);const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
+  COST_DEF.forEach(s=>{set('ct-'+s.id,inr(T.sec[s.id]));s.tables.forEach(tb=>{set('ct-'+s.id+'-'+tb.id,inr(T.tbl[s.id+'-'+tb.id]));p.cost.t[s.id][tb.id].forEach((r,i)=>{const e=document.getElementById(`ct-${s.id}-${tb.id}-${i}`);if(e)e.innerHTML='<b>'+inr(rowTotal(tb,r))+'</b>'})})});
+  document.querySelectorAll('.secs [data-act="costsec"]').forEach(b=>{const id=b.dataset.s,s=COST_DEF.find(x=>x.id===id);if(s){const a=T.sec[id];b.innerHTML=s.icon+' '+s.short+(a>0?` <span style="opacity:.75;font-weight:500">· ${inr(a)}</span>`:'')}});
+  const w=document.getElementById('cs-sumtbl');if(w)w.innerHTML=costSumTable(p,T);
+  const w2=document.querySelector('#cs-sumwrap #cs-sumtbl');if(w2)w2.innerHTML=costSumTable(p,T);save()}
+function onCost(t){const p=curP();const[s,tb,i,k]=t.dataset.c.split('|');p.cost.t[s][tb][+i][k]=t.value;refreshCost()}
+function onCostSet(t){const p=curP(),k=t.dataset.cs;if(k==='pax')p.pax=t.value;else p.cost[k]=t.value;refreshCost()}
+const COST_ACTS={
+ costsec(el){ui.cs=el.dataset.s;render(true)},
+ costadd(el){const p=curP(),s=COST_DEF.find(x=>x.id===el.dataset.s),tb=s.tables.find(x=>x.id===el.dataset.t);const rows=p.cost.t[s.id][tb.id];const r=newCostRow(tb,999);r.n='';rows.push(r);save();render(true);setTimeout(()=>{const e=document.querySelector(`[data-c="${s.id}|${tb.id}|${rows.length-1}|n"]`);if(e)e.focus()},30)},
+ async costdel(el){const p=curP();const rows=p.cost.t[el.dataset.s][el.dataset.t];rows.splice(+el.dataset.i,1);save();render(true)},
+ costfill(el){const p=curP(),s=COST_DEF.find(x=>x.id===el.dataset.s),tb=s.tables.find(x=>x.id===el.dataset.t);const pax=num(p.pax),nights=num(p.cost.nights);let n=0;
+   p.cost.t[s.id][tb.id].forEach(r=>tb.cols.forEach(c=>{if(c.fill==='pax'&&pax>0&&!num(r[c.k])){r[c.k]=String(pax);n++}if(c.fill==='nights'&&nights>0&&!num(r[c.k])){r[c.k]=String(nights);n++}}));
+   toast(n?n+' cell'+(n===1?'':'s')+' filled':'Nothing to fill — set pax / nights on the Summary tab first',n?'ok':'err');save();render(true)},
+ itinadd(){const p=curP();const l=p.cost.itin[p.cost.itin.length-1];p.cost.itin.push({day:l?l.day:'Day 1',date:l?l.date:'',time:'',act:'',venue:'',rem:''});save();render(true)},
+ itindel(el){const p=curP();p.cost.itin.splice(+el.dataset.i,1);save();render(true)},
+ costcsv(){const p=curP(),T=costTotals(p);const rows=[['Project',p.id,p.event,p.client],['Pax',p.pax,'Nights',p.cost.nights],[],['Component','Table','Line','Item','Vendor / provider','Details','Total (INR)']];
+   COST_DEF.forEach(s=>s.tables.forEach(tb=>p.cost.t[s.id][tb.id].forEach((r,i)=>{const t=rowTotal(tb,r);if(!t&&!tb.cols.some(c=>c.type!=='text'&&num(r[c.k])))return;rows.push([s.label,tb.title,i+1,r.n,r.vendor,tb.cols.filter(c=>c.type!=='text'&&r[c.k]!=='').map(c=>c.l+'='+r[c.k]).join('; '),t])})));
+   rows.push([],['Summary','','','','','','']);COST_DEF.forEach(s=>rows.push([s.label,'','','','','',T.sec[s.id]]));rows.push(['Subtotal – direct cost','','','','','',T.direct],['Markup '+p.cost.markup+'%','','','','','',T.markup],['GST on markup '+p.cost.gst+'%','','','','','',T.gst],['GRAND TOTAL (quote)','','','','','',T.grand],['Grand total per pax','','','','','',T.pp(T.grand)]);
+   dlCSV('TaxiVaxi_MICE_'+safe(p.id)+'_costing_'+stamp()+'.csv',rows)},
+ costinv(){const p=curP(),T=costTotals(p);if(!(T.grand>0)){toast('Enter some costs first','err');return}const base=r2(T.direct+T.markup);invoiceModal(p,null,{base:String(base),gst:String(T.gst),rate:String(base>0?r2(T.gst/base*100):0),notes:'Created from the costing sheet quote ('+p.cost.markup+'% markup, GST '+p.cost.gst+'% on markup).'})}
+};
+
+/* ═════ BOOKING IDs (TaxiVaxi portal style) ═════ */
+const BID_DEFAULT={prefix:{Flight:'TVFLY',Hotel:'TVHTL',Taxi:'TVCAB',Transportation:'TVCAB',Train:'TVTRN',Bus:'TVBUS',Visa:'TVVIS',Insurance:'TVINS','Land Package':'TVTOUR',Tour:'TVTOUR','Tour Manager':'TVTM'},start:100001,digits:6};
+function bidCfg(){if(!db.bid)db.bid=JSON.parse(JSON.stringify(BID_DEFAULT));if(!db.bseq)db.bseq={};return db.bid}
+function bidPrefix(svc){const c=bidCfg();return(c.prefix[svc]||'TVMICE').toUpperCase().replace(/[^A-Z0-9]/g,'')||'TVMICE'}
+function usedBids(){const s=new Set();db.projects.forEach(p=>{for(const[,r]of eachRec(p))if(r.f['Booking ID'])s.add(r.f['Booking ID'])});return s}
+function nextBid(svc){const c=bidCfg(),pre=bidPrefix(svc),used=usedBids();let n=db.bseq[pre]!=null?db.bseq[pre]:c.start-1;let id;do{n++;id=pre+String(n).padStart(c.digits,'0')}while(used.has(id));db.bseq[pre]=n;return id}
+function newRecFor(svc){const r=newRec();r.f['Booking ID']=nextBid(svc);r.f['Booking Date']=todayS();return r}
+function bumpBids(){bidCfg();const re=/^([A-Z]+)(\d+)$/;db.projects.forEach(p=>{for(const[,r]of eachRec(p)){const m=re.exec(r.f['Booking ID']||'');if(m){const n=+m[2];if(db.bseq[m[1]]==null||db.bseq[m[1]]<n)db.bseq[m[1]]=n}}})}
+function bidSettingsCard(){const c=bidCfg();const svcs=[...new Set(Object.values(CATALOG).flatMap(x=>Object.keys(x)))];
+  return `<div class="card"><h3>Booking ID format <small>like the TaxiVaxi portal: prefix + number, e.g. <b>${esc(bidPrefix('Flight')+String(c.start).padStart(c.digits,'0'))}</b></small></h3>
+  <div class="note n-wn">Prefixes other than TVFLY are my best guess — please correct them to match the portal.</div>
+  <div class="flds">${svcs.map(s=>`<div class="fld"><label>${SVC_ICON[s]||''} ${esc(s)}</label><input data-bid="${esc(s)}" value="${esc(c.prefix[s]||'')}" maxlength="10" style="text-transform:uppercase"></div>`).join('')}
+  <div class="fld"><label>First number</label><input data-bidcfg="start" type="number" min="1" value="${c.start}"></div><div class="fld"><label>Digits</label><input data-bidcfg="digits" type="number" min="1" max="12" value="${c.digits}"></div></div>
+  <p class="hint" style="margin-top:8px">Every new service record gets the next number for its prefix automatically. Numbers are never reused, and changing this only affects new records.</p></div>`}
+
+/* ═════ DOCUMENT STORE (IndexedDB — files stay in this browser) ═════ */
+const DOC_CATS=['Proforma Invoice (PI)','Vendor Bill','Client Invoice','Payment Proof','Ticket / Voucher','Quotation','PO / Approval','Other'];
+const DOC_STATUS=['New','Reviewed','Query'];
+const MAX_FILE=15*1024*1024;
+let idb=null,memFiles={};
+function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('taxivaxi_mice_files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function fileSave(id,blob){return new Promise((res,rej)=>{if(!idb){memFiles[id]=blob;return res(false)}try{const tx=idb.transaction('files','readwrite');tx.objectStore('files').put(blob,id);tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error||new Error('Could not store file'));tx.onabort=()=>rej(tx.error||new Error('Storage is full or blocked'))}catch(e){rej(e)}})}
+function fileGet(id){return new Promise(res=>{if(memFiles[id])return res(memFiles[id]);if(!idb)return res(null);try{const q=idb.transaction('files').objectStore('files').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})}
+function fileDel(id){delete memFiles[id];return new Promise(res=>{if(!idb)return res();try{const tx=idb.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
+const docsOf=p=>p.docs||(p.docs=[]);
+const fmtSize=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
+function docLinkLabel(p,d){if(!d.link||!d.link.t)return'Whole project';if(d.link.t==='inv'){const i=p.invoices.find(x=>x.id===d.link.id);return i?'Invoice '+i.no:'Invoice (removed)'}
+  for(const[s,r]of eachRec(p))if(r.id===d.link.id)return s+' · '+recTitle(r,s)+(r.f['Booking ID']?' · '+r.f['Booking ID']:'');return'Record (removed)'}
+function docIcon(d){const m=d.mime||'',n=(d.name||'').toLowerCase();return m.includes('pdf')||n.endsWith('.pdf')?'📕':m.startsWith('image/')?'🖼️':/\.(xlsx?|csv)$/.test(n)?'📊':/\.(docx?)$/.test(n)?'📘':'📄'}
+function docRows(items,showProj){return items.map(({p,d})=>`<tr><td><a href="#" data-act="doc-open" data-p="${esc(p.id)}" data-d="${d.id}"><b>${docIcon(d)} ${esc(d.name)}</b></a><br><span class="hint">${fmtSize(d.size)}${d.note?' · '+esc(d.note):''}</span></td>
+  ${showProj?`<td><a href="${pLink(p,'documents')}">${esc(p.id)}</a><br><span class="hint">${esc(p.client)}</span></td>`:''}
+  <td><span class="badge">${esc(d.cat)}</span></td><td>${esc(docLinkLabel(p,d))}</td><td>${esc(d.by||'')}<br><span class="hint">${new Date(d.at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</span></td>
+  <td><select data-dstat="${esc(p.id)}|${d.id}" style="width:auto;padding:5px 8px;font-size:11px">${DOC_STATUS.map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+  <td style="white-space:nowrap"><button class="btn bo bs" data-act="doc-open" data-p="${esc(p.id)}" data-d="${d.id}">Open</button> <button class="btn bo bs" data-act="doc-dl" data-p="${esc(p.id)}" data-d="${d.id}">⬇</button> <button class="btn br bs" data-act="doc-del" data-p="${esc(p.id)}" data-d="${d.id}">✕</button></td></tr>`).join('')}
+function docTable(items,showProj){return `<div class="card" style="padding:0"><div class="tw"><table class="t"><thead><tr><th>File</th>${showProj?'<th>Project</th>':''}<th>Type</th><th>Linked to</th><th>Uploaded</th><th>Finance status</th><th></th></tr></thead><tbody>${docRows(items,showProj)||`<tr><td colspan="${showProj?7:6}" class="empty">No documents yet</td></tr>`}</tbody></table></div></div>`}
+function tabDocuments(p){const ds=docsOf(p).slice().sort((a,b)=>b.at-a.at);const nw=ds.filter(d=>d.status==='New').length,q=ds.filter(d=>d.status==='Query').length;
+  return `<div class="ph" style="margin-bottom:10px"><div class="ps">Upload PIs, vendor bills, tickets and payment proofs here so Finance can find everything for this project in one place.</div><div class="pa"><button class="btn bp" data-act="docup">⬆ Upload documents</button></div></div>
+  <div class="stats">${stat('Documents',ds.length)}${stat('Waiting for Finance',nw,'status “New”')}${stat('Queries',q,'',q?'neg':'')}</div>
+  ${!idb?'<div class="note n-er">File storage is not available in this browser session — uploads will disappear when you close the tab.</div>':''}
+  ${docTable(ds.map(d=>({p,d})),false)}<div class="hint">Files are stored inside this browser on this computer. Use <b>Data &amp; Backup → Export documents</b> to move them elsewhere.</div>`}
+function pgDocuments(){const q=(ui.dq||'').toLowerCase(),fc=ui.dc||'',fs=ui.ds||'',fp=ui.dp||'';const all=[];db.projects.forEach(p=>docsOf(p).forEach(d=>all.push({p,d})));
+  const items=all.filter(({p,d})=>(!fc||d.cat===fc)&&(!fs||d.status===fs)&&(!fp||p.id===fp)&&(!q||(d.name+p.id+p.client+p.event+d.note+d.cat).toLowerCase().includes(q))).sort((a,b)=>b.d.at-a.d.at);
+  return `<div class="ph"><div><div class="pt">Documents</div><div class="ps">Every uploaded PI, bill and proof across all projects — for the Finance team</div></div></div>
+  <div class="stats">${stat('All documents',all.length)}${stat('Waiting for Finance',all.filter(x=>x.d.status==='New').length)}${stat('Queries',all.filter(x=>x.d.status==='Query').length)}</div>
+  <div class="fbar"><input class="grow" id="dq" placeholder="🔍 Search file, project, client, note" value="${esc(ui.dq||'')}"><select id="dc"><option value="">All types</option>${DOC_CATS.map(c=>`<option ${c===fc?'selected':''}>${c}</option>`).join('')}</select><select id="dst"><option value="">All statuses</option>${DOC_STATUS.map(c=>`<option ${c===fs?'selected':''}>${c}</option>`).join('')}</select><select id="dpr"><option value="">All projects</option>${db.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===fp?'selected':''}>${esc(p.id)} — ${esc(p.event)}</option>`).join('')}</select></div>
+  ${docTable(items,true)}`}
+function docModal(p,link){const recs=[];for(const[s,r]of eachRec(p)){if(isBlank(r)&&!r.f['Vendor Name'])continue;recs.push([s,r])}
+  const sel=v=>link===v?'selected':'';
+  modal('Upload documents — '+p.id,`<div class="fld" style="margin-bottom:14px"><label>Choose files (PDF, images, Excel, Word…) — max 15 MB each</label><input type="file" id="dm-files" multiple></div>
+  <div class="flds"><div class="fld"><label>Document type</label><select id="dm-cat">${DOC_CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+  <div class="fld"><label>Link to</label><select id="dm-link"><option value="">Whole project</option>${p.invoices.length?`<optgroup label="Client invoices">${p.invoices.map(i=>`<option value="inv:${i.id}" ${sel('inv:'+i.id)}>Invoice ${esc(i.no)}</option>`).join('')}</optgroup>`:''}${recs.length?`<optgroup label="Service records">${recs.map(([s,r])=>`<option value="rec:${r.id}" ${sel('rec:'+r.id)}>${esc(s)} · ${esc(recTitle(r,s))}${r.f['Booking ID']?' · '+esc(r.f['Booking ID']):''}</option>`).join('')}</optgroup>`:''}</select></div>
+  <div class="fld full"><label>Note for Finance (optional)</label><input id="dm-note" placeholder="e.g. 50% advance PI from Grand Hyatt"></div></div><div id="dm-err"></div>`,
+  [{label:'Cancel'},{label:'Upload',cls:'bp',fn:async()=>{const files=[...$('#dm-files').files];const err=[];if(!files.length)err.push('Choose at least one file');files.forEach(f=>{if(f.size>MAX_FILE)err.push(f.name+' is larger than 15 MB');if(f.size===0)err.push(f.name+' is empty')});
+    if(err.length){$('#dm-err').innerHTML=`<div class="note n-er" style="margin-top:12px">${err.map(esc).join('<br>')}</div>`;return false}
+    const lv=mv('dm-link'),link=lv?{t:lv.split(':')[0],id:lv.split(':')[1]}:{t:'',id:''};let n=0,warn=false;
+    for(const f of files){const id=uid('D');try{const ok=await fileSave(id,f);if(!ok)warn=true}catch(e){toast('Could not store '+f.name+': '+e.message,'err');continue}
+      docsOf(p).push({id,name:f.name,size:f.size,mime:f.type||'',cat:mv('dm-cat'),link,note:mv('dm-note'),by:user.name,at:Date.now(),status:'New'});n++}
+    if(n){logAct(n+' document'+(n===1?'':'s')+' uploaded · '+p.id);saveNow();toast(n+' document'+(n===1?'':'s')+' uploaded'+(warn?' (this session only)':''))}render(true)}}])}
+function docList(p,link){return docsOf(p).filter(d=>d.link&&d.link.t&&d.link.id===link)}
+async function openDoc(p,d,download){const b=await fileGet(d.id);if(!b){toast('This file is not stored in this browser (it may have been imported without files)','err');return}
+  const u=URL.createObjectURL(b);if(download){const a=document.createElement('a');a.href=u;a.download=d.name;document.body.appendChild(a);a.click();a.remove()}else{const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=d.name;document.body.appendChild(a);a.click();a.remove()}}setTimeout(()=>URL.revokeObjectURL(u),60000)}
+const DOC_ACTS={
+ docup(el){docModal(curP(),el.dataset.l||'')},
+ 'doc-open'(el,e){e.preventDefault();const p=getP(el.dataset.p);openDoc(p,docsOf(p).find(d=>d.id===el.dataset.d))},
+ 'doc-dl'(el){const p=getP(el.dataset.p);openDoc(p,docsOf(p).find(d=>d.id===el.dataset.d),true)},
+ async 'doc-del'(el){const p=getP(el.dataset.p),d=docsOf(p).find(x=>x.id===el.dataset.d);if(!await askConfirm('Delete document?','Permanently delete <b>'+esc(d.name)+'</b> from this browser? Finance will no longer be able to open it.','Delete',true))return;await fileDel(d.id);p.docs=p.docs.filter(x=>x!==d);logAct('Document deleted · '+p.id);saveNow();render(true)},
+ async 'exp-docs'(){const out=[];let n=0;for(const p of db.projects)for(const d of docsOf(p)){const b=await fileGet(d.id);if(!b)continue;const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});out.push({p:p.id,meta:d,data});n++}
+   if(!n){toast('No stored documents to export','err');return}download('TaxiVaxi_MICE_Documents_'+stamp()+'.json',JSON.stringify({format:'taxivaxi-mice-docs',docs:out}),'application/json');logAct('Documents exported ('+n+')')},
+ 'imp-docs'(){$('#impdocs').click()}
+};
+async function importDocs(o){if(!o||o.format!=='taxivaxi-mice-docs'||!Array.isArray(o.docs))throw Error('Not a documents export from this tool');let n=0,skip=0;
+  for(const x of o.docs){const p=getP(x.p);if(!p||!x.meta||!x.meta.id||typeof x.data!=='string'){skip++;continue}if(docsOf(p).some(d=>d.id===x.meta.id)){skip++;continue}
+    const m=/^data:([^;,]*)(;base64)?,(.*)$/.exec(x.data);if(!m){skip++;continue}let blob;try{const bin=atob(m[3]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:m[1]||x.meta.mime})}catch(e){skip++;continue}
+    await fileSave(String(x.meta.id),blob);const d=x.meta;p.docs.push({id:String(d.id),name:String(d.name||'file'),size:blob.size,mime:String(d.mime||''),cat:DOC_CATS.includes(d.cat)?d.cat:'Other',link:{t:d.link&&['rec','inv'].includes(d.link.t)?d.link.t:'',id:String(d.link&&d.link.id||'')},note:String(d.note||''),by:String(d.by||''),at:+d.at||Date.now(),status:DOC_STATUS.includes(d.status)?d.status:'New'});n++}
+  saveNow();toast(n+' document'+(n===1?'':'s')+' imported'+(skip?', '+skip+' skipped (project missing or already present)':''),n?'ok':'err');render(true)}
+
+/* ═════ EXPORT / IMPORT ═════ */
+const stamp=()=>todayS();
+const safe=s=>String(s).replace(/[^A-Za-z0-9_-]+/g,'_');
+const ALLFIELDS=()=>[...new Set([...Object.values(COMMON).flat(),...Object.values(CATALOG).flatMap(c=>Object.values(c).flat())])];
+function recordsCSV(ps){const fl=ALLFIELDS();const rows=[['Project ID','Event Name','Client Name','Category','Service','Record No.',...fl,'Purchase Base (INR)','Other Charges (INR)','Purchase GST (INR)','Purchase Total (INR)','Vendor Paid (INR)','Vendor Due (INR)']];
+  ps.forEach(p=>{const n={};for(const[s,r]of eachRec(p)){if(isBlank(r))continue;n[s]=(n[s]||0)+1;const c=recCalc(r),d=derivedInv(p,r);rows.push([p.id,p.event,p.client,p.category,s,n[s],...fl.map(k=>k in d?d[k]:(r.f[k]??'')),c.base,c.other,c.gst,c.total,c.paid,c.due])}});return rows}
+function invoicesCSV(ps){const rows=[['Project ID','Event','Client','Invoice No.','Invoice Date','Due Date','Status','Currency','Exchange Rate','Taxable (INR)','GST (INR)','Total (INR)','Received (INR)','Outstanding (INR)','Linked records','Linked Booking IDs']];
+  ps.forEach(p=>p.invoices.forEach(i=>{const c=invCalc(p,i);const ids=(i.linked||[]).map(id=>{for(const[,r]of eachRec(p))if(r.id===id)return r.f['Booking ID']||'';return''}).filter(Boolean).join('; ');rows.push([p.id,p.event,p.billing.name||p.client,i.no,i.date,i.due,c.disp,i.currency,i.fx,c.base+c.other,c.gst,c.total,c.received,c.due,(i.linked||[]).length,ids])}));return rows}
+function normProject(p){if(!p||typeof p!=='object'||!CATALOG[p.category]||!p.id)throw Error('Not a valid TaxiVaxi MICE project');
+  const o={id:String(p.id),event:String(p.event||''),client:String(p.client||''),category:p.category,status:PSTATUS.includes(p.status)?p.status:'Draft',city:String(p.city||''),startDate:String(p.startDate||''),endDate:String(p.endDate||''),pax:String(p.pax||''),owner:String(p.owner||''),notes:String(p.notes||''),created:+p.created||Date.now(),selected:[],records:{},invoices:[],receipts:[],billing:{}};
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(o.id))throw Error('Project ID “'+o.id+'” has unsupported characters');
+  const sv=Object.keys(CATALOG[o.category]);(Array.isArray(p.selected)?p.selected:[]).forEach(s=>{if(sv.includes(s)&&!o.selected.includes(s))o.selected.push(s)});
+  for(const s of sv){const arr=p.records&&p.records[s];if(!Array.isArray(arr))continue;o.records[s]=arr.filter(r=>r&&typeof r==='object').map(r=>{const f={};for(const k in(r.f||{}))f[String(k)]=String(r.f[k]??'');return{id:String(r.id||uid('R')),f,pay:(Array.isArray(r.pay)?r.pay:[]).map(x=>({date:String(x.date||''),amount:String(num(x.amount)),mode:String(x.mode||''),ref:String(x.ref||'')}))}});if(!o.selected.includes(s)&&o.records[s].length)o.selected.push(s)}
+  o.invoices=(Array.isArray(p.invoices)?p.invoices:[]).map(i=>({id:String(i.id||uid('I')),no:String(i.no||''),date:String(i.date||''),due:String(i.due||''),status:INV_STATUS.includes(i.status)?i.status:'Draft',currency:SELF.Currency.includes(i.currency)?i.currency:'INR',fx:String(i.fx||'1'),base:String(i.base||''),rate:String(i.rate||''),gst:String(i.gst||''),other:String(i.other||''),linked:Array.isArray(i.linked)?i.linked.map(String):[],notes:String(i.notes||'')}));
+  o.receipts=(Array.isArray(p.receipts)?p.receipts:[]).map(t=>({id:String(t.id||uid('T')),inv:String(t.inv||''),date:String(t.date||''),amount:String(num(t.amount)),mode:String(t.mode||''),ref:String(t.ref||'')}));
+  if(p.cost)o.cost=normCost(p.cost);
+  o.docs=(Array.isArray(p.docs)?p.docs:[]).filter(d=>d&&d.id).map(d=>({id:String(d.id),name:String(d.name||'file'),size:+d.size||0,mime:String(d.mime||''),cat:DOC_CATS.includes(d.cat)?d.cat:'Other',link:{t:d.link&&['rec','inv'].includes(d.link.t)?d.link.t:'',id:String(d.link&&d.link.id||'')},note:String(d.note||''),by:String(d.by||''),at:+d.at||Date.now(),status:DOC_STATUS.includes(d.status)?d.status:'New'}));
+  for(const k of['name','gstin','pos','po','email','address'])o.billing[k]=String((p.billing&&p.billing[k])||'');
+  for(const[s,arr]of Object.entries(o.records))arr.forEach(r=>derive(r,s,o.category));return o}
+function migrateLegacy(st){const L=st.billing||{};const byCat={};for(const[k,arr]of Object.entries(st.records||{})){const[cat,svc]=k.split('|');if(!CATALOG[cat]||!CATALOG[cat][svc])continue;const rs=(arr||[]).filter(r=>r&&Object.values(r).some(v=>v&&v!=='INR'));if(rs.length)((byCat[cat]=byCat[cat]||{})[svc]=rs)}
+  const made=[];let first=true;for(const[cat,svcs]of Object.entries(byCat)){let id=safe(st.project||'')||('EVT-'+db.seq.project);if(!first||getP(id)||made.some(x=>x.id===id)){id=id+'-'+safe(cat).slice(0,6)}let n=2,b=id;while(getP(id)||made.some(x=>x.id===id))id=b+'-'+n++;first=false;
+    const p={id,event:st.event||'Imported event',client:st.client||'',category:cat,status:'Draft',created:Date.now(),selected:Object.keys(svcs),records:{},invoices:[],receipts:[],billing:{name:L['Client Billing Name']||st.client||'',gstin:L['Client GSTIN']||''}};
+    let recv=0;for(const[s,rs]of Object.entries(svcs)){p.records[s]=rs.map(f=>{const r={id:uid('R'),f:{},pay:[]};for(const k in f)if(!['Amount Received','Vendor Amount Paid','Payment Status','Payment Date','Payment Reference','CoTrav Invoice Number','Invoice Date','Invoice Status'].includes(k))r.f[k]=String(f[k]);recv+=num(f['Amount Received']);if(num(f['Vendor Amount Paid']))r.pay.push({date:f['Payment Date']||'',amount:String(num(f['Vendor Amount Paid'])),mode:'',ref:f['Payment Reference']||''});return r})}
+    if(num(L['Selling Base Amount'])>0){const m={Invoiced:'Issued',Pending:'Draft',Draft:'Draft',Cancelled:'Cancelled','Partially Paid':'Issued',Paid:'Issued'};const inv={id:uid('I'),no:L['Client Invoice Number']||nextInvNo(L['Client Invoice Date']||todayS()),date:L['Client Invoice Date']||todayS(),due:'',status:m[L['Client Billing Status']]||'Draft',currency:SELF.Currency.includes(L['Currency'])?L['Currency']:'INR',fx:L['Exchange Rate']||'1',base:L['Selling Base Amount'],rate:L['Sales GST Rate (%)']||'',gst:L['Sales GST Amount']||'0',other:L['Other Sales Charges']||'',linked:[],notes:'Migrated from the editable reference file'};
+      for(const arr of Object.values(p.records))arr.forEach(r=>{if(num(r.f['Purchase Base Amount'])>0)inv.linked.push(r.id)});p.invoices.push(inv);const tot=invCalc(p,inv).total;if(recv>0)p.receipts.push({id:uid('T'),inv:inv.id,date:todayS(),amount:String(Math.min(recv,tot)),mode:'Other',ref:'Migrated'})}
+    made.push(normProject(p))}return made}
+async function importData(o){
+  if(o&&Array.isArray(o.projects)){if(!await askConfirm('Replace all data?','This replaces <b>all MICE workspace data</b> in the database with the backup ('+o.projects.length+' project'+(o.projects.length===1?'':'s')+'). Export a backup first if unsure.','Replace',true))return;
+    const ps=o.projects.map(normProject);db={v:1,projects:ps,activity:[],bid:o.bid||undefined,bseq:{},seq:{project:Math.max(101,...ps.map(p=>{const m=p.id.match(/^EVT-(\d+)$/);return m?+m[1]+1:0}))},demo:false};bumpBids();logAct('Backup imported');saveNow();toast('Backup imported');go('dashboard');return}
+  if(o&&o.id&&o.records&&o.category){const p=normProject(o);if(getP(p.id)){if(!await askConfirm('Project exists','A project with ID <b>'+esc(p.id)+'</b> already exists. Overwrite it with the imported file?','Overwrite',true))return;db.projects=db.projects.filter(x=>x.id!==p.id)}db.projects.push(p);logAct('Project imported '+p.id);saveNow();toast('Project imported');location.hash=pLink(p).slice(1);return}
+  if(o&&o.records&&o.category){const m=migrateLegacy(o);if(!m.length)throw Error('No records found in the reference file');m.forEach(p=>db.projects.push(p));logAct('Reference file migrated ('+m.length+' project)');saveNow();toast('Imported reference data as '+m.map(p=>p.id).join(', '));location.hash=pLink(m[0]).slice(1);return}
+  throw Error('Unrecognised file — expected a TaxiVaxi MICE backup or project JSON')}
+
+function seedCost(p){const c=ensureCost(p);const set=(s,t,i,o)=>Object.assign(c.t[s][t][i],o);
+  set('hotel','rooms',0,{vendor:'Grand Hyatt Goa',rate:'9500',rooms:'55',nights:'3'});set('hotel','rooms',1,{vendor:'Grand Hyatt Goa',rate:'9500',rooms:'5',nights:'3'});set('hotel','rooms',5,{vendor:'Grand Hyatt Goa',rate:'7000',rooms:'2',nights:'3'});
+  set('hotel','services',2,{vendor:'Grand Hyatt Goa',unit:'1800',qty:'120'});set('hotel','services',3,{vendor:'Grand Hyatt Goa',unit:'350',qty:'120',days:'6'});
+  set('airfare','flights',2,{vendor:'IndiGo / Economy',ticket:'8200',pax:'80',atax:'900',bag:'500'});set('airfare','flights',3,{vendor:'IndiGo / Economy',ticket:'8200',pax:'80',atax:'900',bag:'500'});
+  set('transport','transport',0,{vendor:'Goa Cabs & Tours',rate:'18000',veh:'4'});set('transport','transport',2,{vendor:'Goa Cabs & Tours',rate:'12000',veh:'6',trips:'3'});
+  set('venue','venue',0,{vendor:'Grand Hyatt Goa',unit:'120000',days:'2'});set('venue','venue',4,{vendor:'AV Partners',unit:'80000'});set('venue','venue',5,{vendor:'AV Partners',unit:'25000',days:'2'});
+  set('fnb','fnb',0,{vendor:'Grand Hyatt Goa',cost:'2200',pax:'120'});set('fnb','fnb',5,{vendor:'Grand Hyatt Goa',cost:'3200',pax:'120'});
+  set('staff','staff',0,{vendor:'Rahul Verma',daily:'4500',days:'4',fa:'8000',allow:'1500'});
+  set('gifts','gifts',0,{vendor:'Brandworks',unit:'650',qty:'120',brand:'150'});set('misc','misc',0,{vendor:'Tata AIG',unit:'380',qty:'120',tax:'18'})}
+/* ═════ SAMPLE DATA ═════ */
+function freeId(){let n=db.seq.project;while(getP('EVT-'+n))n++;db.seq.project=n+1;return'EVT-'+n}
+function seedDemo(){
+  const mk=(p,svc,f,pays,noSug)=>{const r=newRec();Object.assign(r.f,f);r.f['Booking ID']=nextBid(svc);r.pay=pays||[];derive(r,svc,p.category);if(!f['Purchase Base Amount']&&!noSug)r.f['Purchase Base Amount']=String(suggest(r,svc,p.category));if(f['Purchase GST Rate (%)']!==undefined&&f['Purchase GST Amount']===undefined)autoGst(r);derive(r,svc,p.category);(p.records[svc]=p.records[svc]||[]).push(r);if(!p.selected.includes(svc))p.selected.push(svc);return r};
+  const base=(id,o)=>({id,created:Date.now(),selected:[],records:{},invoices:[],receipts:[],billing:{},pax:'',owner:user?user.name:'',notes:'',...o});
+  const dayAgo=d=>Date.now()-d*864e5;
+  // 1 · Group
+  let id=freeId();let p=base(id,{event:'Annual Sales Conference 2026',client:'Nexora Pharma Pvt Ltd',category:'MICE Group',status:'Confirmed',city:'Goa',startDate:'2026-11-18',endDate:'2026-11-21',pax:'120',created:dayAgo(20),notes:'120 delegates. Gala dinner on day 2. Client wants a single consolidated invoice.'});p.billing={name:'Nexora Pharma Pvt Ltd',gstin:'27AABCN4521M1ZQ',pos:'Maharashtra',po:'PO/NX/2026/0457',email:'accounts@nexora.example',address:'12 Industrial Estate, Andheri East, Mumbai'};
+  const h=mk(p,'Hotel',{'Booking ID':'BK-'+id+'-HTL-001','Booking Date':'2026-09-12','Traveller / Group Name':'Nexora Sales Team','Booking Status':'Confirmed','Hotel Name':'Grand Hyatt Goa','City':'Goa','Check-in Date':'2026-11-18','Check-out Date':'2026-11-21','Room Category':'Deluxe King','Number of Rooms':'60','Meal Plan':'CP (Breakfast)','Rate per Room/Night':'9500','Banquet Charges':'450000','Vendor Name':'Grand Hyatt Goa','Vendor GSTIN':'30AABCH1234F1ZP','Vendor Invoice Number':'GH/2611/0457','Vendor Invoice Date':'2026-09-20','Purchase GST Rate (%)':'18','Place of Supply':'Goa','HSN / SAC':'996311','Tax Type (CGST+SGST / IGST)':'CGST+SGST'},[{date:'2026-10-05',amount:'1000000',mode:'Bank Transfer',ref:'UTR458120'}]);
+  const fl=mk(p,'Flight',{'Booking ID':'BK-'+id+'-FLT-001','Booking Date':'2026-09-15','Traveller / Group Name':'Nexora Sales Team','Booking Status':'Confirmed','Airline':'IndiGo','PNR':'X7K2LM','Departure Date':'2026-11-18','Return Date':'2026-11-21','Passenger Count':'80','Fare per Passenger':'8200','Airline Taxes':'72000','Baggage Charges':'40000','Vendor Name':'IndiGo (InterGlobe Aviation)','Vendor GSTIN':'07AAACI2726H1ZB','Purchase GST Rate (%)':'5','Place of Supply':'Delhi','Tax Type (CGST+SGST / IGST)':'IGST'});fl.pay=[{date:'2026-10-02',amount:'806400',mode:'Bank Transfer',ref:'UTR458001'}];derive(fl,'Flight',p.category);
+  const tx=mk(p,'Taxi',{'Booking ID':'BK-'+id+'-TAX-001','Booking Date':'2026-09-18','Traveller / Group Name':'Nexora Sales Team','Booking Status':'Confirmed','City':'Goa','Vehicle Type':'Innova Crysta','Vehicle Count':'12','Pickup Date':'2026-11-18','Pickup Location':'Dabolim Airport','Drop Location':'Grand Hyatt Goa','Package':'3 days, 80 km/day','Rate per Vehicle':'42000','Extra KM/Hours':'15000','Toll':'4000','Parking':'3000','Vendor Name':'Goa Cabs & Tours','Vendor GSTIN':'30AAFCG5678K1Z2','Purchase GST Rate (%)':'5','Place of Supply':'Goa','Tax Type (CGST+SGST / IGST)':'CGST+SGST'});
+  mk(p,'Tour Manager',{'Booking ID':'BK-'+id+'-TM-001','Booking Date':'2026-09-25','Manager Name':'Rahul Verma','Profile / Role':'Senior Tour Manager','Contact Details':'+91 98200 11122','Deployment Location':'Goa','Deployment Dates':'18–21 Nov 2026','Profile Notes':'Handled 40+ pharma conferences','Purchase Base Amount':'45000','Purchase GST Rate (%)':'18','Vendor Name':'Rahul Verma (freelance)'},[],true);
+  p.invoices.push({id:uid('I'),no:'TV/26-27/0001',date:'2026-10-02',due:'2026-10-10',status:'Issued',currency:'INR',fx:'1',base:'3900000',rate:'18',gst:'702000',other:'',linked:[h.id,fl.id,tx.id],notes:'Hotel, flights and ground transport. Tour manager to be billed on completion.'});
+  p.receipts.push({id:uid('T'),inv:p.invoices[0].id,date:'2026-10-06',amount:'2000000',mode:'Bank Transfer',ref:'NEFT 77120934'});
+  seedCost(p);db.projects.push(normProject(p));
+  // 2 · Bulk hotel
+  id=freeId();p=base(id,{event:'Dealer Meet – Bengaluru',client:'Torque Motors Ltd',category:'Bulk Hotel',status:'In Progress',city:'Bengaluru',startDate:'2026-12-05',endDate:'2026-12-07',pax:'300',created:dayAgo(8),notes:'150-room block, airport shuttle loop.'});p.billing={name:'Torque Motors Ltd',gstin:'29AAACT7788D1ZR',pos:'Karnataka',po:'',email:'events@torque.example',address:'Whitefield, Bengaluru'};
+  const bh=mk(p,'Hotel',{'Booking ID':'BK-'+id+'-HTL-001','Booking Date':'2026-09-30','Booking Status':'Confirmed','Hotel Name':'ITC Gardenia','Event Name':'Torque Dealer Meet 2026','Check-in Date':'2026-12-05','Check-out Date':'2026-12-07','Total Rooms':'150','Rate per Room':'7800','Meal Plan':'MAP (Breakfast + 1 meal)','Banquet Charges':'320000','Vendor Name':'ITC Ltd – ITC Gardenia','Vendor GSTIN':'29AAACI5950L1ZC','Purchase GST Rate (%)':'18','Place of Supply':'Karnataka','Tax Type (CGST+SGST / IGST)':'CGST+SGST'});
+  const bt=mk(p,'Transportation',{'Booking ID':'BK-'+id+'-TRN-001','Booking Date':'2026-10-04','Booking Status':'Pending','Hotel / Event':'ITC Gardenia','Route':'Airport ⇄ Hotel shuttle','Vehicle Category':'Tempo Traveller','Vehicle Count':'10','Deployment Dates':'5–7 Dec 2026','Trips':'48','Trip Rate':'2200','Extra Hours':'8000','Toll':'6000','Parking':'2000','Vendor Name':'Namma Travels','Vendor GSTIN':'29AAGFN3456P1Z8','Purchase GST Rate (%)':'5','Place of Supply':'Karnataka','Tax Type (CGST+SGST / IGST)':'CGST+SGST'},[{date:'2026-10-09',amount:'50000',mode:'UPI',ref:'UPI 3321'}]);
+  p.invoices.push({id:uid('I'),no:'TV/26-27/0002',date:'2026-10-12',due:'',status:'Draft',currency:'INR',fx:'1',base:'3150000',rate:'18',gst:'567000',other:'',linked:[bh.id,bt.id],notes:'Draft — awaiting client PO.'});
+  db.projects.push(normProject(p));
+  // 3 · FIT
+  id=freeId();p=base(id,{event:'Exec Offsite – Singapore',client:'Orbit Analytics LLP',category:'Individual (FIT)',status:'Planning',city:'Singapore',startDate:'2026-11-09',endDate:'2026-11-12',pax:'1',created:dayAgo(2),notes:'Single traveller. Hotel billed in SGD.'});p.billing={name:'Orbit Analytics LLP',gstin:'',pos:'',po:'',email:'',address:''};
+  mk(p,'Hotel',{'Booking ID':'BK-'+id+'-HTL-001','Booking Date':'2026-10-10','Booking Status':'Confirmed','Guest Name':'Ananya Rao','Hotel Name':'Marina Bay Sands','City':'Singapore','Check-in Date':'2026-11-09','Check-out Date':'2026-11-12','Room Type':'Club Room','Room Rate':'520','Vendor Name':'Marina Bay Sands Pte Ltd','Purchase GST Rate (%)':'0','Currency':'SGD','Exchange Rate':'62.5','Place of Supply':'Outside India'},[{date:'2026-10-11',amount:'50000',mode:'Card',ref:'CC 1180'}]);
+  mk(p,'Flight',{'Booking ID':'BK-'+id+'-FLT-001','Booking Date':'2026-10-10','Booking Status':'Confirmed','Passenger Name':'Ananya Rao','Airline':'Singapore Airlines','PNR':'SQ8H3D','Origin':'BLR','Destination':'SIN','Travel Date':'2026-11-09','Fare':'38500','Airline Taxes':'6200','Vendor Name':'Singapore Airlines Ltd','Purchase GST Rate (%)':'5'});
+  mk(p,'Visa',{'Booking ID':'BK-'+id+'-VISA-001','Booking Date':'2026-10-12','Booking Status':'Pending','Applicant Name':'Ananya Rao','Country':'Singapore','Visa Type':'Business e-Visa','Application Date':'2026-10-20','Embassy Fee':'3500','Processing Fee':'800','Service Fees':'500','Vendor Name':'VFS Global','Purchase GST Rate (%)':'18'});
+  mk(p,'Insurance',{'Booking ID':'BK-'+id+'-INS-001','Booking Date':'2026-10-12','Booking Status':'Pending','Traveller Name':'Ananya Rao','Insurer':'Tata AIG','Policy Number':'TA-INT-558201','Coverage Dates':'9–12 Nov 2026','Premium':'1250','Purchase Base Amount':'1250','Vendor Name':'Tata AIG General Insurance','Purchase GST Rate (%)':'18'},[],true);
+  p.selected=['Hotel','Flight','Visa','Insurance'];db.projects.push(normProject(p));
+  db.demo=true;logAct('Sample projects loaded')}
+
+/* ═════ EVENTS ═════ */
+let modalOnClose=null;
+const origClose=closeModal;
+closeModal=function(){const f=modalOnClose;modalOnClose=null;origClose();if(f)f()};
+function exportPay(){const rows=[['Type','Project','Party','Reference','Total (INR)','Settled (INR)','Outstanding (INR)','Due date']];
+  db.projects.forEach(p=>{p.invoices.forEach(i=>{const c=invCalc(p,i);if(!c.cancelled&&c.due>0.005)rows.push(['Receivable',p.id,p.billing.name||p.client,i.no,c.total,c.received,c.due,i.due])});for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const c=recCalc(r);if(c.due>0.005)rows.push(['Payable',p.id,r.f['Vendor Name']||'(no vendor)',(r.f['Vendor Invoice Number']||s),c.total,c.paid,c.due,''])}});return rows}
+function setStatus(sel){const p=curP();if(!p)return;p.status=sel.value;logAct(p.id+' status → '+p.status);save();toast('Status updated')}
+function goChk(t){const[tab,s,r]=t.split('|');if(tab==='records'&&s){ui.svc=s;ui.rec=r||null;ui.sec='Booking Details'}go('project/'+encodeURIComponent(ui.pid)+'/'+tab)}
+const A={
+ dark(){document.body.classList.toggle('dark');try{localStorage.setItem(LSD,document.body.classList.contains('dark')?'1':'0')}catch(e){}},
+ umenu(){const m=$('#umenu');m.hidden=!m.hidden},
+ logout(){location.href='/taxivaxi/logout'},
+ clearact(){db.activity=[];save();renderFeed()},
+ newproj(){projModal(null)},
+ async editproj(el){const p=el&&el.dataset.p?getP(el.dataset.p):curP();if(!await askConfirm('Edit project?','Do you want to edit <b>'+esc(p.id)+' — '+esc(p.event)+'</b>?','Yes, edit'))return;projModal(p)},
+ async delproj(el){const p=el&&el.dataset.p?getP(el.dataset.p):curP();const n=[...eachRec(p)].filter(([s,r])=>!isBlank(r)).length,dn=(p.docs||[]).length;if(!await askConfirm('Delete project?','Delete <b>'+esc(p.id)+' — '+esc(p.event)+'</b>?<br><br>This permanently removes <b>'+n+' service record'+(n===1?'':'s')+'</b>, <b>'+p.invoices.length+' invoice'+(p.invoices.length===1?'':'s')+'</b>, its payments'+(dn?' and <b>'+dn+' uploaded document'+(dn===1?'':'s')+'</b>':'')+'. This cannot be undone — export a backup first if unsure.','Delete project',true))return;for(const d of(p.docs||[]))await fileDel(d.id);db.projects=db.projects.filter(x=>x.id!==p.id);if(ui.pid===p.id)ui.pid=null;logAct('Project deleted '+p.id);saveNow();toast('Project deleted');go('projects')},
+ 'exp-proj'(){const p=curP();download('TaxiVaxi_MICE_'+safe(p.id)+'.json',JSON.stringify({format:'taxivaxi-mice-project',exported:new Date().toISOString(),...p},null,2),'application/json');logAct('Exported '+p.id+' JSON')},
+ 'exp-proj-csv'(){const p=curP();dlCSV('TaxiVaxi_MICE_'+safe(p.id)+'_records_'+stamp()+'.csv',recordsCSV([p]))},
+ 'exp-proj-inv'(){const p=curP();dlCSV('TaxiVaxi_MICE_'+safe(p.id)+'_invoices_'+stamp()+'.csv',invoicesCSV([p]))},
+ 'exp-all-csv'(){dlCSV('TaxiVaxi_MICE_all_records_'+stamp()+'.csv',recordsCSV(db.projects))},
+ 'exp-inv-csv'(){dlCSV('TaxiVaxi_MICE_all_invoices_'+stamp()+'.csv',invoicesCSV(db.projects))},
+ 'exp-pay-csv'(){dlCSV('TaxiVaxi_MICE_outstanding_'+stamp()+'.csv',exportPay())},
+ 'rep-csv'(el){const k=el.dataset.k,R=REPORTS[k];dlCSV('TaxiVaxi_MICE_'+k+'_'+stamp()+'.csv',[R.cols.map(c=>c.h),...reportRows(k)])},
+ 'exp-backup'(){download('TaxiVaxi_MICE_Backup_'+stamp()+'.json',JSON.stringify(db,null,2),'application/json');logAct('Full backup exported')},
+ 'imp-backup'(){$('#impfile').click()},
+ async 'load-demo'(){seedDemo();saveNow();toast('Sample projects added');render()},
+ async 'reset-all'(){if(!await askConfirm('Delete ALL data?','This removes every MICE trip, booking, invoice, payment and uploaded document. Export a backup first if you might need it.','Delete everything',true))return;for(const p of db.projects)for(const d of(p.docs||[]))await fileDel(d.id);const keep=db.bid;db=emptyDB();if(keep)db.bid=keep;await saveNow();toast('All data deleted');go('dashboard')},
+ svc(el){const p=curP(),s=el.dataset.s;if(el.checked){if(!p.selected.includes(s)){p.selected.push(s);(p.records[s]=p.records[s]||[]).length||p.records[s].push(newRecFor(s))}}
+   else{const has=(p.records[s]||[]).some(r=>!isBlank(r));if(has){el.checked=true;toast('“'+s+'” has records — delete them first to deselect it','err');return}p.selected=p.selected.filter(x=>x!==s);delete p.records[s]}
+   save();render(true)},
+ 'svc-all'(){const p=curP();svcList(p).forEach(s=>{if(!p.selected.includes(s)){p.selected.push(s);p.records[s]=[newRecFor(s)]}});save();render(true)},
+ 'svc-none'(){const p=curP();svcList(p).forEach(s=>{if(p.selected.includes(s)&&!(p.records[s]||[]).some(r=>!isBlank(r))){p.selected=p.selected.filter(x=>x!==s);delete p.records[s]}});save();render(true)},
+ gochk(el,e){e.preventDefault();goChk(el.dataset.t)},
+ addrec(el){const p=curP(),s=el.dataset.s;const r=newRecFor(s);(p.records[s]=p.records[s]||[]).push(r);ui.svc=s;ui.rec=r.id;ui.sec='Booking Details';save();render(true)},
+ pickrec(el){ui.svc=el.dataset.s;ui.rec=el.dataset.r;render(true)},
+ sec(el){ui.sec=el.dataset.s;render(true)},
+ async delrec(){const p=curP(),s=ui.svc;if(!await askConfirm('Delete record?','Delete this '+esc(s)+' record, including its vendor payments? It will also be unlinked from client invoices.','Delete',true))return;p.records[s]=p.records[s].filter(r=>r.id!==ui.rec);p.invoices.forEach(i=>i.linked=(i.linked||[]).filter(x=>x!==ui.rec));docsOf(p).forEach(d=>{if(d.link&&d.link.id===ui.rec)d.link={t:'',id:''}});ui.rec=null;logAct('Record deleted · '+p.id+' · '+s);saveNow();render(true)},
+ duprec(){const p=curP(),s=ui.svc,r=curRec();const c=newRec();c.f={...r.f};c.f['Booking ID']=nextBid(s);derive(c,s,p.category);const a=p.records[s];a.splice(a.indexOf(r)+1,0,c);ui.rec=c.id;toast('Duplicated — vendor payments and Booking ID were not copied');save();render(true)},
+ genbid(){const r=curRec();r.f['Booking ID']=nextBid(ui.svc);const i=$('[data-f="Booking ID"]');if(i)i.value=r.f['Booking ID'];save();refreshEditor()},
+ usesug(){const p=curP(),r=curRec();r.f['Purchase Base Amount']=String(suggest(r,ui.svc,p.category));autoGst(r);derive(r,ui.svc,p.category);save();render(true)},
+ saverec(){const p=curP(),r=curRec();derive(r,ui.svc,p.category);const m=validateRec(r,ui.svc,p);$('#ed-val').innerHTML=m.length?`<div class="note n-wn" style="margin-top:14px"><b>Saved, but please check:</b><ul style="padding-left:18px">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="note n-ok" style="margin-top:14px">Record saved ✔</div>';logAct('Record saved · '+p.id+' · '+ui.svc+' · '+recTitle(r,ui.svc));saveNow();refreshEditor();toast('Record saved')},
+ addvpay(el){vpayModal(curP(),el.dataset.s,el.dataset.r)},
+ 'gl-vpay'(el){const p=getP(el.dataset.p);ui.pid=p.id;vpayModal(p,el.dataset.s,el.dataset.r)},
+ async delvpay(el){const r=curRec();if(!await askConfirm('Remove payment?','Remove this vendor payment from the ledger?','Remove',true))return;r.pay.splice(+el.dataset.i,1);derive(r,ui.svc,curP().category);saveNow();render(true)},
+ newinv(){invoiceModal(curP(),null)},
+ editinv(el){const p=curP();invoiceModal(p,p.invoices.find(i=>i.id===el.dataset.i))},
+ async delinv(el){const p=curP(),i=p.invoices.find(x=>x.id===el.dataset.i);const n=(p.receipts||[]).filter(t=>t.inv===i.id).length;if(!await askConfirm('Delete invoice?','Delete invoice <b>'+esc(i.no)+'</b>'+(n?' and its '+n+' receipt'+(n===1?'':'s'):'')+'?','Delete',true))return;docsOf(p).forEach(d=>{if(d.link&&d.link.id===i.id)d.link={t:'',id:''}});p.invoices=p.invoices.filter(x=>x!==i);p.receipts=(p.receipts||[]).filter(t=>t.inv!==i.id);logAct('Invoice deleted '+i.no);saveNow();render(true)},
+ 'iv-mk'(){const cost=[...document.querySelectorAll('.iv-l:checked')].reduce((a,x)=>a+num(x.dataset.cost),0);if(!cost){toast('Link at least one costed record first','err');return}const x=(mv('iv-cur')!=='INR')?(num(mv('iv-fx'))||1):1;$('#iv-base').value=String(r2(cost*(1+num(mv('iv-mk'))/100)/x));ivGst();ivRecalc()},
+ newrec(){receiptModal(curP())},
+ 'gl-receipt'(el){const p=getP(el.dataset.p);ui.pid=p.id;receiptModal(p,el.dataset.i)},
+ async delreceipt(el){const p=curP();if(!await askConfirm('Remove receipt?','Remove this client receipt?','Remove',true))return;p.receipts=p.receipts.filter(t=>t.id!==el.dataset.t);saveNow();render(true)},
+ mclose(){closeModal()}
+};
+Object.assign(A,COST_ACTS,DOC_ACTS);
+function ivGst(){const g=$('#iv-gst');if(g)g.value=String(r2(num(mv('iv-base'))*num(mv('iv-rate'))/100))}
+document.addEventListener('click',async e=>{
+  const mb=e.target.closest('[data-mb]');if(mb){const b=modalBtns[+mb.dataset.mb];const r=b.fn?await b.fn():undefined;if(r!==false)closeModal();return}
+  if(e.target.id==='mroot'){closeModal();return}
+  const t=e.target.closest('[data-act]');
+  if(!e.target.closest('.ubtn')){const m=$('#umenu');if(m)m.hidden=true}
+  if(!e.target.closest('.sw')){const s=$('#sres');if(s)s.hidden=true}
+  if(!t)return;const fn=A[t.dataset.act];if(fn){try{await fn(t,e)}catch(err){console.error(err);toast('Error: '+err.message,'err')}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mroot').hidden)closeModal()});
+function rerenderFocus(id){const el=$('#'+id);const pos=el&&el.selectionStart;render(true);const n=$('#'+id);if(n){n.focus();try{if(pos!=null)n.setSelectionRange(pos,pos)}catch(e){}}}
+function gsearch(q){const box=$('#sres');q=q.trim().toLowerCase();if(q.length<2){box.hidden=true;return}const out=[];
+  db.projects.forEach(p=>{if((p.id+' '+p.event+' '+p.client).toLowerCase().includes(q))out.push([pLink(p),'🗂️ '+p.id+' — '+p.event,p.client+' · '+p.category]);
+    for(const[s,r]of eachRec(p)){if(isBlank(r))continue;const hay=[r.f['Booking ID'],r.f['Vendor Name'],r.f['PNR'],r.f['Traveller / Group Name'],r.f['Guest Name'],r.f['Passenger Name'],r.f['Traveller Name'],r.f['Hotel Name'],r.f['Vendor Invoice Number']].join(' ').toLowerCase();if(hay.includes(q))out.push([pLink(p,'records')+'" data-act="gochk" data-t="records|'+esc(s)+'|'+r.id,SVC_ICON[s]+' '+recTitle(r,s),p.id+' · '+s+' · '+(r.f['Booking ID']||'')])}
+    p.invoices.forEach(i=>{if(i.no.toLowerCase().includes(q))out.push([pLink(p,'billing'),'🧾 '+i.no,p.id+' · '+p.client])})});
+  box.innerHTML=out.slice(0,12).map(([h,a,b])=>`<a href="${h}">${esc(a)}<small>${esc(b)}</small></a>`).join('')||'<div class="empty" style="padding:14px">No matches</div>';box.hidden=false}
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.f!==undefined)return onField(t);
+  if(t.dataset&&t.dataset.bid!==undefined){bidCfg().prefix[t.dataset.bid]=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'');return save()}
+  if(t.dataset&&t.dataset.bidcfg!==undefined){const v=Math.max(1,Math.min(12,parseInt(t.value)||1));bidCfg()[t.dataset.bidcfg]=t.dataset.bidcfg==='digits'?v:Math.max(1,parseInt(t.value)||1);return save()}
+  if(t.id==='dq'){ui.dq=t.value;return rerenderFocus('dq')}
+  if(t.dataset&&t.dataset.c!==undefined)return onCost(t);
+  if(t.dataset&&t.dataset.cs!==undefined)return onCostSet(t);
+  if(t.dataset&&t.dataset.ci!==undefined){const[i,k]=t.dataset.ci.split('|');curP().cost.itin[+i][k]=t.value;return save()}
+  if(t.dataset&&t.dataset.cterm!==undefined){curP().cost.terms=t.value.split('\n').filter(x=>x.trim());return save()}
+  if(t.dataset&&t.dataset.b!==undefined){const p=curP();p.billing[t.dataset.b]=t.dataset.b==='gstin'?t.value.toUpperCase():t.value;return save()}
+  if(t.id==='gs')return gsearch(t.value);
+  if(t.id==='pq'){ui.pq=t.value;return rerenderFocus('pq')}if(t.id==='iq'){ui.iq=t.value;return rerenderFocus('iq')}
+  if(t.id&&t.id.startsWith('iv-')||t.classList.contains('iv-l')){if(t.id==='iv-base'||t.id==='iv-rate')ivGst();ivRecalc()}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='pm-cat'&&$('#pm-svcs')){$('#pm-svcs').innerHTML=svcGridHTML(t.value,DEF_SEL[t.value]);$('#pm-catinfo').textContent=CAT_INFO[t.value]}
+  else if(t.classList&&t.classList.contains('pm-s'))t.closest('.svc').classList.toggle('on',t.checked);
+  else if(t.dataset&&t.dataset.dstat){const[pid,did]=t.dataset.dstat.split('|');const p=getP(pid),d=docsOf(p).find(x=>x.id===did);d.status=t.value;logAct('Document '+d.name+' → '+t.value);saveNow();toast('Status set to '+t.value)}
+  else if(t.id==='dc'){ui.dc=t.value;render(true)}else if(t.id==='dst'){ui.ds=t.value;render(true)}else if(t.id==='dpr'){ui.dp=t.value;render(true)}
+  else if(t.id==='impdocs'){const f=t.files[0];if(!f)return;f.text().then(x=>importDocs(JSON.parse(x))).catch(err=>toast('Import failed: '+err.message,'err'));t.value=''}
+  else if(t.id==='pc'){ui.pc=t.value;render(true)}else if(t.id==='ps'){ui.ps=t.value;render(true)}else if(t.id==='is'){ui.is=t.value;render(true)}
+  else if(t.id==='pstatus')setStatus(t);
+  else if(t.id==='impfile'){const f=t.files[0];if(!f)return;if(f.size>20e6){toast('File is too large','err');return}f.text().then(x=>importData(JSON.parse(x))).catch(err=>toast('Import failed: '+err.message,'err'));t.value=''}
+  else if(t.classList&&t.classList.contains('iv-l'))ivRecalc()});
+window.addEventListener('hashchange',()=>render());
+
+/* ═════ BOOT ═════ */
+function showApp(){$('#auth').style.display='none';$('#app').hidden=false;$('#un').textContent=user.name;$('#ur').textContent=user.role;$('#uav').textContent=user.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();if(!location.hash)location.hash='#/dashboard';render()}
+function doLogin(){const n=$('#lname').value.trim().slice(0,60);if(!n){$('#lname').focus();$('#lname').style.borderColor='#dc2626';return}user={name:n,role:$('#lrole').value};try{localStorage.setItem(LSU,JSON.stringify(user))}catch(err){}
+  try{logAct('Signed in');save()}catch(err){console.error(err)}showApp()}
+$('#loginBtn').addEventListener('click',doLogin);$('#lname').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+(async function boot(){
+  try{if(localStorage.getItem(LSD)==='1')document.body.classList.add('dark')}catch(e){}
+  user=PORTAL_USER;
+  try{db=await loadDB()}catch(e){db=emptyDB();toast('Could not load database — '+e.message,'err')}
+  if(!db.seq)db.seq={project:101};if(!db.activity)db.activity=[];
+  try{db.projects=db.projects.map(normProject)}catch(e){console.error('Stored data problem',e)}
+  bumpBids();idbOpen().then(d=>{idb=d;if(db&&!$('#app').hidden)render(true)});
+  showApp();
+})();
+</script></body></html>

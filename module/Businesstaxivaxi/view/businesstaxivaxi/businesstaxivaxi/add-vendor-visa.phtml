@@ -1,0 +1,1440 @@
+
+<?php
+$countriesData = json_decode($this->countries, true);
+$countries = $countriesData['Countries'];
+
+$companiesData = json_decode($this->companies, true);
+if (isset($companiesData['response'])) {
+    $companiesCount = count($companiesData['response']['Companies']);
+} else {
+    $companiesCount = 0;
+}
+$visaTypeData = json_decode($this->visa_types, true);
+$visaTypes = $visaTypeData['response']['visa_types'];
+?>
+
+
+<?php
+echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+//echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js')
+?>
+
+<?php if ($this->err) { ?>
+    <div class="box-content alerts" style="width:400px; margin:0 auto;">
+        <div class="alert alert-danger">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <strong><?php echo $this->err ?></strong>
+        </div>
+    </div>
+<?php } ?>
+
+<?php if ($this->mess) { ?>
+    <div class="box-content alerts" style="width:400px; margin:0 auto;">
+        <div class="alert alert-success">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <strong><?php echo $this->mess ?></strong>
+        </div>
+    </div>
+<?php } ?>
+<div class="modal fade" role="dialog" id="addVisaChargeModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status">Add Visa Charge</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form id="add_visa_charge_form" autocomplete="off">
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+
+                        <tr>
+                            <th>Visa Country*</th>
+                            <td>
+                                <select class="form-control js-basic-single"
+                                        id="modal_visa_country"
+                                        style="width:100%;"
+                                        required>
+                                    <option value="">--Select Country--</option>
+                                    <?php foreach ($countries as $country) { ?>
+                                        <option value="<?php echo $country['country_name']; ?>" data-country_id="<?php echo $country['id']; ?>">
+                                            <?php echo $country['country_name']; ?>
+                                        </option>
+                                    <?php } ?>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Service Charges*</th>
+                            <td>
+                                <input type="number"
+                                       step="0.01"
+                                       class="form-control"
+                                       id="modal_service_charges"
+                                       placeholder="Enter amount"
+                                       required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Remark</th>
+                            <td>
+                                <textarea class="form-control"
+                                          id="modal_visa_charge_remark"
+                                          placeholder="Enter remark"></textarea>
+                            </td>
+                        </tr>
+
+                    </table>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+<section class="content" style="font-size: 12px">
+    <form id="add_booking_form" action="/taxivaxi/add-vendor-visa" method="post" enctype="multipart/form-data">
+        <div class="row">
+            <div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add Vendor</button></div>
+            <input type="hidden" id="subgroup_id" name="subgroup_id" />
+            <input type="hidden" id="group_id" name="group_id" />
+        </div>
+
+        <div class="row">&nbsp;</div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Vendor Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            
+                            <tr>
+                                <th>
+                                    Name*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="vendor_name" id="vendor_name" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Email Id*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="email" name="vendor_email" id="vendor_email" required>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>
+                                    Phone Number*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="number" name="vendor_phone_no" id="vendor_phone_no" required>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    Bussiness Address*
+                                </th>
+                                <td>
+                                    <textarea style="width:100%" name="vendor_address" id="vendor_address" required></textarea>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>
+                                    Website
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="webiste" id="webiste" >
+                                </td>
+                            </tr>
+
+                            
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Bank Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            
+                            <tr>
+                                <th>
+                                    Beneficiary Name*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_beneficiary_name" id="bank_beneficiary_name" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Account Number*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="number" name="bank_account_no" id="bank_account_no" required>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>
+                                    Bank Name*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_name" id="bank_name" required>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    IFSC Code*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_ifsc" id="bank_ifsc" required>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>
+                                    QR Code
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="file" name="bank_qr_code" id="bank_qr_code" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    UPI Id
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_upi_id" id="bank_upi_id" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    PAN
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_pan" id="bank_pan" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    PAN Copy
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="file" name="bank_pan_copy" id="bank_pan_copy" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    GST/TDS
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_gst_tds" id="bank_gst_tds" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    GST ID
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_gst_id" id="bank_gst_id" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    GST Entity Name
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_gst_entity" id="bank_gst_entity" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Gst Billing Address
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_gst_billing_address" id="bank_gst_billing_address" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Gst Certificate Copy
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="file" name="bank_gst_copy" id="bank_gst_copy" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Cancelled Cheque
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="file" name="bank_cancelled_cheque" id="bank_cancelled_cheque" >
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Email
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="bank_email" id="bank_email" >
+                                </td>
+                            </tr>
+
+                           
+                        </table>
+                    </div>
+                </div>
+                
+                
+                
+            </div>
+            
+            <div class="col-md-6">
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Contact Person</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>
+                                    Full Name*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="text" name="contact_name" id="contact_name" required>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Email Id*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="email" name="contact_email" id="contact_email" required>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <th>
+                                    Phone Number*
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="number" name="contact_phone_no" id="contact_phone_no" required>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    Whatsapp Number
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="form-control" type="number" name="contact_whatsapp_no" id="contact_whatsapp_no" >
+                                </td>
+                            </tr>
+
+                            
+                        </table>
+                    </div>
+                </div>
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Agreement</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            
+                            
+                            <tr>
+                                <th>Agreement Status*</th>
+                                <td>
+                                    <select style="width: 100%" id="aggrement_status" name="aggrement_status" class="form-control js-basic-single" required>
+                                        <option value="">--Select Status--</option>
+                                        <option value="Done">Done</option>
+                                        <option value="Not Required">Not Required</option>
+                                        <option value="In-Process">In-Process</option>
+                                        <option value="Pending">Pending</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Upload Agreement
+                                </th>
+                                <td>
+                                    <input style="width:100%" class="btn btn-default btn-sm" type="file" name="vendor_aggrement" id="vendor_aggrement" accept=".pdf,.jpg,.jpeg,.png" >
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">Visa Charges</h2>
+                
+                        <button type="button"
+                                class="btn btn-primary btn-sm"
+                                data-toggle="modal"
+                                data-target="#addVisaChargeModal"
+                                style="float:right;margin: 10px;">
+                            Add Visa Charge
+                        </button>
+                    </div>
+                
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered" id="visa_charges_table">
+                            <thead>
+                                <tr>
+                                    <th>Sr No.</th>
+                                    <th>Visa Country</th>
+                                    <th>Service Charges</th>
+                                    <th>Remark</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                
+                            <tbody id="visa_charges_tbody">
+                                <tr id="visa_charges_no_data">
+                                    <td colspan="5" class="text-center">No data found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                
+                        <div id="visa_charges_hidden_inputs"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">&nbsp;</div>
+
+        <!--<div class="row">
+                <div class="col-md-12" style="text-align: center"><button type="submit" class="btn-primary">Add New Booking</button></div>
+        </div>-->
+
+    </form>
+</section>
+
+<script>
+    $(function () {
+        $(".js-basic-single").select2();
+
+        $('#employee_1_id').attr('required', true);
+
+
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+
+        $("#admin_id").change(function () {
+            var admin_id = $('#admin_id').val();
+            // alert('tt');
+            if (admin_id) {
+                getSpocs(at, admin_id, 'Taxivaxi');
+                getBillingEntities(at, admin_id);
+            }
+        });
+        
+        
+        $("#visa_country").change(function () {
+            var visa_country = $('#visa_country').val();
+            if (visa_country) {
+                getVisaTypes(at, visa_country);
+            }
+        });
+
+        function createEmployeeDocumentContainers(employeeIndex) {
+            if (!$(`#employee_${employeeIndex}_documents`).length) {
+                var employeeDocuments = $(`
+                    <div id="employee_${employeeIndex}_documents" class="employee_documents">
+                        <h5>Employee ${employeeIndex}</h5>
+                        <div class="required_document_fields" ></div>
+                        <div class="sub_required_document_fields" ></div>
+                        <div class="sub_required_document_details_fields" ></div>
+                    </div>
+                `);
+                $(".people_count").append(employeeDocuments);
+            }
+        }
+        function createFamilyDocumentContainers(familyIndex) {
+            if (!$(`#family_${familyIndex}_documents`).length) {
+                var familyDocuments = $(`
+                    <div id="family_${familyIndex}_documents" class="family_documents">
+                        <h5>Family Member ${familyIndex}</h5>
+                        <div class="required_document_fields" ></div>
+                        <div class="sub_required_document_fields" ></div>
+                        <div class="sub_required_document_details_fields" ></div>
+                    </div>
+                `);
+                $(".family_count").append(familyDocuments);
+            }
+        }
+        $("#purpose_of_travel").change(function () {
+            var visa_type = $('#purpose_of_travel').val();
+            var visa_country = $('#visa_country').val();
+            var counts = $("#no_of_employees").val();
+            var fcounts = $("#no_of_family").val();
+            
+            if (visa_type && visa_country) {
+                for (var i = 1; i <= counts; i++) {
+                    createEmployeeDocumentContainers(i);
+                    getAllRequiredDocuments(at, visa_type, visa_country, i);
+                }
+                for (var j = 1; j <= fcounts; j++) {
+                    createFamilyDocumentContainers(j);
+                    getAllFamilyRequiredDocuments(at, visa_type, visa_country, j);
+                }
+            }
+        });
+
+        $("#add_family_members").change(function() {
+            if ($(this).is(":checked")) {
+                $(".no_of_family_data").show();
+            } else {
+                $(".no_of_family_data").hide();
+                $(".family_details").hide();
+            }
+        });
+        var originalFamilyDetails = $(".family_details").clone();
+        $(".family_details").hide();
+
+        $("#no_of_family").change(function() {
+            var count = parseInt($(this).val());
+            $(".family_container").empty();
+            if (count > 0) {
+                for (var i = 0; i < count; i++) {
+                    var c=i+1;
+                    var clone = originalFamilyDetails.clone();
+                    clone.show();
+                    $(".family_container").append("<h5>Member - " + c + "</h5>").append(clone);
+                }
+            } else {
+                $(".family_details").hide();
+            }
+
+            var counts = $("#no_of_family").val();
+            var visa_type = $('#purpose_of_travel').val();
+            var visa_country = $('#visa_country').val();
+            $(".family_count").empty();
+            for (var i = 1; i <= counts; i++) {
+                createFamilyDocumentContainers(i);
+
+                if (visa_type && visa_country) {
+                    getAllFamilyRequiredDocuments(at, visa_type, visa_country, i);
+                }
+            }
+        });
+
+
+
+        $("#spoc_id").change(function () {
+            var spoc_id = $('#spoc_id').val();
+            if (spoc_id) {
+                getEmployees(at, spoc_id, 'Taxivaxi');
+            }
+        });
+
+        $(".emp").change(function () {
+            var tid = $(this).attr('id');
+            var res = tid.split('_');
+            var i = res[1];
+            var people_id = parseInt($(this).val());
+            //alert(people_id);
+            if (people_id)
+            {
+                jQuery.ajax({
+                    url: '/api/viewPeopleProfile',
+                    type: 'post',
+                    data: {
+                        people_id: people_id
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        var employee_contact_id = "employee_" + i + "_contact_old".toString();
+                        $('#' + employee_contact_id).val(data.response.people_contact);
+                        var employee_cid_id = "employee_" + i + "_id_old".toString();
+                        $('#' + employee_cid_id).val(data.response.people_cid);
+                        var employee_email_id = "employee_" + i + "_email_old".toString();
+                        $('#' + employee_email_id).val(data.response.people_email);
+                        var employee_name_id = "employee_" + i + "_name_old".toString();
+                        $('#' + employee_name_id).val(data.response.people_name);
+                    },
+                    error: function (data)
+                    {
+                    }
+                });
+            }
+        });
+
+        $('.add_new').click(function () {	//On click of "Add New", show name and contact form for employee
+            var id = this.id;
+            var id_arr = id.split('_');
+            var i = id_arr[2];
+
+            $('#tr_new_emp_' + i.toString()).css('display', 'table-row');
+            $('#tr_old_emp_' + i.toString()).css('display', 'none');
+
+            $('#employee_' + i.toString() + '_id').attr('required', false);
+            $('#employee_' + i.toString() + '_name').attr('required', true);
+            $('#employee_' + i.toString() + '_contact').attr('required', true);
+        });
+
+        $('.add_existing').click(function () {	//On click of "Add Existing", show dropdown
+            var id = this.id;
+            var id_arr = id.split('_');
+            var i = id_arr[2];
+
+            $('#tr_new_emp_' + i.toString()).css('display', 'none');
+            $('#tr_old_emp_' + i.toString()).css('display', 'table-row');
+
+            $('#employee_' + i.toString() + '_id').attr('required', true);
+            $('#employee_' + i.toString() + '_name').attr('required', false);
+            $('#employee_' + i.toString() + '_contact').attr('required', false);
+        });
+
+        $("#no_of_employees").change(function () {
+            var counts = $("#no_of_employees").val();
+            var visa_type = $('#purpose_of_travel').val();
+            var visa_country = $('#visa_country').val();
+            $(".people_count").empty();
+            for (var i = 1; i <= counts; i++) {
+                $('#tr_employee_' + i).css("display", "table-row");
+                $('#employee_' + i + '_id').attr('required', true);
+                createEmployeeDocumentContainers(i);
+
+                if (visa_type && visa_country) {
+                    getAllRequiredDocuments(at, visa_type, visa_country, i);
+                }
+            }
+
+            var j = parseInt(counts) + 1;
+            for (j = j; j <= 9; j++) {
+                $('#tr_employee_' + j).css("display", "none");
+                $('#employee_' + j + '_id').attr('required', false);
+            }
+        });
+        $("#usage_type").change(function ()
+        {
+            var usage_type = $("#usage_type").val();
+            if (usage_type != 'Others')
+            {
+                $('#tr_usage_type_others').css("display", "none");
+                $('#usage_type_others').attr("required", false);
+            }
+            if (usage_type == 'Others')
+            {
+                $('#tr_usage_type_others').css("display", "table-row");
+                $('#usage_type_others').attr("required", true);
+            }
+
+        });
+
+        var getVisaTypes = function(at, visa_country) {
+            // alert(visa_country);
+            jQuery.ajax({
+                url: '<?php echo API_VISA_MISC_URL; ?>' + 'visaType',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    visa_country: visa_country
+                },
+                dataType: 'json',
+                success: function(data) {
+                    if (data.success == '0') {
+                        $('#purpose_of_travel')
+                            .find('option')
+                            .remove();
+
+                        alert('No Data found. Please add one.');
+                    } else {
+                        $('#purpose_of_travel')
+                            .find('option')
+                            .remove();
+
+                        var visaTypes = data.response.visa_types;
+                        var len = visaTypes.length;
+                        // console.log(visaTypes);
+                        $('#purpose_of_travel')
+                            .append($("<option></option>")
+                                .attr("value", "")
+                                .text("--Select Visa Type--"));
+
+                        var seen = new Set(); 
+
+                        if (len > 0) {
+                            for (var i = 0; i < len; i++) {
+                                var visaTypeName = visaTypes[i]['visa_type'];
+                                if (!seen.has(visaTypeName)) {
+                                    seen.add(visaTypeName); 
+
+                                    $('#purpose_of_travel')
+                                        .append($("<option></option>")
+                                            .attr("value", visaTypes[i]['id'])
+                                            .text(visaTypeName));
+                                }
+                            }
+                        }
+                    }
+                },
+                error: function(data) {
+                    console.error("Error fetching visa types:", data);
+                }
+            });
+        };
+
+        var getBillingEntities = (function (at, admin_id)
+        {
+            // alert("ajax call");
+            jQuery.ajax(
+                    {
+                        url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                        type: 'post',
+                        data:
+                                {
+                                    access_token: at,
+                                    admin_id: admin_id
+                                },
+                        dataType: 'json',
+                        success: function (data)
+                        {
+                            if (data.success == '0')
+                            {
+                                $('#billing_entity')
+                                        .find('option')
+                                        .remove();
+
+                                alert('No Billing Entity found. Please add one.');
+                            } else
+                            {
+                                //alert("success");
+                                $('#billing_entity')
+                                        .find('option')
+                                        .remove();
+
+                                var entities = data.response.BillingEntities;
+                                var len = entities.length;
+                                //alert(len);
+
+                                $('#billing_entity')
+                                        .append($("<option></option>")
+                                                .attr("value", "")
+                                                .text("--Select Entity--"));
+
+
+                                if (len > 0)
+                                {
+                                    for (var i = 0; i < len; i++)
+                                    {
+                                        $('#billing_entity')
+                                                .append($("<option></option>")
+                                                        .attr("value", entities[i]['entity_name'])
+                                                        .text(entities[i]['entity_name']));
+                                    }
+                                }
+
+                            }
+                        },
+                        error: function (data)
+                        {
+                        }
+                    });
+        });
+
+        var getSpocs = (function (at, admin_id, user_type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllSpocs',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    admin_id: admin_id,
+                    user: user_type,
+                    only_active: 'yes'
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#spoc_id')
+                                .find('option')
+                                .remove();
+                        alert('No SPOC found');
+                    } else {
+                        //alert("success");
+                        $('#spoc_id')
+                                .find('option')
+                                .remove();
+
+                        var spocs = data.response.Employees;
+                        var len = spocs.length;
+                        //alert(len);
+
+                        $('#spoc_id')
+                                .append($("<option></option>")
+                                        .attr("value", "")
+                                        .text("--Select SPOC--"));
+
+                        if (len > 0) {
+                            for (var i = 0; i < len; i++) {
+                                $('#spoc_id')
+                                        .append($("<option></option>")
+                                                .attr("value", spocs[i]['id'])
+                                                .text(spocs[i]['user_name']));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data)
+                {
+                }
+            });
+        });
+
+        var getEmployees = (function (at, spoc_id, user_type) {
+            //alert("ajax call");
+            jQuery.ajax({
+                url: '<?php echo API_BASE_URL; ?>' + 'employeeBySpoc',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    spoc_id: spoc_id,
+                    user: user_type
+                },
+                dataType: 'json',
+                success: function (data) {
+                    if (data.success == '0') {
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+                        alert('No Employee found');
+                    } else {
+                        //alert("success");
+                        $('#employee_1_id').find('option').remove();
+                        $('#employee_2_id').find('option').remove();
+                        $('#employee_3_id').find('option').remove();
+                        $('#employee_4_id').find('option').remove();
+                        $('#employee_5_id').find('option').remove();
+                        $('#employee_6_id').find('option').remove();
+                        $('#employee_7_id').find('option').remove();
+                        $('#employee_8_id').find('option').remove();
+                        $('#employee_9_id').find('option').remove();
+
+                        var employees = data.response.People;
+                        var spoc = data.response.Spoc;
+                        $('#subgroup_id').val(spoc['subgroup_id']);
+                        $('#group_id').val(spoc['group_id']);
+                        var admin_id = spoc['admin_id'];
+
+                        var len = employees.length;
+                        //alert(len);
+                        $('#employee_1_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_2_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_3_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_4_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_5_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_6_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_7_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_8_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+                        $('#employee_9_id').append($("<option></option>").attr("value", "").text("--Select Employee--"));
+
+                        if (len > 0)
+                        {
+                            for (var i = 0; i < len; i++)
+                            {
+                                var supporting_info = employees[i]['people_contact'];
+
+                                if (admin_id == '1' || admin_id == '43' || admin_id == '46')
+                                {
+                                    supporting_info = employees[i]['people_cid'];
+                                }
+
+                                $('#employee_1_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_2_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_3_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_4_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_5_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_6_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_7_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_8_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                                $('#employee_9_id')
+                                        .append($("<option></option>")
+                                                .attr("value", employees[i]['id'])
+                                                .text(employees[i]['people_name'] + " / " + supporting_info));
+                            }
+                        }
+
+                        /*$('#spoc_id').selectmenu();
+                         $('#spoc_id').selectmenu('refresh', false);*/
+                        /*console.log(data.response.TaxiModels[0]);*/
+                    }
+                },
+                error: function (data) {
+
+                }
+            });
+        });
+    
+        function getAllRequiredDocuments(at, visa_type, visa_country, employeeIndex) {
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL; ?>' + 'getAllRequiredDocument',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    visa_type: visa_type,
+                    visa_country: visa_country
+                },
+                dataType: 'json',
+                success: function (data) {
+                    
+                    var uniqueDocuments = removeDuplicateDocuments(data.response.required_documents);
+                    $('input[name="doc_ids"]').val(JSON.stringify(uniqueDocuments));
+                    
+                    addDocumentFields(uniqueDocuments,employeeIndex);
+                    var visa_processing_steps = removeDuplicateDocuments(data.response.visa_processing_steps);
+                    addVisaSteps(visa_processing_steps);
+                    var subuniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents);
+                    
+                    if (Array.isArray(subuniqueDocuments) && subuniqueDocuments.length > 0) {
+                        var subduniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents_details);
+                        addSubDocumentFields(subuniqueDocuments, subduniqueDocuments, employeeIndex);
+                        $('input[name="option_ids"]').val(JSON.stringify(subuniqueDocuments));
+                        $('input[name="subdoc_ids"]').val(JSON.stringify(subduniqueDocuments));
+                    }
+
+                    addentries(removeDuplicateEntries(data.response.type_of_entry));
+                    addstays(removeDuplicateStayValidity(data.response.stay_validity));
+                    downloadRequiredDocument(uniqueDocuments,subuniqueDocuments,subduniqueDocuments);
+                },
+                error: function (data) {
+                    // Handle error
+                }
+            });
+        }
+
+        function getAllFamilyRequiredDocuments(at, visa_type, visa_country, familyIndex) {
+            $.ajax({
+                url: '<?php echo API_VISA_MISC_URL; ?>' + 'getAllRequiredDocument',
+                type: 'post',
+                data: {
+                    access_token: at,
+                    visa_type: visa_type,
+                    visa_country: visa_country
+                },
+                dataType: 'json',
+                success: function (data) {
+                    var uniqueDocuments = removeDuplicateDocuments(data.response.required_documents);
+                    $('input[name="doc_ids"]').val(JSON.stringify(uniqueDocuments));
+                    
+                    addFamilyDocumentFields(uniqueDocuments,familyIndex);
+
+                    var subuniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents);
+                    
+                    if (Array.isArray(subuniqueDocuments) && subuniqueDocuments.length > 0) {
+                        var subduniqueDocuments = removeDuplicateDocuments(data.response.sub_required_documents_details);
+                        addFamilySubDocumentFields(subuniqueDocuments, subduniqueDocuments, familyIndex);
+                        $('input[name="option_ids"]').val(JSON.stringify(subuniqueDocuments));
+                        $('input[name="subdoc_ids"]').val(JSON.stringify(subduniqueDocuments));
+                    }
+
+                    addentries(removeDuplicateEntries(data.response.type_of_entry));
+                    addstays(removeDuplicateStayValidity(data.response.stay_validity));
+                },
+                error: function (data) {
+                    // Handle error
+                }
+            });
+        }
+
+        
+
+    function removeDuplicateDocuments(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.document_name]) {
+                uniqueDocuments[item.document_name] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+    function removeDuplicateEntries(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.entry]) {
+                uniqueDocuments[item.entry] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+    function removeDuplicateStayValidity(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.stay_validity]) {
+                uniqueDocuments[item.stay_validity] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+
+    function removeDuplicateVisaSteps(documents) {
+        var uniqueDocuments = {};
+        var result = [];
+
+        documents.forEach(function (item) {
+            if (!uniqueDocuments[item.visa_processing_steps]) {
+                uniqueDocuments[item.visa_processing_steps] = true;
+                result.push(item);
+            }
+        });
+
+        return result;
+    }
+
+    function addDocumentFields(documents, employeeIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+
+        documents.forEach(function (doc) {
+           
+            var docName = doc.document_name.trim(); // Remove leading/trailing whitespace and newlines
+            var docId = doc.id;
+
+            var tr = $('<tr></tr>');
+            var tdName = $('<th></th>').text(docName);
+            var tdInput = $('<td></td>');
+            var input = $('<input>', {
+                type: 'file',
+                name: 'emp_' + employeeIndex + '_doc_' + docId,
+                id: 'emp_' + employeeIndex + '_doc_' + docId,
+                style: 'width: 100%',
+                class: 'btn btn-default btn-sm',
+                accept: '.pdf,.jpg,.jpeg,.png'
+            });
+
+            tdInput.append(input);
+            tr.append(tdName).append(tdInput);
+            tbody.append(tr);
+        });
+        table.append(tbody);
+        $(`#employee_${employeeIndex}_documents .required_document_fields`).empty().append(table);
+    }
+
+    function addSubDocumentFields(documents, document_details, employeeIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        var tr = $('<tr></tr>');
+        var tdName = $('<th></th>').text("Choose option");
+        var tdInput = $('<td></td>');
+        var select = $('<select>', {
+            name: 'sub_doc_emp_' + employeeIndex,
+            id: 'sub_doc_emp_' + employeeIndex,
+            class: 'form-control',
+        });
+
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Document--'
+        }));
+
+        documents.forEach(function (doc) {
+            var docName = doc.document_name.trim();
+            var docId = doc.id;
+
+            select.append($('<option>', {
+                value: docId,
+                text: docName
+            }));
+        });
+
+        tdInput.append(select);
+        tr.append(tdName).append(tdInput);
+        tbody.append(tr);
+        table.append(tbody);
+        $(`#employee_${employeeIndex}_documents .sub_required_document_fields`).empty().append(table);
+
+        select.on('change', function () {
+            var table = $('<table class="table table-striped table-bordered"></table>');
+            var tbody = $('<tbody></tbody>');
+            var selectedValue = $(this).val();
+            if (selectedValue) {
+                var matchingDocuments = document_details.filter(function (doc) {
+                    return doc.visa_document_id === selectedValue;
+                });
+                matchingDocuments.forEach(function (doc) {
+                    var docName = doc.document_name.trim();
+                    var docId = doc.id;
+                    var tr = $('<tr></tr>');
+                    var tdName = $('<th></th>').text(docName);
+                    var tdInput = $('<td></td>');
+                    var input = $('<input>', {
+                        type: 'file',
+                        name: 'emp_' + employeeIndex + '_subdoc_' + docId,
+                        id: 'emp_' + employeeIndex + '_subdoc_' + docId,
+                        style: 'width: 100%',
+                        class: 'btn btn-default btn-sm',
+                        accept: '.pdf,.jpg,.jpeg,.png'
+                    });
+
+                    tdInput.append(input);
+                    tr.append(tdName).append(tdInput);
+                    tbody.append(tr);
+                });
+                table.append(tbody);
+                $(`#employee_${employeeIndex}_documents .sub_required_document_details_fields`).empty().append(table);
+            }
+        });
+    }
+
+    function addFamilyDocumentFields(documents, familyIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+
+        documents.forEach(function (doc) {
+           
+            var docName = doc.document_name.trim();
+            var docId = doc.id;
+
+            var tr = $('<tr></tr>');
+            var tdName = $('<th></th>').text(docName);
+            var tdInput = $('<td></td>');
+            var input = $('<input>', {
+                type: 'file',
+                name: 'fam_' + familyIndex + '_doc_' + docId,
+                id: 'fam_' + familyIndex + '_doc_' + docId,
+                style: 'width: 100%',
+                class: 'btn btn-default btn-sm',
+                accept: '.pdf,.jpg,.jpeg,.png'
+            });
+
+            tdInput.append(input);
+            tr.append(tdName).append(tdInput);
+            tbody.append(tr);
+        });
+        table.append(tbody);
+        $(`#family_${familyIndex}_documents .required_document_fields`).empty().append(table);
+    }
+
+    function addFamilySubDocumentFields(documents, document_details, familyIndex) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        var tr = $('<tr></tr>');
+        var tdName = $('<th></th>').text("Choose option");
+        var tdInput = $('<td></td>');
+        var select = $('<select>', {
+            name: 'sub_doc_fam_' + familyIndex,
+            id: 'sub_doc_fam_' + familyIndex,
+            class: 'form-control',
+        });
+
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Document--'
+        }));
+
+        documents.forEach(function (doc) {
+            var docName = doc.document_name.trim();
+            var docId = doc.id;
+
+            select.append($('<option>', {
+                value: docId,
+                text: docName
+            }));
+        });
+
+        tdInput.append(select);
+        tr.append(tdName).append(tdInput);
+        tbody.append(tr);
+        table.append(tbody);
+        $(`#family_${familyIndex}_documents .sub_required_document_fields`).empty().append(table);
+
+        select.on('change', function () {
+            var table = $('<table class="table table-striped table-bordered"></table>');
+            var tbody = $('<tbody></tbody>');
+            var selectedValue = $(this).val();
+            if (selectedValue) {
+                var matchingDocuments = document_details.filter(function (doc) {
+                    return doc.visa_document_id === selectedValue;
+                });
+                matchingDocuments.forEach(function (doc) {
+                    var docName = doc.document_name.trim();
+                    var docId = doc.id;
+                    var tr = $('<tr></tr>');
+                    var tdName = $('<th></th>').text(docName);
+                    var tdInput = $('<td></td>');
+                    var input = $('<input>', {
+                        type: 'file',
+                        name: 'fam_' + familyIndex + '_subdoc_' + docId,
+                        id: 'fam_' + familyIndex + '_subdoc_' + docId,
+                        style: 'width: 100%',
+                        class: 'btn btn-default btn-sm',
+                        accept: '.pdf,.jpg,.jpeg,.png'
+                    });
+
+                    tdInput.append(input);
+                    tr.append(tdName).append(tdInput);
+                    tbody.append(tr);
+                });
+                table.append(tbody);
+                $(`#family_${familyIndex}_documents .sub_required_document_details_fields`).empty().append(table);
+            }
+        });
+    }
+
+    function addentries(entries) {
+        var select = $(`#type_of_entry`);
+        select.empty();
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Type of Entry--'
+        }));
+        entries.forEach(function (entry) {
+            select.append($('<option>', {
+                value: entry.entry,
+                text: entry.entry
+            }));
+        });
+    }
+
+    function addstays(stays) {
+        var select = $(`#duration_of_stay`);
+        select.empty();
+        select.append($('<option>', {
+            value: '',
+            text: '--Select Duration of Stay--'
+        }));
+
+        stays.forEach(function (stay) {
+            select.append($('<option>', {
+                value: stay.stay_validity,
+                text: stay.stay_validity
+            }));
+        });
+    }
+    
+    function downloadRequiredDocument(documents, suboptions, subdocuments) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        
+        documents.forEach(function(document) {
+            
+            var tr = $('<tr></tr>');
+            var tdInput = $('<td></td>');
+            var input = $('<input>', {
+                type: 'checkbox',
+                name: 'doc_' + document.id,
+                style: 'width: 100%'
+            });
+
+            tdInput.append(input);
+            var tdText = $('<td></td>').text(document.document_name);
+            tr.append(tdInput).append(tdText);
+            tbody.append(tr);
+        });
+
+        suboptions.forEach(function(suboption) {
+            var option_id = suboption.id;
+            var tr1 = $('<tr></tr>');
+            var tdInputoption = $('<td colspan="2"></td>').text(suboption.document_name);
+            tr1.append(tdInputoption);
+            tbody.append(tr1);
+            subdocuments.forEach(function(subdocument) {
+                if(option_id === subdocument.visa_document_id){
+                    var tr = $('<tr></tr>');
+                    var tdInput1 = $('<td></td>');
+                    var input1 = $('<input>', {
+                        type: 'checkbox',
+                        name: 'sub_doc_' + subdocument.id,
+                        style: 'width: 100%'
+                    });
+
+                    tdInput1.append(input1);
+                    var tdText1 = $('<td></td>').text(subdocument.document_name);
+                    tr.append(tdInput1).append(tdText1);
+                    tbody.append(tr);
+                }
+                
+            });
+            
+        });
+        
+        table.append(tbody);
+        $('.download_required_documents').empty().append(table);
+
+        // console.log(suboptions);
+        // console.log(subdocuments);
+    }
+
+    function addVisaSteps(visaSteps) {
+        var table = $('<table class="table table-striped table-bordered"></table>');
+        var tbody = $('<tbody></tbody>');
+        visaSteps.forEach(function(visaStep) {
+            if (visaStep['visa_processing_steps']) {
+                var stepsArray = visaStep['visa_processing_steps'].split(',');
+                stepsArray.forEach(function(step,index) {
+                    var tr = $('<tr></tr>');
+                    var tdInput = $('<td></td>').text(index + 1); 
+                    var tdText = $('<td></td>').text(step.trim()); 
+                    tr.append(tdInput).append(tdText);
+                    tbody.append(tr);
+                });
+            }
+        });
+        table.append(tbody); 
+        $('.visa_steps').empty().append(table); 
+    }
+
+
+    });
+    
+    
+    var visaChargeList = [];
+
+$('#addVisaChargeModal').on('shown.bs.modal', function () {
+    $('#modal_visa_country').select2({
+        width: '100%',
+        dropdownParent: $('#addVisaChargeModal')
+    });
+});
+
+$('#add_visa_charge_form').on('submit', function (e) {
+    e.preventDefault();
+
+    var country = $('#modal_visa_country').val();
+    var country_id = $('#modal_visa_country option:selected').data('country_id');
+    var charges = $('#modal_service_charges').val();
+    var remark = $('#modal_visa_charge_remark').val();
+
+    if (!country || !charges) {
+        alert('Please select country and enter charges.');
+        return;
+    }
+
+    visaChargeList.push({
+        country: country,
+        country_id: country_id,
+        charges: charges,
+        remark: remark
+    });
+
+    renderVisaChargesTable();
+
+    $('#modal_visa_country').val('').trigger('change');
+    $('#modal_service_charges').val('');
+    $('#modal_visa_charge_remark').val('');
+
+    $('#addVisaChargeModal').modal('hide');
+});
+
+$(document).on('click', '.remove-visa-charge', function () {
+    var index = $(this).data('index');
+
+    visaChargeList.splice(index, 1);
+
+    renderVisaChargesTable();
+});
+
+function renderVisaChargesTable() {
+    var $tbody = $('#visa_charges_tbody');
+    var $hidden = $('#visa_charges_hidden_inputs');
+
+    $tbody.empty();
+    $hidden.empty();
+
+    if (visaChargeList.length === 0) {
+        $tbody.append(`
+            <tr id="visa_charges_no_data">
+                <td colspan="5" class="text-center">No data found</td>
+            </tr>
+        `);
+        return;
+    }
+
+    visaChargeList.forEach(function (item, index) {
+        var srNo = index + 1;
+
+        $tbody.append(`
+            <tr>
+                <td>${srNo}</td>
+                <td>${item.country}</td>
+                <td>${item.charges}</td>
+                <td>${item.remark ? item.remark : 'NA'}</td>
+                <td>
+                    <button type="button"
+                            class="btn btn-xs btn-danger remove-visa-charge"
+                            data-index="${index}">
+                        Remove
+                    </button>
+                </td>
+            </tr>
+        `);
+
+        $hidden.append(`
+            <input type="hidden" name="vendor_visa_charges[${index}][country]" value="${item.country}">
+            
+            <input type="hidden" name="vendor_visa_charges[${index}][country_id]" value="${item.country_id}">
+            
+            <input type="hidden" name="vendor_visa_charges[${index}][charges]" value="${item.charges}">
+            
+            <input type="hidden" name="vendor_visa_charges[${index}][remark]" value="${item.remark}">
+        `);
+    });
+}
+</script>

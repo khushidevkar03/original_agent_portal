@@ -1,0 +1,1548 @@
+<?php
+//echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+//echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+$bookingData = json_decode($this->booking, true);
+$booking = $bookingData['response']['BookingDetail'];
+// var_dump($booking['People']);die;
+$admin_id = $booking['admin_id'];
+
+$trackingData = json_decode($this->tracking_status, true);
+$trackings = array();
+if (isset($trackingData['response'])) {
+    $trackings = $trackingData['response']['Trackings'];
+}
+
+    $entitiesData = json_decode($this->entities, true);
+    $entities = array();
+    if(isset($entitiesData['response'])){
+        $entities = $entitiesData['response']['BillingEntities'];
+    }
+    
+    $companiesData = json_decode($this->companies, true);
+    $companies = array();
+    if(isset($companiesData['response'])){
+        $companies = $companiesData['response']['Companies'];
+    }
+    
+    $usersData = json_decode($this->users, true);
+    $users = array();
+    if(isset($usersData['response'])){
+        $users = $usersData['response']['Employees'];
+    }
+
+?>
+
+<style>
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 45%;
+    width: 45%;
+}
+</style>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger" style="display:none;">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success" style="display:none">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+
+<div class="loader" style="display:none">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+
+
+<div class="modal fade" role="dialog" id="update_pan">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Flight Booking Vendor Ticket Action</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="/taxivaxi/update-flight-booking-vendor-ticket" method="post"
+                enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="booking_id" id="booling_id_vendor_doc">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th> Upload Document </th>
+                            <td>
+                                <input type="file" name="document" class="form-control">
+                            </td>
+                        </tr>
+
+                    </table>
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="check_eligibility">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Flight Travel Policies</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="payment_request_form" action="" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="payment_voucher_id" id="payment_voucher_id">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="eligibility_table">
+                        <thead>
+                            <tr>
+                                <th>Sr. No. </th>
+                                <th>Trip Type</th>
+                                <th>Allowed Class</th>
+                                <th>Maximum Budget</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <!-- Content will be dynamically added here -->
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<section class="content" style="font-size: 12px">
+    <form method="post" action="#"
+        enctype="multipart/form-data">
+
+        <div class="row">&nbsp;</div>
+        <div class="row">
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                         <h2 class="box-title">Booking Details: <a id="viewbooking_group_button"
+                                        href="/businesstaxivaxi/viewFlightBooking/<?php echo $booking['id']; ?>"
+                                        style="color: #72afd2;"> <?php echo $booking['reference_no']; ?>
+                                    </a>
+
+                        </h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <tr>
+                                <th>Booking Reference No</th>
+                                <td><?php echo $booking['reference_no']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Travel Request No. / BTA Code
+                                </th>
+                                <td><input class="form-control" type="text" id="tr_no" name="tr_no"
+                                        value="<?php echo $booking['tr_no']; ?>" readonly></td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Booking Email
+                                </th>
+                                <td>
+
+                                    <?php if($booking['booking_email']) { ?><a
+                                        href="<?php echo $booking['booking_email'] ?>" target="_blank">Click to
+                                        Open</a><?php } else echo "<strong style='color: red'>Email Not Attached</strong>"; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    Cancellation Email
+                                </th>
+                                <td>
+                                    <input type="hidden" name="cancelled_email_old"
+                                        value="<?php echo $booking['cancelled_email'] ?>" />
+                                    <?php if ($booking['cancelled_email']) {?><a
+                                        href="<?php echo $booking['cancelled_email'] ?>" target="_blank">Click to
+                                        Open</a><?php } else {
+    echo "<strong style='color: red'>Email Not Attached</strong>";
+}
+?><br>
+                                </td>
+                            </tr>
+                            <!--<tr>-->
+                            <!--    <th>-->
+                            <!--        Billing Entity-->
+                            <!--    </th>-->
+                            <!--    <td>-->
+                            <!--        <?php echo $booking['billing_entity']; ?>-->
+                            <!--    </td>-->
+                            <!--</tr>-->
+
+
+                            <tr style="border: solid 2px #32960c">
+                                <th>Created By</th>
+                                <td><?php if ($booking['created_by'] != '') {
+    echo $booking['created_by'];
+} else {
+    echo "NA";
+}
+?>
+                                </td>
+                            </tr>
+                            <tr style="border: solid 2px #32960c">
+                                <th>Booked By</th>
+                                <td><?php if ($booking['booked_by_name'] != '') {
+                                echo $booking['booked_by_name'];
+                            } else {
+                                echo "NA";
+                            }
+                            ?>
+                                </td>
+                            </tr>
+                            <tr style="border: solid 2px #32960c">
+                                <th>Assigned By</th>
+                                <td><?php if ($booking['assigned_by'] != '') {
+    echo $booking['assigned_by'];
+} else {
+    echo "NA";
+}
+?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Trip Type</th>
+                                <td><?php echo $booking['trip_type']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>From City</th>
+                                <td><input type="text" value="<?php echo $booking['from_city']; ?>" class="form-control"
+                                        name="from_city" id="from_city" readonly></td>
+                            </tr>
+                            <tr>
+                                <th>To City</th>
+                                <td><input type="text" value="<?php echo $booking['to_city']; ?>" class="form-control"
+                                        name="to_city" id="to_city" readonly></td>
+                            </tr>
+                            <tr>
+                                <th>Booking Date</th>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['booking_datetime'])); ?></td>
+                            </tr>
+                            <tr>
+                                <th>Departure Date</th>
+                                <td>
+                                    <input class="form-control" type="text" id="departure_date" name="departure_date"
+                                        value="<?php echo date("Y-m-d", strtotime($booking['departure_date'])); ?>" readonly/>
+                                </td>
+                            </tr>
+                            <?php if ($booking['trip_type'] == "Round Trip") {?>
+                            <tr>
+                                <th>Return Date</th>
+                                <td><?php echo date("d M Y", strtotime($booking['return_date'])); ?>
+                                </td>
+                            </tr>
+                            <?php }?>
+                            <tr>
+                                <th>Flight Type</th>
+                                <td><?php echo $booking['flight_type']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Seat Type</th>
+                                <td><?php echo $booking['seat_type']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Preferred Flight</th>
+                                <td><?php echo $booking['preferred_flight']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Any Other Preferrence</th>
+                                <td><?php echo $booking['spoc_comment']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Status</th>
+                                <td><?php echo $booking['status']; ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Assessment Code</th>
+                                <td><input type="text" value="<?php echo $booking['assessment_code']; ?>"
+                                        class="form-control" name="assessment_code" id="assessment_code" readonly></td>
+                            </tr>
+                            <tr>
+                                <th>Reason for Booking</th>
+                                <td><?php echo $booking['reason_of_booking']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>MMT Fare</th>
+                                <td><?php echo $booking['mmt_fare']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Client Fare</th>
+                                <td><?php echo $booking['client_fare']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Fare Screenshot</th>
+                                <td><?php if ($booking['fare_screenshot']) {?><a
+                                        href="<?php echo $booking['fare_screenshot'] ?>" target="_blank">Click to
+                                        Open</a><?php } else {
+        echo "<strong style='color: red'>Screenshot Not Available</strong> ";
+    }
+    ?>
+                                </td>
+                            </tr>
+
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Company Details</h2> &nbsp; 
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+                                <th>Company Name</th>
+                                <td><?php echo $booking['corporate_name']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Billing Entity</th>
+                                <td><?php echo $booking['billing_entity']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>SPOC Name</th>
+                                <td><?php echo $booking['user_name']; ?></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title"> Route Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <!-- <tr>
+                                <th>Ticket No.</th>
+                                <td><?php echo $booking['ticket_number']; ?></td>
+                            </tr> -->
+                            <tr>
+                                <th>Flight Type</th>
+                                <td><?php echo $booking['flight_type']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Seat Type</th>
+                                <td><?php echo $booking['fbf_seat_type']; ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Portal Used</th>
+                                <td><?php echo $booking['portal_used']; ?></td>
+                            </tr>
+                            <!--<tr>-->
+                            <!--    <th colspan="2" style="background-color: #00aaff">Onward Journey Details</th>-->
+                            <!--</tr>-->
+
+                            <tr style="border-top: solid 2px green">
+                                <th>From</th>
+                                <td><?php echo $booking['fbf_from_city']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>To</th>
+                                <td><?php echo $booking['fbf_to_city']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>Departs</th>
+                                <td><?php echo date('d M Y H:i', strtotime($booking['fbf_departure_datetime'])); ?></td>
+                            </tr>
+                            <tr>
+                                <th>Arrives</th>
+                                <td><?php echo date('d M Y H:i', strtotime($booking['fbf_arrival_datetime'])); ?></td>
+                            </tr>
+                            <tr>
+                                <th>Flight Name</th>
+                                <td>
+                                    <?php
+                                        $flightName = htmlspecialchars($booking['fbf_flight_name']);
+                                        $parts = explode('(', $flightName); 
+                                        $airline = trim($parts[0]); 
+                                        echo $airline; 
+                                    ?>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Flight No.</th>
+                                <td><?php echo $booking['fbf_flight_no']; ?></td>
+                            </tr>
+                            <tr>
+                                <th>PNR No.</th>
+                                <td><?php echo $booking['fbf_pnr_no']; ?></td>
+                            </tr>
+
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Spoc Details</h2>
+                    </div>
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+                            <input type="hidden" id="admin_id" value="<?php echo $booking['admin_id'] ?>">
+                            <tr>
+                                <th>Spoc Name</th>
+                                <td><?php echo $booking['user_name'] ?> 
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Spoc Contact Email</th>
+                                <td><?php echo $booking['user_email'] ?></td>
+                            </tr>
+
+                            <tr>
+                                <th>Spoc Contact No</th>
+                                <td><?php echo $booking['user_contact'] ?></td>
+                            </tr>
+                            <tr>
+
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+
+            </div>
+            <div class="col-md-3">
+                <div class="box">
+                    <div class="box-header" data-original-title="">
+                        <h2 class="box-title">Passenger Details</h2>
+                        <div class="box-tools" style='float: right;'>
+
+                        </div>
+                    </div>
+
+
+
+                    <div class="box-body">
+                        <table class="table table-striped table-bordered">
+
+                            <?php for ($i = 0; $i < count($booking['People']); $i++) {?>
+                            <tr>
+                                <th>Employee Id</th>
+                                <td><?php echo $booking['People'][$i]['people_cid'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Name</th>
+                                <td><?php echo $booking['People'][$i]['people_name'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Contact Email</th>
+                                <td><?php echo $booking['People'][$i]['people_email'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Contact No</th>
+                                <td><?php echo $booking['People'][$i]['people_contact'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Age</th>
+                                <td><?php echo $booking['People'][$i]['age'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>Gender</th>
+                                <td><?php echo $booking['People'][$i]['gender'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>ID Proof Type</th>
+                                <td><?php echo $booking['People'][$i]['id_proof_type'] ?></td>
+                            </tr>
+                            <tr>
+                                <th>ID Proof No.</th>
+                                <td><?php echo $$booking['People'][$i]['id_proof_no'] ?></td>
+                            </tr>
+                           
+                            <tr>
+                                <th><?php echo $booking['fbf_from_city'] ?> to <?php echo $booking['fbf_to_city'] ?> (Ticket No.)
+                                </th>
+                                <td><?php echo $booking['fbf_ticket_no'] ?></td>
+                            </tr>
+
+                            <tr>
+                                <th> Designation</th>
+                                <td>
+                                    <?php echo !empty($booking['People'][$i - 1]['desigantion']) ? $booking['People'][$i - 1]['desigantion'] : 'NA'; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th> Travel Policies</th>
+                                <td>
+                                    <a href="#" class="btn btn-xs btn-primary" data-toggle="modal"
+                                        data-target="#check_eligibility"
+                                        data-people_id="<?php echo $booking['People'][$i - 1]['id']; ?>">Travel Policies
+                                    </a>
+                                </td>
+                            </tr>
+                            <?php if(!empty($booking['People'][$i - 1]['emp_boarding_pass'])){ ?>
+                            <tr>
+                                <th> View Boarding Pass</th>
+                                <td>
+                                <a href="<?php echo $booking['People'][$i - 1]['emp_boarding_pass']; ?>" class="btn btn-success" target="_blank" style="">View Boarding Pass</a>
+                                </td>
+                            </tr>
+                            <?php } ?>
+                            <tr>
+                                <td colspan="2">&nbsp;</td>
+                            </tr>
+                            <?php }?>
+
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!--/span-->
+        </div>
+        <!--/row-->
+    </form>
+    <!-- The Modal -->
+    <div class="modal fade" role="dialog" id="passengerUpdate">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 class="modal-title-status">Passenger Update</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="passenger_update_form"
+                        action="/taxivaxi/edit-flight-passenger-booking/<?php echo $booking['id']; ?>" method="post"
+                        enctype="multipart/form-data">
+
+                        <input type="hidden" name="admin_id" id="admin_id"
+                            value="<?php echo $booking['admin_id']; ?>" />
+                        <input type="hidden" name="group_id" id="group_id"
+                            value="<?php echo $booking['user_group_id']; ?>" />
+                        <input type="hidden" name="subgroup_id" id="subgroup_id"
+                            value="<?php echo $booking['user_subgroup_id']; ?>" />
+                        <input type="hidden" name="spoc_id" id="spoc_id" value="<?php echo $booking['user_id']; ?>" />
+                        <input type="hidden" id="emp_id_1" value="<?php if ((int) $booking['no_of_seats'] > 0) {
+    echo $booking['People'][0]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_2" value="<?php if ((int) $booking['no_of_seats'] > 1) {
+    echo $booking['People'][1]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_3" value="<?php if ((int) $booking['no_of_seats'] > 2) {
+    echo $booking['People'][2]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_4" value="<?php if ((int) $booking['no_of_seats'] > 3) {
+    echo $booking['People'][3]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_5" value="<?php if ((int) $booking['no_of_seats'] > 4) {
+    echo $booking['People'][4]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_6" value="<?php if ((int) $booking['no_of_seats'] > 5) {
+    echo $booking['People'][5]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_7" value="<?php if ((int) $booking['no_of_seats'] > 6) {
+    echo $booking['People'][6]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_8" value="<?php if ((int) $booking['no_of_seats'] > 7) {
+    echo $booking['People'][7]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <input type="hidden" id="emp_id_9" value="<?php if ((int) $booking['no_of_seats'] > 8) {
+    echo $booking['People'][8]['id'];
+} else {
+    echo '';
+}
+?>" />
+                        <table class="table table-striped table-bordered">
+
+                            <tr>
+                                <th>No. Of Seats</th>
+                                <td>
+                                    <select name="no_of_seats" id="no_of_seats" class="form-control js-basic-single">
+                                        <option value="<?php echo (int) $booking['no_of_seats']; ?> ">
+                                            <?php echo (int) $booking['no_of_seats']; ?></option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="5">5</option>
+                                        <option value="6">6</option>
+                                        <option value="7">7</option>
+                                        <option value="8">8</option>
+                                        <option value="9">9</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_1">
+                                <th>
+                                    Employee 1
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_1">
+                                            <td>
+                                                <select name="employee_1_id" id="employee_1_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 0) && ($booking['People'][0]['people_cid'])) {echo $booking['People'][0]['people_name'];?> / <?php echo $booking['People'][0]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 0) && ($booking['People'][0]['people_cid'])) {echo $booking['People'][0]['people_name'];?>
+                                                        / <?php echo $booking['People'][0]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_id_old" id="employee_1_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 0) && $booking['People'][0]['people_cid']) {echo $booking['People'][0]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_name_old" id="employee_1_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 0) && $booking['People'][0]['people_name']) {echo $booking['People'][0]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_contact_old" id="employee_1_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 0) && $booking['People'][0]['people_contact']) {echo $booking['People'][0]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_email_old" id="employee_1_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 0) && $booking['People'][0]['people_email']) {echo $booking['People'][0]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_1" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_1" style="display: none">
+                                            <td>
+                                                <input name="employee_1_id_new" id="employee_1_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_name" id="employee_1_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_contact" id="employee_1_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_1_email" id="employee_1_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_1" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_2" style="display: none">
+                                <th>
+                                    Employee 2
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_2">
+                                            <td>
+                                                <select name="employee_2_id" id="employee_2_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if ($booking['People'][1]['people_cid']) {echo $booking['People'][1]['people_cid'];}?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 1) && ($booking['People'][1]['people_cid'])) {echo $booking['People'][1]['people_name'];?>
+                                                        / <?php echo $booking['People'][1]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_id_old" id="employee_2_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 1) && $booking['People'][1]['people_cid']) {echo $booking['People'][1]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_name_old" id="employee_2_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 1) && $booking['People'][1]['people_name']) {echo $booking['People'][1]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_contact_old" id="employee_2_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 1) && $booking['People'][1]['people_contact']) {echo $booking['People'][1]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_email_old" id="employee_2_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 1) && $booking['People'][1]['people_email']) {echo $booking['People'][1]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_2" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_2" style="display: none">
+                                            <td>
+                                                <input name="employee_2_id_new" id="employee_2_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_name" id="employee_2_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_contact" id="employee_2_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_2_email" id="employee_2_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_2" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_3" style="display: none">
+                                <th>
+                                    Employee 3
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_3">
+                                            <td>
+                                                <select name="employee_3_id" id="employee_3_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 2) && ($booking['People'][2]['people_cid'])) {echo $booking['People'][2]['people_name'];?> / <?php echo $booking['People'][2]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 2) && ($booking['People'][2]['people_cid'])) {echo $booking['People'][2]['people_name'];?>
+                                                        / <?php echo $booking['People'][2]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_id_old" id="employee_3_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 2) && $booking['People'][2]['people_cid']) {echo $booking['People'][2]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_name_old" id="employee_3_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 2) && $booking['People'][2]['people_name']) {echo $booking['People'][2]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_contact_old" id="employee_3_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 2) && $booking['People'][2]['people_contact']) {echo $booking['People'][2]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_email_old" id="employee_3_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 2) && $booking['People'][2]['people_email']) {echo $booking['People'][2]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_3" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_3" style="display: none">
+                                            <td>
+                                                <input name="employee_3_id_new" id="employee_3_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_name" id="employee_3_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_contact" id="employee_3_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_3_email" id="employee_3_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_3" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_4" style="display: none">
+                                <th>
+                                    Employee 4
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_4">
+                                            <td>
+                                                <select name="employee_4_id" id="employee_4_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 3) && ($booking['People'][3]['people_cid'])) {echo $booking['People'][3]['people_name'];?> / <?php echo $booking['People'][3]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 3) && ($booking['People'][3]['people_cid'])) {echo $booking['People'][3]['people_name'];?>
+                                                        / <?php echo $booking['People'][3]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_id_old" id="employee_4_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 3) && $booking['People'][3]['people_cid']) {echo $booking['People'][3]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_name_old" id="employee_4_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 3) && $booking['People'][3]['people_name']) {echo $booking['People'][3]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_contact_old" id="employee_4_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 3) && $booking['People'][3]['people_contact']) {echo $booking['People'][3]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_email_old" id="employee_4_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 3) && $booking['People'][3]['people_email']) {echo $booking['People'][3]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_4" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_4" style="display: none">
+                                            <td>
+                                                <input name="employee_4_id_new" id="employee_4_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_name" id="employee_4_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_contact" id="employee_4_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_4_email" id="employee_4_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_4" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_5" style="display: none">
+                                <th>
+                                    Employee 5
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_5">
+                                            <td>
+                                                <select name="employee_5_id" id="employee_5_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 4) && ($booking['People'][4]['people_cid'])) {echo $booking['People'][4]['people_name'];?> / <?php echo $booking['People'][4]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 4) && ($booking['People'][4]['people_cid'])) {echo $booking['People'][4]['people_name'];?>
+                                                        / <?php echo $booking['People'][4]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_id_old" id="employee_5_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 4) && $booking['People'][4]['people_cid']) {echo $booking['People'][4]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_name_old" id="employee_5_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 4) && $booking['People'][4]['people_name']) {echo $booking['People'][4]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_contact_old" id="employee_5_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 4) && $booking['People'][4]['people_contact']) {echo $booking['People'][4]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_email_old" id="employee_5_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 4) && $booking['People'][4]['people_email']) {echo $booking['People'][4]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_5" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_5" style="display: none">
+                                            <td>
+                                                <input name="employee_5_id_new" id="employee_5_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_name" id="employee_5_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_contact" id="employee_5_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_5_email" id="employee_5_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_5" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_6" style="display: none">
+                                <th>
+                                    Employee 6
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_6">
+                                            <td>
+                                                <select name="employee_6_id" id="employee_6_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 5) && ($booking['People'][5]['people_cid'])) {echo $booking['People'][5]['people_name'];?> / <?php echo $booking['People'][5]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 5) && ($booking['People'][5]['people_cid'])) {echo $booking['People'][5]['people_name'];?>
+                                                        / <?php echo $booking['People'][5]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_id_old" id="employee_6_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 5) && $booking['People'][5]['people_cid']) {echo $booking['People'][5]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_name_old" id="employee_6_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 5) && $booking['People'][5]['people_name']) {echo $booking['People'][5]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_contact_old" id="employee_6_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 5) && $booking['People'][5]['people_contact']) {echo $booking['People'][5]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_email_old" id="employee_6_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 5) && $booking['People'][5]['people_email']) {echo $booking['People'][5]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_6" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_6" style="display: none">
+                                            <td>
+                                                <input name="employee_6_id_new" id="employee_6_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_name" id="employee_6_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_contact" id="employee_6_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_6_email" id="employee_6_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_6" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_7" style="display: none">
+                                <th>
+                                    Employee 7
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_7">
+                                            <td>
+                                                <select name="employee_7_id" id="employee_7_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 6) && ($booking['People'][6]['people_cid'])) {echo $booking['People'][6]['people_name'];?> / <?php echo $booking['People'][6]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 6) && ($booking['People'][6]['people_cid'])) {echo $booking['People'][6]['people_name'];?>
+                                                        / <?php echo $booking['People'][6]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_id_old" id="employee_7_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 6) && $booking['People'][6]['people_cid']) {echo $booking['People'][6]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_name_old" id="employee_7_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 6) && $booking['People'][6]['people_name']) {echo $booking['People'][6]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_contact_old" id="employee_7_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 6) && $booking['People'][6]['people_contact']) {echo $booking['People'][6]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td><input name="employee_7_email_old" id="employee_7_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 6) && $booking['People'][6]['people_email']) {echo $booking['People'][6]['people_email'];}?>"
+                                                    placeholder="Employee Email" /></td>
+
+                                            <td>
+                                                <span id="add_new_7" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_7" style="display: none">
+                                            <td>
+                                                <input name="employee_7_id_new" id="employee_7_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_name" id="employee_7_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_contact" id="employee_7_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_7_email" id="employee_7_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_7" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_8" style="display: none">
+                                <th>
+                                    Employee 8
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_8">
+                                            <td>
+                                                <select name="employee_8_id" id="employee_8_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 7) && ($booking['People'][7]['people_cid'])) {echo $booking['People'][7]['people_name'];?> / <?php echo $booking['People'][7]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 7) && ($booking['People'][7]['people_cid'])) {echo $booking['People'][7]['people_name'];?>
+                                                        / <?php echo $booking['People'][7]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_id_old" id="employee_8_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 7) && $booking['People'][7]['people_cid']) {echo $booking['People'][7]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_name_old" id="employee_8_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 7) && $booking['People'][7]['people_name']) {echo $booking['People'][7]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_contact_old" id="employee_8_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 7) && $booking['People'][7]['people_contact']) {echo $booking['People'][7]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_email_old" id="employee_8_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 7) && $booking['People'][7]['people_email']) {echo $booking['People'][7]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_8" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_8" style="display: none">
+                                            <td>
+                                                <input name="employee_8_id_new" id="employee_8_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_name" id="employee_8_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_contact" id="employee_8_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_8_email" id="employee_8_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_8" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr id="tr_employee_9" style="display: none">
+                                <th>
+                                    Employee 9
+                                </th>
+                                <td>
+                                    <table style="width: 100%">
+                                        <tr id="tr_old_emp_9">
+                                            <td>
+                                                <select name="employee_9_id" id="employee_9_id" data-rel="chosen"
+                                                    class="form-control js-basic-single emp" style="width: 98%">
+                                                    <option
+                                                        value="<?php if (((int) $booking['no_of_seats'] > 8) && ($booking['People'][8]['people_cid'])) {echo $booking['People'][8]['people_name'];?> / <?php echo $booking['People'][8]['people_cid'];} else { ?> --Select Employee-- <?php }?>">
+                                                        <?php if (((int) $booking['no_of_seats'] > 8) && ($booking['People'][8]['people_cid'])) {echo $booking['People'][8]['people_name'];?>
+                                                        / <?php echo $booking['People'][8]['people_cid'];} else { ?>
+                                                        --Select Employee-- <?php }?>
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_id_old" id="employee_9_id_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 8) && $booking['People'][8]['people_cid']) {echo $booking['People'][8]['people_cid'];}?>"
+                                                    placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_name_old" id="employee_9_name_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 8) && $booking['People'][8]['people_name']) {echo $booking['People'][8]['people_name'];}?>"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_contact_old" id="employee_9_contact_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 8) && $booking['People'][8]['people_contact']) {echo $booking['People'][8]['people_contact'];}?>"
+                                                    placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_email_old" id="employee_9_email_old"
+                                                    class="form-control"
+                                                    value="<?php if (((int) $booking['no_of_seats'] > 8) && $booking['People'][8]['people_email']) {echo $booking['People'][8]['people_email'];}?>"
+                                                    placeholder="Employee Email" />
+                                            </td>
+
+                                            <td>
+                                                <span id="add_new_9" class="add_new"
+                                                    style="color: blue; cursor: pointer">Add New</a>
+                                            </td>
+                                        </tr>
+                                        <tr id="tr_new_emp_9" style="display: none">
+                                            <td>
+                                                <input name="employee_9_id_new" id="employee_9_id_new"
+                                                    class="form-control" placeholder="Employee ID" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_name" id="employee_9_name" class="form-control"
+                                                    placeholder="Employee Name" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_contact" id="employee_9_contact"
+                                                    class="form-control" placeholder="Contact No" />
+                                            </td>
+                                            <td>
+                                                <input name="employee_9_email" id="employee_9_email"
+                                                    class="form-control" placeholder="Email" />
+                                            </td>
+                                            <td>
+                                                <span id="add_existing_9" class="add_existing"
+                                                    style="color: blue; cursor: pointer">Add Existing</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                </div>
+
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-md-6">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Booking Tracking Details</h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+
+
+                    <tr>
+                        <th>Tracking Status</th>
+
+                        <td>
+                            <?php foreach ($trackings as $tracking) {?>
+                            <b> <?php echo $tracking['username'] ?> </b>:
+                            [ <?php echo date("d M Y", strtotime($tracking['status_date'])) ?> ]:
+                            <?php echo $tracking['tracking_status'];
+                            if (!empty($tracking['assigned_by'])) {
+                                echo '<br/> Assigned by :<b>' . $tracking['assign_by_name'] . '</b>' . ' Assigned to :<b>' . $tracking['assign_to_name'] . '</b>';
+    }
+    ?>
+                            <br />
+                            <?php }?>
+                        </td>
+
+                    </tr>
+
+                    </tr>
+
+
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade edit_spoc_modal" id="edit_spoc_modal" tabindex="-1" role="dialog"
+        aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document" style="width:600px">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title text-center" id="exampleModalLabel">Edit Spoc </h4>
+                </div>
+                <div class="modal-body">
+
+                    <div class="row form-group">
+                        <div class="col-xs-3 text-center" style="font-size:14px;font-weight:bold;vertical-align:middle">
+                            Spoc Name</div>
+
+                        <div class="col-xs-8 text-center">
+                            <select name="spocs_id" id="spocs_id" data-rel="chosen" class="form-control js-basic-single"
+                                style="width:100%;" required>
+                                <option value="">--Select SPOC--</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary btn_edit_spoc_btn" id="btn_edit_spoc_btn" style="">Edit
+                        Spoc</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+</section>
+
+
+<div class="modal fade" role="dialog" id="modalAddServices">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title-status">Enter Services Details</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div id="employee_split_form" enctype="multipart/form-data">
+
+                <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+                <input class="form-control" type="hidden" name="booking_id" id="bookingId"
+                    value="<?php echo $booking['id']; ?>">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="SplitEmplyeeTable">
+                        <tr>
+                            <th>Date Change/Reschedule Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="date_change_charges"
+                                    id="date_change_charges" placeholder="Date Change/Reschedule charges"
+                                    value="<?php echo isset($booking['date_change_charges']) ? $booking['date_change_charges'] : '0'; ?>">
+                            </td>
+                        </tr>
+
+
+                        <tr>
+                            <th> Seat Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="seat_charges" id="seat_charges"
+                                    placeholder="Seat Charges"
+                                    value="<?php echo isset($booking['seat_charges']) ? $booking['seat_charges'] : '0'; ?>">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Meal Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="meal_charges" id="meal_charges"
+                                    placeholder="Meal Charges"
+                                    value="<?php echo isset($booking['meal_charges']) ? $booking['meal_charges'] : '0'; ?>">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Extra Baggage Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="extra_baggage_charges"
+                                    id="extra_baggage_charges" placeholder="Extra Baggage Charges"
+                                    value="<?php echo isset($booking['extra_baggage_charges']) ? $booking['extra_baggage_charges'] : '0'; ?>">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Fast Forward Charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="fast_forward_charges"
+                                    id="fast_forward_charges" placeholder="Fast Forward Charges"
+                                    value="<?php echo isset($booking['fast_forward_charges']) ? $booking['fast_forward_charges'] : '0'; ?>">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Welcome Service/VIP Service charges</th>
+                            <td>
+                                <input type="number" class="form-control" name="vip_service_charges"
+                                    id="vip_service_charges" placeholder="Welcome Service/VIP Service Charges"
+                                    value="<?php echo isset($booking['vip_service_charges']) ? $booking['vip_service_charges'] : '0'; ?>">
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div id="added_id" style="display:none">Services Added Successfully</div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="add_services_btn">Add Services</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+$(document).ready(function() {
+    $(".js-basic-single").select2();
+
+    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+
+    $('#departure_date').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": false,
+        "defaultDate": new Date(),
+        locale: {
+            format: 'YYYY-MM-DD'
+        }
+    });
+});
+</script>
+
+<script>
+$('#check_eligibility').on('show.bs.modal', function(event) {
+    var button = $(event.relatedTarget); // Button that triggered the modal
+    var people_id = button.data('people_id'); // Extract info from data-* attributes
+    var modal = $(this);
+
+
+
+    jQuery.ajax({
+        url: '/api/flights/getFlightTravelPolicyByPeople',
+        type: 'post',
+        data: {
+            people_id: people_id
+        },
+        dataType: 'json',
+        success: function(data) {
+            $('#eligibility_table tbody').empty();
+            // console.log(data);
+            if (data.success == '0') {
+                $('#eligibility_table').append(
+                    "<tr><td colspan='4'>No eligibility details available.</td></tr>");
+            } else {
+                // Populate the table with fetched eligibility data
+                var eligibilities = data.result;
+                var tableContent = ''; // Initialize an empty string to hold all rows
+
+                eligibilities.forEach(function(eligibility, index) {
+                    let flight_trip_type = (eligibility.flight_trip_type === null ||
+                            eligibility.flight_trip_type === '') ? 'NA' : eligibility
+                        .flight_trip_type;
+                    let flight_eligibility = (eligibility.flight_eligibility === null ||
+                            eligibility.flight_eligibility === 'No Limit') ? 'NA' :
+                        eligibility.flight_eligibility;
+                    let flight_budget = (eligibility.flight_budget === null || eligibility
+                        .flight_budget === '') ? 'No Limit' : eligibility.flight_budget;
+
+
+                    tableContent += `
+                                <tr>
+                                    <td>${index + 1}</td>
+                                    <td>${flight_trip_type}</td>
+                                    <td>${flight_eligibility}</td>
+                                    <td>${flight_budget}</td>
+                                </tr>
+                            `;
+                });
+
+                // Append all the rows to the table at once
+                $('#eligibility_table tbody').append(tableContent);
+            }
+        },
+        error: function(data) {
+            alert("No Logs found!!!");
+        }
+    });
+
+});
+</script>

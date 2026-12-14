@@ -1,0 +1,2080 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success']; ?>
+    </div>
+<?php setcookie('success', '', time() - 3600, '/'); } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-times"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail']; ?>
+    </div>
+<?php setcookie('fail', '', time() - 3600, '/'); } ?>
+
+<?php
+$bookingsData = json_decode($this->payments, true);
+$bookingsCount = 0;
+$bookings = array();
+
+// var_dump($bookingsData); die;
+if (isset($bookingsData['response'])) {
+    $bookingsCount = count($bookingsData['response']['Bookings']);
+    $bookings = $bookingsData['response']['Bookings'];
+
+} else {
+    $bookingsCount = 0;
+}
+
+$companiesData = json_decode($this->companies, true);
+$companies = array();
+// var_dump($ratesData);
+if(isset($companiesData['response']))
+{
+    $companies = $companiesData['response']['Companies'];
+}
+
+$vendorsData = json_decode($this->vendor, true);
+$vendors = array();
+
+if(isset($vendorsData['response']))
+{
+    $vendors = $vendorsData['response']['Bookings'];
+}
+// var_dump($vendors);
+?>
+<!-- The Modal -->
+<?php if (isset($_SESSION['message'])): ?>
+    <?php if ($_SESSION['message_type'] == 'success'): ?>
+        <div class="alert alert-success"><?php echo htmlspecialchars($_SESSION['message'], ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php elseif ($_SESSION['message_type'] == 'error'): ?>
+        <div class="alert alert-danger"><?php echo htmlspecialchars($_SESSION['message'], ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php endif; ?>
+
+    <!-- Optionally, clear the session message after displaying it -->
+    
+<?php endif; ?>
+
+<style>
+    /* FIX 1: Force horizontal scroll on the table container */
+    .box-body.table-responsive {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* FIX 2: Prevent table from shrinking — let it overflow and scroll */
+    #table_booking {
+        min-width: 1400px; /* adjust based on your column count */
+        white-space: nowrap;
+    }
+    
+    /* FIX 3: Wrap long text in Subject/Name columns only */
+    #table_booking td:nth-child(4),
+    #table_booking td:nth-child(5) {
+        white-space: normal;
+        min-width: 150px;
+    }
+</style>
+<div class="modal fade" role="dialog" id="updateRejectedFileModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h4 class="modal-title-status" id="update_file_modal_title">Update File</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form action="/businesstaxivaxi/add-visa-file" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+
+                    <input type="hidden" name="payment_request_id" id="update_file_payment_request_id">
+                    <input type="hidden" name="booking_id" id="update_file_booking_id">
+                    <input type="hidden" name="file_type" id="update_file_type">
+                    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th>Select File</th>
+                            <td>
+                                <input type="file"
+                                       class="form-control"
+                                       name="update_file"
+                                       id="update_file"
+                                       accept=".pdf,.jpg,.jpeg,.png"
+                                       required>
+                            </td>
+                        </tr>
+                    </table>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update File</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+<div class="modal fade" role="dialog" id="modalChangePaymentSatus">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="change_payment_status_form" action="/businesstaxivaxi/change-visa-payment-status" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="payment_booking_id" id="invoice_booking_id">
+        <input class="form-control" type="hidden" name="payment_request_id" id="change_payment_request_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        
+        <?php if($type == '4'){?>
+            <tr id="booking_reason_lbl">
+                <th>Status</th>
+                <td>
+                    <input type="hidden" name="payment_status" value="1" >
+                    Payment Re-Raise
+                </td>
+            </tr>
+        <?php }else{?>
+          <tr>
+            <th id="booking_reason_lbl">Select Status</th>
+            <td>
+             <select name="payment_status" id="payment_status" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="" selected disabled>  Select Status </option>
+                    <option value="3">Approved</option>
+                    <option value="4">Rejected</option>
+                </select>
+            </td>
+          </tr>
+         <?php }?>
+        <tr id="rejection_comment_row" style="display:none;">
+            <th>Comment</th>
+            <td>
+                <textarea 
+                    name="payment_comments" 
+                    id="rejection_comment" 
+                    class="form-control"
+                    placeholder="Enter rejection comment"></textarea>
+            </td>
+        </tr>
+        <?php if($type == '4'){?>
+            <tr id="booking_reason_lbl">
+                <th>Comment</th>
+                <td>
+                    <textarea 
+                        name="payment_comments" 
+                        class="form-control"
+                        placeholder="Enter comment"></textarea>
+                </td>
+            </tr>
+        <?php }?>
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Submit</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalChangePaymentRequestSatus">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Select Status</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="pay_visa_request_form" action="/businesstaxivaxi/pay-visa-request" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="payment_booking_id" id="pay_request_booking_id">
+        <input class="form-control" type="hidden" name="payment_request_id" id="pay_request_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+
+        
+
+          <tr>
+            <th >Payment Amount</th>
+            <td>
+                <input type="number" class="form-control" name="payment_amount" id="payment_amount">
+            </td>
+          </tr>
+          <tr>
+            <th >Payment Date</th>
+            <td>
+                <input type="date" class="form-control" name="payment_date" id="payment_date">
+            </td>
+          </tr>
+          <tr>
+            <th >Payment Voucher</th>
+            <td>
+                <input type="file" class="form-control" name="payment_voucher" id="payment_voucher" accept=".pdf,.jpg,.jpeg,.png">
+            </td>
+          </tr>
+          <tr>
+            <th >Comment</th>
+            <td>
+                <textarea class="form-control" name="comment" id="comment" rows="3" placeholder="Enter remarks or request comments"></textarea>
+            </td>
+          </tr>
+        
+          
+        </table>
+
+       
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Submit</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalRaisePayment">
+  <div class="modal-dialog modal-lg" style="width:1100px;">
+    <div class="modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 class="modal-title-status">Raise Payment Request</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <form id="raise_payment_request_form" action="/businesstaxivaxi/visa-payment-request" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+        <input class="form-control" type="hidden" name="booking_id" id="raise_payment_booking_id">
+        <!-- Modal body -->
+        <div class="modal-body">
+        <table class="table table-striped table-bordered">
+             <tr>
+            <th>Payment Type</th>
+            <td>
+                <select name="payment_type" id="payment_type" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">--Select Payment Type--</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="Not Urgent">Not Urgent</option>
+                    
+                </select>
+            </td>
+            
+            <th>Application ID</th>
+            <td><input type="text" class="form-control" name="application_id" id="payment_application_id" readonly></td>
+          
+          </tr>
+          
+          <tr>
+            <th>Bill To Entity</th>
+            <td><input type="text" class="form-control" name="bill_to_entity" id="payment_bill_to_entity" readonly></td>
+            <th>Payment For</th>
+            <td>
+                <select name="payment_for" id="payment_for" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">--Select Payment For--</option>
+                    <option value="Vendor">Vendor</option>
+                    <option value="Embassy">Embassy</option>
+                    <option value="Miscellaneous">Miscellaneous</option>
+                    <option value="Employee">Employee</option>
+                    <option value="Appointment">Appointment</option>
+                    <option value="VFS/DLS">VFS/DLS</option>
+                    <option value="others">Others</option>
+                </select>
+            </td>
+          </tr>
+          
+           <tr>
+            <th>Payee Type</th>
+            <td>
+                <select name="payee_type" id="payee_type" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">--Select Type--</option>
+                    <option value="1">No Vendor II Self Paid</option>
+                    <option value="2">No Vendor II Employee Reimbrusement</option>
+                    <option value="3">No Vendor II No Self</option>
+                    <option value="4">Vendor</option>
+                </select>
+            </td>
+            <th>Payee Name</th>
+            <td>
+        
+                <!-- Vendor Select -->
+                <select name="payee_name"
+                        id="payee_name_select"
+                        data-rel="chosen"
+                        class="form-control js-basic-single"
+                        style="width:100%; display:none !important; ">
+        
+                    <option value="">--Select Vendor--</option>
+        
+                    <?php foreach ($vendors as $vendor) { ?>
+                        <option value="<?php echo $vendor['vendor_name']; ?>"
+                                data-bene_name="<?php echo htmlspecialchars($vendor['bank_beneficiary_name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                data-account_no="<?php echo htmlspecialchars($vendor['bank_account_no'], ENT_QUOTES, 'UTF-8'); ?>"
+                                data-bank_ifsc="<?php echo htmlspecialchars($vendor['bank_ifsc'], ENT_QUOTES, 'UTF-8'); ?>"
+                                data-qr_code="<?php echo htmlspecialchars($vendor['bank_qr_code'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <?php echo $vendor['vendor_name']; ?>
+                        </option>
+                    <?php } ?>
+        
+                </select>
+        
+                <!-- Other Input -->
+                <input type="text"
+                       class="form-control"
+                       name="payee_name"
+                       id="payee_name_input"
+                       placeholder="Enter payee name"
+                       style="display:none;">
+        
+            </td>
+          </tr>
+          
+          <tr>
+            <th>Visa Charges</th>
+            <td><input type="number" step="0.01" class="form-control payment-total-input" name="visa_charges" id="payment_visa_charges" placeholder="0.00"></td>
+            <th>Services Charges</th>
+            <td><input type="number" step="0.01" class="form-control payment-total-input" name="service_charges" id="payment_service_charges" placeholder="0.00"></td>
+          </tr>
+         
+          <tr>
+            <th>Taxes and Fees</th>
+            <td><input type="number" step="0.01" class="form-control payment-total-input" name="taxes_and_fees" id="payment_taxes_and_fees" placeholder="0.00"></td>
+            <th>Total Payable</th>
+            <td><input type="number" step="0.01" class="form-control" name="total_payable" id="payment_total_payable" placeholder="0.00" required></td>
+          </tr>
+         
+           <tr>
+            <th>Client Payment Status</th>
+            <td>
+                <select name="client_payment" id="client_payment" class="form-control js-basic-single" style="width:100%" required>
+                    <option value="">--Select Payment Status--</option>
+                    <option value="1">Invoice Created</option>
+                    <option value="2">Invoice Under Process</option>
+                    <option value="3">Invoice Pending</option>
+                    <option value="4">Payment Received</option>
+                </select>
+            </td>
+            <th>Bill Summary</th>
+            <td><input type="file" class="form-control" name="bill_summary" id="payment_bill_summary" accept=".pdf,.jpg,.jpeg,.png"></td>
+          </tr>
+          
+          <tr>
+            <th>Invoice</th>
+            <td>
+                <input type="file" class="form-control" name="invoice_file" id="payment_invoice_files" accept=".pdf,.jpg,.jpeg,.png" multiple>
+            </td>
+            <th>Miscellaneous</th>
+            <td><input type="file" class="form-control" name="miscellaneous_file" id="payment_miscellaneous_files" accept=".pdf,.jpg,.jpeg,.png" multiple></td>
+          </tr>
+          <tr>
+            
+          </tr>
+          <tr>
+            <th>Comments</th>
+            <td><textarea class="form-control" name="request_comments" id="payment_request_comments" rows="3" placeholder="Enter remarks or request comments"></textarea></td>
+          </tr>
+          
+          
+            <tr>
+                <th>Beneficiary Name</th>
+                <td>
+                    <input type="text" class="form-control" name="beneficiary_name" id="beneficiary_name" >
+                </td>
+
+                <th>Account No</th>
+                <td>
+                    <input type="text" class="form-control" name="account_no" id="account_no" >
+                </td>
+            </tr>
+
+           
+
+            <tr>
+                <th>IFSC</th>
+                <td>
+                    <input type="text" class="form-control" name="ifsc" id="bank_ifsc" >
+                </td>
+
+                <th>QR Code</th>
+                <td>
+                    <div id="qr_code_preview_box" style="display:none;margin-bottom:8px;">
+                        <a href="#" id="qr_code_link" target="_blank">
+                            <img id="qr_code_preview"
+                                 src=""
+                                 style="max-width:100px;max-height:100px;border:1px solid #ddd;padding:3px;">
+                        </a>
+                    </div>
+
+                    <input type="hidden" name="old_qr_code" id="old_qr_code">
+
+                    <label style="font-size:12px;">Update QR Code</label>
+                    <input type="file"
+                           class="form-control"
+                           name="qr_code"
+                           id="qr_code_file"
+                           accept=".jpg,.jpeg,.png,.pdf">
+                </td>
+            </tr>
+        
+        </table>
+        </div>
+         <!-- Modal footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" >Raise Request</button>
+      </div>
+    </form>
+     
+
+    </div>
+  </div>
+</div>
+
+
+
+<div id="my_table">
+    <div style="color:#3c8dbc;text-align:center; font-weight:bold; font-size:18px;">Visa Bookings Payment Requests</div>
+    <br/>
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/payment-visa-bookings/0" class="btn <?php if ($type == '0') echo "btn-info";
+        else echo "btn-default"; ?>">Raise Payment Request</a>
+        <a href="/taxivaxi/payment-visa-bookings/1" class="btn <?php if ($type == '1' || $type == '2' || $type == '3' || $type == '5' || $type == '4' || $type == '6') echo "btn-info";
+        else echo "btn-default"; ?>">Payment Status</a>
+        
+        
+    </div>
+    <br>
+    
+    <?php  if($type == '1' || $type == '2' || $type == '3' || $type == '5' || $type == '4' || $type == '6'){?>
+    <br/>
+    <div class="col-xs-12 text-center">
+        <a href="/taxivaxi/payment-visa-bookings/1" class="btn <?php if ($type == '1' || $type == '2') echo "btn-info";
+        else echo "btn-default"; ?>">Pending For Approval</a>
+        <a href="/taxivaxi/payment-visa-bookings/3" class="btn <?php if ($type == '3') echo "btn-info";
+        else echo "btn-default"; ?>">Approved | Vendor</a>
+        <a href="/taxivaxi/payment-visa-bookings/6" class="btn <?php if ($type == '6') echo "btn-info";
+        else echo "btn-default"; ?>">Approved | Embassy & Others </a>
+        <a href="/taxivaxi/payment-visa-bookings/4" class="btn <?php if ($type == '4') echo "btn-info";
+        else echo "btn-default"; ?>">Rejected</a>
+        <a href="/taxivaxi/payment-visa-bookings/5" class="btn <?php if ($type == '5') echo "btn-info";
+        else echo "btn-default"; ?>">Payment Completed</a>
+        
+    <?php }?>
+    
+    <hr>
+    
+    <div class="row">
+       <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Booking Date</th>
+                                <th>Entry Visa</th>
+                                <th>Assessment Code</th>
+                                <th>Usage Type</th>
+                                <th>Resident Country</th>
+                                <th>Visa Country</th>
+                                <th>No. of People</th>
+                                <th>Purpose of Travel</th>
+                                <th>SPOC Details</th>
+                                <th>Case Handled By</th>
+                                <th>Passenger Details</th>
+                                <th>Status</th>
+                                <?php if($type != '0'){?>
+                                <th>Amount Raised</th>
+                                <th>Payee Name</th>
+                                <th>Beneficiary Name</th>
+                                <th>Bank Account No.</th>
+                                <th>Bank IFSC</th>
+                                <th>QR Code</th>
+                                <th>Bill Summary</th>
+                                <th>Invoice File</th>
+                                <th>Miscellaneous File</th>
+                                <th>Remarks</th>
+                                <?php }?>
+                                <?php if($type == '1'){?>
+                                <th>Payment Status</th>
+                                <?php }?>
+                                <?php if($type == '3' || $type == '6'){?>
+                                <th>Pay</th>
+                                <?php }?>
+                                <?php if($type == '0'){?>
+                                <th>Payment Raise</th>
+                                <?php }?>
+                                <?php if($type == '4'){?>
+                                <th>Payment Raise</th>
+                                <?php }?>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bookings as $booking) {?>
+                            <tr style="font-size:11px;" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <td><?php echo $booking['reference_no'] . ' (' . $booking['corporate_name'] . ')' ?></td>
+                                <td><?php echo date("d M Y | H:i", strtotime($booking['booking_datetime'])); ?></td>
+                                <td><?php echo $booking['type_of_entry'] ?></td>
+                                <td><?php echo $booking['assessment_code'] ?></td>
+                                <td><?php echo $booking['usage_type'] ?></td>
+                                 <td>
+                                    <?php echo ($booking['from_country_name'] == '' || $booking['from_country_name'] == null) 
+                                        ? $booking['resident_country'] 
+                                        : $booking['from_country_name']; ?>
+                                </td>
+                                <td>
+                                    <?php echo ($booking['to_country_name'] == '' || $booking['to_country_name'] == null) 
+                                        ? $booking['visa_country'] 
+                                        : $booking['to_country_name']; ?>
+                                </td>
+                                <td><?php echo $booking['no_of_employees'] + $booking['no_of_fam_members'] ?></td>
+                                <td><?php if(!empty($booking['purposeoftravel'])){
+                                    echo $booking['purposeoftravel'];
+                                } else {
+                                    echo $booking['purpose_of_travel'];
+                                 } ?></td>
+								<td>
+                                	<?php echo $booking['spoc_name'] . " (" . $booking['spoc_contact'] . ")"; ?>
+                                </td>
+                                <td><?php echo $booking['case_handled_by'] ?></td>
+                                <td>
+                                
+                                	<?php
+                                        $oes = $booking['people'];
+                                        foreach ($oes as $oe) {
+                                            echo $oe['employee_name'] . " (" . $oe['employee_contact'] . ")<br>";
+                                        }
+                                    ?>
+                                    <?php
+                                    
+                                        foreach ($booking['family'] as $family_member) {
+                                            echo $family_member;
+                                            echo "<br>";
+                                        }
+                                    ?>
+
+                                    
+                                    
+                                </td>
+                                
+                                <td><?php 
+                                    if ($booking['status'] === '2') {
+                                        echo "Under Process";
+                                    } elseif ($booking['status'] === '3') {
+                                        echo "Pending Application";
+                                    }elseif ($booking['status'] === '4') {
+                                        echo "Validated";
+                                    }elseif ($booking['status'] === '5') {
+                                        echo "Approved<br>";
+                                        echo '<a href="' . $booking['rejection_letter'] . '" target="_blank">Download Rejection Letter</a>';
+                                    } elseif ($booking['status'] === '6') {
+                                        echo "Rejected<br>";
+                                        echo '<a href="' . $booking['rejection_letter'] . '" target="_blank">Download Rejection Letter</a>';
+                                   
+                                    } elseif ($booking['status'] === '10') {
+                                        echo "Interview Required";
+                                    }elseif ($booking['status'] === '11') {
+                                        echo "Cancelled";
+                                    } else {
+                                        echo "Unknown status";
+                                    }  
+                                    
+                            ?>
+                            </td>
+                                
+                                
+                                <?php if($type != '0'){?>
+                                <td><?php echo $booking['raised_amount'] ?></td>
+                                <td><?php echo $booking['payee_name_vendor'] ?></td>
+                                <td><?php echo $booking['beneficiary_name'] ?></td>
+                                <td><?php echo $booking['account_no'] ?></td>
+                                <td><?php echo $booking['ifsc'] ?></td>
+                                <td>
+                                    <?php if (!empty($booking['qr_code'])) { ?>
+                                        <a href="<?php echo $booking['qr_code']; ?>" target="_blank">Click to Open</a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                    
+                                    <?php if($type == '4'){ ?>
+                                        <br>
+                                        <button type="button"
+                                                class="btn btn-xs btn-primary update-rejected-file"
+                                                data-booking_id="<?php echo $booking['id']; ?>"
+                                                data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-file_type="qr_code"
+                                                data-title="Update QR Code">
+                                            Update
+                                        </button>
+                                    <?php } ?>
+                                </td>
+                                
+                                <td>
+                                    <?php if (!empty($booking['bill_summary'])) { ?>
+                                        <a href="<?php echo $booking['bill_summary']; ?>" target="_blank">Click to Open</a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                    
+                                    <?php if($type == '4'){ ?>
+                                        <br>
+                                        <button type="button"
+                                                class="btn btn-xs btn-primary update-rejected-file"
+                                                data-booking_id="<?php echo $booking['id']; ?>"
+                                                data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-file_type="bill_summary"
+                                                data-title="Update Bill Summary">
+                                            Update
+                                        </button>
+                                    <?php } ?>
+                                </td>
+                                <td>
+                                    <?php if (!empty($booking['invoice_file'])) { ?>
+                                        <a href="<?php echo $booking['invoice_file']; ?>" target="_blank">Click to Open</a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                    <?php if($type == '4'){ ?>
+                                        <br>
+                                        <button type="button"
+                                                class="btn btn-xs btn-primary update-rejected-file"
+                                                data-booking_id="<?php echo $booking['id']; ?>"
+                                                data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-file_type="invoice_file"
+                                                data-title="Update Invoice File">
+                                            Update
+                                        </button>
+                                    <?php } ?>
+                                </td>
+                                <td>
+                                    <?php if (!empty($booking['miscellaneous_file'])) { ?>
+                                        <a href="<?php echo $booking['miscellaneous_file']; ?>" target="_blank">Click to Open</a>
+                                    <?php } else { ?>
+                                        NA
+                                    <?php } ?>
+                                    <?php if($type == '4'){ ?>
+                                        <br>
+                                        <button type="button"
+                                                class="btn btn-xs btn-primary update-rejected-file"
+                                                data-booking_id="<?php echo $booking['id']; ?>"
+                                                data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-file_type="miscellaneous_file"
+                                                data-title="Update Miscellaneous File">
+                                            Update
+                                        </button>
+                                    <?php } ?>
+                                </td>
+                                <td><?php echo $booking['request_comments'] ?></td>
+                                <?php }?>
+                                <?php if($type == '3' || $type == '6'){?>
+                                <td> 
+                                    <a href="#" class="fa-trash"
+                                        data-booking_id="<?php echo $booking['id']; ?>"
+                                        data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-amount="<?php echo htmlspecialchars(isset($booking['raised_amount']) ? $booking['raised_amount'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        onclick="fetchPaymentAndOpenModal(this); return false;">
+                                        <button class="btn-flat btn-primary">Pay</button>
+                                    </a>
+                                </td>
+                                <?php }?>
+                                <?php if($type == '1'){?>
+                                <td>
+                                    <a href="#" class="fa-trash"
+                                        data-booking_id="<?php echo $booking['id']; ?>"
+                                        data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        onclick="fetchBookingIdAndOpenModal(this); return false;">
+                                        <button class="btn-flat btn-primary">Change Status</button>
+                                    </a>
+                                </td>
+                                <?php }?>
+                                <?php if($type == '0'){?>
+                                <td>
+                                    <a href="#" class="fa-trash"
+                                        data-status_booking_id="<?php echo $booking['id']; ?>"
+                                        data-booking_id="<?php echo $booking['id']; ?>" 
+                                        data-bene_name="<?php echo htmlspecialchars($booking['bank_beneficiary_name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-account_no="<?php echo htmlspecialchars($booking['bank_account_no'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-bank_ifsc="<?php echo htmlspecialchars($booking['bank_ifsc'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-qr_code="<?php echo htmlspecialchars($booking['bank_qr_code'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-vendor_name="<?php echo $booking['case_team_option']; ?>" 
+                                        data-payee_name="<?php echo $booking['internal_payee_name']; ?>"
+                                        data-application_id="<?php echo htmlspecialchars($booking['reference_no'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-bill_to_entity="<?php echo htmlspecialchars($booking['billing_entity'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-visa_charges="<?php echo htmlspecialchars(isset($booking['vendor_charges']) ? $booking['vendor_charges'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-service_charges="<?php echo htmlspecialchars(isset($booking['vendor_service_charges']) ? $booking['vendor_service_charges'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-taxes_and_fees="<?php echo htmlspecialchars(isset($booking['vendor_service_tax_charges']) ? $booking['vendor_service_tax_charges'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-total_payable="<?php echo htmlspecialchars(isset($booking['vendor_total_vendor_charges']) ? $booking['vendor_total_vendor_charges'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        onclick="fetchPaymentBookingIdAndOpenModal(this); return false;">
+                                        <button class="btn-flat btn-primary">Raise Payment</button>
+                                    </a>
+                                </td>
+                                <?php }?>
+                                <?php if($type == '4'){?>
+                                <td>
+                                    <a href="#" class="fa-trash"
+                                        data-booking_id="<?php echo $booking['id']; ?>"
+                                        data-request_id="<?php echo htmlspecialchars(isset($booking['payment_request_id']) ? $booking['payment_request_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        onclick="fetchBookingIdAndOpenModal(this); return false;">
+                                        <button class="btn-flat btn-primary">Re-Raise Payment Request</button>
+                                    </a>
+                                </td>
+                                <?php }?>
+                                <td>
+                                    <?php $l = $booking['id']; ?>
+                                    <a id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewVisaBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <?php }?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+    
+
+</div>
+
+
+<script>
+
+$(document).ready(function() {
+    if (!$.fn.DataTable) {
+        return;
+    }
+
+    if ($.fn.DataTable.isDataTable('#table_booking')) {
+        $('#table_booking').DataTable().destroy();
+    }
+    $(".js-basic-single").select2();
+    
+    $(`#search_service_period`).daterangepicker({
+        "locale": {
+            "format": "YYYY-MM-DD" 
+        },
+        "autoUpdateInput": false, 
+        "showDropdowns": true, 
+        "opens": "left",   
+        "singleDatePicker": false, 
+    });
+    
+     $('#search_service_period').on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('YYYY-MM-DD') + ' - ' + picker.endDate.format('YYYY-MM-DD'));
+    });
+
+    $('#search_service_period').on('cancel.daterangepicker', function(ev, picker) {
+        $(this).val('');  
+    });
+    
+    function initializeSelect2() {
+        $('#client').select2({
+            width: '100%',
+            dropdownParent: $('#bill_download'), // To ensure the dropdown appears within the modal
+        });
+        
+        // $('#select_type').select2({
+        //     width: '100%',
+        //     dropdownParent: $('#generate_bill_modal'), // To ensure the dropdown appears within the modal
+        // });
+        
+        // $('#select_type').select2({
+        //     width: '100%',
+        //     dropdownParent: $('#generate_bill_modal'), // To ensure the dropdown appears within the modal
+        // });
+        
+        // $('#invoice_sub_format').select2({
+        //     width: '100%',
+        //     dropdownParent: $('#generate_bill_modal'), // To ensure the dropdown appears within the modal
+        // });
+        
+        $('#filter_by').select2({
+            width: '100%',
+            dropdownParent: $('#bill_download'), // To ensure the dropdown appears within the modal
+        });
+    }
+    
+    function initializeSelect3() {
+        $('#search_admin_id').select2({
+            width: '100%',
+            dropdownParent: $('#searchmodal'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#month').select2({
+            width: '100%',
+            dropdownParent: $('#searchmodal'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#balance_client').select2({
+            width: '100%',
+            dropdownParent: $('#add_balance_edit'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#analytic_client').select2({
+            width: '100%',
+            dropdownParent: $('#billing_analytics'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#admin_id').select2({
+            width: '100%',
+            dropdownParent: $('#dashboardownload'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#status').select2({
+            width: '100%',
+            dropdownParent: $('#dashboardownload'), // To ensure the dropdown appears within the modal
+        });
+        
+        $('#payment_mode').select2({
+            width: '100%',
+            dropdownParent: $('#bill_modal_edit'), // To ensure the dropdown appears within the modal
+        });
+
+        $('#payment_for').select2({
+            width: '100%',
+            dropdownParent: $('#modalRaisePayment'),
+        });
+        
+        // $('#payee_name_select').select2({
+        //     width: '100%',
+        //     dropdownParent: $('#modalRaisePayment'),
+        // });
+    }
+  
+    $('#search_download_date').daterangepicker(
+    {
+        "singleDatePicker": false,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+    
+    $('#analytic_download_date').daterangepicker(
+    {
+        "singleDatePicker": false,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+    
+    $('.add_month_bill_id').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#remark_bill_id').val(bill_id);
+        
+    });
+    
+    
+    // Initialize Select2 when the modal is shown
+    $('#bill_download').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect2();
+    });
+    
+    $('#generate_bill_modal').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect2();
+    });
+    
+    $('#searchmodal').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    $('#dashboardownload').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    $('#add_balance_edit').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    $('#billing_analytics').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+    
+    
+    $('#bill_modal_edit').on('shown.bs.modal', function() {
+        // Re-initialize Select2 after modal is opened
+        initializeSelect3();
+    });
+
+    $('#modalRaisePayment').on('shown.bs.modal', function() {
+        initializeSelect3();
+    });
+    
+    
+   
+    $('#payment_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    
+     $('#bill_date').daterangepicker(
+    {
+        "singleDatePicker": true,
+        "timePicker": false,
+        "timePicker24Hour": true,
+        "defaultDate": new Date(),
+        locale:
+        {
+            format: 'YYYY-MM-DD'
+        },
+    });
+    // $('#table_bills').DataTable({
+    //         'paging': true,
+    //         'sort' : true,
+    //         "stateSave": true
+    //     });
+        
+        /*$('#pay_date').daterangepicker(
+				{
+					"singleDatePicker": true,
+					"timePicker": false,
+					"timePicker24Hour": true,
+					"defaultDate": new Date(),
+					locale:
+					{
+						format: 'YYYY-MM-DD'
+					},
+				});*/
+
+    	$('#table_bills').on('click', '.add_payment', function(){	
+    		//alert("here");
+	        var pi = parseInt($(this).attr('id'));
+	        //global_bill_id = pi;
+	        //alert(pi);
+	        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/billing/viewOfflineBills',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                                $('#bill_id').val();
+                                $('#bill_reference_no').val('');
+                                $('#bill_amount').val('');
+                                $('#payment_amount').val('');
+                                $('#payment_reference_no').val('');
+                                $('#payment_mode').val('');
+                                $('#tds_amount').val('');
+
+                                var Bill = data.response.Bill;
+                                // console.log(Bill);
+                                $('#payment_bill_id').val(Bill[0].id);
+                                // $('#tds_amount').val(Bill[0].payment_tds);
+                                $('#payment_bill_reference_no').val(Bill[0].tax_invoice_id);
+                                $('#bill_amount').val(Bill[0].bill_amount);
+                                //alert($('#bill_amount').val());
+                                $('#payment_amount').attr("max",$('#bill_amount').val()); 
+                                
+                                // if (parseFloat(Bill[0].payment_tds) > 0 || Bill[0].status == 3) {
+                                //     $('#tds_amount').prop('readonly', true); 
+                                // } else {
+                                //     $('#tds_amount').prop('readonly', false);
+                                // }
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+    
+        $('#table_bills').on('click', '.view_payment', function(){	
+    		var pi = parseInt($(this).attr('id'));
+	        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			var fun = (function(at, pi){
+            jQuery.ajax({
+                        url: '/api/billing/getallpaymentDetails',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: pi
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                               var payments = data.response.Bill;
+                                var paymentHtml = '';
+                
+                                
+                                $('#payment-details-body').html('');
+                
+                                
+                                payments.forEach(function(payment,index) {
+                                    
+                                    var paymentDate = new Date(payment.payment_date); 
+                                    
+                                    var day = ("0" + paymentDate.getDate()).slice(-2);  
+                                    var month = ("0" + (paymentDate.getMonth() + 1)).slice(-2); 
+                                    var year = paymentDate.getFullYear();
+                                    var formattedDate = day + '/' + month + '/' + year;
+                                    
+                                    var createdDate = new Date(payment.created); 
+                                    
+                                    var day1 = ("0" + createdDate.getDate()).slice(-2);  
+                                    var month1 = ("0" + (createdDate.getMonth() + 1)).slice(-2); 
+                                    var year1 = createdDate.getFullYear();
+                                    var formattedCreatedDate = day1 + '/' + month1 + '/' + year1;
+                                    
+                                    paymentHtml += `
+                                        <tr>
+                                            <td>${index+1}</td>
+                                            <td>${payment.payment_reference_no}</td>
+                                            <td>${formattedDate}</td>
+                                            <td>${payment.payment_amount_received}</td>
+                                            <td>${payment.payment_tds}</td>
+                                            <td><a href="${payment.payment_receipt}" target="_blank">Download Receipt</a></td>
+                                            <td>${payment.payment_added_name} <br><small> || ${formattedCreatedDate}</small></td>
+                                        </tr>
+                                    `;
+                                });
+                
+                                // Insert the payment details into the modal table body
+                                $('#payment-details-body').html(paymentHtml);
+                               
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        });
+        fun(at, pi);
+    });
+      
+});
+
+</script>
+<script>
+	
+	//Edit SPOC
+	$('.edit_spoc_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#verify_bill_id').val(bill_id);
+        
+    });
+    
+    $('.edit_reminder_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#reminder_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#reminder_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#reminder_email_id').val(email_id);
+        
+        
+                    jQuery.ajax({
+                        url: '/api/billing/viewReminder',
+                        type: 'post',
+                        data: {
+                            bill_id: bill_id,
+                            type :1
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            if (data.success == '1') {
+                                var Bill = data.response;
+                                var $tbody = $('#reminderTable tbody');
+                                $tbody.empty(); // Clear previous rows
+                            
+                                if (Bill.length === 0) {
+                                    $tbody.append(`
+                                        <tr>
+                                            <td colspan="4" class="text-center">No result found</td>
+                                        </tr>
+                                    `);
+                                } else {
+                                    Bill.forEach(function(item, index) {
+                                        let formattedDateTime = '';
+                                        if (item.created) {
+                                            const date = new Date(item.created);
+                                            formattedDateTime = date.toLocaleString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: false
+                                            });
+                                        }
+                            
+                                        var row = `
+                                            <tr>
+                                                <td>${index + 1}</td>
+                                                <td>${item.username}</td>
+                                                <td>${formattedDateTime}</td>
+                                                <td>${item.remark}</td>
+                                            </tr>
+                                        `;
+                                        $tbody.append(row);
+                                    });
+                                }
+                            } else {
+                                $('#reminderTable tbody').html(`
+                                    <tr>
+                                        <td colspan="4" class="text-center">No result found</td>
+                                    </tr>
+                                `);
+                            }
+
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        
+    });
+    
+    $('.sent_client_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#sent_client_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#sent_client_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#sent_client_email_id').val(email_id);
+        
+    });
+    
+    $('.rejectbilling').click(function(){
+        
+        var bill_id = parseInt($(this).attr('id'));
+        $('#reject_bill_id').val(bill_id);
+        
+        
+        var bill_reference = $(this).data('id');
+        $('#reject_bill_ref').val(bill_reference);
+        
+        // alert(bill_id)
+        
+    });
+    
+    $('.rejectedbilling').click(function(){
+        
+        var bill_id = parseInt($(this).attr('id'));
+        $('#rejected_bill_id').val(bill_id);
+        
+        
+        var bill_reference = $(this).data('id');
+        $('#rejected_bill_ref').val(bill_reference);
+        
+        // alert(bill_id)
+        
+    });
+    
+    $('.payment_full_reminder_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#payment_full_reminder_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#payment_full_reminder_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#payment_full_reminder_email_id').val(email_id);
+        
+        jQuery.ajax({
+                        url: '/api/billing/viewReminder',
+                        type: 'post',
+                        data: {
+                            bill_id: bill_id,
+                            type :3
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            if (data.success == '1') {
+                                var Bill = data.response;
+                                var $tbody = $('#paymentreminderTable tbody');
+                                $tbody.empty(); // Clear previous rows
+                            
+                                if (Bill.length === 0) {
+                                    $tbody.append(`
+                                        <tr>
+                                            <td colspan="4" class="text-center">No result found</td>
+                                        </tr>
+                                    `);
+                                } else {
+                                    Bill.forEach(function(item, index) {
+                                        let formattedDateTime = '';
+                                        if (item.created) {
+                                            const date = new Date(item.created);
+                                            formattedDateTime = date.toLocaleString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: false
+                                            });
+                                        }
+                            
+                                        var row = `
+                                            <tr>
+                                                <td>${index + 1}</td>
+                                                <td>${item.username}</td>
+                                                <td>${formattedDateTime}</td>
+                                                <td>${item.remark}</td>
+                                            </tr>
+                                        `;
+                                        $tbody.append(row);
+                                    });
+                                }
+                            } else {
+                                $('#paymentreminderTable tbody').html(`
+                                    <tr>
+                                        <td colspan="4" class="text-center">No result found</td>
+                                    </tr>
+                                `);
+                            }
+
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        
+    });
+    
+    $('.payment_partial_reminder_button').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#payment_partial_reminder_bill_id').val(bill_id);
+        
+        var admin_id = $(this).data('admin_id');
+        $('#payment_partial_reminder_admin_id').val(admin_id);
+        
+        var email_id = $(this).data('email_id');
+        $('#payment_partial_reminder_email_id').val(email_id);
+        
+        jQuery.ajax({
+                        url: '/api/billing/viewReminder',
+                        type: 'post',
+                        data: {
+                            bill_id: bill_id,
+                            type :2
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data);
+                            if (data.success == '1') {
+                                var Bill = data.response;
+                                var $tbody = $('#partailreminderTable tbody');
+                                $tbody.empty(); // Clear previous rows
+                            
+                                if (Bill.length === 0) {
+                                    $tbody.append(`
+                                        <tr>
+                                            <td colspan="4" class="text-center">No result found</td>
+                                        </tr>
+                                    `);
+                                } else {
+                                    Bill.forEach(function(item, index) {
+                                        let formattedDateTime = '';
+                                        if (item.created) {
+                                            const date = new Date(item.created);
+                                            formattedDateTime = date.toLocaleString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: false
+                                            });
+                                        }
+                            
+                                        var row = `
+                                            <tr>
+                                                <td>${index + 1}</td>
+                                                <td>${item.username}</td>
+                                                <td>${formattedDateTime}</td>
+                                                <td>${item.remark}</td>
+                                            </tr>
+                                        `;
+                                        $tbody.append(row);
+                                    });
+                                }
+                            } else {
+                                $('#partailreminderTable tbody').html(`
+                                    <tr>
+                                        <td colspan="4" class="text-center">No result found</td>
+                                    </tr>
+                                `);
+                            }
+
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+        
+    });
+    
+    $('.upload_dsc').click(function(){
+        var bill_id = parseInt($(this).attr('id'));
+        $('#dsc_bill_id').val(bill_id);
+        
+    });
+    
+    $('.generate_bill_button').click(function(){
+        var generate_bill_id = parseInt($(this).attr('id'));
+        $('#generate_bill_id').val(generate_bill_id);
+        // console.log(generate_bill_id);
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+	        
+			
+                    jQuery.ajax({
+                        url: '/api/billing/viewOfflineBills',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            bill_id: generate_bill_id
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            // console.log(data);
+                            if(data.success == '0')
+                            {
+                                alert('No such Bill found. Please select another');
+                            }
+                            else
+                            {
+                                var Bill = data.response.Bill;
+                                $('#billing_entity').val(Bill[0].entity_name);
+                                $('#bill_reference_text').text(Bill[0].bill_reference_no);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        }
+                    });
+			
+    });
+    
+    
+    
+    $('.preview_bill').click(function(e){
+        e.preventDefault();
+    
+        var bill_copy = $('#bill_copy').val();
+        var bill_date = $('#bill_date').val();
+        var billing_entity = $('#billing_entity').val();
+        var bill_reference_no = $('#bill_reference_no').val();
+        var generate_bill_id = $('#generate_bill_id').val();
+        var invoice_sub_format = $('#invoice_sub_format').val();
+        var select_type = $('#select_type').val();
+        var invoice_format = $('#invoice_format').val();
+    
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+        var action = 'no';
+    
+        previewsubmitfunciton(
+            at,
+            bill_copy,
+            bill_date,
+            billing_entity,
+            bill_reference_no,
+            generate_bill_id,
+            action,
+            invoice_sub_format,
+            select_type,
+            invoice_format
+        );
+    });
+    
+    // function previewsubmitfunciton(at,bill_copy,bill_date,billing_entity,bill_reference_no,generate_bill_id,action){
+        
+    //     console.log(bill_reference_no);
+      
+    //                 jQuery.ajax({
+    //                     url: '/api/billing/paymentGenerateBill',
+    //                     type: 'post',
+    //                     data: {
+    //                         access_token: at,
+    //                         generate_bill_id: generate_bill_id,
+    //                         bill_reference_no: bill_reference_no,
+    //                         bill_date: bill_date,
+    //                         bill_copy: bill_copy,
+    //                         user: 'Taxivaxi',
+    //                         action : action,
+    //                         invoice_sub_format : invoice_sub_format,
+    //                         select_type : select_type,
+    //                         invoice_format : invoice_format
+    //                     },
+    //                     dataType: 'json',
+    //                     success: function (data) {
+    //                         //  alert(JSON.stringify(data))
+    //                         console.log(data);
+    //                         $('#generate_bill_modal').modal('hide');
+    //                         if(data.success == '0')
+    //                         {
+    //                             // var previewHtml = data.preview_html;
+                
+    //                             // $('#previewModal .modal-body').html(previewHtml);
+                
+    //                             // $('#previewModal').modal('show');
+                                
+                                
+    //                         }
+    //                         else
+    //                         {
+    //                             // location.reload();
+    //                             // alert(data.message);
+    //                         }
+    //                     },
+    //                     error: function(data)
+    //                     {
+    //                     }
+    //                 });
+    // }
+    
+    let isProcessing = false;
+
+    function previewsubmitfunciton(
+            at,
+            bill_copy,
+            bill_date,
+            billing_entity,
+            bill_reference_no,
+            generate_bill_id,
+            action,
+            invoice_sub_format,
+            select_type,
+            invoice_format
+        ){
+        if(isProcessing) return;
+        isProcessing = true;
+    
+        console.log(bill_reference_no);
+    
+        $.ajax({
+            url: '/api/billing/paymentGenerateBill',
+            type: 'post',
+            data: {
+                access_token: at,
+                generate_bill_id: generate_bill_id,
+                bill_reference_no: bill_reference_no,
+                bill_date: bill_date,
+                bill_copy: bill_copy,
+                user: 'Taxivaxi',
+                action : action,
+                invoice_sub_format : invoice_sub_format,
+                select_type : select_type,
+                invoice_format : invoice_format
+            },
+            dataType: 'json',
+            success: function (data) {
+                console.log(data);
+    
+                $('#generate_bill_modal').modal('hide');
+    
+                isProcessing = false;
+            },
+            error: function(){
+                isProcessing = false;
+            }
+        });
+    }
+        
+    
+    $('#confirm_generate').click(function(){
+        
+         
+        var bill_copy = $('#bill_copy').val();
+        var bill_date = $('#bill_date').val();
+        var billing_entity = $('#billing_entity').val();
+        var bill_reference_no = $('#bill_reference_no').val();
+        var generate_bill_id = $('#generate_bill_id').val();
+        
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var action = 'yes' ;
+        
+        previewsubmitfunciton(at,bill_copy,bill_date,billing_entity,bill_reference_no,generate_bill_id,action);
+        
+        $('#previewModal').modal('hide');
+	       
+	});
+	
+	
+	$("#search_admin_id").change(function()
+    {
+        var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+        var admin_id = $('#search_admin_id').val();
+        
+        var email_ids = $("#search_admin_id option:selected").data("email_ids");
+        // console.log(admin_id);
+        
+        
+        if(admin_id)
+        {
+            getBillingEntities(at, admin_id);
+        }
+    });
+    
+    var getBillingEntities = (function(at, admin_id)
+    {
+        // alert("ajax call");
+        jQuery.ajax(
+            {
+                url: '<?php echo API_BASE_URL; ?>' + 'getAllBillingEntities',
+                type: 'post',
+                data:
+                {
+                    access_token: at,
+                    admin_id : admin_id
+                },
+                dataType: 'json',
+                success: function (data)
+                {
+                    if(data.success == '0')
+                    {
+                        $('#search_billing_entity')
+                        .find('option')
+                        .remove();
+
+                        alert('No Billing Entity found. Please add one.');
+                    }
+                    else
+                    {
+                        // alert("success");
+                        $('#search_billing_entity')
+                        .find('option')
+                        .remove();
+
+                        var entities = data.response.BillingEntities;
+                        var len = entities.length;
+                        
+
+                        $('#search_billing_entity')
+                        .append($("<option></option>")
+                            .attr("value","")
+                            .text("--Select Entity--"));
+                        
+                        // console.log(len);
+
+                        if(len>0)
+                        {
+                            for(var i=0; i<len; i++)
+                            {
+                                $('#search_billing_entity')
+                                .append($("<option></option>")
+                                    .attr("value",entities[i]['id'])
+                                    .text(entities[i]['entity_name'] + ' - ' + entities[i]['billing_state_id'] ));
+                            }
+                        }
+
+                    }
+                },
+                error: function(data)
+                {
+                }
+            });
+    });
+    
+   
+    
+</script>
+
+<script>
+$(document).ready(function () {
+    $('#submitBalance').on('click', function () {
+        let clientId = $('#balance_client').val();
+        let amount = $('#balance_amount').val();
+
+        if (!clientId || !amount) {
+            alert("Please fill in all required fields.");
+            return;
+        }
+        
+        $.ajax({
+            url: '<?php echo API_BILLING_URL; ?>' + 'addopeningbalance', // Replace with your actual API endpoint
+            method: 'POST',
+            data: {
+                client_id: clientId,
+                amount: amount
+            },
+            success: function (response) {
+                try {
+                    if (response.success == 1) {
+                        // alert(response.message);
+                        $('#add_balance_edit').modal('hide');
+                        location.reload(); // or update UI accordingly
+                    } else {
+                        alert("Error: " + res.error);
+                    }
+                } catch (e) {
+                    alert(response.error);
+                }
+            },
+            error: function () {
+                alert("Failed to call API.");
+            }
+        });
+    });
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    
+    function setVendorBankDetailsFromOption() {
+
+    var selectedOption = $('#payee_name_select option:selected');
+
+    var beneName  = $.trim(selectedOption.data('bene_name') || '');
+    var accountNo = $.trim(selectedOption.data('account_no') || '');
+    var bankIfsc  = $.trim(selectedOption.data('bank_ifsc') || '');
+    var qrCode    = $.trim(selectedOption.data('qr_code') || '');
+
+    $('#beneficiary_name').val(beneName);
+    $('#account_no').val(accountNo);
+    $('#bank_ifsc').val(bankIfsc);
+    $('#old_qr_code').val(qrCode);
+    $('#qr_code_file').val('');
+
+    if (qrCode !== '') {
+        $('#qr_code_preview_box').show();
+        $('#qr_code_preview').attr('src', qrCode);
+        $('#qr_code_link').attr('href', qrCode);
+    } else {
+        $('#qr_code_preview_box').hide();
+        $('#qr_code_preview').attr('src', '');
+        $('#qr_code_link').attr('href', '#');
+    }
+}
+
+$(document).on('change', '#payee_name_select', function () {
+    setVendorBankDetailsFromOption();
+});
+
+    // BEFORE (your code) — no scroll config:
+    // $('#table_bills').DataTable({
+    //     'paging': true,
+    //     'sort' : true,
+    //     "stateSave": true
+    // });
+
+    // AFTER — add scrollX: true  ← only change needed in JS
+    $('#table_booking').DataTable({
+        'paging'    : true,
+        'ordering'  : true,
+        'stateSave' : true,
+        'scrollX'   : true,       // ← FIX: enables horizontal scroll
+        'scrollCollapse': true,   // ← collapses scroll area when not needed
+        "autoWidth" : false,      // ← prevents DataTable from calculating wrong widths
+        'pageLength' : 25,
+        'order' : [[1, 'desc']]
+    });
+
+});
+
+
+$(document).on('click', '.rejectedbilling', function(e) {
+    e.preventDefault();
+
+    var id       = $(this).attr('id');
+    var status   = $(this).data('status'); // 1 = Approve, 2 = Cancel
+    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>' ;
+
+    $.ajax({
+        url: '<?php echo API_BILLING_URL; ?>' + 'rejectedbilling', 
+        type: 'POST',
+        data: {
+            id       : id,
+            status   : status,
+            access_token :at
+        },
+        success: function(response) {
+            var res = typeof response === 'string' ? JSON.parse(response) : response;
+            if (res.status) {
+                var msg = (status == 1) ? 'Rejection Approved Successfully' : 'Rejection Cancelled Successfully';
+                document.cookie = "success=" + msg + "; path=/";
+            } else {
+                var msg = res.message || 'Something went wrong';
+                document.cookie = "fail=" + msg + "; path=/";
+            }
+            location.reload();
+        },
+        error: function() {
+            document.cookie = "fail=Ajax request failed; path=/";
+            location.reload();
+        }
+    });
+});
+
+$(document).on('input', '.payment-total-input', function() {
+    var visaCharges = parseFloat($('#payment_visa_charges').val()) || 0;
+    var serviceCharges = parseFloat($('#payment_service_charges').val()) || 0;
+    var taxesAndFees = parseFloat($('#payment_taxes_and_fees').val()) || 0;
+    var totalPayable = visaCharges + serviceCharges + taxesAndFees;
+    $('#payment_total_payable').val(totalPayable.toFixed(2));
+});
+
+     // Hide booking initially
+    $('#booking_section').hide();
+    $('#invoice_sub_section').hide();
+
+    $('#invoice_format').change(function () {
+        let value = $(this).val();
+    
+        // Show / Hide booking section
+        if (value === 'booking' || value === 'service') {
+            $('#booking_section').show();
+            $('#invoice_sub_section').show();
+            
+        } else{
+            $('#booking_section').hide();
+            $('#invoice_sub_section').hide();
+        }
+        $('#select_type').val('').change();
+        $('#invoice_sub_format').val('').change();
+    
+        $('#select_type').trigger('change');
+    });
+    
+
+    
+    function updateSubFormat(type) {
+
+        let options = '<option value="" disabled selected>-- Select --</option>';
+    
+        if (type === 'hotel') {
+            options += '<option value="normal">Normal</option>';
+            options += '<option value="hotel">Hotel - Booking | Passenger | Dates | Hotel Name</option>';
+        } 
+        else if (type === 'flight') {
+            options += '<option value="normal">Normal</option>';
+            options += '<option value="flight">Flight - Invoice | Ticket | Passenger | Event | Sector | Flight</option>';
+        } 
+        else if (type === 'taxi') {
+            options += '<option value="normal">Normal</option>';
+            options += '<option value="taxi">Taxi - Booking | Passenger | City | Date</option>';
+        } 
+        else if (type === 'bus') {
+            options += '<option value="normal">Normal</option>';
+        } 
+        else if (type === 'train') {
+            options += '<option value="normal">Normal</option>';
+        }else if (type === 'all') {
+            options += '<option value="normal">Normal</option>';
+            options += '<option value="as_per_service">As Per Service</option>';
+        }  
+        else {
+            // For others (train, bus, etc.)
+            options += '<option value="normal">Normal</option>';
+            options += '<option value="as_per_services">As Per Services</option>';
+            options += '<option value="taxi">Taxi</option>';
+            options += '<option value="hotel">Hotel</option>';
+            options += '<option value="flight">Flight</option>';
+        }
+    
+        $('#invoice_sub_format').html(options);
+        
+        $('#invoice_sub_format').val('').change();
+    }
+
+    // On change
+    $('#select_type').change(function () {
+        let type = $(this).val();
+        updateSubFormat(type);
+    });
+
+    let initialType = $('#select_type').val();
+    if (initialType) {
+        updateSubFormat(initialType);
+    }
+    
+    
+</script>
+
+<script>
+function fetchBookingIdAndOpenModal(trigger) {
+    var data = $(trigger).data();
+    $('#invoice_booking_id').val(data.booking_id || '');
+    $('#change_payment_request_id').val(data.request_id || '');
+    $('#modalChangePaymentSatus').modal('show');
+}
+function fetchPaymentAndOpenModal(trigger) {
+    var data = $(trigger).data();
+    $('#pay_request_booking_id').val(data.booking_id || '');
+    $('#pay_request_id').val(data.request_id || '');
+    $('#payment_amount').val(data.amount || '');
+    $('#payment_date').val('');
+    $('#payment_voucher').val('');
+    $('#comment').val('');
+    $('#modalChangePaymentRequestSatus').modal('show');
+}
+
+
+function fetchPaymentBookingIdAndOpenModal(trigger) {
+
+    var data = $(trigger).data();
+
+    $('#raise_payment_booking_id').val(data.booking_id || '');
+    $('#payment_application_id').val(data.application_id || '');
+    $('#payment_bill_to_entity').val(data.bill_to_entity || '');
+
+    $('#payment_visa_charges').val(data.visa_charges || '');
+    $('#payment_service_charges').val(data.service_charges || '');
+    $('#payment_taxes_and_fees').val(data.taxes_and_fees || '');
+    $('#payment_total_payable').val(data.total_payable || '');
+
+    var payeeName  = $.trim(data.payee_name || '');
+    var vendorName = $.trim(data.vendor_name || '');
+
+    // reset
+    $('#payee_name_input').hide();
+    $('#payee_name_select').hide();
+    $('#payee_name_select').next('.select2-container').hide();
+
+    if (payeeName !== '') {
+
+        // other payee already saved
+        $('#payment_for').val('others').trigger('change');
+
+        setTimeout(function () {
+            $('#payee_name_input')
+                .show()
+                .val(payeeName);
+        }, 100);
+
+    } else if (vendorName !== '') {
+
+        $('#payment_for').val('Vendor').trigger('change');
+    
+        setTimeout(function () {
+    
+            $('#payee_name_select')
+                .val(vendorName)
+                .trigger('change');
+    
+            setVendorBankDetailsFromOption();
+    
+        }, 100);
+    
+    }
+        
+    var beneName  = $.trim(data.bene_name || '');
+    var accountNo = $.trim(data.account_no || '');
+    
+    var bankIfsc  = $.trim(data.bank_ifsc || '');
+    var qrCode    = $.trim(data.qr_code || '');
+    
+    $('#beneficiary_name').val(beneName);
+    $('#account_no').val(accountNo);
+    $('#bank_ifsc').val(bankIfsc);
+    $('#old_qr_code').val(qrCode);
+    $('#qr_code_file').val('');
+    
+    if (qrCode !== '') {
+        $('#qr_code_preview_box').show();
+        $('#qr_code_preview').attr('src', qrCode);
+        $('#qr_code_link').attr('href', qrCode);
+    } else {
+        $('#qr_code_preview_box').hide();
+        $('#qr_code_preview').attr('src', '');
+        $('#qr_code_link').attr('href', '#');
+    }
+
+    $('#modalRaisePayment').modal('show');
+}
+
+// function fetchPaymentBookingIdAndOpenModal(trigger) {
+//     var data = $(trigger).data();
+    
+//     $('#raise_payment_booking_id').val(data.booking_id || '');
+//     $('#payment_application_id').val(data.application_id || '');
+//     $('#payment_bill_to_entity').val(data.bill_to_entity || '');
+//     $('#payment_visa_charges').val(data.visa_charges || '');
+//     $('#payment_service_charges').val(data.service_charges || '');
+//     $('#payment_taxes_and_fees').val(data.taxes_and_fees || '');
+//     $('#payment_total_payable').val(data.total_payable || '');
+//     $('#payee_name_input').val(data.payee_name || '');
+//     $('#payment_payee_name').val('');
+//     $('#payment_request_comments').val('');
+//     $('#payment_bill_summary').val('');
+//     $('#payment_invoice_files').val('');
+//     $('#payment_miscellaneous_files').val('');
+//     $('#payment_for').val('').trigger('change');
+//     $('#modalRaisePayment').modal('show');
+    
+//     alert(data.payee_name);
+    
+//     $('#payee_name_select')
+//     .val(data.vendor_name)
+//     .trigger('change');
+// }
+
+$(document).on('change', '#payment_status', function () {
+
+    var status = $(this).val();
+
+    if (status == '4') {
+        $('#rejection_comment_row').show();
+        $('#rejection_comment').prop('required', true);
+    } else {
+        $('#rejection_comment_row').hide();
+        $('#rejection_comment').prop('required', false);
+        $('#rejection_comment').val('');
+    }
+
+});
+
+$(document).on('change', '#payment_for', function () {
+
+    var paymentFor = $(this).val();
+
+    // hide vendor select + select2 UI
+    $('#payee_name_select')
+        .val('')
+        .prop('required', false)
+        .prop('disabled', true)
+        .hide()
+        .trigger('change');
+
+    $('#payee_name_select').next('.select2-container').hide();
+
+    // hide input
+    $('#payee_name_input')
+        .val('')
+        .prop('required', false)
+        .prop('disabled', true)
+        .hide();
+
+    if (paymentFor == 'Vendor') {
+
+        $('#payee_name_select')
+            .prop('required', true)
+            .prop('disabled', false)
+            .show();
+
+        $('#payee_name_select').next('.select2-container').show();
+
+    } else if (paymentFor != '') {
+
+        $('#payee_name_input')
+            .prop('required', true)
+            .prop('disabled', false)
+            .show();
+    }
+
+});
+
+$(document).on('click', '.update-rejected-file', function () {
+    var data = $(this).data();
+
+    $('#update_file_booking_id').val(data.booking_id || '');
+    $('#update_file_payment_request_id').val(data.request_id || '');
+    $('#update_file_type').val(data.file_type || '');
+    $('#update_file').val('');
+
+    $('#update_file_modal_title').text(data.title || 'Update File');
+
+    $('#updateRejectedFileModal').modal('show');
+});
+
+$('#update_rejected_file_form').on('submit', function (e) {
+    e.preventDefault();
+
+    var formData = new FormData(this);
+
+    $.ajax({
+        url: '<?php echo API_VISA_MISC_URL; ?>updateVisaPaymentRejectedFile',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        dataType: 'json',
+        success: function (response) {
+            console.log(response);
+            if (response.success == '1' || response.status == true) {
+                alert('File updated successfully');
+                $('#updateRejectedFileModal').modal('hide');
+                location.reload();
+            } else {
+                alert(response.message || 'File update failed');
+            }
+        },
+        error: function () {
+            alert('Ajax request failed');
+        }
+    });
+});
+
+
+
+
+</script>

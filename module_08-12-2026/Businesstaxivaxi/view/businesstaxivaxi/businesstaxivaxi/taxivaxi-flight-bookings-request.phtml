@@ -1,0 +1,777 @@
+<?php if (isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if (isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+    <div class="alert alert-success alert-dismissable" id="status_change_success" style="display:none">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        Status Change Successfully.
+    </div>
+
+    <div class="alert alert-danger alert-dismissable" id="status_change_error" style="display:none">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        Status Not Change.
+    </div>
+
+<?php
+$requestData = json_decode($this->response, true);
+
+$requests = array();
+if (isset($requestData['data'])) {
+    $requests = $requestData['data'];
+}
+
+$spocData = json_decode($this->spocs, true);
+if (isset($spocData['response'])) {
+  $spocCount = count($spocData['response']['Employees']);
+} else {
+  $spocCount = 0;
+}
+?>
+
+<style>
+    #emailModal .modal-body {
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+</style>
+
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:16px;">All Booking Request</div>
+    <br>
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Email From</th>
+                                <th>Email Content</th>
+                                <th>Trip Type</th>
+                                <th>Seat Type</th>
+                                <th>From City</th>
+                                <th>To City</th>
+                                <th>Departure Date</th>
+                                <th>Return Date</th>
+                                <th>No. of Seats</th>
+                                <th>Status</th>
+                                <th>Search Flight</th>
+                                <th>Book Flight</th>
+                                <th>Change Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($requests as $request) { ?>
+                                <tr style="font-size:11px;" class="my_row" >
+
+                                    <td><?php echo $request['id'] ?></td>
+
+                                    <td><?php echo $request['from_email'] ?></td>
+
+                                    <td>
+                                        <!-- <?php 
+                                        $email_content = strip_tags($request['email_content']);
+                                        $truncated_content = substr($email_content, 0, 30); 
+                                        ?> -->
+                                        <a href="javascript:void(0);" class="show-more-modal" data-content="<?php echo htmlspecialchars($email_content); ?>"> View Email Content</a>
+                                        <!-- <span class="email-preview"><?php echo substr($request['email_content'], 0, 30); ?></span>
+                                        <?php if (strlen($email_content) > 30): ?>
+                                            <a href="javascript:void(0);" class="show-more-modal" data-content="<?php echo htmlspecialchars($email_content); ?>"> Show More</a>
+                                        <?php endif; ?> -->
+                                    </td>
+
+
+                                    <td><?php echo $request['trip_type'] ?></td>
+
+                                    <td><?php echo $request['seat_type'] ?></td>
+
+                                    <td><?php echo empty($request['from_city']) ? 'NA' : $request['from_city'] ?></td>
+
+                                    <td><?php echo empty($request['to_city']) ? 'NA' : $request['to_city'] ?></td>
+
+                                    <td><?php echo ($request['departure_date'] == '0000-00-00') ? 'NA' : date("d M Y", strtotime($request['departure_date'])) ?></td>
+
+                                    <td><?php echo ($request['return_date'] == '0000-00-00') ? 'NA' : date("d M Y", strtotime($request['return_date'])) ?></td>
+
+                                    <td><?php echo $request['no_of_seats'] ?></td>
+
+                                    <td><?php echo $request['status'] ?></td>
+
+                                    <td>
+                                    <a href="#" data-toggle="modal" data-target="#modalSearchFlight" data-request_id="<?php echo $request['id'] ?>" data-from_email="<?php echo $request['from_email'] ?>" data-from_city="<?php echo $request['from_city'] ?>" data-to_city="<?php echo $request['to_city'] ?>" data-departure_date="<?php echo $request['departure_date'] ?>" data-return_date="<?php echo $request['return_date'] ?>" data-trip_type="<?php echo $request['trip_type'] ?>" data-seat_type="<?php echo $request['seat_type'] ?>" data-no_of_seats="<?php echo $request['no_of_seats'] ?>">
+                                        <button class="btn btn-primary" > Search </button>
+                                    </a>
+                                    </td>
+
+                                    <td>
+                                      <a href="#" data-toggle="modal" data-target="#addFlightBookingModal" data-request_id="<?php echo $request['id'] ?>" data-seat_type="<?php echo $request['seat_type'] ?>" data-is_return="<?php echo $request['is_return'] ?>" data-departure_time="<?php echo $request['departure_time'] ?>" data-from_city="<?php echo $request['from_city'] ?>" data-to_city="<?php echo $request['to_city'] ?>" data-no_of_seats="<?php echo $request['no_of_seats'] ?>" data-from_email="<?php echo $request['from_email'] ?>">
+                                        <button class="btn btn-primary" > Book Flight </button>
+                                      </a>
+                                    </td>
+                                    
+                                    <td>
+                                       <a href="#" data-toggle="modal" data-target="#modalChangeStatus" data-request_id="<?php echo $request['id'] ?>"  >
+                                        <button class="btn btn-primary" > Change Status </button>
+                                       </a>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalSearchFlight">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Search Flight</h4>
+            </div>
+            <form id="search_form" action="" method="POST" onsubmit="submitSearchForm(event, this)">
+                <input class="form-control" type="hidden" name="request_type" id="request_type" value="search">
+                <input class="form-control" type="hidden" name="request_id" id="request_id" value="">
+               
+                <input type="hidden" name="no_of_seats" id="no_of_seats" value="">
+                <input type="hidden" name="PassengerCodeADT" id="PassengerCodeADT" value="">
+                <input type="hidden" name="PassengerCodeINF" id="PassengerCodeINF" value="0">
+                <input type="hidden" name="PassengerCodeCNN" id="PassengerCodeCNN" value="0">
+                <input type="hidden" name="markup_details" id="markup_details" value="">
+                <input type="hidden" name="flight_type" id="flight_type" value="">
+                
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th> Trip Type*</th>
+                            <td>
+                                <select id="booktype" name="bookingType" class="form-control js-basic-single booktype"
+                                    style="width: 100%">
+                                    <option value="oneway">One Way</option>
+                                    <option value="Return">Round Trip</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Select Class*</th>
+                            <td>
+                            <select name="seat_type" id="seat_type" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                <option value="Economy">Economy</option>
+                                <option value="Premium Economy">Premium Economy</option>
+                                <option value="Business">Business</option>
+                              </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> From*</th>
+                            <td>
+                            <input type="text" class="form-control" id="from_city1" name="from_city" placeholder="From" required />
+                            <div id="airport_options" class="airport_options" style="width: 54.1%;"></div>
+                            <input class="form-control" type="hidden" id="from_airport_country1" name="from_airport_country" />
+                        </td>
+                        </tr>
+
+                        <tr>
+                            <th> To*</th>
+                            <td>
+                                <input class="form-control" type="text" id="to_city1" name="to_city" placeholder="To"
+                                    required="true" />
+                                    <input class="form-control" type="hidden" id="to_airport_country1" name="to_airport_country" />
+                                <div id="to_airport_options" class="to_airport_options" style="width: 54.1%;"></div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Departure Date*</th>
+                            <td>
+                                <input class="form-control" type="date" id="departure_date" name="departure_date"
+                                    value="<?php echo date('Y-m-d'); ?>" />
+                            </td>
+                        </tr>
+
+                        <tr id="return_date_tr" style="display:none">
+                            <th> Return Date*</th>
+                            <td>
+                                <input class="form-control" type="date" id="returnDate" name="return_date" value="<?php echo date('Y-m-d'); ?>" />
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> No. Of Seats*</th>
+                            <td>
+                                <input class="form-control seats" type="number" id="no_of_seats" name="no_of_seats" placeholder="No Of Seats" required />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th id="spoc_email_label"> Email To*</th>
+                            <td>
+                                <input type="text" class="form-control js-basic-single" name="email" id="email" required>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Search Flight</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalChangeStatus">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status" id="modalChangeStatusHeader"></h4>
+            </div>
+            <form id="change_status_form" action="" method="POST">
+                    <input class="form-control" type="hidden" name="req_id" id="req_id" value="">
+                               
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th> Select Status*</th>
+                            <td>
+                                <select id="status" name="status" class="form-control js-basic-single"
+                                    style="width: 100%">
+                                    <option value="New">New</option>
+                                    <option value="Search">Search</option>
+                                    <option value="Options Send to Approver">Options Send to Approver</option>
+                                    <option value="Booking Created">Booking Created</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="addFlightBookingModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status">Book Flight</h4>
+            </div>
+            <form id="book_form" action="" method="POST" onsubmit="submitBookForm(event, this)">
+                <input class="form-control" type="hidden" name="request_type" id="request_type" value="book">
+                <input class="form-control" type="hidden" name="request_id" id="request_id" value="">
+               
+                <input type="hidden" name="no_of_seats" id="no_of_seats" value="">
+                <input type="hidden" name="PassengerCodeADT" id="PassengerCodeADT" value="">
+                <input type="hidden" name="PassengerCodeINF" id="PassengerCodeINF" value="0">
+                <input type="hidden" name="PassengerCodeCNN" id="PassengerCodeCNN" value="0">
+                <input type="hidden" name="markup_details" id="markup_details" value="">
+                <input type="hidden" name="flight_type" id="flight_type" value="">
+                
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th> Trip Type*</th>
+                            <td>
+                                <select id="trip_type" name="bookingType" class="form-control js-basic-single booktype"
+                                    style="width: 100%">
+                                    <option value="oneway">One Way</option>
+                                    <option value="Return">Round Trip</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Select Class*</th>
+                            <td>
+                            <select name="seat_type" id="class_type" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+                                <option value="Economy">Economy</option>
+                                <option value="Premium Economy">Premium Economy</option>
+                                <option value="Business">Business</option>
+                              </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> From*</th>
+                            <td>
+                            <input type="text" class="form-control" id="from_city" name="from_city" placeholder="From" required />
+                            <div id="airport_options2" class="airport_options2" style="width: 54.1%;"></div>
+                            <input class="form-control" type="hidden" id="from_airport_country2" name="from_airport_country2" />
+                        </td>
+                        </tr>
+
+                        <tr>
+                            <th> To*</th>
+                            <td>
+                                <input class="form-control" type="text" id="to_city" name="to_city" placeholder="To"
+                                    required="true" />
+                                    <input class="form-control" type="hidden" id="to_airport_country2" name="to_airport_country2" />
+                                <div id="to_airport_options2" class="to_airport_options2" style="width: 54.1%;"></div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> Departure Date*</th>
+                            <td>
+                                <input class="form-control" type="date" id="departure_date" name="departure_date" value="<?php echo date('Y-m-d'); ?>" />
+                            </td>
+                        </tr>
+
+                        <tr id="return_tr" style="display:none">
+                            <th> Return Date*</th>
+                            <td>
+                                <input class="form-control" type="date" id="return_date" name="return_date" value="<?php echo date('Y-m-d'); ?>" />
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th> No. Of Seats*</th>
+                            <td>
+                                <input class="form-control" type="number" id="no_of_seats" name="no_of_seats" placeholder="No Of Seats" required />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th id="spoc_email_label"> Email To*</th>
+                            <td>
+                                <input type="text" class="form-control js-basic-single" name="email" id="email" required>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Search Flight</button>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="emailModal" tabindex="-1" aria-labelledby="emailModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="emailModalLabel" style="font-weight:bold">Full Email Content</h5>
+            </div>
+            <div class="modal-body">
+                <pre id="modalEmailContent" style="white-space: pre-wrap;"></pre>
+            </div>
+            <div class="modal-footer">
+            <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+    $(document).ready(function () {
+
+        $('#table_booking').DataTable({
+            'paging': true,
+            'sort': false,
+            "stateSave": true
+        });
+    });
+</script>
+
+<script>
+
+    jQuery(document).ready(function() {
+
+        async function fetchData() {
+            try {
+                const response = await fetch('https://selfbooking.taxivaxi.com/api/airports');
+                const data = await response.json();
+				        return data;
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                return [];
+            }
+        }
+
+        fetchData().then(function(airportData) {
+            $(document).on('input', '#from_city1', function() {
+                var inputText = $(this).val().trim().toLowerCase();
+                var filteredOptions = airportData.filter(function(airport) {
+                var nameMatches = airport.airport_name.toLowerCase().includes(inputText);
+                var iataCodeMatches = airport.airport_iata_code.toLowerCase().includes(inputText);
+                var municipalityMatches = airport.airport_municipality.toLowerCase().includes(inputText);
+                
+                // Return true if any of the criteria matches
+                return nameMatches || iataCodeMatches || municipalityMatches;
+              });
+
+                var optionsHtml = filteredOptions.map(function(airport) {
+                    return `<div class="airport_option" data-country_code= "${airport.airport_iso_country}" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+                }).join('');
+
+                $('#airport_options').html(optionsHtml);
+            });
+
+            $('#airport_options').on('click', '.airport_option', function() {
+                var airportId = $(this).data('airport-id');
+                var airportName = $(this).text();
+                var country_code = $(this).data('country_code');
+                $('#from_city1').val(airportName); 
+                $('#from_airport_country1').val(country_code); 
+                $('#airport_options').html(''); 
+            });
+
+            $(document).on('input', '#to_city1', function() {
+                var toinputText = $(this).val().trim().toLowerCase();
+                var tofilteredOptions = airportData.filter(function(airport) {
+                var tonameMatches = airport.airport_name.toLowerCase().includes(toinputText);
+                var toiataCodeMatches = airport.airport_iata_code.toLowerCase().includes(toinputText);
+                var tomunicipalityMatches = airport.airport_municipality.toLowerCase().includes(toinputText);
+                
+                return tonameMatches || toiataCodeMatches || tomunicipalityMatches;
+                });
+
+                var tooptionsHtml = tofilteredOptions.map(function(airport) {
+                    return `<div class="to_airport_option" data-country_code= "${airport.airport_iso_country}" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+                }).join('');
+
+                $('#to_airport_options').html(tooptionsHtml);
+            });
+
+            $('#to_airport_options').on('click', '.to_airport_option', function() {
+                var airportId = $(this).data('airport-id');
+                var airportName = $(this).text();
+                var country_code = $(this).data('country_code');
+                $('#to_city1').val(airportName); 
+                $('#to_selected_airport_id').val(airportId); 
+                $('#to_airport_country1').val(country_code); 
+                $('#to_airport_options').html(''); 
+            });
+
+            $(document).on('input', '#from_city', function() {
+                var inputText = $(this).val().trim().toLowerCase();
+                var filteredOptions = airportData.filter(function(airport) {
+                var nameMatches = airport.airport_name.toLowerCase().includes(inputText);
+                var iataCodeMatches = airport.airport_iata_code.toLowerCase().includes(inputText);
+                var municipalityMatches = airport.airport_municipality.toLowerCase().includes(inputText);
+                
+                return nameMatches || iataCodeMatches || municipalityMatches;
+              });
+
+                var optionsHtml = filteredOptions.map(function(airport) {
+                    return `<div class="airport_option" data-country_code= "${airport.airport_iso_country}" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+                }).join('');
+
+                $('#airport_options2').html(optionsHtml);
+            });
+
+            $('#airport_options2').on('click', '.airport_option', function() {
+                var airportId = $(this).data('airport-id');
+                var airportName = $(this).text();
+                var country_code = $(this).data('country_code');
+                $('#from_city').val(airportName); 
+                $('#from_airport_country2').val(country_code); 
+                $('#airport_options2').html(''); 
+            });
+
+            $(document).on('input', '#to_city', function() {
+                var toinputText = $(this).val().trim().toLowerCase();
+                var tofilteredOptions = airportData.filter(function(airport) {
+                var tonameMatches = airport.airport_name.toLowerCase().includes(toinputText);
+                var toiataCodeMatches = airport.airport_iata_code.toLowerCase().includes(toinputText);
+                var tomunicipalityMatches = airport.airport_municipality.toLowerCase().includes(toinputText);
+                
+                return tonameMatches || toiataCodeMatches || tomunicipalityMatches;
+                });
+
+                var tooptionsHtml = tofilteredOptions.map(function(airport) {
+                    return `<div class="to_airport_option" data-country_code= "${airport.airport_iso_country}" data-airport-id="${airport.airport_iata_code}">${airport.airport_municipality} (${airport.airport_iata_code})</div>`;
+                }).join('');
+
+                $('#to_airport_options2').html(tooptionsHtml);
+            });
+
+            $('#to_airport_options2').on('click', '.to_airport_option', function() {
+                var airportId = $(this).data('airport-id');
+                var airportName = $(this).text();
+                var country_code = $(this).data('country_code');
+                $('#to_city').val(airportName); 
+                $('#to_selected_airport_id').val(airportId); 
+                $('#to_airport_country2').val(country_code); 
+                $('#to_airport_options2').html(''); 
+            });
+
+        });
+    });
+
+    $(document).on('change', '#booktype', function() {
+        var trip_type = $("#booktype").val();
+
+        if (trip_type == 'oneway') {
+            $('#return_date_tr').css("display", "none");
+            $('#return_date').attr("required", false);
+        }	
+        if (trip_type == 'Return') {
+            $('#return_date_tr').css("display", "table-row");
+            $('#return_date').attr("required", true);
+        }
+    });
+
+    $(document).on('change', '#trip_type', function() {
+     
+        var trip_type = $("#trip_type").val();
+ 
+        if (trip_type == 'oneway') {
+            $('#return_tr').css("display", "none");
+            $('#returnDate').attr("required", false);
+        }	
+        if (trip_type == 'Return') {
+            $('#return_tr').css("display", "table-row");
+            $('#returnDate').attr("required", true);
+        }
+    });
+
+    $('#modalSearchFlight').on('show.bs.modal',function(event) {
+       var button=$(event.relatedTarget);
+       var request_id=button.data('request_id');
+       var email=button.data('from_email');
+       var from_city=button.data('from_city');
+       var to_city=button.data('to_city');
+       var departure_date=button.data('departure_date');
+       var return_date=button.data('return_date');
+       var trip_type=button.data('trip_type');
+       var seat_type=button.data('seat_type');
+       var no_of_seats=button.data('no_of_seats');
+
+        if(trip_type == 'One Way')
+        trip_type='oneway';
+        else
+        trip_type='Return';
+
+        if(trip_type == 'Return')
+        $('#return_date_tr').show();
+
+       var modal=$(this);
+       modal.find('#request_id').val(request_id);
+       modal.find('#email').val(email);
+       modal.find('#from_city1').val(from_city);
+       modal.find('#to_city1').val(to_city);
+       modal.find('#departure_date').val(departure_date);
+       if(trip_type == 'Return')
+       modal.find('#returnDate').val(return_date);
+        else
+        modal.find('#returnDate').val('');
+
+       modal.find('#booktype').val(trip_type);
+       modal.find('#seat_type').val(seat_type);
+       modal.find('.seats').val(no_of_seats);
+
+    })
+
+    function submitSearchForm(event, form) {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const values = {};
+
+        for (const [key, value] of formData.entries()) {
+        values[key] = value;
+        }
+        var encodedData=encodeURIComponent(JSON.stringify(values));
+        $.ajax({
+            type: "POST",
+            url: '<?php echo API_FLIGHT_URL ?>searchSbtFlightSaveDetails',
+            data: { values: values }, // Correctly pass the values object
+            dataType: "json", // Use the correct data type
+            success: function (data) {
+                $.ajax({
+                type: "POST",
+                url: '<?php echo API_FLIGHT_URL ?>' + 'changeFlightBookingRequestStatus',
+                data: {
+                    request_id:$('#request_id').val(),
+                    status:'Search'
+                },
+                dataType: "JSON",
+                success: function (data) {
+                    window.location.href = `https://selfbooking.cotrav.co/FormTaxivaxi?taxivaxidata=${encodedData}`;
+                },
+                error: function (data) {
+                    window.location.href = `https://selfbooking.cotrav.co/FormTaxivaxi?taxivaxidata=${encodedData}`;
+                }
+                }); 
+            },
+            error: function (data) {
+                $.ajax({
+                type: "POST",
+                url: '<?php echo API_FLIGHT_URL ?>' + 'changeFlightBookingRequestStatus',
+                data: {
+                    request_id:$('#request_id').val(),
+                    status:'Search'
+                },
+                dataType: "JSON",
+                success: function (data) {
+                    window.location.href = `https://selfbooking.cotrav.co/FormTaxivaxi?taxivaxidata=${encodedData}`;
+                },
+                error: function (data) {
+                    window.location.href = `https://selfbooking.cotrav.co/FormTaxivaxi?taxivaxidata=${encodedData}`;
+                }
+                }); 
+            }
+        });
+
+    }
+
+    var from_airport_country=$('#from_airport_country1').val();
+    var to_airport_country=$('#to_airport_country1').val();
+    
+    if(from_airport_country == to_airport_country)
+    $('#flight_type').val('Domestic');
+    else
+    $('#flight_type').val('International');
+
+    $.ajax({
+      type: "POST",
+      url: '<?php echo API_FLIGHT_URL ?>' + 'getClientMarkupDetails',
+      data: {
+        admin_id:0,
+        flight_type:$('#flight_type').val()
+      },
+      dataType: "JSON",
+      success: function (data) {
+        var res=JSON.stringify(data.data)
+        $('#modalSearchFlight').find('#markup_details').val(res);
+      },
+      error: function (data) {
+      }
+    });
+
+    $('#modalChangeStatus').on('show.bs.modal',function(event){
+        var button=$(event.relatedTarget);
+        var request_id=button.data('request_id');
+        $('#modalChangeStatusHeader').text("Change Flight Request Status - "+request_id);
+        var modal=$(this);
+       modal.find('#req_id').val(request_id);
+    })
+
+    $('#change_status_form').on('submit', function() {
+
+        $('#modalChangeStatus').hide();
+        $.ajax({
+            type: "POST",
+            url: '<?php echo API_FLIGHT_URL ?>' + 'changeFlightBookingRequestStatus',
+            data: {
+                request_id:$('#req_id').val(),
+                status:$('#status').val()
+            },
+            success: function (data) {
+                $('#status_change_success').show(); 
+                setTimeout(() => {
+                    $('#status_change_success').hide();
+                }, 5000);
+                setTimeout(() => {
+                    location.reload(); 
+                }, 10000);
+            },
+            error: function (data) {
+                $('#status_change_error').show();
+                setTimeout(() => {
+                    $('#status_change_error').hide();
+                },  5000);
+
+                setTimeout(() => {
+                    location.reload();
+                }, 1000); 
+            }
+        });
+    });
+
+    $('#addFlightBookingModal').on('show.bs.modal',function(event){
+        var button = $(event.relatedTarget);
+        var from_city= button.data('from_city');
+        var to_city= button.data('to_city');
+        var departure_time= button.data('departure_time');
+        var return_date= button.data('return_date');
+        var no_of_seats= button.data('no_of_seats');
+        var email= button.data('from_email');
+        var seat_type= button.data('seat_type');
+        var is_return= button.data('is_return');
+        if(is_return == '1')
+        var trip_type='Return';
+        else
+        var trip_type='oneway';
+
+        var modal=$(this);
+
+        modal.find('#trip_type').val(trip_type);
+        modal.find('#class_type').val(seat_type);
+        modal.find('#from_city').val(from_city);
+        modal.find('#to_city').val(to_city);
+        modal.find('#departure_time').val(departure_time);
+        modal.find('#return_date').val(return_date);
+        modal.find('#no_of_seats').val(no_of_seats);
+        modal.find('#email').val(email);
+        if(trip_type == 'Return'){
+            modal.find('#return_tr').css("display", "table-row");
+        }
+    })
+
+    
+    function submitBookForm(event, form) {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const values = {};
+
+        for (const [key, value] of formData.entries()) {
+        values[key] = value;
+        }
+
+        var encodedData=encodeURIComponent(JSON.stringify(values));
+
+        window.location.href = `https://selfbooking.cotrav.co/FormTaxivaxi?taxivaxidata=${encodedData}`;
+      
+    }
+</script>
+
+<script>
+    $(document).on('click', '.show-more-modal', function () {
+        var emailContent = $(this).data('content'); 
+        $('#modalEmailContent').text(emailContent);
+        $('#emailModal').modal('show'); 
+    });
+</script>
+
+
+

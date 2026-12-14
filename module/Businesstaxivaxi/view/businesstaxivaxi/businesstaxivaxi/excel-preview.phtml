@@ -1,0 +1,1094 @@
+<?php
+    $headers    = $this->headers;
+    $rows       = $this->rows;
+
+    // Remove any "Company Name" column from headers and rows
+    $companyIdxs = array();
+    foreach ($headers as $i => $h) {
+        if (stripos((string)$h, 'company') !== false) {
+            $companyIdxs[] = $i;
+        }
+    }
+    if (!empty($companyIdxs)) {
+        $filteredHeaders = array();
+        foreach ($headers as $i => $h) {
+            if (!in_array($i, $companyIdxs)) $filteredHeaders[] = $h;
+        }
+        $headers = $filteredHeaders;
+        $filteredRows = array();
+        foreach ($rows as $row) {
+            $fr = array();
+            foreach ($row as $i => $cell) {
+                if (!in_array($i, $companyIdxs)) $fr[] = $cell;
+            }
+            $filteredRows[] = $fr;
+        }
+        $rows = $filteredRows;
+    }
+
+    // "Driver Charge" is used as Driver Night Allowance, so remove duplicate night allowance column if both exist
+    $driverChargeIdx = -1;
+    $driverNightAllowanceIdxs = array();
+    foreach ($headers as $i => $h) {
+        $hl = strtolower((string)$h);
+        if (strpos($hl, 'driver') !== false && strpos($hl, 'charge') !== false) {
+            $driverChargeIdx = $i;
+        } elseif (strpos($hl, 'night') !== false && strpos($hl, 'allow') !== false) {
+            $driverNightAllowanceIdxs[] = $i;
+        }
+    }
+    if ($driverChargeIdx >= 0 && !empty($driverNightAllowanceIdxs)) {
+        $filteredHeaders = array();
+        foreach ($headers as $i => $h) {
+            if (!in_array($i, $driverNightAllowanceIdxs)) $filteredHeaders[] = $h;
+        }
+        $headers = $filteredHeaders;
+        $filteredRows = array();
+        foreach ($rows as $row) {
+            $fr = array();
+            foreach ($row as $i => $cell) {
+                if (!in_array($i, $driverNightAllowanceIdxs)) $fr[] = $cell;
+            }
+            $filteredRows[] = $fr;
+        }
+        $rows = $filteredRows;
+    }
+
+    // Always ensure these columns exist (append if missing)
+    if (!empty($headers)) {
+        $reqCols = array(
+            'Tour Type'              => array('tour'),
+            'Driver Night Allowance' => array('night allow', 'night charge', 'driver charge'),
+            'Driver Day Allowance'   => array('day allow', 'driver day'),
+            'Night Start Time'       => array('night start'),
+            'Night End Time'         => array('night end'),
+        );
+        foreach ($reqCols as $colName => $patterns) {
+            $found = false;
+            foreach ($headers as $h) {
+                $hl = strtolower((string)$h);
+                foreach ($patterns as $pat) {
+                    if (strpos($hl, $pat) !== false) { $found = true; break 2; }
+                }
+            }
+            if (!$found) {
+                $def = (strpos(strtolower($colName), 'start') !== false) ? '22:00'
+                     : ((strpos(strtolower($colName), 'end') !== false)  ? '07:00' : '');
+                if ($colName === 'Tour Type') {
+                    array_unshift($headers, $colName);
+                    foreach ($rows as &$row) { array_unshift($row, $def); }
+                    unset($row);
+                } else {
+                    $headers[] = $colName;
+                    foreach ($rows as &$row) { $row[] = $def; }
+                    unset($row);
+                }
+            }
+        }
+    }
+
+    // Remove duplicate rates from saved/uploaded preview data.
+    if (!empty($headers) && !empty($rows)) {
+        $findHeaderIndex = function($headers, $words) {
+            foreach ($headers as $i => $h) {
+                $hl = strtolower((string)$h);
+                $matched = true;
+                foreach ($words as $word) {
+                    if (strpos($hl, $word) === false) {
+                        $matched = false;
+                        break;
+                    }
+                }
+                if ($matched) return $i;
+            }
+            return -1;
+        };
+        $normalizeRatePart = function($value) {
+            $value = strtolower(trim((string)$value));
+            $value = preg_replace('/[^a-z0-9]+/', '', $value);
+            return $value;
+        };
+
+        $rateKeyIdxs = array(
+            $findHeaderIndex($headers, array('package')),
+            $findHeaderIndex($headers, array('state')),
+            $findHeaderIndex($headers, array('city')),
+            $findHeaderIndex($headers, array('taxi')),
+            $findHeaderIndex($headers, array('tour')),
+        );
+
+        $seenRateKeys = array();
+        $uniqueRows = array();
+        foreach ($rows as $row) {
+            $parts = array();
+            foreach ($rateKeyIdxs as $idx) {
+                $parts[] = ($idx >= 0 && isset($row[$idx])) ? $normalizeRatePart($row[$idx]) : '';
+            }
+            $rateKey = implode('|', $parts);
+            if (isset($seenRateKeys[$rateKey])) {
+                continue;
+            }
+            $seenRateKeys[$rateKey] = true;
+            $uniqueRows[] = $row;
+        }
+        $rows = $uniqueRows;
+    }
+
+    $hasData    = !empty($rows);
+
+    $citiesData    = json_decode($this->cities, true);
+    $taxitypesData = json_decode($this->taxitypes, true);
+    $citiesList    = isset($citiesData['response']['Cities'])       ? $citiesData['response']['Cities']       : array();
+    $taxiTypesList = isset($taxitypesData['response']['TaxiTypes']) ? $taxitypesData['response']['TaxiTypes'] : array();
+    $statesData    = json_decode($this->states, true);
+    if (isset($statesData['response']['states'])) {
+        $statesList = $statesData['response']['states'];
+    } elseif (isset($statesData['response']['States'])) {
+        $statesList = $statesData['response']['States'];
+    } else {
+        $statesList = array();
+    }
+?>
+
+<!-- Add Rate Modal -->
+<div class="modal fade" id="addRateModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" style="width:520px;" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#3c8dbc; color:#fff; padding:12px 15px;">
+                <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:1;">&times;</button>
+                <h4 class="modal-title" style="font-size:15px;"><i class="fa fa-plus-circle"></i>&nbsp; Add New Rate</h4>
+            </div>
+            <div class="modal-body" style="font-size:12px; padding:15px;">
+                <div id="add-rate-status"></div>
+                <form id="add-rate-form">
+                    <table class="table table-striped table-bordered" style="margin-bottom:0;">
+                        <tr>
+                            <th style="width:40%; vertical-align:middle;">City <span class="text-danger">*</span></th>
+                            <td>
+                                <select name="city_id" id="rate_city_id" class="form-control js-rate-select" required style="width:100%;">
+                                    <option value="">Select City</option>
+                                    <?php foreach ($citiesList as $city) { ?>
+                                        <option value="<?php echo $city['id']; ?>"><?php echo htmlspecialchars($city['name']); ?></option>
+                                    <?php } ?>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Taxi Type <span class="text-danger">*</span></th>
+                            <td>
+                                <select name="taxi_type_id" id="rate_taxi_type_id" class="form-control js-rate-select" required style="width:100%;">
+                                    <option value="">Select Taxi Type</option>
+                                    <?php foreach ($taxiTypesList as $tt) { ?>
+                                        <option value="<?php echo $tt['id']; ?>"><?php echo htmlspecialchars($tt['name']); ?></option>
+                                    <?php } ?>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">State Name</th>
+                            <td>
+                                <select name="state_name" id="rate_state_name" class="form-control js-rate-select" style="width:100%;">
+                                    <option value="">Select State</option>
+                                    <?php foreach ($statesList as $state) { ?>
+                                        <option value="<?php echo htmlspecialchars($state['name']); ?>"><?php echo htmlspecialchars($state['name']); ?></option>
+                                    <?php } ?>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Tour Type <span class="text-danger">*</span></th>
+                            <td>
+                                <select name="tour_type" id="rate_tour_type" class="form-control js-rate-select" required style="width:100%;">
+                                    <option value="">Select Tour Type</option>
+                                    <option value="1">Local</option>
+                                    <option value="2">Outstation</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Package Name <span class="text-danger">*</span></th>
+                            <td>
+                                <input type="text" name="package_name" id="rate_package_name" class="form-control autocomp" required placeholder="e.g. 8 Hrs/ 80 Km" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Base Rate (Rs.) <span class="text-danger">*</span></th>
+                            <td>
+                                <input type="number" step="0.01" name="base_rate" id="rate_base_rate" class="form-control" required placeholder="0.00" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Kms Included</th>
+                            <td>
+                                <input type="number" name="kms" id="rate_kms" class="form-control" placeholder="0" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Hours Included</th>
+                            <td>
+                                <input type="number" name="hours" id="rate_hours" class="form-control" placeholder="0" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Per Km Rate (Rs.)</th>
+                            <td>
+                                <input type="number" step="0.01" name="km_rate" id="rate_km_rate" class="form-control" placeholder="0.00" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Per Hour Rate (Rs.)</th>
+                            <td>
+                                <input type="number" step="0.01" name="hour_rate" id="rate_hour_rate" class="form-control" placeholder="0.00" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Driver Night Allowance</th>
+                            <td>
+                                <input type="number" name="night_rate" id="rate_night_rate" class="form-control" value="0" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Driver Day Allowance</th>
+                            <td>
+                                <input type="number" name="driver_day_rate" id="rate_driver_day_rate" class="form-control" value="0" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Night Start Time</th>
+                            <td>
+                                <input type="time" name="night_start_time" id="rate_night_start_time" class="form-control" value="22:00" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align:middle;">Night End Time</th>
+                            <td>
+                                <input type="time" name="night_end_time" id="rate_night_end_time" class="form-control" value="07:00" />
+                            </td>
+                        </tr>
+                    </table>
+                </form>
+            </div>
+            <div class="modal-footer" style="padding:10px 15px;">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="button" id="add-rate-btn" class="btn btn-primary">
+                    <i class="fa fa-save"></i>&nbsp; Add Rate
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content" style="font-size: 12px">
+    <?php if($_SESSION['is_super_admin']==1) { ?>
+    <div class="row">
+        <div class="col-md-6 col-md-offset-3">
+            <div class="box">
+                <div class="box-header">
+                    <h2 class="box-title">Import File</h2>
+                    
+                </div>
+                <div class="box-body">
+                    <form id="excel-preview-form" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>Select File (.xls / .xlsx / .csv)</label>
+                            <input type="file" name="excel_file" id="excel_file" accept=".xls,.xlsx,.csv" class="form-control" />
+                            
+                        </div>
+                        <div class="form-group">
+                            <a href="#" id="download-sample-btn" class="">
+                                <i class="fa fa-file-excel-o"></i>&nbsp; Download Sample
+                            </a>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" id="upload-btn" class="btn btn-primary btn-block">
+                                <i class="fa fa-upload"></i>&nbsp; Upload
+                            </button>
+                        </div>
+                        
+                    </form>
+                    <div id="upload-status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php } ?>
+
+    <div id="preview-section" <?php if (!$hasData) echo 'style="display:none;"'; ?>>
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="box box-success">
+                    <div class="box-header">
+                        <h3 class="box-title">
+                            Rates Data &nbsp;
+                            <span class="badge bg-green" id="row-count-badge"><?php if ($hasData) echo count($rows) . ' rows'; ?></span>
+                        </h3>
+                        <div class="box-tools pull-right">
+                           
+                            <?php if($_SESSION['taxivaxi_user_id']=='103') { ?>
+                            <button class="btn btn-xs btn-danger" id="clear-data-btn" style="margin-right:5px;">
+                                <i class="fa fa-trash"></i> Clear Data
+                            </button>
+                            <?php } ?>
+                            <button class="btn btn-xs btn-success" id="download-csv-btn" style="margin-right:5px;">
+                                <i class="fa fa-download"></i> Download CSV
+                            </button>
+                            <button class="btn btn-xs btn-primary" data-toggle="modal" data-target="#addRateModal" style="margin-right:5px;">
+                                <i class="fa fa-plus-circle"></i> Add Rate
+                            </button>
+                        </div>
+                    </div>
+                    <div class="box-body no-padding" style="overflow-x: auto;">
+                        <table class="table table-bordered table-striped table-hover" id="excel_preview_table" style="width:100%">
+                            <thead id="table-head">
+                                <?php if ($hasData && !empty($headers)) { ?>
+                                <tr style="background:#f4f4f4; font-weight:bold; font-size:11px;">
+                                    <th>#</th>
+                                    <?php foreach ($headers as $h) { ?>
+                                        <th><?php echo htmlspecialchars((string)$h); ?></th>
+                                    <?php } ?>
+                                    <th>Action</th>
+                                </tr>
+                                <?php } ?>
+                            </thead>
+                            <tbody id="table-body">
+                                <?php if ($hasData) { foreach ($rows as $i => $row) { ?>
+                                <tr data-row-index="<?php echo $i; ?>">
+                                    <td><?php echo $i + 1; ?></td>
+                                    <?php foreach ($row as $cell) { ?>
+                                        <td><?php echo htmlspecialchars((string)$cell); ?></td>
+                                    <?php } ?>
+                                    <td>
+                                        <button class="btn btn-xs btn-warning btn-edit-row" data-index="<?php echo $i; ?>">
+                                            <i class="fa fa-edit"></i> Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                                <?php } } ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Row Modal -->
+    <div class="modal fade" id="editRowModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" style="width:540px;" role="document">
+            <div class="modal-content">
+                <div class="modal-header" style="background:#f39c12; color:#fff; padding:12px 15px;">
+                    <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:1;">&times;</button>
+                    <h4 class="modal-title" style="font-size:15px;"><i class="fa fa-edit"></i>&nbsp; Edit Rate</h4>
+                </div>
+                <div class="modal-body" style="font-size:12px; padding:15px;">
+                    <form id="edit-row-form">
+                        <input type="hidden" id="edit_row_index" />
+                        <table class="table table-striped table-bordered" id="edit-fields-table" style="margin-bottom:0;"></table>
+                    </form>
+                </div>
+                <div class="modal-footer" style="padding:10px 15px;">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" id="save-edit-btn">
+                        <i class="fa fa-save"></i>&nbsp; Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Results Panel -->
+    <div id="import-results-section" style="display:none;">
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="box box-primary">
+                    <div class="box-header">
+                        <h3 class="box-title">Import Results &nbsp;
+                            <span class="badge bg-green" id="import-success-badge"></span>&nbsp;
+                            <span class="badge bg-red"   id="import-error-badge"></span>
+                        </h3>
+                    </div>
+                    <div class="box-body no-padding">
+                        <table class="table table-bordered table-sm" style="font-size:12px;">
+                            <thead>
+                                <tr style="background:#f4f4f4; font-weight:bold;">
+                                    <th style="width:60px;">Row</th>
+                                    <th style="width:80px;">Status</th>
+                                    <th>Message</th>
+                                </tr>
+                            </thead>
+                            <tbody id="import-result-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+$(document).ready(function() {
+
+    // Autocomplete for package name
+    jQuery.ajax({
+        url: '<?php echo API_TAXI_URL; ?>getDistinctCompanyPackages',
+        type: 'post', dataType: 'json',
+        success: function(data) {
+            if (data.success != '0') {
+                var packages = [];
+                for (var key in data.response.Packages) packages.push(data.response.Packages[key]);
+                $('.autocomp').autocomplete({
+                    source: packages,
+                    open: function() {
+                        $(this).autocomplete('widget').css({
+                            'z-index': 99999,
+                            'width': $(this).outerWidth() + 'px'
+                        });
+                    }
+                });
+            }
+        }
+    });
+
+    // Hide/show Hours Included & Per Hour Rate rows based on tour type
+    function toggleAddRateOutstationFields(isOutstation) {
+        $('#rate_hours').closest('tr').toggle(!isOutstation);
+        $('#rate_hour_rate').closest('tr').toggle(!isOutstation);
+    }
+
+    function toggleEditRateOutstationFields(isOutstation) {
+        $('#edit-fields-table tr').each(function() {
+            var hdr = $(this).data('header') || '';
+            var hl = hdr.toString().toLowerCase();
+            var isHoursIncluded = hl.indexOf('hour') !== -1 && hl.indexOf('rate') === -1 && hl.indexOf('per') === -1;
+            var isPerHourRate   = (hl.indexOf('per') !== -1 && hl.indexOf('hour') !== -1) || (hl.indexOf('hour') !== -1 && hl.indexOf('rate') !== -1);
+            if (isHoursIncluded || isPerHourRate) {
+                $(this).toggle(!isOutstation);
+            }
+        });
+    }
+
+    // Init Select2 inside modal (after shown)
+    $('#addRateModal').on('shown.bs.modal', function() {
+        $('.js-rate-select').select2({ width: '100%', dropdownParent: $('#addRateModal') });
+        toggleAddRateOutstationFields($('#rate_tour_type').val() === '2');
+    });
+
+    $('#rate_tour_type').on('change', function() {
+        toggleAddRateOutstationFields($(this).val() === '2');
+    });
+
+    // Add Rate Button click — adds row to tableData only (no DB)
+    $('#add-rate-btn').on('click', function() {
+        var cityText     = $('#rate_city_id option:selected').text();
+        var taxiTypeText = $('#rate_taxi_type_id option:selected').text();
+        var tourTypeText = $('#rate_tour_type option:selected').text();
+        var packageName  = $.trim($('#rate_package_name').val());
+        var baseRate     = $.trim($('#rate_base_rate').val());
+
+        if (!$('#rate_city_id').val() || !$('#rate_taxi_type_id').val() ||
+            !$('#rate_tour_type').val() || !packageName || !baseRate) {
+            $('#add-rate-status').html('<div class="alert alert-danger"><i class="fa fa-times-circle"></i>&nbsp; Please fill all required fields.</div>');
+            return;
+        }
+
+        // Build new row matching tableData headers order
+        var newRow = [];
+        if (tableData.headers.length > 0) {
+            $.each(tableData.headers, function(j, h) {
+                var hl = h.toString().toLowerCase();
+                if      (hl.indexOf('package') !== -1)                                                      newRow.push(packageName);
+                else if (hl.indexOf('state') !== -1)                                                        newRow.push($.trim($('#rate_state_name').val()));
+                else if (hl.indexOf('city') !== -1)                                                         newRow.push(cityText);
+                else if (hl.indexOf('taxi') !== -1)                                                         newRow.push(taxiTypeText);
+                else if (hl.indexOf('tour') !== -1)                                                         newRow.push(tourTypeText);
+                else if (hl.indexOf('base') !== -1)                                                         newRow.push(baseRate);
+                else if (hl.indexOf('kms') !== -1 || hl.indexOf('km included') !== -1)                     newRow.push($('#rate_kms').val() || '0');
+                else if (hl.indexOf('per km') !== -1 || hl.indexOf('km rate') !== -1 || hl.indexOf('/km') !== -1) newRow.push($('#rate_km_rate').val() || '0');
+                else if (hl.indexOf('per hour') !== -1 || hl.indexOf('hour rate') !== -1 || hl.indexOf('/hr') !== -1) newRow.push($('#rate_hour_rate').val() || '0');
+                else if (hl.indexOf('night') !== -1 && (hl.indexOf('start') !== -1 || hl.indexOf('begin') !== -1)) newRow.push($('#rate_night_start_time').val() || '22:00');
+                else if (hl.indexOf('night') !== -1 && (hl.indexOf('end') !== -1 || hl.indexOf('stop') !== -1))    newRow.push($('#rate_night_end_time').val() || '07:00');
+                else if ((hl.indexOf('driver') !== -1 && hl.indexOf('charge') !== -1) || (hl.indexOf('night') !== -1 && (hl.indexOf('allow') !== -1 || hl.indexOf('driver') !== -1 || hl.indexOf('charge') !== -1))) newRow.push($('#rate_night_rate').val() || '0');
+                else if ((hl.indexOf('day') !== -1 || hl.indexOf('driver') !== -1) && (hl.indexOf('allow') !== -1 || hl.indexOf('charge') !== -1)) newRow.push($('#rate_driver_day_rate').val() || '0');
+                else if (hl.indexOf('hour') !== -1 && hl.indexOf('rate') === -1 && hl.indexOf('per') === -1)       newRow.push($('#rate_hours').val() || '0');
+                else if (hl.indexOf('driver') !== -1)                                                       newRow.push($('#rate_driver_day_rate').val() || '0');
+                else                                                                                        newRow.push('');
+            });
+        } else {
+            // No existing data — create headers on the fly
+            tableData.headers = ['Package Name','State Name','City Name','Taxi Type','Tour Type','Base Rate',
+                                  'Kms Included','Hours Included','Rate Per Km','Rate Per Hour',
+                                  'Driver Night Allowance','Driver Day Allowance','Night Start Time','Night End Time'];
+            newRow = [packageName, $.trim($('#rate_state_name').val()), cityText, taxiTypeText, tourTypeText, baseRate,
+                      $('#rate_kms').val() || '0', $('#rate_hours').val() || '0',
+                      $('#rate_km_rate').val() || '0', $('#rate_hour_rate').val() || '0',
+                      $('#rate_night_rate').val() || '0', $('#rate_driver_day_rate').val() || '0',
+                      $('#rate_night_start_time').val() || '22:00', $('#rate_night_end_time').val() || '07:00'];
+        }
+
+        // Duplicate check — block same Package + City + State + Tour Type + Taxi Type
+        var newRateKey = rateKey(tableData.headers, newRow);
+        var isDuplicate = false;
+        $.each(tableData.rows, function(i, row) {
+            if (rateKey(tableData.headers, row) === newRateKey) { isDuplicate = true; return false; }
+        });
+        if (isDuplicate) {
+            $('#add-rate-status').html('<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i>&nbsp; <strong>Duplicate!</strong> A rate with the same Package, City, State, Tour Type &amp; Taxi Type already exists.</div>');
+            return;
+        }
+
+        tableData.rows.push(newRow);
+        if (importData.headers.length) {
+            addMissingHeaders(importData.headers, importData.rows, tableData.headers);
+            importData.rows.push(alignRowToHeaders(newRow, tableData.headers, importData.headers));
+        } else {
+            importData = { headers: tableData.headers.slice(), rows: [newRow.slice()] };
+        }
+        var newIdx = tableData.rows.length - 1;
+
+        // If table not yet visible, build header first
+        if ($('#table-head tr').length === 0) {
+            var thead = '<tr style="background:#f4f4f4; font-weight:bold; font-size:11px;"><th>#</th>';
+            $.each(tableData.headers, function(i, h) {
+                thead += '<th>' + $('<div>').text(h).html() + '</th>';
+            });
+            thead += '<th>Action</th></tr>';
+            $('#table-head').html(thead);
+        }
+
+        // Append new row to table (destroy & reinit DataTable)
+        if ($.fn.DataTable.isDataTable('#excel_preview_table')) {
+            $('#excel_preview_table').DataTable().destroy();
+        }
+
+        var tr = '<tr data-row-index="' + newIdx + '"><td>' + (newIdx + 1) + '</td>';
+        $.each(newRow, function(j, cell) {
+            tr += '<td>' + $('<div>').text(cell).html() + '</td>';
+        });
+        tr += '<td><button class="btn btn-xs btn-warning btn-edit-row" data-index="' + newIdx + '"><i class="fa fa-edit"></i> Edit</button></td></tr>';
+        $('#table-body').append(tr);
+
+        $('#row-count-badge').text(tableData.rows.length + ' rows');
+        $('#preview-section').show();
+
+        $('#excel_preview_table').DataTable({
+            "paging": true, "ordering": true, "info": true, "searching": true, "pageLength": 25
+        });
+
+        // Save to server file
+        $.ajax({
+            url: '/taxivaxi/excel-preview',
+            type: 'POST',
+            data: { ajax: '1', save_updated: '1', updated_data: JSON.stringify(tableData) }
+        });
+
+        // Reset form & close modal
+        $('#add-rate-form')[0].reset();
+        $('.js-rate-select').val(null).trigger('change');
+        toggleAddRateOutstationFields(false);
+        $('#add-rate-status').html('');
+        $('#addRateModal').modal('hide');
+
+        // Show success message
+        var cityName = cityText !== 'Select City' ? cityText : '';
+        var msg = '<div class="alert alert-success alert-dismissible" id="add-rate-success-msg">'
+                + '<button type="button" class="close" data-dismiss="alert">&times;</button>'
+                + '<i class="fa fa-check-circle"></i>&nbsp; <strong>Rate added successfully!</strong> '
+                + packageName + ' &mdash; ' + cityName + ' &mdash; ' + taxiTypeText
+                + ' &mdash; Base Rate: <strong>Rs. ' + baseRate + '</strong>'
+                + '</div>';
+        $('#upload-status').html(msg);
+        setTimeout(function() { $('#add-rate-success-msg').fadeOut(400, function() { $(this).remove(); }); }, 4000);
+    });
+
+    // Always ensure required columns are present
+    function ensureRequiredCols(hdrs, rws) {
+        if (!hdrs.length) return { headers: hdrs, rows: rws };
+        var required = [
+            { name: 'Tour Type',              match: function(h) { return h.indexOf('tour') !== -1; }, def: '' },
+            { name: 'Driver Night Allowance', match: function(h) { return (h.indexOf('driver') !== -1 && h.indexOf('charge') !== -1) || (h.indexOf('night') !== -1 && (h.indexOf('allow') !== -1 || h.indexOf('charge') !== -1)); }, def: '0' },
+            { name: 'Driver Day Allowance',   match: function(h) { return (h.indexOf('day allow') !== -1 || (h.indexOf('driver') !== -1 && h.indexOf('day') !== -1)); }, def: '0' },
+            { name: 'Night Start Time',       match: function(h) { return h.indexOf('night') !== -1 && h.indexOf('start') !== -1; }, def: '22:00' },
+            { name: 'Night End Time',         match: function(h) { return h.indexOf('night') !== -1 && h.indexOf('end') !== -1; }, def: '07:00' },
+        ];
+        $.each(required, function(i, req) {
+            var found = false;
+            $.each(hdrs, function(j, h) { if (req.match(h.toString().toLowerCase())) { found = true; return false; } });
+            if (!found) {
+                if (req.name === 'Tour Type') {
+                    hdrs.unshift(req.name);
+                    $.each(rws, function(j, row) { row.unshift(req.def); });
+                } else {
+                    hdrs.push(req.name);
+                    $.each(rws, function(j, row) { row.push(req.def); });
+                }
+            }
+        });
+        return { headers: hdrs, rows: rws };
+    }
+
+    var _init = ensureRequiredCols(<?php echo json_encode($headers); ?>, <?php echo json_encode($rows); ?>);
+    var tableData = { headers: _init.headers, rows: _init.rows };
+    var importData = { headers: _init.headers.slice(), rows: $.map(_init.rows, function(row) { return [row.slice()]; }) };
+
+    function headerKey(h) {
+        return $.trim(String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, ' '));
+    }
+
+    function normalizeRateValue(v) {
+        return $.trim(String(v || '').toLowerCase())
+            .replace(/[^a-z0-9]+/g, '');
+    }
+
+    function findHeaderIdx(hdrs, words) {
+        for (var i = 0; i < hdrs.length; i++) {
+            var h = headerKey(hdrs[i]);
+            var matched = true;
+            for (var j = 0; j < words.length; j++) {
+                if (h.indexOf(words[j]) === -1) {
+                    matched = false;
+                    break;
+                }
+            }
+            if (matched) return i;
+        }
+        return -1;
+    }
+
+    function addMissingHeaders(baseHeaders, baseRows, incomingHeaders) {
+        $.each(incomingHeaders, function(i, h) {
+            var incomingKey = headerKey(h);
+            var found = false;
+            $.each(baseHeaders, function(j, bh) {
+                if (headerKey(bh) === incomingKey) {
+                    found = true;
+                    return false;
+                }
+            });
+            if (!found) {
+                baseHeaders.push(h);
+                $.each(baseRows, function(j, row) { row.push(''); });
+            }
+        });
+    }
+
+    function alignRowToHeaders(row, fromHeaders, toHeaders) {
+        var fromMap = {};
+        $.each(fromHeaders, function(i, h) { fromMap[headerKey(h)] = i; });
+        return $.map(toHeaders, function(h, i) {
+            var idx = fromMap[headerKey(h)];
+            return idx !== undefined && row[idx] !== undefined ? row[idx] : '';
+        });
+    }
+
+    function removeDuplicateNightAllowance(hdrs, rws) {
+        var driverChargeIdx = -1;
+        var removeIdxs = [];
+        $.each(hdrs, function(i, h) {
+            var hl = String(h || '').toLowerCase();
+            if (hl.indexOf('driver') !== -1 && hl.indexOf('charge') !== -1) {
+                driverChargeIdx = i;
+            } else if (hl.indexOf('night') !== -1 && hl.indexOf('allow') !== -1) {
+                removeIdxs.push(i);
+            }
+        });
+
+        if (driverChargeIdx < 0 || !removeIdxs.length) {
+            return { headers: hdrs, rows: rws };
+        }
+
+        return {
+            headers: $.grep(hdrs, function(h, i) { return $.inArray(i, removeIdxs) === -1; }),
+            rows: $.map(rws, function(row) {
+                return [$.grep(row, function(cell, i) { return $.inArray(i, removeIdxs) === -1; })];
+            })
+        };
+    }
+
+    function rateKey(hdrs, row) {
+        var idxs = [
+            findHeaderIdx(hdrs, ['package']),
+            findHeaderIdx(hdrs, ['city']),
+            findHeaderIdx(hdrs, ['state']),
+            findHeaderIdx(hdrs, ['tour']),
+            findHeaderIdx(hdrs, ['taxi'])
+        ];
+        var parts = $.map(idxs, function(idx) {
+            return idx >= 0 && row[idx] !== undefined ? normalizeRateValue(row[idx]) : '';
+        });
+        return parts.join('|');
+    }
+
+    function mergePreviewData(existingData, incomingHeaders, incomingRows) {
+        var hasExisting = existingData.headers.length > 0 && existingData.rows.length > 0;
+
+        var merged = {
+            headers: hasExisting ? existingData.headers.slice() : incomingHeaders.slice(),
+            rows: []
+        };
+
+        if (hasExisting) {
+            addMissingHeaders(merged.headers, merged.rows, incomingHeaders);
+        }
+
+        var existingKeys = {};
+
+        if (hasExisting) {
+            $.each(existingData.rows, function(i, row) {
+                var existingRow = alignRowToHeaders(row.slice ? row.slice() : row, existingData.headers, merged.headers);
+                var key = rateKey(merged.headers, existingRow);
+                if (existingKeys[key]) return true;
+                merged.rows.push(existingRow);
+                existingKeys[key] = true;
+            });
+        }
+
+        var added = 0, skipped = 0;
+        $.each(incomingRows, function(i, row) {
+            var alignedRow = hasExisting
+                ? alignRowToHeaders(row, incomingHeaders, merged.headers)
+                : (row.slice ? row.slice() : row);
+            var key = rateKey(merged.headers, alignedRow);
+            if (existingKeys[key]) { skipped++; return true; }
+            merged.rows.push(alignedRow);
+            existingKeys[key] = true;
+            added++;
+        });
+
+        return { headers: merged.headers, rows: merged.rows, added: added, skipped: skipped };
+    }
+
+    // Dropdown data for smart edit fields
+    var citiesOptions    = <?php echo json_encode($citiesList); ?>;
+    var taxiTypesOptions = <?php echo json_encode($taxiTypesList); ?>;
+    var statesOptions    = <?php echo json_encode($statesList); ?>;
+
+    function buildEditField(j, h, currentVal) {
+        var hl  = h.toString().toLowerCase();
+        var val = currentVal !== undefined && currentVal !== null ? currentVal : '';
+        var input;
+
+        if (hl.indexOf('city') !== -1 && citiesOptions.length) {
+            input = '<select class="form-control js-edit-select edit-cell" data-col="' + j + '" style="width:100%;">'
+                  + '<option value="">Select City</option>';
+            $.each(citiesOptions, function(k, c) {
+                var sel = (c.name == val) ? ' selected' : '';
+                input += '<option value="' + $('<div>').text(c.name).html() + '"' + sel + '>' + $('<div>').text(c.name).html() + '</option>';
+            });
+            input += '</select>';
+
+        } else if (hl.indexOf('taxi') !== -1 && taxiTypesOptions.length) {
+            input = '<select class="form-control js-edit-select edit-cell" data-col="' + j + '" style="width:100%;">'
+                  + '<option value="">Select Taxi Type</option>';
+            $.each(taxiTypesOptions, function(k, t) {
+                var sel = (t.name == val) ? ' selected' : '';
+                input += '<option value="' + $('<div>').text(t.name).html() + '"' + sel + '>' + $('<div>').text(t.name).html() + '</option>';
+            });
+            input += '</select>';
+
+        } else if (hl.indexOf('state') !== -1 && statesOptions.length) {
+            input = '<select class="form-control js-edit-select edit-cell" data-col="' + j + '" style="width:100%;">'
+                  + '<option value="">Select State</option>';
+            $.each(statesOptions, function(k, s) {
+                var sel = (s.name == val) ? ' selected' : '';
+                input += '<option value="' + $('<div>').text(s.name).html() + '"' + sel + '>' + $('<div>').text(s.name).html() + '</option>';
+            });
+            input += '</select>';
+
+        } else if (hl.indexOf('tour') !== -1) {
+            var tours = [['Local','Local'],['Outstation','Outstation']];
+            input = '<select class="form-control js-edit-select edit-cell" data-col="' + j + '" style="width:100%;">'
+                  + '<option value="">Select Tour Type</option>';
+            $.each(tours, function(k, t) {
+                var sel = (t[1] == val || t[0] == val) ? ' selected' : '';
+                input += '<option value="' + t[1] + '"' + sel + '>' + t[0] + '</option>';
+            });
+            input += '</select>';
+
+        } else if (hl.indexOf('time') !== -1) {
+            input = '<input type="time" class="form-control edit-cell" data-col="' + j + '" value="' + $('<div>').text(val).html() + '" />';
+
+        } else if (hl.indexOf('rate') !== -1 || hl.indexOf('amount') !== -1 || hl.indexOf('charge') !== -1 || hl.indexOf('allowance') !== -1) {
+            input = '<input type="number" step="0.01" class="form-control edit-cell" data-col="' + j + '" value="' + $('<div>').text(val).html() + '" placeholder="0.00" />';
+
+        } else if (hl.indexOf('kms') !== -1 || hl.indexOf('hours') !== -1 || (hl.indexOf('km') !== -1 && hl.indexOf('rate') === -1) || (hl.indexOf('hour') !== -1 && hl.indexOf('rate') === -1)) {
+            input = '<input type="number" class="form-control edit-cell" data-col="' + j + '" value="' + $('<div>').text(val).html() + '" placeholder="0" />';
+
+        } else {
+            input = '<input type="text" class="form-control edit-cell" data-col="' + j + '" value="' + $('<div>').text(val).html() + '" />';
+        }
+
+        return '<tr data-header="' + $('<div>').text(h).html() + '">'
+             + '<th style="width:42%; vertical-align:middle; font-size:11px;">' + $('<div>').text(h).html() + '</th>'
+             + '<td>' + input + '</td>'
+             + '</tr>';
+    }
+
+    // Init DataTable if data already loaded (on page load / refresh)
+    <?php if ($hasData) { ?>
+    $('#excel_preview_table').DataTable({
+        "paging":    true,
+        "ordering":  true,
+        "info":      true,
+        "searching": true,
+        "pageLength": 25
+    });
+    <?php } ?>
+
+    // File type validation
+    $('#excel_file').on('change', function() {
+        var ext = $(this).val().split('.').pop().toLowerCase();
+        if (ext !== 'xls' && ext !== 'xlsx' && ext !== 'csv') {
+            alert('Please select a valid file (.xls, .xlsx or .csv)');
+            $(this).val('');
+        }
+    });
+
+    // Upload & Preview
+    $('#excel-preview-form').on('submit', function(e) {
+        e.preventDefault();
+
+        var fileInput = $('#excel_file')[0];
+        if (!fileInput.files.length) {
+            alert('Please select a file.');
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('excel_file', fileInput.files[0]);
+        formData.append('ajax', '1');
+
+        $('#upload-btn').prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>&nbsp; Uploading...');
+        $('#upload-status').html('');
+
+        if ($.fn.DataTable.isDataTable('#excel_preview_table')) {
+            $('#excel_preview_table').DataTable().destroy();
+            $('#table-head').empty();
+            $('#table-body').empty();
+        }
+        $('#preview-section').hide();
+
+        $.ajax({
+            url: '/taxivaxi/excel-preview',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                $('#upload-btn').prop('disabled', false).html('<i class="fa fa-upload"></i>&nbsp; Upload &amp; Preview');
+
+                if (response.err) {
+                    $('#upload-status').html('<div class="alert alert-danger"><i class="fa fa-times-circle"></i>&nbsp; ' + response.err + '</div>');
+                    return;
+                }
+                if (!response.rows || response.rows.length === 0) {
+                    $('#upload-status').html('<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i>&nbsp; No data found in file.</div>');
+                    return;
+                }
+
+                var rawHeaders = response.headers.slice();
+                var rawRows = $.map(response.rows, function(row) { return [row.slice ? row.slice() : row]; });
+                var rawReq = ensureRequiredCols(rawHeaders, rawRows);
+                var mergedImportData = mergePreviewData(importData, rawReq.headers, rawReq.rows);
+                importData = { headers: mergedImportData.headers, rows: mergedImportData.rows };
+
+                // Strip Company Name column
+                var hdrs = response.headers, rws = response.rows, cIdx = [];
+                $.each(hdrs, function(i, h) { if (h.toString().toLowerCase().indexOf('company') !== -1) cIdx.push(i); });
+                if (cIdx.length) {
+                    hdrs = hdrs.filter(function(h, i) { return cIdx.indexOf(i) === -1; });
+                    rws  = rws.map(function(row) { return row.filter(function(c, i) { return cIdx.indexOf(i) === -1; }); });
+                }
+                var _nightDup = removeDuplicateNightAllowance(hdrs, rws);
+                hdrs = _nightDup.headers; rws = _nightDup.rows;
+                // Ensure required columns always present
+                var _req = ensureRequiredCols(hdrs, rws);
+                hdrs = _req.headers; rws = _req.rows;
+                var mergedData = mergePreviewData(tableData, hdrs, rws);
+                hdrs = mergedData.headers;
+                rws = mergedData.rows;
+                tableData = { headers: hdrs, rows: rws };
+
+                // Build header
+                var thead = '<tr style="background:#f4f4f4; font-weight:bold; font-size:11px;"><th>#</th>';
+                $.each(hdrs, function(i, h) {
+                    thead += '<th>' + $('<div>').text(h).html() + '</th>';
+                });
+                thead += '<th>Action</th></tr>';
+                $('#table-head').html(thead);
+
+                // Build body
+                var tbody = '';
+                $.each(rws, function(i, row) {
+                    tbody += '<tr data-row-index="' + i + '"><td>' + (i + 1) + '</td>';
+                    $.each(row, function(j, cell) {
+                        tbody += '<td>' + $('<div>').text(cell).html() + '</td>';
+                    });
+                    tbody += '<td><button class="btn btn-xs btn-warning btn-edit-row" data-index="' + i + '"><i class="fa fa-edit"></i> Edit</button></td>';
+                    tbody += '</tr>';
+                });
+                $('#table-body').html(tbody);
+
+                $('#row-count-badge').text(rws.length + ' rows');
+                $('#preview-section').show();
+
+                $('#excel_preview_table').DataTable({
+                    "paging":    true,
+                    "ordering":  true,
+                    "info":      true,
+                    "searching": true,
+                    "pageLength": 25
+                });
+
+                $.ajax({
+                    url: '/taxivaxi/excel-preview',
+                    type: 'POST',
+                    data: { ajax: '1', save_updated: '1', updated_data: JSON.stringify(tableData) }
+                });
+
+                $('#upload-status').html('<div class="alert alert-success"><i class="fa fa-check-circle"></i>&nbsp; <strong>' + mergedData.added + ' new rows</strong> loaded. '
+                    + (mergedData.skipped ? '<strong>' + mergedData.skipped + ' duplicate rows</strong> skipped. ' : '')
+                    + 'Total preview rows: <strong>' + rws.length + '</strong>.</div>');
+                $('html, body').animate({ scrollTop: $('#preview-section').offset().top - 60 }, 500);
+            },
+            error: function() {
+                $('#upload-btn').prop('disabled', false).html('<i class="fa fa-upload"></i>&nbsp; Upload &amp; Preview');
+                $('#upload-status').html('<div class="alert alert-danger"><i class="fa fa-times-circle"></i>&nbsp; Server error. Please try again.</div>');
+            }
+        });
+    });
+
+    // Download CSV
+    $('#download-csv-btn').on('click', function() {
+        if (!tableData.rows.length) return;
+
+        var csv = tableData.headers.map(function(h) {
+            return '"' + String(h).replace(/"/g, '""') + '"';
+        }).join(',') + '\r\n';
+
+        $.each(tableData.rows, function(i, row) {
+            csv += row.map(function(c) {
+                return '"' + String(c).replace(/"/g, '""') + '"';
+            }).join(',') + '\r\n';
+        });
+
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url  = URL.createObjectURL(blob);
+        var a    = document.createElement('a');
+        a.href = url; a.download = 'preview_data.csv';
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    // Init Select2 inside edit modal
+    $('#editRowModal').on('shown.bs.modal', function() {
+        $('.js-edit-select').select2({ width: '100%', dropdownParent: $('#editRowModal') });
+    });
+
+    // Edit Row — open modal
+    $(document).on('click', '.btn-edit-row', function() {
+        var idx = parseInt($(this).data('index'));
+        var row = tableData.rows[idx];
+
+        $('#edit_row_index').val(idx);
+
+        var html = '';
+        $.each(tableData.headers, function(j, h) {
+            html += buildEditField(j, h, row[j]);
+        });
+        $('#edit-fields-table').html(html);
+
+        // Apply outstation toggle based on current tour type value
+        var tourIdx = findHeaderIdx(tableData.headers, ['tour']);
+        var tourVal = tourIdx >= 0 && row[tourIdx] !== undefined ? row[tourIdx].toString().toLowerCase() : '';
+        toggleEditRateOutstationFields(tourVal.indexOf('outstation') !== -1);
+
+        $('#editRowModal').modal('show');
+    });
+
+    // Tour type change inside edit modal
+    $(document).on('change', '#edit-fields-table .js-edit-select', function() {
+        var hdr = $(this).closest('tr').data('header') || '';
+        if (hdr.toString().toLowerCase().indexOf('tour') !== -1) {
+            toggleEditRateOutstationFields($(this).val().toLowerCase() === 'outstation');
+        }
+    });
+
+    // Save edited row
+    $('#save-edit-btn').on('click', function() {
+        var idx    = parseInt($('#edit_row_index').val());
+        var newRow = tableData.rows[idx].slice();
+
+        $('#edit-fields-table .edit-cell').each(function() {
+            newRow[parseInt($(this).data('col'))] = $(this).val();
+        });
+
+        tableData.rows[idx] = newRow;
+        if (importData.rows[idx] !== undefined) {
+            addMissingHeaders(importData.headers, importData.rows, tableData.headers);
+            importData.rows[idx] = alignRowToHeaders(newRow, tableData.headers, importData.headers);
+        }
+
+        // Update DOM row
+        if ($.fn.DataTable.isDataTable('#excel_preview_table')) {
+            $('#excel_preview_table').DataTable().destroy();
+        }
+        var $tr = $('#table-body tr[data-row-index="' + idx + '"]');
+        var cells = '<td>' + (idx + 1) + '</td>';
+        $.each(newRow, function(j, cell) {
+            cells += '<td>' + $('<div>').text(cell).html() + '</td>';
+        });
+        cells += '<td><button class="btn btn-xs btn-warning btn-edit-row" data-index="' + idx + '"><i class="fa fa-edit"></i> Edit</button></td>';
+        $tr.html(cells);
+        $('#excel_preview_table').DataTable({ "paging": true, "ordering": true, "info": true, "searching": true, "pageLength": 25 });
+
+        // Save to server
+        $.ajax({
+            url: '/taxivaxi/excel-preview',
+            type: 'POST',
+            data: { ajax: '1', save_updated: '1', updated_data: JSON.stringify(tableData) }
+        });
+
+        $('#editRowModal').modal('hide');
+
+        // Show success message
+        var pkgIdx  = findHeaderIdx(tableData.headers, ['package']);
+        var cityIdx = findHeaderIdx(tableData.headers, ['city']);
+        var ttIdx   = findHeaderIdx(tableData.headers, ['taxi']);
+        var brIdx   = findHeaderIdx(tableData.headers, ['base']);
+        var editMsg = '<div class="alert alert-success alert-dismissible" id="edit-rate-success-msg">'
+                    + '<button type="button" class="close" data-dismiss="alert">&times;</button>'
+                    + '<i class="fa fa-check-circle"></i>&nbsp; <strong>Rate updated successfully!</strong> '
+                    + (pkgIdx  >= 0 ? newRow[pkgIdx]  : '') + ' &mdash; '
+                    + (cityIdx >= 0 ? newRow[cityIdx] : '') + ' &mdash; '
+                    + (ttIdx   >= 0 ? newRow[ttIdx]   : '')
+                    + (brIdx   >= 0 ? ' &mdash; Base Rate: <strong>Rs. ' + newRow[brIdx] + '</strong>' : '')
+                    + '</div>';
+        $('#upload-status').html(editMsg);
+        setTimeout(function() { $('#edit-rate-success-msg').fadeOut(400, function() { $(this).remove(); }); }, 4000);
+    });
+
+    // Clear Data
+    $('#clear-data-btn').on('click', function() {
+        if (!confirm('Are you sure you want to clear all data?')) return;
+
+        $.ajax({
+            url: '/taxivaxi/excel-preview',
+            type: 'POST',
+            data: { clear_data: '1' },
+            success: function() {
+                if ($.fn.DataTable.isDataTable('#excel_preview_table')) {
+                    $('#excel_preview_table').DataTable().destroy();
+                }
+                $('#table-head').empty();
+                $('#table-body').empty();
+                $('#preview-section').hide();
+                $('#row-count-badge').text('');
+                tableData = { headers: [], rows: [] };
+                importData = { headers: [], rows: [] };
+                $('#upload-status').html('<div class="alert alert-info"><i class="fa fa-info-circle"></i>&nbsp; Data cleared.</div>');
+            }
+        });
+    });
+});
+</script>

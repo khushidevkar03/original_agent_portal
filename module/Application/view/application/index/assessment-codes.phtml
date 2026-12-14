@@ -1,0 +1,626 @@
+<?php
+    $codeData = json_decode($this->ass_codes, true);
+    $codes = array();
+    if(isset($codeData['response']))
+    {
+        $codes = $codeData['response']['AssCodes'];
+    }
+?>
+
+<?php echo $this->mess ;?>
+
+
+
+<!-- Assessement code Page -->
+
+<div class="row rate-row"> 
+	<div class="head-rate-cont-1">
+		<h4><i class="fa fa-code" aria-hidden="true"></i> Assessment Code</h4>
+	</div>
+	<div class="head-rate-cont-2">
+
+		<ul class="nav nav-tabs" role="tablist">
+			<li role="presentation" class="active">
+				<a href="#acode_table" aria-controls="acode_table" role="tab" data-toggle="tab">Table</a>
+			</li>
+			<li role="presentation">
+				<a href="#acode_add-user" aria-controls="acode_add-user" role="tab" data-toggle="tab">Add Assessment Code</a>
+			</li>
+		</ul>
+		<?php if(isset($_COOKIE['success'])) { ?>
+		    <div class="alert alert-success alert-dismissable">
+		        <i class="fa fa-check"></i>
+		        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+		        <?php echo $_COOKIE['success'] ?>
+		    </div>
+		<?php } ?>
+		<?php if(isset($_COOKIE['fail'])) { ?>
+		    <div class="alert alert-danger alert-dismissable">
+		        <i class="fa fa-check"></i>
+		        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+		        <?php echo $_COOKIE['fail'] ?>
+		    </div>
+		<?php } ?>
+	    <div id="div-alert-danger" class="alert alert-danger alert-dismissable" style="display: none">
+	        <i class="fa fa-check"></i>
+	        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+	        <span id="span-alert-danger"></span>
+	    </div>
+	    <div id="div-alert-success" class="alert alert-success alert-dismissable" style="display: none">
+	        <i class="fa fa-check"></i>
+	        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+	        <span id="span-alert-success"></span>
+		</div>
+		<div class="tab-content">
+			<div role="tabpanel" class="tab-pane active" id="acode_table">
+				<div class="row">
+					<div class="pull-right grp2-table-row">
+						<a href="/businessadmin/download/assessment-codes">
+							<span><i class="fa fa-download" aria-hidden="true" style="padding-right:5px;"></i></span>
+							Download Code List</a>	
+					</div>
+				</div>
+		
+				<table class="table table-bordered" id="table-data">
+					<thead>
+						<tr>
+							<th>Code Name</th>
+							<th>Code description</th>
+							<th>Valid from</th>
+							<th>Valid till</th>
+							<!--<th>Service Start Date</th>
+							<th>Service End Date</th>-->
+							<th>Status</th>
+							<th>Service Dates</th>
+							<th>Edit</th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach($codes as $code){ ?>
+						<tr>
+							<td><?php echo $code['assessment_code'] ?></td>
+							<td><?php echo $code['code_desc'] ?></td>
+							<td><?php echo date('l, d F Y',strtotime($code['from_date'])); ?></td>
+							<td><?php echo date('l, d F Y',strtotime($code['to_date'])); ?></td>
+							<!--<td><?php if($code['service_from_date']) echo date('l, d F Y',strtotime($code['service_from_date'])); else echo "NA"; ?></td>
+							<td><?php if($code['service_to_date'])echo date('l, d F Y',strtotime($code['service_to_date'])); else echo "NA"; ?></td>-->
+							<td><?php if($code['is_active'] == '1') echo "<strong style='color:green'>Active<strong>"; else echo "<strong style='color:red'>Inactive<strong>"; ?></td>
+							<td class="edit-col">
+                                <a href="#" title="Add Service Date" class="btn_add_service_date" style="color:#444; padding: 3px; font-size: 15px" data-toggle="modal" data-target="#modal_service_date_add" id="<?php echo $code['id'] ?>">
+									<i class="fa fa-plus" aria-hidden="true"></i>
+								</a>
+                                                            
+                            	<a href="#" title="Show Service Dates" class="btn_show_service_date" style="color:#444; padding: 3px; font-size: 15px" data-toggle="modal" data-target="#modal_service_date_show" id="<?php echo $code['id'] ?>">
+									<i class="fa fa-eye" aria-hidden="true"></i>
+								</a>
+							</td>
+							<td class="edit-col">
+								<a href="#" class="edit_button" data-toggle="modal" data-target="#acode_edit" id="<?php echo $code['id'] ?>">
+									<i class="fa fa-pencil" aria-hidden="true"></i>
+								</a>
+							</td>
+						</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div><!-- End Tab Panel -->
+
+			<div role="tabpanel" class="tab-pane" id="acode_add-user">
+				<form class="acode-form" action="/postAddAssessmentCode" method="post">
+					<div class="col-xs-4">
+    					
+    					<div class="item form-group">
+							<label class="control-label col-xs-2" for="code_desc">Assessment Description<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="code_desc" class="form-control" name="code_desc" required="required" type="text" placeholder="Assessment Description">
+							</div>
+    					</div>
+    					<div class="item form-group">
+							<label class="control-label col-xs-2" for="assessment_code">Assessment Code<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="assessment_code" class="form-control" name="assessment_code" required="required" type="text" placeholder="Assessment Code">
+							</div>
+    					</div>		
+					</div>
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="from_date">From Date<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="from_date" class="form-control datepickerfrom" data-validate-length-range="6" data-validate-words="1" name="from_date" required="required" type="date" placeholder="From Date">
+							</div>
+    					</div>
+					</div>
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="to_date">To Date<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="to_date" class="form-control datepickerfrom" data-validate-length-range="6" data-validate-words="1" name="to_date" required="required" type="date" placeholder="To Date">
+							</div>
+    					</div>
+					</div>
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="from_date">Service From Date<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="service_from_date" class="form-control datepickerfrom" data-validate-length-range="6" data-validate-words="1" name="service_from_date" required="required" type="date" placeholder="Service From Date">
+							</div>
+    					</div>
+					</div>
+					<div class="col-xs-4">
+						<div class="item form-group">
+							<label class="control-label col-xs-2" for="to_date">Service To Date<span class="required">*</span>
+							</label>
+							<div class="col-xs-8">
+								<input id="service_to_date" class="form-control datepickerfrom" data-validate-length-range="6" data-validate-words="1" name="service_to_date" required="required" type="date" placeholder="Service To Date">
+							</div>
+    					</div>
+					</div>
+					<div class="row btn-row">
+						<div class="col-xs-12 text-center">
+							<input type="submit" id="send" class="btn save_btn" value="Add Assessment Code" name="">
+						</div>
+					</div>
+				</form>
+			</div><!-- End Tab Panel -->
+		</div><!-- End Tab Content -->
+	</div><!-- End head-rate-cont-2 -->
+
+
+	<!-- Edit Assessment Code Modal -->
+	<div class="modal fade" id="acode_edit" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<form method="post" action="/businessadmin/edit-assessment-code">
+	  		<input type="hidden" id="edit_assessment_id" name="assessment_id">
+	  		<input type="hidden" id="old_assessment_code" name="old_assessment_code">
+	    	<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Edit Assessment Code</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Assessment Code</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="assessment_code" id="edit_assessment_code">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Code Description</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="code_desc" id="edit_code_desc">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Valid from</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="from_date" id="edit_from_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Valid till</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="to_date" id="edit_to_date">
+			      		</div>
+		      		</div>
+		      		<!--<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Service Start Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="service_from_date" id="edit_service_from_date">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Service End Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="service_to_date" id="edit_service_to_date">
+			      		</div>
+		      		</div>-->
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Status</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<select id="edit_is_active" name="is_active" data-rel="chosen" class="form-control js-basic-single">
+								<option value="1">Yes</option>
+								<option value="0">No</option>
+							</select>
+			      		</div>
+		      		</div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn save_btn">Save changes</button>
+		      	</div>
+	    	</div>
+			</form>
+	  	</div>
+	</div>
+	<!-- End Assessment Code Modal -->
+	
+	<!-- Add Service Date Modal -->
+	<div class="modal fade" id="modal_service_date_add" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+<!--	  		<form method="post" action="/businessadmin/add-assessment-service-date">-->
+	  		<input type="hidden" id="service_date_assessment_id" name="assessment_id">
+	    	<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">Add Service Date</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Assessment Code</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="assessment_code" id="service_date_assessment_code" disabled>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Code Description</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="text" class="form-control" name="code_desc" id="service_date_code_desc" disabled>
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Service Start Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="service_from_date" id="service_date_valid_from">
+			      		</div>
+		      		</div>
+		      		<div class="row form-group">
+		      			<div class="col-xs-3">
+			      			<label>Service End Date</label>
+			      		</div>
+			      		<div class="col-xs-6">
+			      			<input type="date" class="form-control" name="service_to_date" id="service_date_valid_till">
+			      		</div>
+		      		</div>
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+		        	<button type="submit" class="btn btn_save_service_date">Save changes</button>
+		      	</div>
+	    	</div>
+<!--			</form>-->
+	  	</div>
+	</div>
+	<!-- End Add Service Date Modal -->
+	
+        
+        	<div class="modal fade" id="modal_service_date_show" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+	  	<div class="modal-dialog" role="document">
+	  		<input type="hidden" id="service_date_assessment_id" name="assessment_id">
+	    	<div class="modal-content">
+	      		<div class="modal-header">
+	        		<h5 class="modal-title" id="exampleModalLabel">All Service Dates</h5>
+			        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+			          	<span aria-hidden="true">&times;</span>
+			        </button>
+	      		</div>
+		      	<div class="modal-body">
+		      		<div class="row form-group">
+                                    <div class="col-xs-12">
+                                            <table class="table table-bordered table-striped" id="table-data">
+					<thead>
+						<tr>
+                                                    <th>Sr.No</th>
+                                                    <th>Service Start Date</th>
+                                                    <th>Service End Date</th>
+                                                    <th>Status</th>
+                                                    <th>Action</th>
+						</tr>
+					</thead>
+                                        <tbody id="service_date_row">
+                                        
+                                        </tbody>
+                                            </table>
+                                    </div>
+		      		</div>
+		      		
+		      	</div>
+		      	<div class="modal-footer">
+		        	<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+		        	
+		      	</div>
+	    	</div>
+	  	</div>
+	</div>
+</div><!-- End rate-row -->
+
+<script>
+	var date = new Date();
+        date.setTime(date.getTime() + (5 * 1000));
+	//Edit Assessment Code
+	$('.edit_button').click(function(){
+        var aid = parseInt($(this).attr('id'));
+        //alert(pi);
+        global_aid = aid;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, aid){
+            jQuery.ajax({
+                        url: '/api/getCodeDetails',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            assessment_id: aid
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                alert('No Assessment Code found. Please select another');
+                            }
+                            else
+                            {
+                                var Code = data.response.AssCode;
+
+                                $('#edit_assessment_id').val(Code.id);
+                                $('#edit_assessment_code').val(Code.assessment_code);
+                                $('#old_assessment_code').val(Code.assessment_code);
+                                $('#edit_code_desc').val(Code.code_desc);
+                                $('#edit_from_date').val(Code.from_date);
+                                $('#edit_to_date').val(Code.to_date);
+                                $('#edit_service_from_date').val(Code.service_from_date);
+                                $('#edit_service_to_date').val(Code.service_to_date);
+                                $('#edit_is_active').val(Code.is_active);
+
+                                $("#edit_is_active option").each(function()
+                                {
+                                    // Add $(this).val() to your list
+                                    if($(this).val() == Code.is_active)
+                                    {
+                                        $(this).attr('selected', true);
+                                    }
+                                });
+                            }
+                        },
+                        error: function(data)
+                        {
+                        	alert("Error in Adding Code!!!");
+                        }
+                    });
+        });
+        fun(at, aid);
+        
+    });
+
+	$('.btn_add_service_date').click(function(){
+        var aid = parseInt($(this).attr('id'));
+        //alert(pi);
+        global_aid = aid;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, aid){
+            jQuery.ajax({
+                        url: '/api/getCodeDetails',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            assessment_id: aid
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                                $("#div-alert-success").css('display','none');
+                                $("#div-alert-danger").css('display','block');
+                                $("#span-alert-danger").html('No Assessment Code Found!!!');
+                                setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                            }
+                            else
+                            {
+                                var Code = data.response.AssCode;
+
+                                $('#service_date_assessment_id').val(Code.id);
+                                $('#service_date_assessment_code').val(Code.assessment_code);
+                                $('#service_date_code_desc').val(Code.code_desc);
+                                $('#service_date_valid_from').val();
+                                $('#service_date_valid_till').val();
+                            }
+                        },
+                        error: function(data)
+                        {
+                        	$("#div-alert-success").css('display','none');
+                            $("#div-alert-danger").css('display','block');
+                            $("#span-alert-danger").html('No Assessment Code Found!!!');
+                            setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                        }
+                    });
+        });
+        fun(at, aid);
+        
+    });
+    
+    $('.btn_save_service_date').click(function(){
+        var id = $('#service_date_assessment_id').val();
+        var from_date = $('#service_date_valid_from').val();
+        var to_date = $('#service_date_valid_till').val();
+        //alert(id);
+        global_aid = id;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, id, from_date, to_date){
+            jQuery.ajax({
+                        url: '/api/addAssessmentServiceDate',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            assessment_id: id,
+                            valid_from: from_date,
+                            valid_till: to_date
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                            	$("#div-alert-success").css('display','none');
+                                $("#div-alert-danger").css('display','block');
+                                $("#span-alert-danger").html('No Assessment Service Date found!!!');
+                                setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                            }
+                            else
+                            {
+                                $('#modal_service_date_add').modal('toggle');
+                                $("#div-alert-danger").css('display','none');
+                                $("#div-alert-success").css('display','block');
+                                $("#span-alert-success").html('Service Date Added Successfully!!!');
+                                setTimeout(function() {
+                    				$('#div-alert-success').fadeOut('slow');
+                				}, 5000);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        	$("#div-alert-success").css('display','none');
+                            $("#div-alert-danger").css('display','block');
+                            $("#span-alert-danger").html('Error in adding Service Date!!!');
+                            setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                        }
+                    });
+        });
+        fun(at, id, from_date, to_date);
+        
+    });
+    
+    $('.btn_show_service_date').click(function(){
+        var aid = parseInt($(this).attr('id'));
+        //alert(pi);
+        global_aid = aid;
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, aid){
+                    //alert(aid);
+            jQuery.ajax({
+                        url: '/api/getAllAssessmentServiceDates',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            assessment_id: aid
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if(data.success == '0')
+                            {
+                            	$("#div-alert-success").css('display','none');
+                                $("#div-alert-danger").css('display','block');
+                                $("#span-alert-danger").html('No Assessment Service Date found!!!');
+							    setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                            }
+                            else
+                            {
+                                $("#div-alert-danger").css('display','none');
+                                var Dates = data.response.Dates;
+                                var i;
+                                $("#service_date_row").empty();
+                                console.log(Dates);
+                                for (i = 0; i < Dates.length; i++) {
+                                    var status ;
+                                    if(Dates[i].is_deleted == 0){
+                                        status = "<strong style='color:green'>Active<strong>";
+                                    }else{
+                                        status = "<strong style='color:red'>Inactive<strong>";
+                                    }
+                                    var action = "<a href='#' title='Delete Service Date' class='delete_service_date' data='"+Dates[i].id+"'><i style='color:red;' class='fa fa-trash'></i></a>";
+                                    
+                                    $("#service_date_row").append("<tr><td>"+(i+1)+"</td><td>"+Dates[i].valid_from+"</td><td>"+Dates[i].valid_till+"</td><td>"+status+"</td><td>"+action+"</td></tr>");
+                                }
+                            }
+                        },
+                        error: function(data)
+                        {
+                            $("#div-alert-success").css('display','none');
+                            $("#div-alert-danger").css('display','block');
+                            $("#span-alert-danger").html('No Assessment Service Date found!!!');
+                            setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                        }
+                    });
+        });
+        fun(at, aid);
+        
+    });
+    
+    $(document).on('click', '.delete_service_date', function(){
+        var aid = parseInt($(this).attr('data'));
+        
+        var at = '<?php echo $_COOKIE["access_token_business_admin"]?>' ;
+		var fun = (function(at, aid){
+                    //alert(aid);
+            jQuery.ajax({
+                        url: '/api/deleteAssessmentServiceDates',
+                        type: 'post',
+                        data: {
+                            access_token: at,
+                            assessment_id: aid
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log(data.response);
+                            if(data.success == '0')
+                            {
+                                $("#div-alert-success").css('display','none');
+                                $("#div-alert-danger").css('display','block');
+                                $("#span-alert-danger").html('Unable to Delete Assessment Service Date!!!');
+                                setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                            }
+                            else
+                            {
+                                $('#modal_service_date_show').modal('toggle');
+                                $("#div-alert-danger").css('display','none');
+                                $("#div-alert-success").css('display','block');
+                                $("#span-alert-success").html('Service Date Deleted!!!');
+                                setTimeout(function() {
+                    				$('#div-alert-success').fadeOut('slow');
+                				}, 5000);
+                            }
+                        },
+                        error: function(data)
+                        {
+                        	$("#div-alert-success").css('display','none');
+                            $("#div-alert-danger").css('display','block');
+                            $("#span-alert-danger").html('Unable to Delete Assessment Service Date!!!');
+                            setTimeout(function() {
+                    				$('#div-alert-danger').fadeOut('slow');
+                				}, 5000);
+                        }
+                    });
+        });
+        fun(at, aid);
+    });
+    
+</script>

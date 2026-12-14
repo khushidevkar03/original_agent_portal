@@ -1,0 +1,162 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-success">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['success'] ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+<?php
+    $companiesData = json_decode($this->bookings, true);
+    if(isset($companiesData['response'])){
+        $companiesCount = count($companiesData['response']['Bookings']);
+        // echo $this->bookings;
+        // echo $this->bookings."----------";
+    }
+    else{
+        $companiesCount = 0;
+    }
+    
+    ?>
+
+    <div class="row">
+        <div class="col-xs-12">
+            <a href="/download/bookings"><button class="btn btn-success btn-block">Download All data as Excel Sheet</button></a>
+        </div>
+
+    </div>
+
+    <div class="row">
+    <div class="box col-md-12">
+    <div class="box-inner">
+    <div class="box-header well" data-original-title="">
+        <h2><i class="glyphicon glyphicon-user"></i> Booking </h2>
+    </div>
+    <div class="box-content">
+    <table class="table table-striped table-bordered bootstrap-datatable datatable responsive">
+    <thead>
+    <tr>
+        <th style="width:40px;">Reference No</th>
+        <th>Company Name</th>
+        <th>Booking Date</th>
+        <th>Pickup Date Time</th>
+        <th>Tour Type</th>
+        <th>Taxi Model Name</th>
+        <th>Driver Name</th>
+        <th>Status</th>
+        <th>Package</th>
+        <th>Total Amount</th>
+        <th style="width:140px">Actions</th>
+        <!-- <th style="width:110px">Invoice</th> -->
+        <th style="width:70px">Invoice</th>
+
+    </tr>
+    </thead>
+    <tbody>
+    <?php 
+    if($companiesCount>0){
+        for($x=0; $x<$companiesCount; $x++)
+        { ?>
+    <tr>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['reference_no']; ?></td>
+        <td class="center">
+            <a href="/company/view/<?php echo $companiesData['response']['Bookings'][$x]['company_id'] ?>"><?php echo $companiesData['response']['Bookings'][$x]['company_name']; ?>
+            </a>
+        </td>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['booking_date']; ?></td>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['pickup_datetime']; ?></td>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['tour_type']; ?></td>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['taxi_model_name']; ?></td>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['driver_name']; ?></td>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['status']; ?></td>
+        <?php if($companiesData['response']['Bookings'][$x]['tour_type'] == "Local") { ?>
+            <td class="center"><a href="/localrate/view/<?php echo $companiesData['response']['Bookings'][$x]['rate_id'] ?>"><?php echo $companiesData['response']['Bookings'][$x]['package_name']; ?></a>
+            </td>
+        <?php }else{ ?>
+            <td class="center"><a href="/outstationrate/view/<?php echo $companiesData['response']['Bookings'][$x]['rate_id'] ?>"><?php echo $companiesData['response']['Bookings'][$x]['package_name']; ?></a>
+            </td>
+        <?php } ?>
+        <td class="center"><?php echo $companiesData['response']['Bookings'][$x]['total_amount']; ?></td>
+        <td class="center">
+            <a class="btn btn-success" href="/corporateadmin/booking/view/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                <i class="glyphicon glyphicon-zoom-in icon-white"></i>
+                
+            </a>
+            <?php if(!$companiesData['response']['Bookings'][$x]['driver_name'] || !$companiesData['response']['Bookings'][$x]['taxi_model_id']){ ?>
+            <a class="btn btn-info" href="/booking/assign/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                <i class="glyphicon glyphicon-alert icon-white">Assign</i>
+                
+            </a>
+            <?php } ?>
+        </td>
+        
+        <td class="center">
+            <?php if($companiesData['response']['Bookings'][$x]['is_assign']){ ?>
+                <?php if(!$companiesData['response']['Bookings'][$x]['is_invoice']){ ?>
+                    <?php if($companiesData['response']['Bookings'][$x]['tour_type'] == 'Local'){ ?>
+                    <a class="btn btn-success" href="/corporateadmin/invoice/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                        <i class="glyphicon glyphicon-plus yellow"></i>
+                    </a>
+                    <?php }else { ?>
+                    <a class="btn btn-success" href="/corporateadmin/invoiceoutstation/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                        <i class="glyphicon glyphicon-plus yellow"></i>
+                    </a>
+                    <?php } ?>
+                <?php } else{ ?>
+                    <?php if($companiesData['response']['Bookings'][$x]['tour_type'] == 'Local'){ ?>
+                    <!-- <a class="btn btn-success" href="/corporateadmin/edit/invoice/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                        <i class="glyphicon glyphicon-pencil yellow"></i>
+                    </a> -->
+                    <a class="btn btn-success" href="/corporateadmin/view/invoice/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                        <i class="glyphicon glyphicon-search yellow"></i>
+                    </a>
+                    <?php }else { ?>
+                    <!-- <a class="btn btn-success" href="/corporateadmin/edit/invoiceoutstation/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                        <i class="glyphicon glyphicon-pencil yellow"></i>
+                    </a> -->
+                    <a class="btn btn-success" href="/corporateadmin/view/invoiceoutstation/<?php echo $companiesData['response']['Bookings'][$x]['id'] ?>">
+                        <i class="glyphicon glyphicon-search yellow"></i>
+                    </a>
+                    <?php } ?>
+                <?php } ?>
+            <?php } ?>
+        </td>
+    </tr>
+    <?php }} ?>
+    </tbody>
+    </table>
+    </div>
+    </div>
+    </div>
+    <!--/span-->
+
+    </div><!--/row-->
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

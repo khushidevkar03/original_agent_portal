@@ -1,0 +1,98 @@
+<?php
+$packages = isset($this->packages) && is_array($this->packages) ? $this->packages : array();
+$search = isset($this->search) ? $this->search : '';
+?>
+<div class="mice-wrap">
+<?php echo $this->partial('businesstaxivaxi/businesstaxivaxi/mice/_header.phtml', array('successMessages' => $this->successMessages)); ?>
+
+<div class="mice-head">
+    <div>
+        <h1>MICE Packages</h1>
+        <p>Manage packages created for MICE events across states and cities.</p>
+    </div>
+    <div>
+        <a class="btn btn-primary" href="/taxivaxi/mice/packages/create"><i class="fa fa-plus-square"></i> Add Package</a>
+    </div>
+</div>
+
+<div class="mice-box">
+    <div class="mice-box-body">
+        <form method="get" class="row" style="margin-bottom:0">
+            <div class="col-md-5">
+                <input class="form-control" name="search" value="<?php echo $this->escapeHtmlAttr($search); ?>" placeholder="Search by package name, state or city">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary" type="submit" style="height:43px;border-radius:8px;padding:0 18px;font-weight:700;">
+                    <i class="fa fa-search"></i> Search
+                </button>
+                <a class="btn btn-default" href="/taxivaxi/mice/packages" style="height:43px;line-height:29px;border-radius:8px;">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="mice-box">
+    <div class="mice-box-head">
+        <span><i class="fa fa-gift"></i> All Packages</span>
+        <small class="text-muted"><?php echo count($packages); ?> package(s)</small>
+    </div>
+    <div class="mice-box-body table-responsive" style="padding:0">
+        <?php if (!$packages): ?>
+        <div class="mice-empty">
+            <i class="fa fa-gift fa-3x"></i>
+            <h4>No packages found</h4>
+            <p>Click Add Package to create your first MICE package.</p>
+            <a class="btn btn-primary" href="/taxivaxi/mice/packages/create"><i class="fa fa-plus-square"></i> Add Package</a>
+        </div>
+        <?php else: ?>
+        <table class="table mice-table" id="table_mice_packages">
+            <thead>
+                <tr>
+                    <th style="width:60px">#</th>
+                    <th style="width:90px">Image</th>
+                    <th>Package Name</th>
+                    <th>Description</th>
+                    <th>State</th>
+                    <th>City</th>
+                    <th class="mice-money">Products Price</th>
+                    <th style="width:150px">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($packages as $idx => $pkg):
+                    $plainDesc = trim(preg_replace('/\s+/', ' ', strip_tags((string) $pkg['description'])));
+                    if (strlen($plainDesc) > 120) $plainDesc = substr($plainDesc, 0, 120) . '...';
+                ?>
+                <tr>
+                    <td><b>#<?php echo (int) $pkg['id']; ?></b></td>
+                    <td>
+                        <?php if (!empty($pkg['image_path'])): ?>
+                        <img src="<?php echo $this->escapeHtmlAttr($pkg['image_path']); ?>" alt="Package"
+                             style="width:64px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #d7e3eb;">
+                        <?php else: ?>
+                        <span class="text-muted">—</span>
+                        <?php endif; ?>
+                    </td>
+                    <td><b><?php echo $this->escapeHtml($pkg['package_name']); ?></b></td>
+                    <td style="max-width:300px;color:#526b7d;"><?php echo $this->escapeHtml($plainDesc); ?></td>
+                    <td><?php echo $this->escapeHtml($pkg['state_name']); ?></td>
+                    <td><?php echo $this->escapeHtml($pkg['city_name']); ?></td>
+                    <td class="mice-money"><b>₹<?php echo number_format((float) $pkg['products_price'], 2); ?></b></td>
+                    <td>
+                        <a class="btn btn-xs btn-default" href="/taxivaxi/mice/packages/<?php echo (int) $pkg['id']; ?>/edit">
+                            <i class="fa fa-pencil"></i> Edit
+                        </a>
+                        <form method="post" action="/taxivaxi/mice/packages/<?php echo (int) $pkg['id']; ?>/delete"
+                              style="display:inline-block;" onsubmit="return confirm('Delete this package?');">
+                            <input type="hidden" name="csrf_token" value="<?php echo $this->escapeHtmlAttr($this->csrfToken); ?>">
+                            <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-trash"></i> Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        <?php endif; ?>
+    </div>
+</div>
+</div>

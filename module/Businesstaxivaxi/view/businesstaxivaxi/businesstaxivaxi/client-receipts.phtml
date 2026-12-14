@@ -1,0 +1,74 @@
+<?php $receiptToken = isset($_SESSION["access_token_business_taxivaxi"]) ? $_SESSION["access_token_business_taxivaxi"] : ""; ?>
+<style>
+.receipt-page{background:#f4f7fb;padding:20px;min-height:760px}.receipt-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.receipt-head h2{color:#17324d;font-weight:700;margin:0}.receipt-head p{color:#64748b;margin:5px 0 0}.receipt-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.receipt-card{background:#fff;border:1px solid #e3eaf1;border-radius:10px;padding:16px;box-shadow:0 3px 10px rgba(15,23,42,.05)}
+.receipt-card small{color:#64748b;font-weight:700;text-transform:uppercase}.receipt-card strong{color:#17324d;display:block;font-size:22px;margin-top:6px}
+.receipt-panel{background:#fff;border:1px solid #e3eaf1;border-radius:10px;padding:18px}.receipt-filter{display:flex;gap:10px;margin-bottom:14px}
+.receipt-filter input,.receipt-filter select{border-radius:6px}.receipt-status{border-radius:20px;display:inline-block;font-size:11px;font-weight:700;padding:5px 9px}
+.status-pending_mapping{background:#fff7d6;color:#956400}.status-partially_mapped{background:#dbeafe;color:#1d4ed8}.status-fully_mapped{background:#dcfce7;color:#15803d}.status-cancelled{background:#fee2e2;color:#b91c1c}
+#receipt_table th{background:#17324d;color:#fff}.amount{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+@media(max-width:900px){.receipt-cards{grid-template-columns:repeat(2,1fr)}.receipt-filter{flex-wrap:wrap}}@media(max-width:520px){.receipt-cards{grid-template-columns:1fr}.receipt-head{align-items:flex-start;gap:10px;flex-direction:column}}
+</style>
+
+<div class="receipt-page">
+    <div class="receipt-head">
+        <div><h2>Client Receipts</h2><p>Collections, advances, on-account receipts and invoice mapping</p></div>
+        <button class="btn btn-success" data-toggle="modal" data-target="#create_receipt_modal"><i class="fa fa-plus"></i> Create Receipt</button>
+    </div>
+    <div class="receipt-cards">
+        <div class="receipt-card"><small>Total Receipts</small><strong id="rc_total">—</strong></div>
+        <div class="receipt-card"><small>Today's Receipts</small><strong id="rc_today">—</strong></div>
+        <div class="receipt-card"><small>This Month Collection</small><strong id="rc_month">—</strong></div>
+        <div class="receipt-card"><small>Pending Mapping</small><strong id="rc_pending">—</strong></div>
+        <div class="receipt-card"><small>Advance Available</small><strong id="rc_advance">—</strong></div>
+        <div class="receipt-card"><small>On Account Available</small><strong id="rc_on_account">—</strong></div>
+        <div class="receipt-card"><small>Mapped Amount</small><strong id="rc_mapped">—</strong></div>
+        <div class="receipt-card"><small>Cancelled Amount</small><strong id="rc_cancelled">—</strong></div>
+    </div>
+    <div class="receipt-panel">
+        <div class="receipt-filter">
+            <input class="form-control" id="receipt_search" placeholder="Receipt, reference or UTR">
+            <select class="form-control" id="receipt_type_filter"><option value="">All types</option><option value="against_invoice">Against Invoice</option><option value="advance">Advance</option><option value="on_account">On Account</option></select>
+            <select class="form-control" id="receipt_status_filter"><option value="">All statuses</option><option value="pending_mapping">Pending Mapping</option><option value="partially_mapped">Partially Mapped</option><option value="fully_mapped">Fully Mapped</option><option value="cancelled">Cancelled</option></select>
+            <button class="btn btn-primary" id="filter_receipts"><i class="fa fa-search"></i> Search</button>
+        </div>
+        <div class="table-responsive"><table class="table table-hover table-bordered" id="receipt_table"><thead><tr>
+            <th>Receipt No.</th><th>Date</th><th>Client / Entity</th><th>Type</th><th>Mode</th><th>Received</th><th>Mapped</th><th>Available</th><th>Status</th>
+        </tr></thead><tbody id="receipt_rows"><tr><td colspan="9" class="text-center">Loading…</td></tr></tbody></table></div>
+    </div>
+</div>
+
+<div class="modal fade" id="create_receipt_modal"><div class="modal-dialog modal-lg"><form id="create_receipt_form"><div class="modal-content">
+    <div class="modal-header"><button class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">Create Client Receipt</h4></div>
+    <div class="modal-body"><div class="row">
+        <div class="form-group col-sm-6"><label>Client *</label><select class="form-control" id="rc_client" required><option value="">Select client</option></select></div>
+        <div class="form-group col-sm-6"><label>Billing Entity *</label><select class="form-control" id="rc_entity" required><option value="">Select entity</option></select></div>
+        <div class="form-group col-sm-4"><label>Receipt Date *</label><input type="date" class="form-control" id="rc_date" required></div>
+        <div class="form-group col-sm-4"><label>Transaction Date *</label><input type="date" class="form-control" id="rc_transaction_date" required></div>
+        <div class="form-group col-sm-4"><label>Receipt Type *</label><select class="form-control" id="rc_type" required><option value="on_account">On Account</option><option value="advance">Advance</option><option value="against_invoice">Against Invoice</option></select></div>
+        <div class="form-group col-sm-4"><label>Payment Mode *</label><select class="form-control" id="rc_mode" required></select></div>
+        <div class="form-group col-sm-4"><label>Amount Received *</label><input type="number" min=".01" step=".01" class="form-control" id="rc_amount" required></div>
+        <div class="form-group col-sm-4"><label>TDS</label><input type="number" min="0" step=".01" value="0" class="form-control" id="rc_tds"></div>
+        <div class="form-group col-sm-4"><label>Reference Number</label><input class="form-control" id="rc_reference"></div>
+        <div class="form-group col-sm-4"><label>UTR Number</label><input class="form-control" id="rc_utr"></div>
+        <div class="form-group col-sm-4"><label>Bank</label><input class="form-control" id="rc_bank"></div>
+        <div class="form-group col-sm-12"><label>Remarks</label><textarea class="form-control" id="rc_remarks"></textarea></div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button><button class="btn btn-success" id="save_receipt">Create Receipt</button></div>
+</div></form></div></div>
+
+<script>
+(function($){
+    var api="/api/client-receipts/", token=<?php echo json_encode($receiptToken); ?>;
+    function money(v){return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(parseFloat(v)||0)}
+    function post(action,data,done){data=data||{};data.access_token=token;$.ajax({url:api+action,type:"POST",dataType:"json",data:data,success:done,error:function(){$("#receipt_rows").html('<tr><td colspan="9" class="text-center text-danger">Unable to connect to receipt API.</td></tr>')}})}
+    function dashboard(){post("dashboard",{},function(x){if(x.success!="1")return;var d=x.response;$("#rc_total").text(d.total_receipts||0);$("#rc_today").text(d.todays_receipts||0);$("#rc_month").text(money(d.this_month_collection));$("#rc_pending").text(money(d.pending_mapping_amount));$("#rc_advance").text(money(d.advance_amount));$("#rc_on_account").text(money(d.on_account_amount));$("#rc_mapped").text(money(d.mapped_amount));$("#rc_cancelled").text(money(d.cancelled_amount))})}
+    function list(){post("receiptList",{search:$("#receipt_search").val(),receipt_type:$("#receipt_type_filter").val(),status:$("#receipt_status_filter").val()},function(x){var h="",rows=x.success=="1"?x.response.rows:[];$.each(rows,function(_,r){h+="<tr><td><strong>"+r.receipt_number+"</strong></td><td>"+r.receipt_date+"</td><td>"+r.corporate_name+"<br><small>"+r.entity_name+"</small></td><td>"+r.receipt_type.replace("_"," ")+"</td><td>"+r.payment_mode+"</td><td class='amount'>"+money(r.amount_received)+"</td><td class='amount'>"+money(r.mapped_amount)+"</td><td class='amount'>"+money(r.available_amount)+"</td><td><span class='receipt-status status-"+r.status+"'>"+r.status.replace("_"," ")+"</span></td></tr>"});$("#receipt_rows").html(h||'<tr><td colspan="9" class="text-center">No receipts found.</td></tr>')})}
+    function metadata(){post("metadata",{},function(x){if(x.success!="1")return;$.each(x.response.clients,function(_,v){$("#rc_client").append($("<option>",{value:v.id,text:v.corporate_name}))});$.each(x.response.payment_modes,function(_,v){$("#rc_mode").append($("<option>",{value:v.id,text:v.name}))})})}
+    $("#rc_client").change(function(){var e=$("#rc_entity").html('<option value="">Loading…</option>');post("entities",{client_id:this.value},function(x){e.html('<option value="">Select entity</option>');$.each(x.response||[],function(_,v){e.append($("<option>",{value:v.id,text:v.entity_name}))})})});
+    $("#filter_receipts").click(list);
+    $("#create_receipt_form").submit(function(e){e.preventDefault();var b=$("#save_receipt").prop("disabled",true).text("Creating…");post("createReceipt",{client_id:$("#rc_client").val(),billing_entity_id:$("#rc_entity").val(),receipt_date:$("#rc_date").val(),transaction_date:$("#rc_transaction_date").val(),receipt_type:$("#rc_type").val(),payment_mode_id:$("#rc_mode").val(),amount_received:$("#rc_amount").val(),tds_amount:$("#rc_tds").val(),reference_number:$("#rc_reference").val(),utr_number:$("#rc_utr").val(),bank_name:$("#rc_bank").val(),remarks:$("#rc_remarks").val(),currency:"INR"},function(x){b.prop("disabled",false).text("Create Receipt");if(x.success=="1"){alert(x.message+" "+x.response.receipt_number);$("#create_receipt_modal").modal("hide");e.target.reset();dashboard();list()}else alert(x.error)})});
+    var today=new Date().toISOString().slice(0,10);$("#rc_date,#rc_transaction_date").val(today).attr("max",today);metadata();dashboard();list();
+})(jQuery);
+</script>

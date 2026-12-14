@@ -1,0 +1,761 @@
+<?php
+    $vouchersData = json_decode($this->vouchers, true);
+   
+    //print_r($vouchersData['response'][0]);
+    if(isset($vouchersData['response'])){
+        $vouchersCount = count($vouchersData['response']);
+    }
+    else{
+        $vouchersCount = 0;
+    }
+
+    $vouchers_paydone_Data = json_decode($this->voucher_pay_done, true);
+    if(isset($vouchers_paydone_Data['response'])){
+        $vouchers_paydone_Count = count($vouchers_paydone_Data['response']['vouchers_payment']);
+    }
+    else{
+        $vouchers_paydone_Count = 0;
+    }
+
+    $vendor_vouchersData = json_decode($this->vendor_voucher_details, true);
+    if(isset($vendor_vouchersData['response'])){
+        $vendor_vouchersCount = count($vendor_vouchersData['response']['vouchers']);
+    }
+    else{
+        $vendor_vouchersCount = 0;
+    }
+    
+    $vouchersPaymentData = json_decode($this->vouchers_amount, true);
+
+?>
+
+<div class="row">&nbsp;</div>
+    <div class="row">
+      <div class="col-md-3">
+        <div class="box">
+          <div class="box-header" data-original-title="">
+            <h2 class="box-title">Voucher Details:</h2>
+            <h2 style="text-transform:uppercase;" class="box-title"><?php echo 'VCH-'.$vouchersData['response'][0]['service_type'].'-'.$vouchersData['response'][0]['id']; ?></h2>
+          </div>
+          <div class="box-body">
+            <table class="table table-striped table-bordered">
+              <tr>
+                <th>Voucher Created BY</th>
+                <td><?php echo $vouchersData['response'][0]['voucher_created_by_name']; ?></td>
+              </tr>
+              <tr>
+                <th>Voucher Created Date and Time</th>
+                <td><?php echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['created'] ) );  ?></td>
+              </tr>
+
+              <tr>
+                <th>Service Type</th>
+                <td style="text-transform:uppercase;"><?php echo $vouchersData['response'][0]['service_type']; ?></td>
+              </tr>
+
+              <tr>
+                <th>Payment Type</th>
+                <td style="text-transform:uppercase;"><?php if ($vouchersData['response'][0]['payment_type'] == "0") { echo 'Bill Payment'; }
+                  elseif($vouchersData['response'][0]['payment_type'] == "1"){ echo 'Advance'; }
+                  elseif($vouchersData['response'][0]['payment_type'] == "2"){ echo 'Recharge'; }
+                  elseif($vouchersData['response'][0]['payment_type'] == "3"){ echo 'Reimbursement'; }
+                  else{ echo 'Other'; } ?></td>
+              </tr>
+
+              
+              <tr>
+                <th>Bill Number</th>
+                <td><?php echo $vouchersData['response'][0]['voucher_bill_number']; ?></td>
+              </tr>
+
+              <tr>
+                <th>Bill Amount</th>
+                <td><?php echo $vouchersData['response'][0]['bill_amount']; ?></td>
+              </tr>
+
+              <tr>
+                <th>Booking IDs </th>
+                <td id="booking_idsFetch">
+                    <script>
+                      //alert("ajax call");
+                      jQuery.ajax(
+                        {
+                          url:  '<?php echo API_VOUCHER_URL; ?>' +  'getReferenceNoUsingBill_No',
+                          type: 'post',
+                          data:
+                          {
+                            access_token:  '<?= $_SESSION["access_token_business_taxivaxi"] ?>',
+                            voucher_bill_number : '<?php echo $vouchersData['response'][0]['voucher_bill_number'];?>',
+                            voucher_vendor_id : <?php echo $vouchersData['response'][0]['vendor_id'];?>,
+                            voucher_id : <?php echo $vouchersData['response'][0]['id'] ?>
+                            
+                          },
+                          dataType: 'json',
+                          success: function (data)
+                          {
+                            
+                            console.log(data.response.References_No);
+                            var references = data.response.References_No;
+                            
+                            if(data.response == '0'){}
+                            else
+                            {
+                              var arry_references = [];
+                              references.forEach(function(item){
+                                arry_references.push(item.reference_no+",<br>");
+                              
+                              
+                              });
+                              $('#booking_idsFetch').html(arry_references);
+                              
+                            }
+                          },
+                          error: function(data){}
+                        });
+                    </script>
+                  </td>
+              </tr>
+
+              <tr>
+                <th>Adjust/Deduction Amount</th>
+                <td><?php echo $vouchersData['response'][0]['adj_dedu_amount']; ?></td>
+              </tr>
+
+              <tr>
+                <th>TDS</th>
+                <td><?php echo $vouchersData['response'][0]['tds']; ?></td>
+              </tr>
+
+              <tr>
+                <th>GST</th>
+                <td><?php echo $vouchersData['response'][0]['gst']; ?></td>
+              </tr>
+
+             
+
+              <tr>
+                <th>Net Amount</th>
+                <td><?php echo $vouchersData['response'][0]['net_amount']; ?></td>
+              </tr>
+              <tr>
+                <th>Remarks</th>
+                <td><?php echo $vouchersData['response'][0]['remarks']; ?></td>
+              </tr>
+
+            
+              
+            </table>
+          </div>
+
+        </div>
+      </div>
+
+
+
+             
+
+          <div class="col-md-3">
+        <div class="box">
+          <div class="box-header" data-original-title="">
+            <h2 class="box-title">Voucher Status Details:</h2>
+          </div>
+          <div class="box-body">
+            <table class="table table-striped table-bordered">
+            
+
+
+            <?php
+                  if($vouchersData['response'][0]['voucher_status'] == '0'){ ?>
+              <tr>
+              <th>Voucher Created By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_created_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Created Date</th>
+              <td><?php echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['created'] ) );  ?></td>
+              </tr>
+
+             
+
+              <?php }?>
+
+              <tr>
+              <th>Voucher Status</th>
+              <td><?php
+                  if($vouchersData['response'][0]['voucher_status'] == '0')
+                    echo 'Raised';
+                  elseif($vouchersData['response'][0]['voucher_status'] == '1')
+                    echo 'Pending Accounts Verification';
+                    elseif($vouchersData['response'][0]['voucher_status'] == '12')
+                    echo 'Pending for Payment Approval';
+                    elseif($vouchersData['response'][0]['voucher_status'] == '123')
+                    echo 'Pending for Payment';
+                  elseif($vouchersData['response'][0]['voucher_status'] == '2'){
+                   	echo 'Paid'.'<br/>'.'<a href="'.$vouchersData['response'][0]['payment_voucher'].'" target="_blank" >Download receipt</a>';
+                  }
+                  elseif($vouchersData['response'][0]['voucher_status'] == '3')
+                    echo'Rejected' . '<br/> Reason : <b>'.$vouchersData['response'][0]['voucher_reject_reason'].'</b>';
+                  elseif($vouchersData['response'][0]['voucher_status'] == '5')
+                    echo'Urgent';
+                  else 
+                    echo'Deleted'. '<br/> Reason : <b>'.$vouchersData['response'][0]['voucher_delete_reason'].'</b>';
+                  
+                  ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Approved By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_approved_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Approved Reason</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_approved_reason']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Approved Date</th>
+              <td><?php if(!empty($vouchersData['response'][0]['approved_date'])) echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['approved_date'] ) );  ?></td>
+              </tr>
+
+              <tr>
+              <th>Payment Approved By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_account_approved_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Payment Approved Reason</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_account_approved_reason']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Payment Approved Date</th>
+              <td><?php if(!empty($vouchersData['response'][0]['voucher_account_approved_date'])) echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['voucher_account_approved_date'] ) );  ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Approved Level 2 By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_approved_level2_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Approved Level 2 Reason</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_approved_level2_reason']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Approved Date</th>
+              <td><?php if(!empty($vouchersData['response'][0]['voucher_approved_level2_date'])) echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['voucher_approved_level2_date'] ) );  ?></td>
+              </tr>
+              
+
+              
+              
+
+              <?php
+                  if($vouchersData['response'][0]['voucher_status'] == '3'){ ?>
+              <tr>
+              <th>Voucher Reject By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_reject_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Reject Date</th>
+              <td><?php echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['voucher_reject_date'] ) );  ?></td>
+              </tr>
+
+              <tr>
+              <th>Rejected Reason</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_reject_reason']; ?></td>
+              </tr>
+
+
+                  <?php }?>
+
+                  <?php
+                  if($vouchersData['response'][0]['voucher_status'] == '4'){ ?>
+              <tr>
+              <th>Voucher Delete By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_delete_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Delete Date</th>
+              <td><?php echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['voucher_delete_date'] ) );  ?></td>
+              </tr>
+
+              <tr>
+              <th>Deleted Reason</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_delete_reason']; ?></td>
+              </tr>
+
+              <?php }?>
+
+
+              
+              <?php
+                  if($vouchersData['response'][0]['voucher_status'] == '2'){ ?>
+              <tr>
+              <th>Voucher Paid By</th>
+              <td><?php echo $vouchersData['response'][0]['voucher_paid_by_name']; ?></td>
+              </tr>
+
+              <tr>
+              <th>Voucher Paid Date</th>
+              <td><?php echo date( 'd-m-Y H:i',  strtotime( $vouchersData['response'][0]['payment_status_updated_date'] ) );  ?></td>
+              </tr>
+
+             
+
+              <?php }?>
+
+
+              
+
+
+            </table>
+          </div>
+          </div>
+          </div>
+
+
+      <div class="col-md-3">
+        <div class="box">
+          <div class="box-header" data-original-title="">
+            <h2 class="box-title">Vendor Details:</h2>
+          </div>
+          <div class="box-body">
+            <table class="table table-striped table-bordered">
+              
+              <tr>
+                <th>Vendor Name</th>
+                <td><?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['voucher_vendor_name'];
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_name'];
+                  
+                }
+                
+
+                 ?></td>
+              </tr>
+              <tr>
+                <th>Vendor Email</th>
+                <td><?php ?>
+                <?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['operator_email'];;
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_email'];
+                  
+                }
+                
+
+                 ?>
+                </td>
+              </tr>
+              <tr>
+                <th>Contact</th>
+                <td><?php  ?>
+                <?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['operator_contact'];;
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_contact'];
+                  
+                }
+                
+
+                 ?>
+                </td>
+              </tr>
+              <tr>
+                <th>Address</th>
+                <td><?php  ?>
+                <?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['operator_address'];
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_address'];
+                  
+                }
+                 ?>
+                </td>
+              </tr>
+
+            </table>
+          </div>
+          </div>
+          </div>
+
+
+          <div class="col-md-3">
+        <div class="box">
+          <div class="box-header" data-original-title="">
+            <h2 class="box-title">Vendor Bank Details:</h2>
+          </div>
+          <div class="box-body">
+            <table class="table table-striped table-bordered">
+              <tr>
+                <th>Vendor Beneficiary Name</th>
+                <td>
+                 <?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['voucher_beneficiary_name'];;
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_beneficiary_name'];
+                  
+                }
+                 ?>
+                 </td>
+              </tr>
+              <tr>
+                <th>Account No.</th>
+                <td> <?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['voucher_beneficiary_account_no'];
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_beneficiary_account_no'];
+                  
+                }
+                 ?></td>
+              </tr>
+              <tr>
+                <th>Bank Name</th>
+                <td>
+                <?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['voucher_bank_name'];
+                }else{
+                  
+                    echo $vouchersData['response'][0]['operator_bank_name'];
+                  
+                }
+                 ?></td>
+              </tr>
+              <tr>
+                <th>IFSC Code</th>
+                <td><?php 
+                if($vouchersData['response'][0]['vendor_id'] == '0'){
+                  echo $vouchersData['response'][0]['voucher_bank_ifsc_code'];
+                }else{
+                    echo $vouchersData['response'][0]['operator_ifsc_code'];
+                }
+                 ?></td>
+              </tr>
+
+            </table>
+          </div>
+          </div>
+          </div>
+
+
+          <div class="col-md-3">
+        <div class="box">
+          <div class="box-header" data-original-title="">
+            <h2 class="box-title">Download File Details:</h2>
+          </div>
+          <div class="box-body">
+            <table class="table table-striped table-bordered">
+            
+            <tr>
+              <th>Approval File</th>
+              <td><?php if(! empty($vouchersData['response'][0]['approval_file'])) {?><a href="<?php echo $vouchersData['response'][0]['approval_file']; ?>" target="_blank" >Download</a> <?php }else echo 'N/A' ?></td>
+              </tr>
+
+              <tr>
+              <th>Calculation File</th>
+              <td><?php if(! empty($vouchersData['response'][0]['calculation_file'])) {?><a href="<?php echo $vouchersData['response'][0]['calculation_file']; ?>" target="_blank" >Download</a><?php }else echo 'N/A' ?></td>
+              </tr>
+
+              <tr>
+              <th>Bill Doc File</th>
+              <td><?php if(! empty($vouchersData['response'][0]['billdoc_file'])) {?><a href="<?php echo $vouchersData['response'][0]['billdoc_file']; ?>" target="_blank" >Download</a><?php }else echo 'N/A' ?></td>
+              </tr>
+
+              <tr>
+              <th>Created Voucher File</th>
+              <td><a href="<?php echo $vouchersData['response'][0]['voucher_create_file']; ?>" target="_blank" >Download</a></td>
+              </tr>
+
+
+              </table>
+          </div>
+          </div>
+          </div>
+
+          <?php 
+              $counter = 1;
+              for($j=0; $j<$vouchers_paydone_Count; $j++){ 
+                $vouchers_paydone = $vouchers_paydone_Data['response']['vouchers_payment'][$j] ;
+                if($vouchersData['response'][0]['id'] == $vouchers_paydone['voucher_id']){
+                  echo '<div class="col-md-3">
+                  <div class="box">
+                    <div class="box-header" data-original-title="">
+                      <h2 class="box-title">Payment :'.$counter.' </h2>
+                    </div>
+                    <div class="box-body">
+                      <table class="table table-striped table-bordered">';
+                  
+                      echo ' <tr>
+                    <th>Payment Date & Time</th>
+                    <td>'.date( 'd-m-Y H:i',  strtotime($vouchers_paydone['date_of_payment'])).'</td></tr>';
+
+                    echo ' <tr>
+                    <th>Paid Amount</th>
+                    <td>'.$vouchers_paydone['final_amount'].'</td></tr>';
+                      
+                  if(!empty($vouchers_paydone['payment_voucher'])){
+                    echo ' <tr>
+                    <th>Payment Voucher File</th>
+                    <td> <a href="'.$vouchers_paydone['payment_voucher'].'" target="_blank" >Download </a></td></tr>';
+                  }else{
+                    echo ' <tr>
+                    <th>Payment Voucher File</th>
+                    <td>N/A</td></tr>';
+                  }
+                  
+                  if(!empty($vouchers_paydone['other_documents_1'])){
+                    echo '<tr>
+                    <th>Other Document 1</th>
+                    <td> <a href="'.$vouchers_paydone['other_documents_1'].'" target="_blank" >Download</a> </td></tr>';
+                  }else{
+                    echo ' <tr>
+                    <th>Payment Voucher File</th>
+                    <td>N/A</td></tr>';
+                  }
+
+                  if(!empty($vouchers_paydone['other_documents_2'])){
+                    echo '<tr>
+                    <th>Other Document 2</th>
+                    <td> <a href="'.$vouchers_paydone['other_documents_2'].'" target="_blank" >Download</a> </td></tr>';
+                  }else{
+                    echo ' <tr>
+                    <th>Payment Voucher File</th>
+                    <td>N/A</td></tr>';
+                  }
+                  $counter++;
+
+                  echo '</table>
+                  </div>
+                  </div>
+                  </div>';
+
+                }
+                
+              }
+
+              ?>
+
+
+      </div>
+      </div>
+
+
+
+
+<?php if($vouchersData['response'][0]['vendor_id'] != '0') { ?>
+      <div class="col-xs-12 text-center">
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Bill Amount : <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_bill_amount'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Adjustment / Deduction Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_adj_dedu_amount'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> TDS: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_tds'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> GST: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_gst'], 2);?></span>
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Net Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_net_amount'], 2);?></span>
+
+  <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Total Paid Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_voucher_paid_amount'], 2);?></span>
+    <span class="btn btn-primary" style='font-size: 12pt; font-weight :bold;'> Total Remaining Amount: <?php echo number_format($vouchersPaymentData['response']['vouchers_amount'][0]['total_voucher_remaining_amount'], 2);?></span>
+
+</div>
+             
+
+<div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title">Operator Voucher Details</h3>
+        </div>
+
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_voucher">
+            <thead>
+              <tr style="width:100%; font-size:11px">
+              <th>Voucher ID</th>
+                <th>Vendor Name</th>
+                <th>Service Type</th>
+                <th>Payment Type</th>
+                <th>Bill Amount</th>
+                <th>Adjest/Deduction Amount</th>
+                <th>GST</th>
+                <th>TDS</th>
+                <th>Net Amount</th>
+
+                <th>Paid Amount</th> 
+                <th>Remaining Amount</th>
+
+                <th>Remark</th>
+              
+                <th>Status</th>
+                <th>Date & Time </th>
+                <th>Details</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php for($i=0; $i<$vendor_vouchersCount; $i++){ $voucher = $vendor_vouchersData['response']['vouchers'][$i] ;
+                
+                ?>
+                <tr style="font-size:11px;" class="my_row" id="<?php echo $vendor_vouchersData['response']['vouchers'][$i]['id'] ?>">
+                  <td style="text-transform:uppercase;"><?php echo 'VCH-'.$voucher['service_type'].'-'.$voucher['id']; ?></td>
+                  
+                  <td><?php
+                  if($voucher['vendor_id'] == '0'){
+                   
+                    echo $voucher['voucher_vendor_name'];
+
+                  }else{
+                    
+                    if($voucher['service_type'] == 'Taxi'){
+                      echo $voucher['operator_name'];
+                    }elseif($voucher['service_type'] == 'WaterBottle'){
+                      echo $voucher['water_bottel_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Meals'){
+                      echo $voucher['meal_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Bus'){
+                      echo $voucher['bus_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Flight'){
+                      echo $voucher['flight_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Train'){
+                      echo $voucher['train_vendor_name'];
+                    }elseif($voucher['service_type'] == 'Hotel'){
+                      echo $voucher['hotel_vendor_name'];
+                    }
+                    else{
+                      echo $voucher['vendor_name'];
+                    }
+                  }
+                  
+                  ?></td>
+                  
+                  
+                  <td style="text-transform:uppercase;"><?php echo $voucher['service_type']; ?></td>
+                  <td><?php if ($voucher['payment_type'] == "0") { echo 'Bill Payment'; }
+                  elseif($voucher['payment_type'] == "1"){ echo 'Advance'; }
+                  elseif($voucher['payment_type'] == "2"){ echo 'Recharge'; }
+                  elseif($voucher['payment_type'] == "3"){ echo 'Reimbursement'; }
+                  else{ echo 'Other'; } ?></td>
+                  <td><?php echo $voucher['bill_amount'];?></td>
+                  
+                  <td><?php 
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else
+                  echo $voucher['adj_dedu_amount']; ?></td>
+
+                  <td><?php
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else echo $voucher['gst']; ?></td>
+
+                  <td><?php
+                  if($voucher['adj_dedu_amount'] == '0' && $voucher['payment_type'] == "1")
+                  echo'N/A';
+                  else echo $voucher['tds']; ?></td>
+                  <td><?php echo $voucher['net_amount'] ?></td>
+
+                  
+                  <td><?php echo $voucher['voucher_paid_amount'] ?></td>
+                  <td><?php echo $voucher['voucher_remaining_amount'] ?></td>
+                 
+
+                  <td><?php echo $voucher['remarks']; ?></td>
+             
+                   <td><?php
+                  if($voucher['voucher_status'] == '0')
+                    echo 'Raised'."<br/> By :(".$voucher['raised_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '1')
+                    echo 'Pending Accounts Verification'."<br/> Accept By :(".$voucher['voucher_approved_by_name'].' )';
+                    elseif($voucher['voucher_status'] == '12')
+                    echo 'Pending for Payment Approval'."<br/> Accept By :(".$voucher['account_approved_by_name'].' )';
+                    elseif($voucher['voucher_status'] == '123')
+                    echo 'Pending for Payment'."<br/> Accept By :(".$voucher['approved_level2_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '2'){
+                     echo 'Paid';
+                    
+                  }
+                  elseif($voucher['voucher_status'] == '3'){
+                    echo'Raised For Correction' ."<br/> Rejected By :(".$voucher['voucher_reject_name'].' )' .'<br/> Reason : <b>'.$voucher['voucher_reject_reason'].'</b><br>' ;
+                    
+                    if(!empty($voucher['reject_doc_file_name'])) {
+                      echo '<a href="'.$voucher['reject_doc_file_name'].'" target="_blank" >Download</a>';
+                    }
+                  }
+                  elseif($voucher['voucher_status'] == '5')
+                    echo'Urgent'."<br/> Raised By :(".$voucher['raised_by_name'].' )';
+                  elseif($voucher['voucher_status'] == '6'){
+                    echo 'Partial Payment';
+                    $counter = 1;
+                    for($j=0; $j<$vouchers_paydone_Count; $j++){ 
+                      
+                      $vouchers_paydone = $vouchers_paydone_Data['response']['vouchers_payment'][$j] ;
+                     
+                      if($voucher['id'] == $vouchers_paydone['voucher_id']){
+                        
+                        
+                        if(!empty($vouchers_paydone['payment_voucher'])){
+                          echo '<br/><a href="'.$vouchers_paydone['payment_voucher'].'" target="_blank" >Download</a> <br/>';
+                        }
+                        $counter++;
+                      }
+                      
+                    }
+                    
+                  }
+                    
+                  else 
+                    echo'Deleted'."<br/> By :(".$voucher['voucher_delete_name'].' )'. '<br/> Reason : <b>'.$voucher['voucher_delete_reason'].'</b>';
+                  
+                  ?></td>
+
+                  <?php if($voucher['voucher_status'] == '0') 
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['created'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '1')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['approved_date'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '12')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['voucher_account_approved_date'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '123')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['voucher_approved_level2_date'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '2')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['payment_status_updated_date'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '3')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['voucher_reject_date'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '4')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['voucher_delete_date'] ) ).' </td>';
+                    elseif($voucher['voucher_status'] == '5')
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['created'] ) ).' </td>';
+                    else
+                    echo '<td> '.date( 'd-m-Y H:i',  strtotime( $voucher['payment_status_updated_date'] ) ).' </td>';
+                  ?>
+
+                    <td><a href="/businesstaxivaxi/accounts/outflow/taxis/show-vouchers-details/<?php echo $voucher['id']; ?>">View</a></td>
+                </tr>
+                
+              <?php 
+            
+            } ?>
+            </tbody>
+            
+          </table>
+        </div>
+       
+      </div>
+    </div>
+  </div>
+<?php } ?>

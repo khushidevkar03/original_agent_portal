@@ -1,0 +1,465 @@
+<?php
+$corporateName = isset($this->company['Company']['corporate_name']) 
+  ? $this->company['Company']['corporate_name'] 
+  : 'Not Available';
+
+?>
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<style>
+
+
+
+
+  .color-input { display: flex; align-items: center; gap: 10px; }
+  .color-input input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; background: transparent; cursor: pointer; }
+  .color-preview { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ccc; box-shadow: 0 0 4px rgba(0, 0, 0, 0.1); }
+  .color-input input[type="text"] { width: 90px; padding: 6px 8px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; background-color: #f9f9f9; color: #333; text-align: center; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); }
+  .table-striped tbody tr:hover { background-color: #f1f1f1; }
+  table th { font-weight: 600; background-color #f9f9f9; color: #343a40; font-size: 12px; }
+
+  .text-danger {
+  color: red;
+  font-size:15px;
+}
+</style>
+
+<body>
+
+<form action="/postCompanyEmailSettings" method="POST" enctype="multipart/form-data" id="add_theme_form">
+  <div class="row" style="font-size: 12px">
+    <div class="col-md-12 text-center">
+      <h2 class="box-title" style="font-size: 16px; font-weight: bold;">Company Email Settings</h2>
+      
+    </div>
+    <div class="col-md-12 text-center mb-3">
+  <strong class="text-danger">Note:</strong> Please read the documentation carefully before creating or updating Mail settings.
+  <br>
+ <a href="/theme_document/Email_Setting_Document.pdf" 
+   class="btn btn-outline-primary mt-2" 
+   download>
+  <i class="fa fa-download"></i> Click here to download the format document
+</a>
+
+</div>
+ 
+
+    <div class="col-md-3">
+
+      <div class="box shadow-sm mb-4" style="border:1px solid #ddd;border-radius:8px;">
+        <div class="box-header bg-primary text-white p-2" style="border-top-left-radius:8px;border-top-right-radius:8px;">
+          <h3 class="box-title m-0" style="font-size:14px;font-weight:bold;">Company Name : <?= htmlspecialchars($corporateName) ?></h3>
+        </div>
+        <div class="box-body p-3">
+          <table class="table table-bordered table-striped mb-0">
+            <tr>
+              <input type="hidden" name="admin_id" value="<?php echo $this->admin_id; ?>">
+        
+
+            </tr>
+                                    <tr>
+                            <th>From Email ID <span class="text-danger">*</span></th>
+                            <td>
+                              <input  type="email" required name="from_email_id" class="form-control"
+                                value="<?php echo @$email_settings['from_email_id']; ?>"
+                                placeholder="e.g. sender@example.com">
+                            </td>
+                          </tr>
+
+                          <tr>
+                            <th>CC Emails<br><small>(comma-separated)</small> <span class="text-danger">*</span></th>
+                            <td>
+                              <input type="text" required name="cc_emails" class="form-control"
+                                value="<?php echo @$email_settings['cc_emails']; ?>"
+                                placeholder="e.g. person1@example.com, person2@example.com"
+                                onblur="validateCcEmails(this)">
+                            </td>
+                          </tr>
+
+            <tr>
+              <th>From Email Name <span class="text-danger">*</span></th>
+              <td><input type="text" name="from_email_name" class="form-control" value="<?php echo @$email_settings['from_email_name']; ?>" required></td>
+            </tr>
+            <tr>
+              <th>Company Name <span class="text-danger">*</span></th>
+              <td><input type="text" name="company_name" class="form-control" value="<?php echo @$email_settings['company_name']; ?>" required></td>
+            </tr>
+            <tr>
+              <th>Action By</th>
+              <td><input type="text" name="action_by" class="form-control" value="<?php echo @$email_settings['action_by']; ?>" ></td>
+            </tr>
+            <tr>
+              <th>Address Line 1 <span class="text-danger">*</span></th>
+              <td><input type="text" name="address1" class="form-control" value="<?php echo @$email_settings['address1']; ?>" required ></td>
+            </tr>
+            <tr>
+              <th>Address Line 2</th>
+              <td><input type="text" name="address2" class="form-control" value="<?php echo @$email_settings['address2']; ?>" ></td>
+            </tr>
+            <tr>
+              <th>Address Line 3</th>
+              <td><input type="text" name="address3" class="form-control" value="<?php echo @$email_settings['address3']; ?>" ></td>
+            </tr>
+            <tr>
+              <th>Regards Text</th>
+              <td><input type="text" name="regards" class="form-control" value="<?php echo @$email_settings['regards']; ?>" ></td>
+            </tr>
+            <tr>
+              <th>Email Header Color <span class="text-danger">*</span></th>
+              <td>
+                <input type="color" name="header_color_code" class="form-control" value="<?php echo @$email_settings['header_color_code'] ?: '#ffffff'; ?>" required>
+              </td>
+            </tr>
+
+            <tr>
+              <th>Email Footer Color <span class="text-danger">*</span></th>
+              <td>
+                <input type="color" name="footer_color_code" class="form-control" value="<?php echo @$email_settings['footer_color_code'] ?: '#ffffff'; ?>" required>
+              </td>
+            </tr>
+            <tr>
+  <th>Support Contact No <span class="text-danger">*</span></th>
+  <td>
+    <input type="text" name="support_contact_no" class="form-control" 
+      value="<?php echo @$email_settings['support_contact_no']; ?>" 
+      required 
+      maxlength="10"
+      pattern="\d{10}"
+      oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+      title="Enter a 10-digit phone number">
+  </td>
+</tr>
+
+            <tr>
+  <th>Support Email <span class="text-danger">*</span></th>
+  <td>
+    <input type="email" name="support_email" class="form-control" 
+      value="<?php echo @$email_settings['support_email']; ?>" 
+      required 
+      placeholder="e.g. support@example.com">
+  </td>
+</tr>
+
+
+            <tr>
+  <th>Train Support Email <span class="text-danger">*</span></th>
+  <td>
+    <input type="email" name="train_support_email" class="form-control"
+      value="<?php echo @$email_settings['train_support_email']; ?>"
+      required
+      placeholder="e.g. train-support@example.com">
+  </td>
+</tr>
+
+            <tr>
+              <th>Train Support Number <span class="text-danger">*</span></th>
+              <td><input type="text" name="train_support_number" class="form-control" value="<?php echo @$email_settings['train_support_number']; ?>" required></td>
+            </tr> 
+
+           <tr>
+  <th>Bus Support Email <span class="text-danger">*</span></th>
+  <td>
+    <input type="email" name="bus_support_email" class="form-control"
+      value="<?php echo @$email_settings['bus_support_email']; ?>"
+      required
+      placeholder="e.g. bus-support@example.com">
+  </td>
+</tr> 
+
+            <tr>
+              <th>Bus Support Number <span class="text-danger">*</span></th>
+              <td><input type="text" name="bus_support_number" class="form-control" value="<?php echo @$email_settings['bus_support_number']; ?>" required></td>
+            </tr>
+           <tr>
+  <th>Cab Support Email</th>
+  <td>
+    <input type="email" name="cab_support_email" class="form-control"
+      value="<?php echo @$email_settings['cab_support_email']; ?>"
+      required
+      placeholder="e.g. cab-support@example.com">
+  </td>
+</tr>
+
+            <tr>
+              <th>Cab Support Number <span class="text-danger">*</span></th>
+              <td><input type="text" name="cab_support_number" class="form-control" value="<?php echo @$email_settings['cab_support_number']; ?>" required></td>
+            </tr>
+           <tr>
+  <th>Hotel Support Email <span class="text-danger">*</span></th>
+  <td>
+    <input type="email" name="hotel_support_email" class="form-control"
+      value="<?php echo @$email_settings['hotel_support_email']; ?>"
+      required
+      placeholder="e.g. hotel-support@example.com">
+  </td>
+</tr>
+
+            <tr>
+              <th>Hotel Support Number <span class="text-danger">*</span></th>
+              <td><input type="text" name="hotel_support_number" class="form-control" value="<?php echo @$email_settings['hotel_support_number']; ?>" required></td>
+            </tr>
+           <tr>
+  <th>Flight Support Email <span class="text-danger">*</span></th>
+  <td>
+    <input type="email" name="flight_support_email" class="form-control"
+      value="<?php echo @$email_settings['flight_support_email']; ?>"
+      required
+      placeholder="e.g. flight-support@example.com">
+  </td>
+</tr>
+
+            <tr>
+              <th>Flight Support Number <span class="text-danger">*</span></th>
+              <td><input type="text" name="flight_support_number" class="form-control" value="<?php echo @$email_settings['flight_support_number']; ?>" required></td>
+            </tr>
+            <tr>
+              <th>Name</th>
+              <td><input type="text" name="name" class="form-control" value="<?php echo @$email_settings['name']; ?>" ></td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+   
+    
+    <!-- Icon Upload Section -->
+ <div class="col-md-3">
+  <div class="box shadow-sm mb-4" style="border:1px solid #ddd;border-radius:8px;">
+    <div class="box-header bg-secondary text-white p-2" style="border-top-left-radius:8px;border-top-right-radius:8px;">
+      <h3 class="box-title m-0" style="font-size:14px;font-weight:bold;">Icons Sections</h3>
+    </div>
+    <div class="box-body p-3">
+      <table class="table table-bordered table-striped mb-0">
+        <?php
+          $iconMap = [
+            'icon' => ['Main Icon', [150, 26]],
+            'other_icons' => ['Other Icons', [150, 26]],
+            'flight_icon' => ['Flight Icon', [419, 102]],
+            'bus_icon' => ['Bus Icon', [419, 102]],
+            'hotel_icon' => ['Hotel Icon', [419, 102]],
+            'taxi_icon' => ['Taxi Icon', [419, 102]],
+            'train_icon' => ['Train Icon', [419, 102]],
+            'facebook_icon' => ['Facebook Icon', [30, 30]],
+            'twitter_icon' => ['Twitter Icon', [30, 30]],
+            'instagram_icon' => ['Instagram Icon', [30, 30]],
+            'pinterest_icon' => ['Pinterest Icon', [30, 30]],
+            'youtube_icon' => ['YouTube Icon', [30, 30]],
+            'mail_icon' => ['Mail Icon', [30, 30]],
+            'master_booking_icon' => ['Master Booking Icon', [800, 194]]
+          ];
+          foreach ($iconMap as $field => [$label, $size]):
+        ?>
+        <tr>
+         <th style="font-size: 14px;">
+  <?= $label ?><br>
+  <small style="color: red; font-weight: bold;">
+    Upload Size: <?= $size[0] ?>×<?= $size[1] ?> px
+  </small>
+</th>
+
+          <td>
+            <input type="file"
+                   name="<?= $field ?>"
+                   data-width="<?= $size[0] ?>"
+                   data-height="<?= $size[1] ?>"
+                   class="form-control icon-upload"
+                   accept=".png">
+            <?php if (!empty($email_settings[$field])): ?>
+              <input type="hidden" name="<?= $field ?>_existing" value="<?= $email_settings[$field] ?>">
+              <div class="d-flex align-items-center mt-2 gap-2">
+                <img src="<?= $email_settings[$field] ?>" height="30" alt="<?= $field ?>">
+                <a href="<?= $email_settings[$field] ?>" download title="Download <?= $label ?>">
+                  <i class="fa fa-download text-primary" style="font-size: 18px;"></i>
+                </a>
+              </div>
+            <?php endif; ?>
+          </td>
+        </tr>
+        <?php endforeach; ?>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+ <!-- Link Section -->
+    <div class="col-md-3">
+      <div class="box shadow-sm mb-4" style="border:1px solid #ddd;border-radius:8px;">
+        <div class="box-header bg-info text-white p-2" style="border-top-left-radius:8px;border-top-right-radius:8px;">
+          <h3 class="box-title m-0" style="font-size:14px;font-weight:bold;">Link Section</h3>
+        </div>
+        <div class="box-body p-3">
+          <table class="table table-bordered table-striped mb-0">
+           <tr>
+  <th>Website Link</th>
+  <td>
+    <input type="url" name="site_link" class="form-control"
+      value="<?php echo @$email_settings['site_link']; ?>"
+  
+      placeholder="e.g. https://example.com"
+      pattern="https?://.+"
+      title="Please enter a valid URL starting with http:// or https://">
+  </td>
+</tr>
+
+            <tr>
+  <th>Instagram Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="instagram_link" class="form-control" value="<?php echo @$email_settings['instagram_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Twitter Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="twitter_link" class="form-control" value="<?php echo @$email_settings['twitter_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Facebook Link</th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="facebook_link" class="form-control" value="<?php echo @$email_settings['facebook_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>YouTube Link</th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="youtube_link" class="form-control" value="<?php echo @$email_settings['youtube_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Pinterest Link</th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="pinterest_link" class="form-control" value="<?php echo @$email_settings['pinterest_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>App Link</th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="app_link" class="form-control" value="<?php echo @$email_settings['app_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Apple App Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="apple_app_link" class="form-control" value="<?php echo @$email_settings['apple_app_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+
+ <div class="col-md-3">
+      <div class="box shadow-sm mb-4" style="border:1px solid #ddd;border-radius:8px;">
+        <div class="box-header bg-info text-white p-2" style="border-top-left-radius:8px;border-top-right-radius:8px;">
+          <h3 class="box-title m-0" style="font-size:14px;font-weight:bold;">Website Link Section</h3>
+        </div>
+        <div class="box-body p-3">
+          <table class="table table-bordered table-striped mb-0">
+        
+<tr>
+  <th>Privacy Policy Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="privacy_policy" class="form-control" value="<?php echo @$email_settings['privacy_policy']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>About Us Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="about_us" class="form-control" value="<?php echo @$email_settings['about_us']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Press Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="press" class="form-control" value="<?php echo @$email_settings['press']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Contact Us Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="contact_us" class="form-control" value="<?php echo @$email_settings['contact_us']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Customer Care URL </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="customer_care" class="form-control" value="<?php echo @$email_settings['customer_care']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>User Manual Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="user_manual" class="form-control" value="<?php echo @$email_settings['user_manual']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+<tr>
+  <th>Disclaimer Link </th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="disclaimer" class="form-control" value="<?php echo @$email_settings['disclaimer']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+            <tr>
+  <th>Terms & Conditions</th>
+  <td>
+    <textarea name="terms_conditions" class="form-control" rows="4"><?php echo @$email_settings['terms_conditions']; ?></textarea>
+  </td>
+</tr>
+
+            <tr>
+              <th>Relationship Manager</th>
+              <td><input type="text" name="relationalship_manager" class="form-control" value="<?php echo @$email_settings['relationalship_manager']; ?>"></td>
+            </tr>
+            <tr>
+              <th>FAQ</th>
+              <td><input type="text" name="faq" class="form-control" value="<?php echo @$email_settings['faq']; ?>"></td>
+            </tr>
+
+           <tr>
+  <th>Site Login Link</th>
+  <td><input type="url"   placeholder="e.g. https://example.com" name="site_login_link" class="form-control" value="<?php echo @$email_settings['site_login_link']; ?>"  pattern="https?://.+" title="Enter a valid URL starting with http:// or https://"></td>
+</tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- Submit Button Row -->
+    <div class="col-md-12 text-center">
+      <button type="submit" class="btn btn-primary btn-lg">Save Settings</button>
+    </div>
+  </div>
+</form>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const inputs = document.querySelectorAll('.icon-upload');
+
+  inputs.forEach(input => {
+    input.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      const expectedWidth = parseInt(this.dataset.width);
+      const expectedHeight = parseInt(this.dataset.height);
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          if (img.width !== expectedWidth || img.height !== expectedHeight) {
+            alert(`Please upload image with exact size: ${expectedWidth} x ${expectedHeight} px`);
+
+           
+            input.value = '';
+
+       
+            const parent = input.closest('.custom-file');
+            if (parent) {
+              const label = parent.querySelector('.custom-file-label');
+              if (label) label.textContent = 'Choose file';
+            }
+
+           
+            const preview = input.closest('td').querySelector('img.preview-temp');
+            if (preview) preview.remove();
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+});
+</script>
+
+
+            </body>
+
+
+
+
+
+
+

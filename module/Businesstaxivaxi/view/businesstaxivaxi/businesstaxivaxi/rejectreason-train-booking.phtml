@@ -1,0 +1,143 @@
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $bookingData = json_decode($this->booking, true);
+?>
+
+<div id="add_group_form">
+    <!-- form start -->
+    <form action="/taxivaxitrainbooking/reject/<?php echo $this->booking_id ?>" method="POST" enctype="multipart/form-data">
+      <input type="hidden" id="surcharge" name="surcharge" value="<?php echo $this->surcharge; ?>" />      
+      <div class="box">
+        <div class="box-header" data-original-title="">
+            <h2 class="box-title"> Cancel Train Ticket Ticket - <?php echo $bookingData['response']['BookingDetail']['reference_no']; ?></h2>
+        </div>
+        <div class="box-body">
+            <table class="table table-striped table-bordered">
+            	<tr>
+            		<th>Reason for Cancellation</th>
+                    <td> 
+                        <div class="form-group" style="clear:left;">                    
+                            <textarea rows="4" cols="50" name="reason_cancel" id="reason_cancel" required><?php echo $bookingData['response']['BookingDetail']['taxivaxi_comment']; ?></textarea>
+                        </div>
+                    </td>
+            	</tr>
+            	<?php if($bookingData['response']['BookingDetail']['is_assign'] == '1') { ?>
+					
+            	<tr>
+                    <th>Ticket Price</th>
+                    <td> <div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="ticket_price" id="ticket_price" placeholder="Ticket Price" value="<?php echo $this->ticket_price ?>" step="0.01" required>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Cancelled By</th>
+                    <td> <div class="form-group" style="clear:left;">
+                                            
+                    <select id="cancelled_by" name="cancelled_by">
+                    	<option value="Spoc">Spoc</option>
+                    	<option value="Approver 1">Approver 1</option>
+                    	<option value="Approver 2">Approver 2</option>
+                    </select>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Cancellation Request Proof</th>
+                    <td> 
+                    	<div class="form-group" style="clear:left;">
+                             <input class="btn btn-default" id="cancel_request_proof" name="image" type="file">               
+                		</div>
+                	</td>
+                </tr>
+            	<tr style="display: none">
+                    <th>Cancellation Rate (in %)</th>
+                    <td> <div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="cancellation_rate" id="cancellation_rate" placeholder="Cancellation Rate" step="0.01" value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['cancellation_rate']; ?>" readonly required>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Cancellation Charge</th>
+                    <td> 
+                        <div class="form-group" style="clear:left;">                    
+                            <input type="number" class="form-control" name="cancellation_charge" id="cancellation_charge" placeholder="Cancellation Charge" step="0.01" value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['cancellation_charge']; ?>" required>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Service Tax</th>
+                    <td> 
+                        <div class="form-group" style="clear:left;">        
+                        	<input type="hidden" name="tax_rate" id="tax_rate" value="0">          
+                            <input type="number" class="form-control" name="tax" id="tax" placeholder="Service Tax" value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['tax']; ?>" step="0.01" required readonly>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Management Fee</th>
+                    <td><div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="taxivaxi_charge" id="taxivaxi_charge" placeholder="Management Fee" value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['taxivaxi_charge']; ?>" step="0.01" required readonly>
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Service Tax (Mgmt. Fee)</th>
+                    <td><div class="form-group" style="clear:left;">
+                    <input type="hidden" name="taxivaxi_tax_rate" id="taxivaxi_tax_rate" value="18">                          
+                    <input type="number" class="form-control" name="taxivaxi_tax_charge" id="taxivaxi_tax_charge" placeholder="Service Tax (Mgmt. Fee)" step="0.01" required readonly value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['taxivaxi_tax_charge']; ?>">
+                </div></td>
+                </tr>
+                <tr>
+                    <th>Sub Total</th>
+                    <td><div class="form-group" style="clear:left;">
+                                            
+                    <input type="number" class="form-control" name="sub_total" id="sub_total" placeholder="Sub Total" step="0.01" required readonly value="<?php echo $bookingData['response']['BookingDetail']['InvoiceDetail'][0]['sub_total']; ?>">
+                </div></td>
+                </tr>
+                <?php } ?>
+            </table>
+        </div>
+    </div>
+
+         <div class="box-footer">
+            <button type="submit" id="btn_submit" class="btn btn-primary">Submit</button>
+            
+        </div>    
+       
+    </form>
+</div>
+
+<script>
+	$("#cancellation_charge").change(function()
+        {
+        	
+            var ticket_price = parseFloat($('#ticket_price').val()).toFixed(2);
+            //var cancellation_rate = parseFloat($('#cancellation_rate').val()).toFixed(2);
+            var cancellation_charge = parseFloat($('#cancellation_charge').val()).toFixed(2);
+            var tax_rate = parseFloat($('#tax_rate').val()).toFixed(2);
+            //alert(cancellation_rate);
+            var cancellation_rate =  parseFloat((parseFloat(cancellation_charge)/parseFloat(ticket_price))*100).toFixed(2);
+            var service_tax = parseFloat((parseFloat(cancellation_charge)*parseFloat(tax_rate))/100).toFixed(2);
+            var taxivaxi_charge = parseFloat($('#taxivaxi_charge').val()).toFixed(2);
+            var taxivaxi_tax_rate = parseFloat($('#taxivaxi_tax_rate').val()).toFixed(2);
+            var taxivaxi_tax_charge = parseFloat((parseFloat(taxivaxi_charge)*parseFloat(taxivaxi_tax_rate))/100).toFixed(2);
+            var surcharge = parseFloat($('#surcharge').val()).toFixed(2);
+            
+            $('#taxivaxi_tax_charge').val(taxivaxi_tax_charge);
+            $('#cancellation_rate').val(cancellation_rate);
+            $('#tax').val(service_tax);
+            var sub_total = parseFloat(parseFloat(cancellation_charge)+parseFloat(surcharge)+ parseFloat(service_tax)+parseFloat(taxivaxi_charge)+parseFloat(taxivaxi_tax_charge)).toFixed(2);
+            $('#sub_total').val(sub_total);
+		    //$('#btn_submit').prop('disabled',false);
+		    console.log("cancellation_charge"+cancellation_charge);
+		    console.log("surcharge"+surcharge);
+		    console.log("service_tax"+service_tax);
+		    console.log("taxivaxi_charge"+taxivaxi_charge);
+		    console.log("taxivaxi_tax_charge"+taxivaxi_tax_charge);
+           
+        });
+        
+</script>

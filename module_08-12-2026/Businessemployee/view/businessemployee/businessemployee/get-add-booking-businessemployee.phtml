@@ -1,0 +1,471 @@
+<?php 
+    echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/jquery-ui.js')->appendFile('/js/additional-methods.min.js');
+
+    $citiesData = json_decode($this->cities, true);
+    $citiesCount = count($citiesData['response']['Cities']);
+
+    $taxitypesData = json_decode($this->taxitypes, true);
+    $taxitypesCount = count($taxitypesData['response']['TaxiTypes']);
+
+    /*echo $this->cities;*/
+?>
+<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?libraries=places"></script>
+<?php if(isset($_COOKIE['error'])) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $_COOKIE['error'] ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+
+    <style>fieldset { overflow:hidden }
+.some-class { float:left; clear:none; }
+label { float:left; clear:none; display:block; padding: 2px 1em 0 0; }
+input[type=radio], input.radio { float:left; clear:none; margin: 2px 0 0 2px; }</style>
+
+<div class="row">
+    <div class="box col-md-12">
+        <div class="box-inner">
+            <div class="box-header" data-original-title="">
+                <h5 class="box-title"> Form New Booking</h5>
+            </div>
+            <div class="box-content">
+
+                    <div class="form-group">
+                        <label for="name">Tour Type</label><br>
+                        <fieldset>
+                          <div class="some-class">
+                            <?php if($_COOKIE['is_radio_business_employee'] == '1') { ?>
+                            <input checked type="radio" class="radio" name="tour_type" value="0" id="Radio" />
+                            <label for="y">Radio</label>
+                            <?php } ?>
+                            <?php if($_COOKIE['is_local_business_employee'] == '1') { ?>
+                            <input  type="radio" class="radio" name="tour_type" value="1" id="Local" />
+                            <label for="y">Local</label>
+                            <?php } ?>
+                            <?php if($_COOKIE['is_outstation_business_employee'] == '1') { ?>
+                            <input type="radio" class="radio" name="tour_type" value="2" id="Outstation" />
+                            <label for="y">Outstation</label>
+                            <?php } ?>
+                          </div>
+                        </fieldset>
+                    </div>
+
+                    <div id="r">
+                        <form id="add-operator-form" role="form" action="/postAddBooking" method="POST">
+                            <input type="hidden" name="tour_type" value="0">
+
+                            <input type="hidden" name="is_local" value="0">
+                            <input type="hidden" name="admin_id" value="<?php echo intval($_COOKIE['admin_id_business_employee']); ?>">
+                            <input type="hidden" name="group_id" value="<?php echo intval($_COOKIE['group_id_business_employee']); ?>">
+                            <input type="hidden" name="subgroup_id" value="<?php echo intval($_COOKIE['subgroup_id_business_employee']); ?>">
+                            <input type="hidden" name="city_id" value="NULL">
+
+                            <div class="form-group" style="clear:left;"><br>
+                                <label for="pickup_location">Pickup Location</label>
+                                <input type="text" class="form-control" name="pickup_location" id="pickup_location3" placeholder="Pickup Location">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Pickup Date and Time</label>
+                                <input type="text" class="form-control" name="pickup_datetime" id="pickup_datetime3" placeholder="Pickup Time">
+                            </div>
+
+                            <input type="hidden" name="rate_id" value="NULL">
+
+                            <input type="hidden" name="taxi_type_id" value="NULL">
+
+                            <input type="hidden" name="days" value="NULL">
+
+                            <input type="hidden" name="drop_city_id" value="NULL">
+
+                            <div class="form-group">
+                                <label for="pickup_location">Assessment Code</label>
+                                <input type="text" class="form-control" name="ass_code" id="ass_code" placeholder="Assessment Code">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Reason for Booking/ Details of Co-Passengers</label>
+                                <textarea rows="4" cols="50" class="form-control" name="reason_booking" id="reason_booking" maxlength="500"></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-warning">Apply for Approval and Book</button>
+                            <br><br>
+
+                        </form>
+                    </div>
+
+                    <div id="l">
+                        <form id="add-operator-form" role="form" action="/postAddBooking" method="POST">
+                            <input type="hidden" name="tour_type" value="1">
+
+                            <input type="hidden" name="is_local" value="1">
+
+                            <input type="hidden" name="admin_id" value="<?php echo $_COOKIE['admin_id_business_employee']; ?>">
+                            <input type="hidden" name="group_id" value="<?php echo intval($_COOKIE['group_id_business_employee']); ?>">
+                            <input type="hidden" name="subgroup_id" value="<?php echo intval($_COOKIE['subgroup_id_business_employee']); ?>">
+
+                            <div class="form-group">
+                                <p style="font-weight:bold">Pickup City for Taxi</p>
+                                    <select name="city_id" id="city_id" data-rel="chosen" class="form-control"
+                                    style="width:200px; margin-left:0">
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$citiesCount; $x++){ ?>
+                                                            <option value="<?php echo $citiesData['response']['Cities'][$x]['id'] ?>"><?php echo $citiesData['response']['Cities'][$x]['name'] ?></option>
+                                                          <?php } ?>
+                                    </select>
+                            </div>
+
+
+
+                            <div class="form-group" style="clear:left;"><br>
+                                <label for="pickup_location">Pickup Location</label>
+                                <input type="text" class="form-control" name="pickup_location" id="pickup_location" placeholder="Pickup Location">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Pickup Date and Time</label>
+                                <input type="text" class="form-control" name="pickup_datetime" id="pickup_datetime" placeholder="Pickup Time">
+                            </div>
+
+                            <div class="form-group">
+                                <p style="font-weight:bold">Taxi Type</p>
+                                    <select name="taxi_type_id" id="taxi_type_id" data-rel="chosen" class="form-control"
+                                    style="width:200px; margin-left:0">
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$taxitypesCount; $x++){ ?>
+                                                            <option value="<?php echo $taxitypesData['response']['TaxiTypes'][$x]['id'] ?>"><?php echo $taxitypesData['response']['TaxiTypes'][$x]['name'] ?></option>
+                                                          <?php } ?>
+                                    </select>
+                            </div>
+                            
+
+                            <input type="hidden" name="days" value="NULL">
+                            <input type="hidden" name="drop_city_id" value="NULL">
+
+                            <div class="form-group">
+                                <p style="font-weight:bold">Package</p>
+                                    <select name="rate_id" id="rate_id"  data-role="none" required class="form-control" style="width:200px; margin-left:0">
+                                    </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Assessment Code</label>
+                                <input type="text" class="form-control" name="ass_code" id="ass_code" placeholder="Assessment Code">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Reason for Booking/ Details of Co-Passengers</label>
+                                <textarea rows="4" cols="50" class="form-control" name="reason_booking" id="reason_booking" maxlength="500"></textarea>
+                            </div>
+                            
+
+                            <button type="submit" class="btn btn-warning">Apply for Approval and Book</button>
+                            <br><br>
+
+                        </form>
+                    </div>
+
+                    <div id="o" >
+                        <form id="add-operator-form" role="form" action="/postAddBooking" method="POST">
+
+                            <input type="hidden" name="is_local" value="0">
+                            <input type="hidden" name="tour_type" value="2"> 
+
+                            <input type="hidden" name="admin_id" value="<?php echo $_COOKIE['admin_id_business_employee']; ?>">
+                            <input type="hidden" name="group_id" value="<?php echo intval($_COOKIE['group_id_business_employee']); ?>">
+                            <input type="hidden" name="subgroup_id" value="<?php echo intval($_COOKIE['subgroup_id_business_employee']); ?>">
+
+                            <div class="form-group">
+                                <p style="font-weight:bold">Pickup City for Taxi</p>
+                                    <select name="city_id" id="city_id2" data-rel="chosen" class="form-control"
+                                    style="width:200px; margin-left:0">
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$citiesCount; $x++){ ?>
+                                                            <option value="<?php echo $citiesData['response']['Cities'][$x]['id'] ?>"><?php echo $citiesData['response']['Cities'][$x]['name'] ?></option>
+                                                          <?php } ?>
+                                    </select>
+                            </div>
+
+
+                            <div class="form-group" style="clear:left;">
+                                <label for="pickup_location">Pickup Location</label>
+                                <input type="text" class="form-control" name="pickup_location" id="pickup_location2" placeholder="Pickup Location">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Pickup Date and Time</label>
+                                <input type="text" class="form-control" name="pickup_datetime" id="pickup_datetime2" placeholder="Pickup Time">
+                            </div>
+
+                            <div class="form-group">
+                                <p style="font-weight:bold" for="selectError">Drop City</p>
+                                    <select name="drop_city_id" id="city_id3" data-rel="chosen" class="form-control"
+                                    style="width:200px; margin-left:0">
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$citiesCount; $x++){ ?>
+                                                            <option value="<?php echo $citiesData['response']['Cities'][$x]['id'] ?>"><?php echo $citiesData['response']['Cities'][$x]['name'] ?></option>
+                                                          <?php } ?>
+                                    </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="days">Need cab for(Days)</label>
+                                <input type="number" class="form-control" name="days" id="days" placeholder="No of Days"
+                                min="1">
+                            </div>  
+
+                            <div class="form-group">
+                                <pstyle="font-weight:bold">Taxi Type</p>
+                                    <select name="taxi_type_id2" id="taxi_type_id2" data-rel="chosen" class="form-control" style="width:200px; margin-left:0">
+                                        <option selected value="">Select</option>
+                                        <?php for($x=0; $x<$taxitypesCount; $x++){ ?>
+                                                            <option value="<?php echo $taxitypesData['response']['TaxiTypes'][$x]['id'] ?>"><?php echo $taxitypesData['response']['TaxiTypes'][$x]['name'] ?></option>
+                                                          <?php } ?>
+                                    </select>
+                            </div>
+
+                            <input type="hidden" name="rate_id" value="NULL">
+
+                            <div class="form-group">
+                                <label for="pickup_location">Assessment Code</label>
+                                <input type="text" class="form-control" name="ass_code" id="ass_code" placeholder="Assessment Code">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pickup_location">Reason for Booking/ Details of Co-Passengers</label>
+                                <textarea rows="4" cols="50" class="form-control" name="reason_booking" id="reason_booking" maxlength="500"></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-warning">Apply for Approval and Book</button>
+                            <br><br>
+
+                        </form>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <!--/span-->
+
+</div><!--/row-->
+*Note:
+Please note that the requirement shall be accepted only after the approvals from the designated authority. Once the approvals are received, only after that the car shall be booked.
+
+
+    <?php echo $this->mess ;?>
+
+    <script>
+    var input = document.getElementById('pickup_location');
+    var input2 = document.getElementById('pickup_location2');
+    var input3 = document.getElementById('pickup_location3');
+    var admin_id = "<?php echo $_COOKIE['admin_id_business_employee']; ?>"
+    var options = {
+        types: []
+    };
+    var autocomplete = new google.maps.places.Autocomplete(input, options);
+    var autocomplete2 = new google.maps.places.Autocomplete(input2, options);
+    var autocomplete3 = new google.maps.places.Autocomplete(input3, options);
+
+    var i_r = "<?php echo $_COOKIE['is_radio_business_employee'] == '1' ?>";
+    var i_l = "<?php echo $_COOKIE['is_local_business_employee'] == '1' ?>";
+    var i_o = "<?php echo $_COOKIE['is_outstation_business_employee'] == '1' ?>";
+    setTimeout(
+        function() 
+            {
+                if(i_r)
+                {
+                    document.getElementById("Radio").checked = true;
+                    $('#r').show();
+                    $('#l').hide();
+                    $('#o').hide();
+                }
+                else if (i_l) 
+                {
+                    document.getElementById("Local").checked = true;
+                    $('#r').hide();
+                    $('#l').show();
+                    $('#o').hide();
+                }
+                else
+                {
+                    document.getElementById("Outstation").checked = true;
+                    $('#r').hide();
+                    $('#l').hide();
+                    $('#o').show();
+                }
+                // $('.timepicker').datepicker();  
+            }, 
+        200);
+
+    $('#Local').click(function() {
+       /*if($('#radio_button').is(':checked')) { alert("it's checked"); }*/
+       $('#l').show();
+       $('#o').hide();
+       $('#r').hide();
+    });
+
+    $('#Outstation').click(function() {
+       /*if($('#radio_button').is(':checked')) { alert("it's checked"); }*/
+       $('#o').show();
+       $('#l').hide();
+       $('#r').hide();
+    });
+
+    $('#Radio').click(function() {
+       /*if($('#radio_button').is(':checked')) { alert("it's checked"); }*/
+       $('#r').show();
+       $('#l').hide();
+       $('#o').hide();
+    });
+
+$(document).ready(function() {
+
+    $('#pickup_datetime,#pickup_datetime2,#pickup_datetime3').daterangepicker({
+        "singleDatePicker": true,
+        "timePicker": true,
+        locale: {
+          format: 'YYYY-MM-DD hh:mm:ss'
+        }
+    });
+
+    $('#pickup_location').datetimepicker({
+        datepicker:true,
+        format:'Y-m-d H:i:s'
+    });
+});
+
+    var fun1 = (function(at, ci){
+        jQuery.ajax({
+                    url: 'http://taxivaxi.com/api/taxis/getAllByCity',
+                    type: 'post',
+                    data: {
+                        access_token: at,
+                        city_id: ci
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if(data.success == '0')
+                        {
+                            $('#taxi_type_id')
+                                .find('option')
+                                .remove();
+
+                            alert('No taxi of this city found. Please select another');
+                        }
+                        else
+                        {
+                            console.log(data);
+                            $('#taxi_type_id')
+                                .find('option')
+                                .remove();
+            
+                            var Models = data.response.Taxis;
+                            var len = Models.length;
+
+                            $('#taxi_type_id')
+                                    .append($("<option></option>")
+                                    .attr("value",Models[0]['id'])
+                                    .text(Models[0]['car_company'] + " " +Models[0]['model_name']));
+                            /*$('#model_id_chosen span').html(Models[0]['name']);*/
+
+                            if(len>1)
+                            {
+                                for(var i=1; i<len; i++)
+                                {
+                                    $('#taxi_type_id')
+                                        .append($("<option></option>")
+                                         .attr("value",Models[i]['id'])
+                                         .text(Models[i]['car_company'] + " " +Models[i]['model_name']));
+                                }
+                            }
+                            
+                             $('#taxi_type_id').selectmenu('refresh', true);
+                            
+                        }
+                    },
+                    error: function(data)
+                    {
+                    }
+                });
+    });
+
+    var fun5 = (function(at, ci, tti, admin_id){
+        jQuery.ajax({
+                    url: 'http://taxivaxi.in/business/api/getRateByCityAndTaxi',
+                    type: 'post',
+                    data: {
+                        access_token: at,
+                        city_id: ci,
+                        taxi_type_id: tti,
+                        admin_id : admin_id,
+                        tour_type : 1
+                    },
+                    dataType: 'json',
+                    success: function (data) {
+                        if(data.success == '0')
+                        {
+                            $('#rate_id')
+                                .find('option')
+                                .remove();
+
+                            alert('No Package of this city found. Please select another');
+                        }
+                        else
+                        {
+                            
+                            $('#rate_id')
+                                .find('option')
+                                .remove();
+            
+                            var Pkages = data.response.Pkages;
+                            var len = Pkages.length;
+
+                            $('#rate_id')
+                                    .append($("<option></option>")
+                                    .attr("value",Pkages[0]['id'])
+                                    .text(Pkages[0]['package_name']));
+                            /*$('#model_id_chosen span').html(Models[0]['name']);*/
+
+                            if(len>1)
+                            {
+                                for(var i=1; i<len; i++)
+                                {
+                                    $('#rate_id')
+                                        .append($("<option></option>")
+                                         .attr("value",Pkages[i]['id'])
+                                         .text(Pkages[i]['package_name']));
+                                }
+                            }
+                            
+                             $('#rate_id').selectmenu();
+                             $('#rate_id').selectmenu('refresh', false);
+                            /*console.log(data.response.TaxiModels[0]);*/
+                        }
+                    },
+                    error: function(data)
+                    {
+                    }
+                });
+    });
+    
+    $("#city_id,#taxi_type_id").change(function()
+                {
+                    var ci=$('#city_id').val();
+                    var tti=$('#taxi_type_id').val();
+                    // alert('tt');
+                    var at = '<?php echo $_COOKIE["access_token_business_employee"]?>' ;
+
+                    if(ci && tti)
+                    {
+                        fun5(at, ci, tti, admin_id);
+                    }
+                });
+
+
+
+    
+    </script>

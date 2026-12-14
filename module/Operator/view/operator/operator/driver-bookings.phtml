@@ -1,0 +1,128 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $type = $this->type;
+    
+
+    $bookingsData = json_decode($this->bookings, true);
+
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+
+?>
+
+<?php echo $this->mess ;?>
+<?php //echo $bookingsData['response']['access_token']; ?>
+
+<div id="my_table">
+    <div style="text-align:center; border:solid 1px #efefef; padding:3px; font-size:16px;">
+        <strong style="color: #5b0000">Driver Name: </strong><?php echo $bookingsData['response']['driver_name']; ?>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <strong style="color: #5b0000">Driver Contact: </strong><?php echo $bookingsData['response']['driver_contact']; ?>
+    </div>
+    <div style="margin-left:470px; font-weight:bold; font-size:16px;"></div>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-body table-responsive">
+                    <table class="table table-striped table-bordered datatable" id="table_bookings">
+                        <thead>
+                            <tr style="font-size: 11px">
+                                <th>Booking ID</th>
+                                <th>Booking DateTime</th>
+                                <th>Pickup DateTime</th>
+                                <th>Pickup Location</th>
+                                <th>Tour Type</th>
+                                <th>Taxi Details</th>
+                                <th>Driver Details</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php for($i=0; $i<$bookingsCount; $i++){ ?>
+                            <tr style="font-size:11px; cursor:pointer" class="my_row" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                     
+                                <td><?php echo $bookingsData['response']['Bookings'][$i]['reference_no'] ?></td>
+                                
+                                <td style="text-align:left"><?php echo date("d M Y - h:i a", strtotime($bookingsData['response']['Bookings'][$i]['operator_assign_time'])); ?></td>
+                                <td style="text-align:left"><?php echo date("d M Y - h:i a", strtotime($bookingsData['response']['Bookings'][$i]['pickup_datetime'])); ?></td>
+                                <td style="text-align:left"><?php echo $bookingsData['response']['Bookings'][$i]['pickup_location']; ?></td>
+                               
+                                <td>
+                                    
+                                    <?php if ($bookingsData['response']['Bookings'][$i]['tour_type'] == '1') { ?>
+                                        Local <?php echo "(". $bookingsData['response']['Bookings'][$i]['taxi_type'].")" ?>
+                                    <?php }elseif($bookingsData['response']['Bookings'][$i]['tour_type'] == '2'){ ?>
+                                        Outstation <?php echo "(". $bookingsData['response']['Bookings'][$i]['taxi_type'].")" ?>
+                                    <?php }?>
+                                </td>
+                                
+                                
+                                <td>
+                                	<?php if($bookingsData['response']['Bookings'][$i]['operator_status'] == 'Assigned') 
+            
+                                           { ?>
+                                		<p><?php echo $bookingsData['response']['Bookings'][$i]['taxi_model']." (".$bookingsData['response']['Bookings'][$i]['reg_no'].")"; ?></p>
+                                	<?php } ?>
+                                </td>
+                                <td>
+                                	<?php if($bookingsData['response']['Bookings'][$i]['operator_status'] == 'Assigned') 
+            
+                                           { ?>
+                                		<p><?php echo $bookingsData['response']['Bookings'][$i]['driver_name']." (".$bookingsData['response']['Bookings'][$i]['driver_contact'].")"; ?></p>
+                                	<?php } ?>
+                                </td>
+                                <td><a href="/operator/view-booking/<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">View</a></td>
+                                <input type="hidden" id="tt" value="<?php echo $bookingsData['response']['Bookings'][$i]['tour_type']; ?>">
+                                
+                                
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    //var type = '<?php echo $this->type; ?>';
+    $('#table_bookings').DataTable({
+            'paging': true,
+            'sort' : false,
+            "stateSave": true,
+            "columns": [
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"},
+                    {"orderDataType": "dom-text-numeric"}
+             ]
+                    
+        });     
+   
+});
+</script>
+

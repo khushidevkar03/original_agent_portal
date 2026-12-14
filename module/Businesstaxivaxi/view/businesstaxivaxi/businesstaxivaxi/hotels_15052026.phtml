@@ -1,0 +1,890 @@
+<?php if (isset($_COOKIE['success'])) {?>
+<div class="alert alert-success alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['success'] ?>
+</div>
+<?php }?>
+
+<?php if (isset($_COOKIE['fail'])) {?>
+<div class="alert alert-danger alert-dismissable">
+    <i class="fa fa-check"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <?php echo $_COOKIE['fail'] ?>
+</div>
+<?php }?>
+
+<?php
+$hotelArray = json_decode($this->hotels, true);
+$hotels = array();
+if (isset($hotelArray['response'])) {
+    $hotels = $hotelArray['response']['Hotels'];
+}
+
+?>
+
+<style>
+.ui-autocomplete {
+    z-index: 1050;
+    /* Adjust the value as needed */
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    z-index: 9999;
+}
+
+.loader img {
+    height: 25%;
+    width: 25%;
+}
+.btn-custom-blue {
+    background-color: #3c8dbc;
+    border-color: #367fa9;
+    color: #fff;
+}
+
+.btn-custom-blue:hover {
+    background-color: #367fa9;
+    border-color: #2f6f98;
+    color: #fff;
+}
+</style>
+
+<?php echo $this->mess; ?>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-danger" style="display:none;">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="box-content alerts" style="width:400px; margin:0 auto;">
+    <div class="alert alert-success" style="display:none">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        <strong></strong>
+    </div>
+</div>
+
+<div class="loader" id="globalLoader">
+    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+</div>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">All Hotels</div>
+    <div style="text-align:right; float: right;">
+        <!--<a href="/download/operators/detail"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Operators Detail</button></a>-->
+    </div>
+    <br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+
+                </div><!-- /.box-header -->
+                 <div class="box-body table-responsive no-padding">
+                   <table class="table table-striped table-bordered datatable" id="table_booking">
+    <thead>
+        <tr style="width:100%; font-size:11px">
+            <th>ID</th>
+            <th>City</th>
+            <th>Hotel Name</th>
+            <th>Hotel Phone</th>
+            <th>Contact Name</th>
+            <th>Contact Phone</th>
+            <th>Account Details</th>
+            <th>UPI QR Code</th>
+            <th>Hotel Address</th>
+            <th>Room Details</th>
+            <th>Add Room Details</th>
+               <th>Status</th>
+               <th>Outstanding Amount</th>
+                <th>Action</th>
+            <th>Edit/Delete</th>
+        </tr>
+    </thead>
+    <tbody>
+       
+    </tbody>
+</table>
+
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" role="dialog" id="modalVerifyHotel">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title ">Verify Hotel</h4>
+                <button type="button" style="margin-top:-30px;" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="verifyHotelId">
+
+               <h5 class="text-center" style="margin-bottom:5px; margin-top:-5px;">
+            Are you sure you want to verify
+            <span id="verifyHotelName" style="font-weight:bold; color:#3c8dbc;"></span> 
+        </h5>
+
+                <div class="form-group" style="margin-top:15px;">
+                    <label>Comment</label>
+                    <textarea class="form-control" id="verifyComment"
+                        placeholder="Enter comment (optional)"></textarea>
+                </div>
+
+                <div id="verifyError" style="color:red;font-weight:bold;"></div>
+            </div>
+
+        <div class="modal-footer">
+    <button type="button" class="btn btn-custom-blue" data-dismiss="modal">
+        Cancel
+    </button>
+
+    <button type="button" class="btn btn-custom-blue" id="confirmVerifyBtn">
+        Yes, Verify
+    </button>
+</div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" role="dialog" id="modalUnverifyHotel">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Unverify Hotel</h4>
+                <button style="margin-top:-30px;" type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="unverifyHotelId">
+
+                <h5 class="text-center" style="margin-bottom:5px; margin-top:-5px;">
+                    Are you sure you want to unverify
+                    <span id="unverifyHotelName" style="font-weight:bold; color:#3c8dbc;"></span> ?
+                </h5>
+
+                <div class="form-group" style="margin-top:10px;">
+                    <label>Comment</label>
+                    <textarea class="form-control" id="unverifyComment"
+                        placeholder="Enter comment (optional)"></textarea>
+                </div>
+
+                <div id="unverifyError" style="color:red;font-weight:bold;"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-custom-blue" data-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button" class="btn btn-custom-blue" id="confirmUnverifyBtn">
+                    Yes, Unverify
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="transactionModal" tabindex="-1">
+  <div class="modal-dialog modal-lg" style="width:1200px;">
+    <div class="modal-content">
+      
+      <div class="modal-header">
+        <h5 class="modal-title" id="transactionModalTitle">Last 10 Transactions</h5>
+
+        
+     <a id="viewAllTransactionsBtn"
+           href="#"
+           class="btn btn-light btn-sm"
+           target="_blank">
+           View All
+        </a>
+
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+     
+
+      <div class="modal-body">
+        <table class="table table-bordered">
+       <thead>
+<tr>
+    <th>Booking Ref</th>
+    <th>Check-in</th>
+    <th>Check-out</th>
+    <th>Early Checkout</th>
+    <th>Total Nights</th>
+   
+    <th>Per Night </th>
+
+    <th>Requested Amount</th>
+    <th>Paid Amount</th>
+    <th>Bank Details</th>
+    <th>QR Code</th>   
+    <th>Link</th>
+    <th>Payment Date</th>
+     <th>Unused Nights</th>
+         <th>Outstanding </th>
+    <th> Payment  Status</th>
+</tr>
+</thead>
+          <tbody id="transactionTableBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal fade" role="dialog" id="modalAddRooms">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title-status text-center">Add Room Details</h4>
+                <h4 class="modal-title-status text-center" id="hotelName" style="font-weight:bold"></h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div enctype="multipart/form-data">
+                <input type="hidden" name="hotelId" id="hotelId">
+                <input type="hidden" name="room_type_ids" id="room_type_ids">
+
+                <!-- Modal body -->
+                <div class="modal-body">
+                    <table class="table table-striped table-bordered" id="">
+
+                        <tr>
+                            <th>Pricing Type</th>
+                            <td>
+                                <select name="pricing_type" id="pricing_type" class="form-control" required>
+                                    <option value="">Select Pricing Type</option>
+                                    <option value="1">Static</option>
+                                    <option value="2">Dynamic</option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Room Type Name*</th>
+                            <td>
+                                <input type="text" class="form-control" name="room_type" id="room_type"
+                                    placeholder="Room Type Name" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Capacity*</th>
+                            <td>
+                                <input type="number" class="form-control" name="capacity" id="capacity"
+                                    placeholder="Capacity" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>No of Rooms*</th>
+                            <td>
+                                <input type="number" class="form-control" name="no_of_rooms" id="noOfRooms"
+                                    placeholder="No of Rooms" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Expected Price</th>
+                            <td>
+                                <input type="number" class="form-control" name="expected_price" id="expected_price"
+                                    placeholder="Expected Price">
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Effective from*</th>
+                            <td>
+                                <input type="date" class="form-control datepickerfrom" name="effective_from"
+                                    id="effective_from" placeholder="Effective_from" required>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Effective till*</th>
+                            <td>
+                                <input type="date" class="form-control datepickerfrom" name="effective_till"
+                                    id="effective_till" placeholder="effective_till" required>
+                            </td>
+                        </tr>
+
+                    </table>
+                    <div class="text-center" id="errorMsg" style="color:red; font-weight:bold"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="add_room_details_btn">Add Room Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $(window).on('load', function() {
+        setTimeout(function() {
+            $('.loader').fadeOut();
+        }, 100);
+    });
+
+    $('#my_table').on('click', '.addRoomsWithRoomNumberClass', function() {
+       var hotelId   = $(this).data('id');
+    var hotelName = $(this).data('name');
+
+    console.log('CLICKED HOTEL ID:', hotelId);
+    console.log('CLICKED HOTEL NAME:', hotelName);
+
+    $('#hotelId').val(hotelId);               // ✅ SET VALUE
+    $('#hotelName').text(hotelName);  
+
+        document.getElementById('hotelName').innerHTML = hotelName;
+        $('#modalAddRooms').modal('show');
+    });
+
+    $('#pricing_type').on('change', function() {
+        if ($('#pricing_type').val() == 1) {
+            $('#expected_price').attr('required', true);
+        } else {
+            $('#expected_price').attr('required', false);
+        }
+    });
+
+    var at = '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>';
+    jQuery.ajax({
+        url: '<?php echo API_HOTEL_URL; ?>' + '/getRoomCategory',
+        type: 'post',
+        data: {
+            access_token: at,
+        },
+        dataType: 'json',
+        success: function(data) {
+            var room_type_category = [];
+            var room_type_id = [];
+            if (data.success === '1') {
+
+                for (var i = 0; i < data.response.data.length; i++) {
+                    if (data.response.data[i].category && data.response.data[i].id) {
+                        room_type_category.push(data.response.data[i].category);
+                        room_type_id.push(data.response.data[i].id);
+                    }
+                }
+
+                $("#room_type").autocomplete({
+                    source: room_type_category,
+                    select: function(event, ui) {
+                        var selectedIndex = room_type_category.indexOf(ui.item.value);
+                        var selectedRoomTypeId = room_type_id[selectedIndex];
+                        $("#room_type_ids").val(selectedRoomTypeId);
+
+                    }
+                });
+            } else {
+
+            }
+        },
+        error: function(data) {
+
+        }
+    });
+
+});
+</script>
+
+<script>
+$('#add_room_details_btn').click(function() {
+    if ($('#room_type').val() === '') {
+        $('#errorMsg').html('Please Enter Room Type.');
+    } else if ($('#capacity').val() === '') {
+        $('#errorMsg').html('Please Enter Room Capacity.');
+    } else if ($('#noOfRooms').val() === '') {
+        $('#errorMsg').html('Please Enter No of Room.');
+    } else if ($('#effective_from').val() === '') {
+        $('#errorMsg').html('Please Enter effective from date.');
+    } else if ($('#effective_till').val() === '') {
+        $('#errorMsg').html('Please Enter effective till date.');
+    } else {
+
+        $('#modalAddRooms').modal('hide');
+        $('.loader').show();
+
+        jQuery.ajax({
+            url: '<?php echo API_HOTEL_URL; ?>' + 'addHotelRoomDetails',
+            type: 'post',
+            data: {
+                access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+                pricing_type: $('#pricing_type').val(),
+                hotel_id: $('#hotelId').val(),
+                room_type: $('#room_type').val(),
+                capacity: $('#capacity').val(),
+                no_of_rooms: $('#noOfRooms').val(),
+                room_type_ids: $('#room_type_ids').val(),
+                expected_price: $('#expected_price').val(),
+                effective_from: $('#effective_from').val(),
+                effective_till: $('#effective_till').val(),
+            },
+            dataType: 'json',
+            success: function(data) {
+                if (data.success == '1') {
+                    var successAlert = $('.alert-success');
+                    successAlert.find('strong').text('Room Details Added Successfully.');
+                    successAlert.show();
+                    location.reload();
+                } else {
+                    var dangerAlert = $('.alert-danger');
+                    dangerAlert.find('strong').text(
+                        'Something went wrong. Room Details not Added.');
+                    dangerAlert.show();
+                    location.reload();
+                }
+            },
+            error: function(data) {}
+        });
+    }
+});
+</script>
+
+
+<script>
+$(document).ready(function () {
+
+    var table = $('#table_booking').DataTable({
+        processing: true,
+        serverSide: true,
+        searching: true,
+        searchDelay: 800,
+        pageLength: 25,
+        lengthMenu: [25, 50, 100],
+        ordering: false,
+        stateSave: true,
+        language: {
+            processing: ''
+        },
+
+        ajax: {
+            url: '<?php echo API_HOTEL_URL ?>getAllHotelslist',
+            type: "POST",
+            global: false,
+            data: function (d) {
+                d.access_token = "<?php echo $_SESSION['access_token']; ?>";
+            }
+        },
+
+        columns: [
+            { data: "id" },
+            { data: "city_name" },
+            { data: "hotel_name" },
+            { data: "hotel_contact" },
+            { data: "contact_name" },
+            { data: "contact_no" },
+            {
+                data: null,
+                render: function (row) {
+                    let out = [];
+                    if (row.beneficiary_name) out.push(row.beneficiary_name);
+                    if (row.beneficiary_account_no) out.push(row.beneficiary_account_no);
+                    if (row.bank_name) out.push(row.bank_name);
+                    if (row.ifsc_code) out.push(row.ifsc_code);
+                    return out.join("<br>");
+                }
+            },
+            {
+                data: "upi_qr_code",
+                render: function (data) {
+                    return data ? `<img src="${data}" width="120">` : '';
+                }
+            },
+            { data: "hotel_address" },
+            { data: "roomDetails" },
+            {
+                data: "id",
+                render: function (id, type, row) {
+                    return `<button class="btn btn-primary addRoomsWithRoomNumberClass"
+                                data-id="${id}"
+                                data-name="${row.hotel_name}">
+                                Add Room
+                            </button>`;
+                }
+            },
+            {
+                data: "is_verified",
+                render: function (data) {
+                    return data == 1
+                        ? '<span style="background:#d4edda;color:#155724;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;">✔ Verified</span>'
+                        : '<span style="background:#f8d7da;color:#721c24;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;">✖ Not Verified</span>';
+                }
+            },
+            {
+                data: "outstanding_amount",
+                render: function (data, type, row) {
+                    let amount = parseFloat(data) || 0;
+                    let bg = amount > 0 ? "#ffebee" : "#e8f5e9";
+                    let color = amount > 0 ? "#c62828" : "#2e7d32";
+
+                    return `
+                        <div>
+                            <span style="background:${bg};color:${color};padding:5px 14px;border-radius:30px;font-weight:600;">
+                                ₹ ${amount.toLocaleString()}
+                            </span>
+                            <br>
+                            <a href="javascript:void(0)" 
+                               class="viewTransactionsBtn"
+                               data-id="${row.id}"
+                               data-name="${row.hotel_name}">
+                               View Transactions
+                            </a>
+                        </div>
+                    `;
+                }
+            },
+            {
+                data: "id",
+                render: function (id, type, row) {
+                    return row.is_verified == 1
+                        ? `<button class="btn btn-custom-blue btn-sm unverifyHotelBtn"
+                                data-id="${id}"
+                                data-name="${row.hotel_name}">
+                                Unverify Hotel
+                           </button>`
+                        : `<button class="btn btn-custom-blue btn-sm verifyHotelBtn"
+                                data-id="${id}"
+                                data-name="${row.hotel_name}">
+                                Verify Hotel
+                           </button>`;
+                }
+            },
+            {
+                data: "id",
+                render: function (id) {
+                    return `<a href="/taxivaxi/edit-hotel/${id}">Edit</a> /
+                            <a href="#" onclick="Confirm.render(
+                                'Are you sure?',
+                                '/taxivaxi/delete-hotel/${id}'
+                            )">Delete</a>`;
+                }
+            }
+        ]
+    });
+
+});
+
+// ✅ GLOBAL loader
+$(document).ajaxStart(function () {
+    $('#globalLoader').show();
+});
+
+$(document).ajaxStop(function () {
+    $('#globalLoader').fadeOut(200);
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+
+   
+$(document).on("click", ".verifyHotelBtn", function () {
+
+    var hotelId = $(this).data("id");
+    var hotelName = $(this).data("name");
+
+    $("#verifyHotelId").val(hotelId);
+    $("#verifyHotelName").text(hotelName);   
+    $("#verifyComment").val('');
+    $("#verifyError").html('');
+
+    $("#modalVerifyHotel").modal("show");
+});
+
+
+// Confirm Verify
+$("#confirmVerifyBtn").on("click", function () {
+
+    var hotelId = $("#verifyHotelId").val();
+    var comment = $("#verifyComment").val();
+
+    console.log("Button Clicked");
+    console.log("Hotel ID:", hotelId);
+    console.log("Comment:", comment);
+
+    $.ajax({
+        url: '<?php echo API_HOTEL_URL ?>verifyHotel',
+        type: "POST",
+        dataType: "json",
+        data: {
+            access_token: "<?php echo $_SESSION["access_token_business_taxivaxi"]; ?>",
+            hotel_id: hotelId,
+            comment: comment
+        },
+
+        beforeSend: function () {
+            console.log("API Calling...");
+        },
+
+      success: function (response) {
+
+    console.log("API Response:", response);
+
+    if (response.success == "1") {
+
+        $("#modalVerifyHotel").modal("hide");
+
+        Swal.fire({
+            icon: 'success',
+            title: 'Success',
+            text: 'Hotel Verified Successfully!',
+            confirmButtonColor: '#3c8dbc'
+        }).then(() => {
+            $('#table_booking').DataTable().ajax.reload(null, false);
+        });
+
+    } else {
+
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: response.error
+        });
+
+        $("#verifyError").html(response.error);
+    }
+},
+
+        error: function (xhr, status, error) {
+
+            console.log("AJAX ERROR");
+            console.log("Status:", status);
+            console.log("Error:", error);
+            console.log("Full Response:", xhr.responseText);
+
+            $("#verifyError").html("Something went wrong. Check console.");
+        }
+    });
+
+});
+
+    </script>
+
+    <script>
+
+        // Open Unverify Modal
+$(document).on("click", ".unverifyHotelBtn", function () {
+
+    var hotelId = $(this).data("id");
+    var hotelName = $(this).data("name");
+
+    $("#unverifyHotelId").val(hotelId);
+    $("#unverifyHotelName").text(hotelName);
+    $("#unverifyComment").val('');
+    $("#unverifyError").html('');
+
+    $("#modalUnverifyHotel").modal("show");
+});
+
+
+// Confirm Unverify
+$(document).on("click", "#confirmUnverifyBtn", function () {
+
+    var hotelId = $("#unverifyHotelId").val();
+    var comment = $("#unverifyComment").val();
+
+    $.ajax({
+        url: '<?php echo API_HOTEL_URL ?>unverifyHotel',
+        type: "POST",
+        dataType: "json",
+        data: {
+            access_token: "<?php echo $_SESSION["access_token_business_taxivaxi"]; ?>",
+            hotel_id: hotelId,
+            comment: comment
+        },
+        success: function (response) {
+
+            if (response.success == "1") {
+
+                $("#modalUnverifyHotel").modal("hide");
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success',
+                    text: 'Hotel Unverified Successfully!',
+                    confirmButtonColor: '#3c8dbc'
+                }).then(() => {
+                    $('#table_booking').DataTable().ajax.reload(null, false);
+                });
+
+            } else {
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: response.error
+                });
+            }
+        }
+    });
+
+});
+
+        </script>
+
+
+<script>
+
+   let currentHotelId = "";
+let currentHotelName = "";
+
+$(document).on("click", ".viewTransactionsBtn", function () {
+
+    let hotel_id = $(this).data("id");
+    let hotel_name = $(this).data("name");
+
+   
+    currentHotelId = hotel_id;
+    currentHotelName = hotel_name;
+
+    $("#transactionModalTitle").html(`Last 10 Transactions - <b>${hotel_name}</b>`);
+
+    $("#transactionModal").modal("show");
+    $("#transactionTableBody").html("<tr><td colspan='10'>Loading...</td></tr>");
+
+    $.ajax({
+        url: "<?php echo API_HOTEL_URL; ?>getLastHotelTransactions",
+        type: "POST",
+        data: {
+            hotel_id: hotel_id,
+            access_token: "<?php echo $_SESSION['access_token']; ?>"
+        },
+        success: function (res) {
+
+            let response = JSON.parse(res);
+            let html = "";
+
+            if (response.data.length > 0) {
+
+         response.data.forEach(function (row) {
+
+    
+
+                let link = row.payment_link 
+                    ? `<a href="${row.payment_link}" target="_blank">View</a>` 
+                    : '-';
+
+              
+           let bankDetails = `
+    Acc: ${row.requested_account_no || '-'} <br>
+    Bank: ${row.requested_bank_name || '-'} <br>
+    IFSC: ${row.requested_ifsc_code || '-'}
+`;
+
+let qrCode = row.upi_qr_code 
+    ? `<a href="${row.upi_qr_code}" target="_blank">View</a>` 
+    : '-';
+
+               
+                  let checkin = formatDate(row.arrival_datetime);
+let checkout = formatDate(row.dep_datetime);
+let early = formatDate(row.early_checkout_datetime);
+let paymentDate = formatDate(row.payment_date);
+
+               
+                let totalNights = parseInt(row.days) || 0;
+
+                let unusedNights = 0;
+                if (row.early_checkout_datetime) {
+                    let dep = new Date(row.dep_datetime);
+                    let earlyDate = new Date(row.early_checkout_datetime);
+
+                    unusedNights = Math.max(
+                        Math.floor((dep - earlyDate) / (1000 * 60 * 60 * 24)),
+                        0
+                    );
+                }
+
+               
+                let perNight = 0;
+                if (row.days > 0) {
+                    perNight = (row.paid_by_taxivaxi / row.days).toFixed(2);
+                }
+
+  html += `<tr>
+    <td>${row.reference_no || '-'}</td>
+    <td>${checkin}</td>
+    <td>${checkout}</td>
+    <td>${early}</td>
+    <td>${totalNights}</td>
+
+    <td>₹${formatAmount(perNight)}</td>
+    
+    <td>₹${formatAmount(row.requested_amount)}</td>
+    <td>₹${formatAmount(row.amount_paid)}</td>
+    <td>${bankDetails}</td>
+    <td>${qrCode}</td> 
+    <td>${link}</td>
+    <td>${paymentDate}</td>
+        <td>${unusedNights}</td>
+        <td style="color:red; font-weight:600;">
+    ₹${formatAmount(row.outstanding_amount)}
+</td>
+    <td>${row.status_text}</td>
+</tr>`;
+            });
+
+            } else {
+                html = "<tr><td colspan='10'>No Records Found</td></tr>";
+            }
+
+            $("#transactionTableBody").html(html);
+        }
+    });
+});
+
+
+
+$(document).on("click", "#viewAllTransactionsBtn", function () {
+
+    if(currentHotelId){
+       window.location.href = "/taxivaxi/transactions?hotel_id=" 
+    + currentHotelId + "&hotel_name=" + encodeURIComponent(currentHotelName);
+    }
+});
+
+function formatDate(dateStr) {
+    if (!dateStr || dateStr === '0000-00-00 00:00:00') return '-';
+
+    let d = new Date(dateStr);
+
+    let day = String(d.getDate()).padStart(2, '0');
+    let month = String(d.getMonth() + 1).padStart(2, '0');
+    let year = d.getFullYear();
+
+    return `${day}-${month}-${year}`;
+}
+
+function formatAmount(val) {
+    if (!val || isNaN(val)) return '0';
+    return parseInt(val); // decimal hata dega
+}
+
+
+</script>

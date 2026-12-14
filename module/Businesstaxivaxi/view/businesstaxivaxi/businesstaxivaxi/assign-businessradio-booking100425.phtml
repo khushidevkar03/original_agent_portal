@@ -1,0 +1,284 @@
+<?php 
+	header("Access-Control-Allow-Origin: *");
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/jquery-ui.js')->appendFile('/js/additional-methods.min.js');
+
+   $operatorsData = json_decode($this->operators, true);
+    // var_dump($operatorsData);
+    if(isset($operatorsData['response'])){
+        $operatorsCount = count($operatorsData['response']['Operators']);
+    }
+    else{
+        $operatorsCount = 0;
+    }
+ 
+    // var_dump($this->ass_codes);
+
+?>
+
+<?php 
+    echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
+    //echo $this->inlineScript()->appendFile('/js/jquery.validate.min.js')->appendFile('/js/additional-methods.min.js');
+
+
+    $companiesData = json_decode($this->booking, true);
+    $rate_id = $companiesData['response']['BookingDetail']['rate_id'];
+?>
+
+<?php if($this->err) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-danger">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->err ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+    
+    <?php if($this->mess) { ?>
+
+        <div class="box-content alerts" style="width:400px; margin:0 auto;">
+                <div class="alert alert-success">
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <strong><?php echo $this->mess ?></strong>
+                </div>
+            </div>
+
+
+    <?php } ?>
+
+<section class="content" style="font-size: 12px">
+<form action="/postAddAssignRadioBooking" method="post">
+<input type="hidden" name="admin_id" id="admin_id" value="<?php echo $companiesData['response']['BookingDetail']['admin_id']; ?>">
+<input type="hidden" name="booking_rate_id" id="booking_rate_id" value="<?php echo $companiesData['response']['BookingDetail']['rate_id']; ?>">
+<input type="hidden" name="booking_id" value="<?php echo $this->booking_id ;?>">
+
+                            
+<div class="row">&nbsp;</div>
+<div class="row">
+    <div class="col-md-4">
+        <div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Booking Details: <?php echo $companiesData['response']['BookingDetail']['reference_no']; ?>
+                </h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Booking Id</th>
+                        <td><?php echo $companiesData['response']['BookingDetail']['reference_no']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Tour Type</th>
+                        <td>
+                             <select id="tour_type" name="tour_type" class="form-control" disabled>
+                             	<option value="0" <?php if($companiesData['response']['BookingDetail']['tour_type'] == '0') echo 'selected' ?>>Radio</option>
+                             	<option value="1" <?php if($companiesData['response']['BookingDetail']['tour_type'] == '1') echo 'selected' ?>>Local</option>
+                             	<option value="2" <?php if($companiesData['response']['BookingDetail']['tour_type'] == '2') echo 'selected' ?>>Outstation</option>
+                             </select>     	
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Pickup Location</th>
+                        <td>
+                        	<?php echo $companiesData['response']['BookingDetail']['pickup_location']; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                    	<th>Drop Location</th>
+                    	<td>
+                    		<?php echo $companiesData['response']['BookingDetail']['drop_location']; ?>
+                    	
+                    	</td>
+                    </tr>
+                    <tr>
+                        <th>Booking Date</th>
+                        <td><?php echo date("d M Y - h:i a", strtotime($companiesData['response']['BookingDetail']['booking_date'])); ?></td>
+                    </tr>
+                    <tr>
+                        <th>Pickup Date</th>
+                        <td>
+                        	<?php echo date("d M Y", strtotime($companiesData['response']['BookingDetail']['pickup_datetime'])); ?>
+                        </td>
+                    </tr>
+					<tr>
+						<th>Pickup Time</th>
+						<td><?php echo date("H:i", strtotime($companiesData['response']['BookingDetail']['pickup_datetime'])); ?></td>
+					</tr>
+                    <tr>
+                        <th>Assessment Code</th>
+                        <td><?php echo $companiesData['response']['BookingDetail']['ass_code']; ?></td>
+                    </tr>
+                    <tr>
+                        <th>Reason for Booking</th>
+                        <td><?php echo $companiesData['response']['BookingDetail']['reason_booking']; ?></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+		<div class="box">
+            <div class="box-header" data-original-title="">
+                <h2 class="box-title">Spoc Details</h2>
+            </div>
+            <div class="box-body">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <th>Spoc Name</th>
+                        <td><?php echo $companiesData['response']['BookingDetail']['user_name'] ?></td>
+                    </tr>
+                    <tr>
+                        <th>Spoc Contact Email</th>
+                        <td><?php echo $companiesData['response']['BookingDetail']['user_email'] ?></td>
+                    </tr>
+
+                    <tr>
+                        <th>Spoc Contact No</th>
+                        <td><?php echo $companiesData['response']['BookingDetail']['user_contact'] ?></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+ <div class="col-md-4">
+    
+	<div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title">Assign Details</h2>
+    </div>
+    <div class="box-body">
+    <table class="table table-striped table-bordered">
+    <tr>
+        <th>Reference No/CRN</th>
+        <td><input type="text" class="form-control" name="reference_no" id="reference_no" placeholder="Reference No/CRN" value="<?php echo $companiesData['response']['BookingDetail']['external_reference_no'] ?>" required></td>
+    </tr>
+    <tr>
+        <th>Operator Name</th>
+        <td>
+        	<select name="operator_id" id="operator_id" data-rel="chosen" class="form-control js-basic-single" style="width:200px; margin-left:0">
+                <option selected value="">Select</option>
+                <?php for($i=0; $i<$operatorsCount; $i++) {?>
+                    <option value="<?php echo $operatorsData['response']['Operators'][$i]['id']; ?>" <?php if($operatorsData['response']['Operators'][$i]['operator_name'] == 'OLA Corporate') echo 'selected'; ?>>
+                        <?php echo $operatorsData['response']['Operators'][$i]['operator_name'] ." ( " . 
+                        $operatorsData['response']['Operators'][$i]['operator_contact'] . " )"; ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </td>
+    </tr>
+	
+    <tr>
+        <th>Driver Name</th>
+        <td><input type="text" class="form-control" name="driver_name" id="driver_name" placeholder="Driver Name" value="<?php echo $companiesData['response']['BookingDetail']['driver_name'] ?>"></td>
+    </tr>
+    <tr>
+        <th>Driver Contact</th>
+        <td>
+        	<input class="form-control" name="driver_contact" id="driver_contact" placeholder="Contact No" required type="text" maxlength="10" value="<?php echo $companiesData['response']['BookingDetail']['driver_contact'] ?>">
+        </td>
+    </tr>
+    <tr>
+        <th>Taxi Reg No</th>
+        <td>
+        	<input type="text" class="form-control" name="taxi_reg_no" id="taxi_reg_no" placeholder="Taxi Reg No" value="<?php echo $companiesData['response']['BookingDetail']['taxi_reg_no'] ?>">
+        </td>
+    </tr>
+    <tr>
+        <th>Taxi Model</th>
+        <td>
+        	<input type="text" class="form-control" name="taxi_model_name" id="taxi_model_name" placeholder="Taxi Model Name eg., Innova, Ertiga etc" value="<?php echo $companiesData['response']['BookingDetail']['taxi_model_name'] ?>">
+        </td>
+    </tr>
+   	<tr>
+        <th>Send SMS</th>
+        <td>
+        	<select class="form-control" name="send_sms">
+            	<option value="1">Yes</option>
+            	<option value="0">No</option>
+            </select>
+        </td>
+    </tr>
+    	<tr>
+        <th>Send Email</th>
+        <td>
+        	<select class="form-control" name="send_email">
+            	<option value="1">Yes</option>
+            	<option value="0">No</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+    	<td colspan="2" style="text-align: center"><button type="submit" class="btn btn-primary">Assign </button></td>
+    </tr>
+    </table>
+    </div>
+    </div>
+
+    
+		
+ </div>
+
+<div class="col-md-4">
+    <div class="box">
+    <div class="box-header" data-original-title="">
+        <h2 class="box-title">Passenger Details</h2>
+    </div>
+    <div class="box-body">
+    <table class="table table-striped table-bordered">
+    
+    <?php for($i=1; $i<=(int)$companiesData['response']['BookingDetail']['no_of_seats']; $i++){ ?>
+    <tr>
+        <th style="width:350px">Passenger <?php echo $i; ?> Employee Id</th>
+        <td><?php echo $companiesData['response']['BookingDetail']['People'][$i-1]['people_cid'] ?></td>
+    </tr>
+    <tr>
+        <th style="width:350px">Passenger <?php echo $i; ?> Name</th>
+        <td><?php echo $companiesData['response']['BookingDetail']['People'][$i-1]['people_name'] ?></td>
+    </tr>
+    <tr>
+        <th>Passenger <?php echo $i; ?> Contact Email</th>
+        <td><?php echo $companiesData['response']['BookingDetail']['People'][$i-1]['people_email'] ?></td>
+    </tr>
+    <tr>
+        <th>Passenger <?php echo $i; ?> Contact No</th>
+        <td><?php echo $companiesData['response']['BookingDetail']['People'][$i-1]['people_contact'] ?></td>
+    </tr>
+    <tr>
+        <th></th>
+        <th></th>
+    </tr>
+    <?php } ?>
+   
+    </table>
+    </div>
+    </div>
+    </div>
+<!--/span-->
+</div><!--/row-->
+   <!--  <img src="<?php echo $companiesData['response']['BookingDetail']['duty_slip'] ; ?>" alt="Mountain View" style="width:304px;height:228px;"> -->
+</form>
+</section>
+
+
+<script>
+$(document).ready(function() {
+
+  	$(".js-basic-single").select2();
+  
+});
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+

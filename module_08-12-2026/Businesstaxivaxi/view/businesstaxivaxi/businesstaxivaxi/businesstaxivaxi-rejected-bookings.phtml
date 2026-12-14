@@ -1,0 +1,310 @@
+<?php if(isset($_COOKIE['success'])) { ?>
+    <div class="alert alert-success alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['success'] ?>
+    </div>
+<?php } ?>
+
+<?php if(isset($_COOKIE['fail'])) { ?>
+    <div class="alert alert-danger alert-dismissable">
+        <i class="fa fa-check"></i>
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+        <?php echo $_COOKIE['fail'] ?>
+    </div>
+<?php } ?>
+
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    $bookings = array();
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookings = $bookingsData['response']['Bookings'];
+    }
+    
+
+?>
+
+<?php echo $this->mess ;?>
+
+<div id="my_table">
+    <div style="text-align:center; font-weight:bold; font-size:18px;">
+        Cancelled Taxi Bookings
+    </div>
+	<div style="text-align:right; float: right;">
+        <a href="/taxivaxi/download/cancelled/booking/report"><button class="btn btn-danger pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download</button></a>
+    </div> 
+	<br>
+    <div class="row" style="padding-top:30px">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header">
+                    <h3 class="box-title"></h3>
+                </div><!-- /.box-header -->
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped table-bordered datatable" id="table_rejected_booking">
+                        <thead>
+                            <tr style="width:100%; font-size:11px">
+                                <th>ID</th>
+                                <th>Tour Type</th>
+                                <th>Pickup Location</th>
+                                <th>Drop Location</th>
+                                <th>Booking DateTime</th>
+                                <th>Pickup DateTime</th>
+                                <th>SPOC Details</th>
+                                <th>Taxivaxi Status</th>
+                                <th>Cancelled/Rejected By</th>
+                                <th>Accept</th>
+                                <th>Details</th>
+                            </tr>                        
+                        </thead>
+                        <tbody>
+                            <?php foreach($bookings as $booking){?>
+                            <tr style="font-size:11px; cursor:pointer" class="my_row" id="<?php echo $booking['id'] ?>">
+                                <td style="text-align:left"><?php echo $booking['reference_no'] .'<br>('.$booking['corporate_name'].')' ?></td>
+                                <td style="text-align:left">
+                                    <?php if($booking['tour_type'] == '0'){ ?>
+                                        Radio
+                                    <?php }elseif ($booking['tour_type'] == '1') { ?>
+                                        Local
+                                    <?php }else{ ?>
+                                        Outstation
+                                    <?php }?>
+                                </td>
+                                <td style="text-align:left"><?php echo $booking['pickup_location']; ?></td>
+                                <td><?php if($booking['tour_type'] == '2') { echo $booking['drop_city_name']; } else{ echo $booking['drop_location']; } ?>
+                                </td>
+                                <td class="left"><?php if($booking['approved_date'] != '0000-00-00 00:00:00') echo date("d M Y - h:i a", strtotime($booking['approved_date'])); else echo date("d M Y - h:i a", strtotime($booking['booking_date'])); ?></td>
+                                <td class="left"><?php echo date("d M Y - h:i a", strtotime($booking['pickup_datetime'])); ?></td>
+								<td>
+                                	<?php echo $booking['spoc_name']. " (".$booking['spoc_contact'].")"; ?>
+                                </td>
+                                <td style="text-align:left">
+                                    <?php if($booking['status_auth_taxivaxi'] == '0'){ ?>
+                                        <p style="color:orange"><i class="fa fa-circle green" style="margin-right:5px"></i>Pending</p>
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '1') { ?>
+                                        <p style="color:blue"><i class="fa fa-circle green" style="margin-right:5px"></i>Accepted (<?php echo $booking['tv_accept_reject_date'] ?>)</p>
+                                    <?php }elseif ($booking['status_auth_taxivaxi'] == '2') { ?>
+                                        <p style="color:red"><i class="fa fa-circle green" style="margin-right:5px"></i>Rejected (<?php echo $booking['rejected_date'] ?>)</p>
+                                    <?php }else{?>
+                                        <p style="color:green"><i class="fa fa-circle green" style="margin-right:5px"></i>Assigned (<?php echo $booking['assign_date'] ?>)</p>
+                                    <?php }?>
+                                </td>
+
+                                <td style="text-align:left">
+                                    <?php if($booking['status_auth1'] == '2'){ ?>
+                                        Approver 1
+                                    <?php }elseif ($booking['status_user'] == '2') { ?>
+                                        Spoc
+                                    <?php } elseif ($booking['status_auth2'] == '2') {?>
+                                        Approver 2
+                                    <?php }else { ?>
+                                    
+                                        TaxiVaxi
+                                    <?php } ?>
+                                </td>
+								<td>
+                                    <?php $l = $booking['id']; ?>
+                                    <a id="accept_group_button" style="margin-left:10px;" class=" fa-trash" onclick="Confirm.render('Accept this Booking?', ' \/taxivaxibooking\/accept\/<?php echo $l ?> ');">
+                                        <i class="glyphicon glyphicon-ok icon-green"></i>
+                                    </a>
+                                </td>
+                                <td style="text-align:left">
+                                    <?php $l = $booking['id']; ?>
+                                    <a id="viewbooking_group_button"  class="fa-trash" href="/businesstaxivaxi/viewBooking/<?php echo $l ; ?>" style="margin-left:20px;">
+                                        <i class="glyphicon glyphicon-search icon-white"></i>
+                                    </a>
+                                </td>
+
+                                <input type="hidden" name="status_auth_taxivaxi" id="status_auth_taxivaxi" value="<?php echo $booking['status_auth_taxivaxi']; ?>">
+
+                                <input type="hidden" name="is_assign" id="is_assign" value="<?php echo $booking['is_assign']; ?>">
+
+                                <input type="hidden" name="is_invoice" id="is_invoice" value="<?php echo $booking['is_invoice']; ?>">
+
+                                <input type="hidden" name="tt" id="tt" value="<?php echo $booking['tour_type']; ?>">
+
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div><!-- /.box-body -->
+            </div><!-- /.box -->
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+
+    $('#table_rejected_booking').DataTable({
+        'paging': true,
+        'sort' : false,
+        "stateSave": true
+    });
+
+    $('#add_group_form').hide();
+    $('#edit_group_form').hide();
+
+
+    $('a').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#add_group_button').click(function(){
+        $('#my_table').hide();
+        $('#edit_group_form').hide();
+
+        $('#group_name').val('');
+        $('#budget').val();
+        $('#auth_name').val();
+        $('#auth_email').val();
+        $('#auth_password').val();
+        $('#is_radio').attr('checked', false);
+        $('#is_outstation').attr('checked', false);
+        $('#add_group_form').show();
+    });
+
+    $('#cancel_group_button, #cancel_group_button2').click(function(){
+        $('#my_table').show();
+        $('#add_group_form').hide();
+        $('#edit_group_form').hide();
+    });
+
+    $('#r').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_radio_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_radio_extra').val('Yes');
+        }
+    });
+
+    $('#l').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_local_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_local_extra').val('Yes');
+        }
+    });
+
+    $('#o').click(function () {
+        if($(this).hasClass('checked'))
+        {
+            $(this).removeClass('checked');
+            $('#edit_outstation_extra').val('');
+        }
+        else
+        {
+            $(this).addClass('checked');
+            $('#edit_outstation_extra').val('Yes');
+        }
+    });
+
+    $('.my_row').click(function(){
+    });
+
+
+    //For Accept Button
+    /*$('.my_row').mouseover(function(){
+        //If accepted, no need to show again
+        if($(this).find('#status_auth_taxivaxi').val() != '1' && $(this).find('#status_auth_taxivaxi').val() != '3')
+        {
+            $(this).find('#accept_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#accept_group_button').hide();
+    });*/
+
+    //For BOOK Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#tt').val() == '0' && $(this).find('#status_auth_taxivaxi').val() == '1' && 
+            $(this).find('#is_invoice').val() == '0')
+        {
+            $(this).find('#book_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#book_group_button').hide();
+    });*/
+
+    //For CANCEL BOOK Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#tt').val() == '0' && $(this).find('#is_assign').val() == '1' && $(this).find('#status_auth_taxivaxi').val() == '3' && $(this).find('#is_invoice').val() == '0')
+        {
+            $(this).find('#cancelbook_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#cancelbook_group_button').hide();
+    });*/
+
+    //For Reject Button
+    /*$('.my_row').mouseover(function(){
+        //If rejected, no need to show again
+        if($(this).find('#status_auth_taxivaxi').val() != '2' && $(this).find('#status_auth_taxivaxi').val() != '3')
+        {
+            $(this).find('#reject_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#reject_group_button').hide();
+    });*/
+
+    //For Assign Button
+    $('.my_row').mouseover(function(){
+        //Show only if accepted by taxivaxi
+        if($(this).find('#status_auth_taxivaxi').val() == '1' && $(this).find('#tt').val() != '0')
+        {
+            $(this).find('#assign_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#assign_group_button').hide();
+    });
+
+    //Add Invoice Button
+    $('.my_row').mouseover(function(){
+        //Show only if accepted by taxivaxi
+        if(($(this).find('#is_assign').val() == '1' && $(this).find('#is_invoice').val() == '0') /*|| $(this).find('#tt').val() == '0'*/)
+        {
+            $(this).find('#addinvoice_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#addinvoice_group_button').hide();
+    });
+
+    //View Invoice Button
+    /*$('.my_row').mouseover(function(){
+        if($(this).find('#is_invoice').val() == '1')
+        {
+            $(this).find('#viewinvoice_group_button').show();
+        }
+    });
+
+    $('.my_row').mouseout(function(){
+        $(this).find('#viewinvoice_group_button').hide();
+    });*/
+    
+});
+</script>
+

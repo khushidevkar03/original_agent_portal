@@ -1,0 +1,152 @@
+<?php
+    $bookingsData = json_decode($this->bookings, true);
+    // var_dump($bookingsData);
+    if(isset($bookingsData['response'])){
+        $bookingsCount = count($bookingsData['response']['Bookings']);
+    }
+    else{
+        $bookingsCount = 0;
+    }
+?>
+
+<style>
+.modify_btn{
+  background-color:#e2e2e2;
+}
+.colortd td{
+  background-color: #b3ffff !important;
+}
+</style>
+
+<div id="my_table">
+
+  <div style="text-align:center; font-weight:bold; font-size:18px;">
+    Unverified
+  </div><br>
+
+  <div class="col-xs-12 text-center">
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/noaction" class="btn modify_btn">No Action</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/noactionadvance" class="btn modify_btn">No Action:Advance Request</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/unverified" class="btn modify_btn active">Unverified</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/verified" class="btn modify_btn">Verified for Billing</a>
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/partial/requested" class="btn modify_btn">Pending Payments:Requested</a>
+    <!--<a href="/businesstaxivaxi/accounts/outflow/taxis/partial/paid" class="btn modify_btn">Partial Payments:Paid</a>-->
+    <a href="/businesstaxivaxi/accounts/outflow/taxis/complete" class="btn modify_btn">Complete Payments</a>
+  </div>
+
+  <div style="text-align:right; float: right;">
+    <a href="/download/taxi/payment/detail/2">
+      <button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download</button>
+    </a>
+  </div><br>
+
+  <div class="row" style="padding-top:30px">
+    <div class="col-xs-12">
+      <div class="box">
+        <div class="box-header">
+          <h3 class="box-title"></h3>
+          <div class="box-tools">
+          </div>
+        </div>
+        <div class="box-body table-responsive no-padding">
+          <table class="table table-striped table-bordered datatable" id="table_booking">
+            <thead>
+              <tr style="width:100%; font-size:11px">
+                <th>Booking Id</th>
+                <th>Pickup DT</th>
+                <th>Company Package (Car Type)</th>
+                <th>Operator Package</th>
+                <th>Operator Name</th>
+                <th>Total Hours/Kms</th>
+                <th>System Bill Amount</th>
+                <th>Operator Bill Amount</th>
+                <th>Difference</th>
+                <th>Adjustment Level 2</th>
+                <th>Advance Paid</th>
+                <th>Amount Payable</th>
+                <th>Verify</th>
+                <th>Bill No</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <?php for($i=0; $i<$bookingsCount; $i++){
+                $booking = $bookingsData['response']['Bookings'][$i];
+                $booking_id = $booking['id'];
+                $operator_id = $booking['operator_id']; ?>
+                <tr style="font-size:11px;" class="my_row <?php if(intval($booking['ankit_comments_count']) > 0) echo ' colortd' ?>" id="<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>">
+                  <td><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>"><?php echo $booking['reference_no']; ?></a></td>
+                  <td><?php echo $booking['pickup_datetime']; ?></td>
+                  <td><?php echo $booking['comp_package_name']." (".$booking['co_taxi_type_name'].")";?></td>
+                  <td><?php echo $booking['op_package_name']; ?></td>
+                  <td><?php echo $booking['operator_name']; ?></td>
+                  <td><?php echo $booking['hours_done'] ."/".$booking['kms_done']; ?></td>
+                  <td>
+                    <?php echo "BILL:". number_format($booking['system_operator_amount_ex_tax']+$booking['system_operator_amount_extras'], 2); ?><br>
+                    <?php echo "+TAX:". number_format($booking['system_operator_amount_tax'], 2); ?><br>
+                    <?php echo "=NET:". number_format($booking['system_operator_amount']+$booking['system_operator_amount_tds'], 2); ?>
+                  </td>
+                  <td>
+                    <?php echo "BILL:". number_format($booking['op_bill_amount'], 2); ?><br>
+                    <?php echo "+TAX:". number_format($booking['op_basic_service_tax'] +$booking['op_sbc'] + $booking['op_kkc'], 2); ?><br>
+                    <?php echo "=NET:". number_format(($booking['op_bill_amount']+$booking['op_basic_service_tax']+$booking['op_sbc']+$booking['op_kkc']), 2); ?>
+                  </td>
+                  <td><?php echo number_format(($booking['system_operator_amount']+$booking['system_operator_amount_tds']) - ($booking['op_bill_amount']+$booking['op_basic_service_tax']+$booking['op_sbc']+$booking['op_kkc']), 2); ?></td>
+                  <td>
+                    <?php echo "Adjust:" . number_format($booking['op_adjustment_amount'], 2); ?><br>
+                    <?php echo "TDS:" . number_format($booking['op_tds'], 2); ?>
+                  </td>
+                  <td><a href="/admintaxivaxi/taxis/advance/details/<?= $booking_id ?>"><?php echo number_format($booking['total_advance_paid'], 2); ?></a></td>
+                  <td><?php echo number_format($booking['op_amount_payable']-$booking['total_advance_paid'], 2); ?></td>
+                  <td>
+                    <form action="/admintaxivaxi/taxis/verify/payment/<?php echo $bookingsData['response']['Bookings'][$i]['id'] ?>" method="post">
+                      <input type="text" name="adjustment" placeholder="Adjustment" >
+                      <textarea name="comment" placeholder="Comment"></textarea>
+                      <input type="submit" class="btn btn-primary" />
+                    </form>
+                  </td>
+                  <td><?php echo $booking['op_bill_number']; ?></td>
+                  <td>Bill:  <?php if($booking['is_op_bill_provided']=='1') {?><i class="fa fa-check" aria-hidden="true"></i><?php }else{ ?><i class="fa fa-times" aria-hidden="true"></i><?php } ?><br>
+                      Invoice:     <?php if($booking['is_op_slip_provided']=='1') {?><i class="fa fa-check" aria-hidden="true"></i><?php }else{ ?><i class="fa fa-times" aria-hidden="true"></i><?php } ?>
+                  </td>
+                </tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+$(document).ready(function() {
+
+  $('#table_booking').DataTable({
+    'paging': true,
+    'sort': false,
+    "stateSave": true,
+    "columns": [
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"},
+      {"orderDataType": "dom-text-numeric"}
+    ]
+  });
+
+});
+</script>
