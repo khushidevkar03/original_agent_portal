@@ -1,213 +1,168 @@
 <?php
-if(isset($_COOKIE['fail'])) {
+$corporateName = isset($this->company['corporate_name']) ? $this->company['corporate_name'] : 'Not Available';
+$companyBadge = !empty($this->company['corporate_code']) ? $this->company['corporate_code'] : $corporateName;
+$adminId = isset($this->admin_id) ? $this->admin_id : (isset($admin_id) ? $admin_id : '');
 ?>
-    <div class="alert alert-danger alert-dismissable">
-        <i class="fa fa-times"></i>
-        <button type="button" class="close" data-dismiss="alert">×</button>
-        <?php echo $_COOKIE['fail'] ?>
-    </div>
-<?php } ?>
-
-<?php
-if(isset($_COOKIE['success'])) {
-?>
-    <div class="alert alert-success alert-dismissable">
-        <i class="fa fa-check"></i>
-        <button type="button" class="close" data-dismiss="alert">×</button>
-        <?php echo $_COOKIE['success'] ?>
-    </div>
-<?php } ?>
-
-<?php 
-$corporateName = isset($this->company['corporate_name']) 
-    ? $this->company['corporate_name'] 
-    : 'Not Available';
-?>
-
 <style>
-    .nav-tabs {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-    .nav-tabs .nav-link {
-        font-weight: bold;
-        color: #333;
-    }
-    .nav-tabs .nav-link.active {
-        background: #007bff !important;
-        color: #fff !important;
-    }
-    .sort-input {
-        width: 100px !important;   
-        text-align: center;
-        margin: auto;
-    }
-    .table th, .table td {
-        text-align: center;
-        vertical-align: middle;
-    }
+    .report-settings-page{--rs-navy:#0f1340;--rs-gold:#f4b942;--rs-cream:#fffaf0;--rs-ink:#10143f;--rs-muted:#657099;--rs-line:#efdfbb;padding:14px 4px 38px;color:var(--rs-ink)}
+    .report-settings-head{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 20px}
+    .report-settings-title h1{display:flex;align-items:center;gap:10px;margin:0;color:var(--rs-navy);font-size:30px;font-weight:800;line-height:1.2}
+    .report-company-code{display:inline-flex;max-width:240px;min-width:70px;justify-content:center;overflow:hidden;padding:6px 14px;border-radius:99px;background:var(--rs-navy);color:var(--rs-gold);font-size:14px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+    .report-settings-title p{margin:6px 0 0;color:var(--rs-muted);font-size:14px}
+    .report-service-tabs{display:flex;align-items:center;gap:4px;margin:0;padding:5px;border:1px solid var(--rs-line);border-radius:18px;background:#fff;list-style:none}
+    .report-service-tabs li{margin:0;padding:0}
+    .report-service-tabs a{display:block;min-width:90px;padding:14px 18px;border-radius:13px;color:var(--rs-navy);font-size:14px;font-weight:800;text-align:center;text-decoration:none;transition:background .15s,color .15s}
+    .report-service-tabs a:hover{background:#fff6df}.report-service-tabs a.active{background:var(--rs-gold);color:var(--rs-navy)}
+    .report-settings-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:82px;margin:0 0 20px;padding:14px 20px;border-radius:18px;background:var(--rs-navy);color:#fff}
+    .report-settings-bar p{margin:0;font-size:14px}.report-save{min-width:185px;min-height:54px;padding:12px 20px;border:0;border-radius:13px;background:var(--rs-gold);color:var(--rs-navy);font-size:15px;font-weight:800;transition:background .15s,transform .15s}.report-save:hover{background:#f8cb64;transform:translateY(-1px)}.report-save:disabled{opacity:.65;cursor:wait}
+    #fields_container{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0}
+    .report-fields-card{min-width:0;overflow:hidden;border:1px solid var(--rs-line);border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(15,19,64,.045)}
+    .report-fields-table{width:100%;margin:0;border:0;border-collapse:collapse;table-layout:fixed}
+    .report-fields-table thead th{height:58px;padding:12px 14px;border:0;background:var(--rs-navy);color:#fff;font-size:13px;font-weight:800;text-align:left}
+    .report-fields-table thead th:nth-child(1){width:57%}.report-fields-table thead th:nth-child(2){width:20%;text-align:center}.report-fields-table thead th:nth-child(3){width:23%;text-align:center}
+    .report-fields-table tbody td{height:69px;padding:9px 12px;border:0;border-bottom:1px solid #f2e8d1;vertical-align:middle}
+    .report-fields-table tbody tr:last-child td{border-bottom:0}
+    .report-label-input,.report-sort-input{height:48px;border:1px solid var(--rs-line);border-radius:12px;background:#fffdf8;color:var(--rs-ink);font-size:13px;box-shadow:none}
+    .report-label-input{width:100%;padding:0 13px}.report-sort-input{width:100%;padding:0 8px;text-align:center;font-weight:800}
+    .report-label-input:focus,.report-sort-input:focus{border-color:var(--rs-gold);outline:0;box-shadow:0 0 0 3px rgba(244,185,66,.18)}
+    .report-visible-cell{text-align:center}.report-visible-toggle{position:relative;display:inline-block;width:52px;height:30px;margin:0;vertical-align:middle;cursor:pointer}.report-visible-toggle input{position:absolute;width:1px;height:1px;opacity:0}.report-visible-toggle span{position:absolute;inset:0;border-radius:99px;background:#d9d7cc;transition:background .18s}.report-visible-toggle span:after{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);content:"";transition:transform .18s,background .18s}.report-visible-toggle input:checked+span{background:var(--rs-navy)}.report-visible-toggle input:checked+span:after{transform:translateX(22px);background:var(--rs-gold)}.report-visible-toggle input:focus-visible+span{outline:2px solid var(--rs-gold);outline-offset:3px}
+    .report-empty-state{grid-column:1/-1;padding:30px;border:1px solid var(--rs-line);border-radius:15px;background:#fff;text-align:center;color:var(--rs-muted)}
+    .report-settings-alert{margin:0 0 14px;padding:10px 14px;border-radius:10px}
+    @media(max-width:1150px){.report-settings-head{align-items:flex-start;flex-direction:column}.report-service-tabs{width:100%;justify-content:space-between}.report-service-tabs a{min-width:0;padding:12px 15px}#fields_container{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:680px){.report-settings-page{padding:8px 0 28px}.report-settings-title h1{font-size:24px}.report-company-code{font-size:12px;padding:5px 11px}.report-settings-title p{font-size:12px}.report-service-tabs{gap:2px;padding:4px;border-radius:13px}.report-service-tabs a{padding:10px 6px;font-size:12px}.report-settings-bar{align-items:stretch;flex-direction:column;padding:15px}.report-save{width:100%;min-height:46px}#fields_container{grid-template-columns:1fr;gap:13px}.report-fields-table thead th{padding:10px 8px;font-size:11px}.report-fields-table tbody td{padding:8px 7px}.report-label-input,.report-sort-input{height:42px;padding-left:8px;padding-right:8px;font-size:12px}.report-visible-toggle{transform:scale(.9)}}
 </style>
 
-<form action="/postAddReportSetting" method="POST" enctype="multipart/form-data" id="report_form">
-    <input type="hidden" name="client_id" value="<?php echo $admin_id; ?>">
-    <input type="hidden" name="service_type" id="service_type_input" value="Taxi"> <!-- default Taxi -->
-    <input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
+<?php if (isset($_COOKIE['fail'])) { ?><div class="alert alert-danger alert-dismissable report-settings-alert"><i class="fa fa-times"></i> <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button><?php echo htmlspecialchars($_COOKIE['fail'], ENT_QUOTES, 'UTF-8'); ?></div><?php } ?>
+<?php if (isset($_COOKIE['success'])) { ?><div class="alert alert-success alert-dismissable report-settings-alert"><i class="fa fa-check"></i> <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button><?php echo htmlspecialchars($_COOKIE['success'], ENT_QUOTES, 'UTF-8'); ?></div><?php } ?>
 
-    <div class="row text-center mb-3">
-        <div class="col-md-12">
-            <h2 class="box-title" style="font-size: 16px; font-weight: bold;">
-                Report Setting - <?php echo $corporateName; ?>
-            </h2>
+<form action="/postAddReportSetting" method="POST" enctype="multipart/form-data" id="report_form" class="report-settings-page">
+    <input type="hidden" name="client_id" value="<?php echo htmlspecialchars((string) $adminId, ENT_QUOTES, 'UTF-8'); ?>">
+    <input type="hidden" name="service_type" id="service_type_input" value="Taxi">
+    <input type="hidden" name="redirect_u" value="<?php echo htmlspecialchars(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '', ENT_QUOTES, 'UTF-8'); ?>">
+
+    <header class="report-settings-head">
+        <div class="report-settings-title">
+            <h1>Report setting <span class="report-company-code"><?php echo htmlspecialchars((string) $companyBadge, ENT_QUOTES, 'UTF-8'); ?></span></h1>
+            <p>Choose which fields appear in reports, and in what order</p>
         </div>
+        <ul class="report-service-tabs" id="serviceTabs" role="tablist">
+            <li><a href="#tabContent" class="active" data-service="Taxi" data-toggle="tab" role="tab" aria-selected="true">Taxi</a></li>
+            <li><a href="#tabContent" data-service="Bus" data-toggle="tab" role="tab" aria-selected="false">Bus</a></li>
+            <li><a href="#tabContent" data-service="Train" data-toggle="tab" role="tab" aria-selected="false">Train</a></li>
+            <li><a href="#tabContent" data-service="Hotel" data-toggle="tab" role="tab" aria-selected="false">Hotel</a></li>
+            <li><a href="#tabContent" data-service="Flight" data-toggle="tab" role="tab" aria-selected="false">Flight</a></li>
+        </ul>
+    </header>
+
+    <div class="report-settings-bar" id="submit_container" style="display:none;">
+        <p>Scroll to see all fields</p>
+        <button type="submit" class="report-save" id="report_save_button">Save settings</button>
     </div>
 
-    <ul class="nav nav-tabs mb-3" id="serviceTabs" role="tablist">
-        <li class="nav-item"><a class="nav-link active" data-service="Taxi" data-toggle="tab" href="#tabContent">Taxi</a></li>
-        <li class="nav-item"><a class="nav-link" data-service="Bus" data-toggle="tab" href="#tabContent">Bus</a></li>
-        <li class="nav-item"><a class="nav-link" data-service="Train" data-toggle="tab" href="#tabContent">Train</a></li>
-        <li class="nav-item"><a class="nav-link" data-service="Hotel" data-toggle="tab" href="#tabContent">Hotel</a></li>
-        <li class="nav-item"><a class="nav-link" data-service="Flight" data-toggle="tab" href="#tabContent">Flight</a></li>
-    </ul>
-
-    <div id="fields_container" class="row mt-4">
-        <div class="col-md-12 text-center">
-            <p>Select a service type to load fields.</p>
-        </div>
-    </div>
-
-    <div class="row mt-4" id="submit_container" style="display:none;">
-        <div class="col-md-12 text-center">
-            <button type="submit" class="btn btn-primary btn-lg">
-                Save Settings
-            </button>
-        </div>
+    <div id="fields_container" aria-live="polite">
+        <div class="report-empty-state">Loading report fields…</div>
     </div>
 </form>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-$(document).ready(function() {
-    $(".nav-tabs .nav-link").on("click", function(e) {
-        e.preventDefault();
+$(function () {
+    var clientId = <?php echo json_encode((string) $adminId); ?>;
+    var accessToken = <?php echo json_encode(isset($_SESSION['access_token_business_taxivaxi']) ? $_SESSION['access_token_business_taxivaxi'] : ''); ?>;
+    var $serviceTabs = $('#serviceTabs a');
 
-        $(".nav-tabs .nav-link").removeClass("active");
-        $(this).addClass("active");
-
-        var serviceType = $(this).data("service");
-        $("#service_type_input").val(serviceType); 
-
-        var client_id = "<?php echo $this->admin_id; ?>";
-        var token = "<?php echo $_SESSION['access_token_business_taxivaxi']; ?>";
-
-        $.ajax({
-            url: '<?php echo API_COMPANY_URL ?>getmisfield',
-            type: 'POST',
-            data: {
-                access_token: token,
-                client_id: client_id,
-                service_type: serviceType
-            },
-            success: function(response) {
-                var data = (typeof response === "string") ? JSON.parse(response) : response;
-
-                if (String(data.success) === "1") {
-                    var fields = data.response.Company;
-                    var total = fields.length;
-                    var third = Math.ceil(total / 3);
-
-                    var first = fields.slice(0, third);
-                    var second = fields.slice(third, 2*third);
-                    var thirdCol = fields.slice(2*third);
-
-                    var html = '<div class="row justify-content-center" style="margin-left:10px;">';
-                    html += generateColumn(first);  
-                    html += generateColumn(second);  
-                    html += generateColumn(thirdCol);  
-                    html += '</div>'; 
-
-                    $("#fields_container").html(html);
-                    $("#submit_container").show();
-
-                    $(".sort-input").on('change', function() {
-                        var currentVal = $(this).val();
-                        var duplicate = false;
-
-                        $(".sort-input").not(this).each(function(){
-                            if($(this).val() == currentVal && currentVal != "") {
-                                duplicate = true;
-                                return false; 
-                            }
-                        });
-
-                        if(duplicate) {
-                            alert("This sort number is already used! Please enter a unique number.");
-                            $(this).val(''); 
-                            return;
-                        }
-
-                        // Prevent negative numbers (for any field)
-                        if(currentVal !== "" && parseInt(currentVal) < 0){
-                            alert("Negative sort numbers are not allowed!");
-                            $(this).val('');
-                            return;
-                        }
-                    });
-
-                } else {
-                    $("#fields_container").html('<div class="col-md-12 text-center text-danger">'+data.error+'</div>');
-                    $("#submit_container").hide();
-                }
-            },
-            error: function(xhr, status, error) {
-                $("#fields_container").html('<div class="col-md-12 text-center text-danger">Error fetching fields.</div>');
-                $("#submit_container").hide();
-            }
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character];
         });
-    });
+    }
 
     function generateColumn(fields) {
-        var html = '<div class="col-md-4" style="margin-top:10px;">';
-        html += '<table class="table table-bordered">';
-        html += '<thead><tr><th>Field</th><th>Visible</th><th>Sort</th></tr></thead><tbody>';
-
-        $.each(fields, function(index, field){
-            var checked = (field.default_visible == "1") ? "checked" : "";
+        var html = '<section class="report-fields-card"><table class="report-fields-table"><thead><tr><th>Field</th><th>Visible</th><th>Sort</th></tr></thead><tbody>';
+        $.each(fields, function (_, field) {
+            var checked = String(field.default_visible) === '1' ? ' checked' : '';
+            var label = escapeHtml(field.default_label);
+            var sort = escapeHtml(field.default_sort);
+            var fieldId = escapeHtml(field.id);
             html += '<tr>';
-            // Textbox for editable field name
-            html += '<td><input type="text" class="form-control" name="custom_label['+field.id+']" value="'+field.default_label+'"></td>';
-            html += '<td><input type="checkbox" name="visible['+field.id+']" value="1" '+checked+'></td>';
-            html += '<td><input type="number" class="form-control sort-input" name="sort['+field.id+']" value="'+field.default_sort+'"></td>';
+            html += '<td><input type="text" class="form-control report-label-input" name="custom_label[' + fieldId + ']" value="' + label + '" aria-label="Field label"></td>';
+            html += '<td class="report-visible-cell"><label class="report-visible-toggle"><input type="checkbox" name="visible[' + fieldId + ']" value="1"' + checked + ' aria-label="Show field in report"><span></span></label></td>';
+            html += '<td><input type="number" min="1" class="form-control sort-input report-sort-input" name="sort[' + fieldId + ']" value="' + sort + '" aria-label="Sort order"></td>';
             html += '</tr>';
         });
-
-        html += '</tbody></table></div>';
+        html += '</tbody></table></section>';
         return html;
     }
 
-    $(".nav-tabs .nav-link.active").trigger("click");
-});
+    function loadService(serviceType) {
+        $('#service_type_input').val(serviceType);
+        $('#fields_container').html('<div class="report-empty-state">Loading ' + escapeHtml(serviceType) + ' fields…</div>');
+        $('#submit_container').hide();
+        $.ajax({
+            url: '<?php echo API_COMPANY_URL ?>getmisfield',
+            type: 'POST',
+            dataType: 'json',
+            data: {access_token: accessToken, client_id: clientId, service_type: serviceType},
+            success: function (data) {
+                if (String(data.success) === '1' && data.response && Array.isArray(data.response.Company)) {
+                    var fields = data.response.Company;
+                    var third = Math.ceil(fields.length / 3);
+                    var html = generateColumn(fields.slice(0, third));
+                    html += generateColumn(fields.slice(third, 2 * third));
+                    html += generateColumn(fields.slice(2 * third));
+                    if (!fields.length) html = '<div class="report-empty-state">No report fields are available for this service.</div>';
+                    $('#fields_container').html(html);
+                    $('#submit_container').show();
+                } else {
+                    $('#fields_container').html('<div class="report-empty-state text-danger">' + escapeHtml(data.error || 'Unable to load report fields.') + '</div>');
+                }
+            },
+            error: function () {
+                $('#fields_container').html('<div class="report-empty-state text-danger">Error fetching fields. Please try again.</div>');
+            }
+        });
+    }
 
-$("#report_form").on("submit", function(e){
-    var valid = true;
+    $serviceTabs.on('click', function (event) {
+        event.preventDefault();
+        $serviceTabs.removeClass('active').attr('aria-selected', 'false');
+        $(this).addClass('active').attr('aria-selected', 'true');
+        loadService($(this).data('service'));
+    });
 
-    $(".sort-input").each(function(){
-        var fieldId = $(this).attr("name").match(/\d+/)[0]; // extract field_id
-        var isChecked = $("input[name='visible["+fieldId+"]']").is(":checked");
-        var sortVal = $(this).val();
-
-        // If visible is checked, sort cannot be empty, 0 or negative
-        if(isChecked && (sortVal === "" || parseInt(sortVal) <= 0)){
-            alert("Please enter a positive sort number  for all checked fields.");
-            $(this).focus();
-            valid = false;
-            return false; // break loop
+    $(document).on('change', '.sort-input', function () {
+        var currentVal = $(this).val();
+        var duplicate = false;
+        $('.sort-input').not(this).each(function () {
+            if ($(this).val() == currentVal && currentVal !== '') { duplicate = true; return false; }
+        });
+        if (duplicate) {
+            alert('This sort number is already used! Please enter a unique number.');
+            $(this).val('').focus();
+            return;
+        }
+        if (currentVal !== '' && parseInt(currentVal, 10) < 0) {
+            alert('Negative sort numbers are not allowed!');
+            $(this).val('').focus();
         }
     });
 
-    if(!valid){
-        e.preventDefault(); // prevent form submission
-    }
+    $('#report_form').on('submit', function (event) {
+        var valid = true;
+        $('.sort-input').each(function () {
+            var match = $(this).attr('name').match(/\d+/);
+            var fieldId = match ? match[0] : '';
+            var isChecked = fieldId !== '' && $("input[name='visible[" + fieldId + "]']").is(':checked');
+            var sortVal = $(this).val();
+            if (isChecked && (sortVal === '' || parseInt(sortVal, 10) <= 0)) {
+                alert('Please enter a positive sort number for all checked fields.');
+                $(this).focus();
+                valid = false;
+                return false;
+            }
+        });
+        if (!valid) event.preventDefault();
+    });
+
+    loadService('Taxi');
 });
 </script>
-

@@ -2,7 +2,15 @@
 $showManagerDashboard = true;
 $showLegacyDashboard = false;
 $canViewOperationAnalytics = true;
-$canViewDetailedAnalytics = true;
+$isSuperAdmin = !empty($_SESSION['is_super_admin']) && $_SESSION['is_super_admin'] == '1';
+$oaServiceAccessMap = array(
+    'taxi' => $isSuperAdmin || (!empty($_SESSION['is_taxi_hod']) && $_SESSION['is_taxi_hod'] == '1') || (!empty($_SESSION['has_taxi_booking_access']) && $_SESSION['has_taxi_booking_access'] == '1'),
+    'bus' => $isSuperAdmin || (!empty($_SESSION['is_bus_hod']) && $_SESSION['is_bus_hod'] == '1') || (!empty($_SESSION['has_bus_booking_access']) && $_SESSION['has_bus_booking_access'] == '1'),
+    'train' => $isSuperAdmin || (!empty($_SESSION['is_train_hod']) && $_SESSION['is_train_hod'] == '1') || (!empty($_SESSION['has_train_booking_access']) && $_SESSION['has_train_booking_access'] == '1'),
+    'flight' => $isSuperAdmin || (!empty($_SESSION['is_flight_hod']) && $_SESSION['is_flight_hod'] == '1') || (!empty($_SESSION['has_flight_booking_access']) && $_SESSION['has_flight_booking_access'] == '1'),
+    'hotel' => $isSuperAdmin || (!empty($_SESSION['is_hotel_hod']) && $_SESSION['is_hotel_hod'] == '1') || (!empty($_SESSION['has_hotel_booking_access']) && $_SESSION['has_hotel_booking_access'] == '1'),
+);
+$canViewDetailedAnalytics = in_array(true, $oaServiceAccessMap, true);
 
 $booking = array();
 $year = (new DateTime())->format("Y");
@@ -46,6 +54,17 @@ if ($showManagerDashboard && $this->oa_dashboard) {
         $oaDashboard = $oaData['response']['dashboard'];
     }
 }
+// Dashboard HOD services come from the database and can be newer than the
+// role flags stored in the current login session.
+if (!empty($oaDashboard['hod_services']) && is_array($oaDashboard['hod_services'])) {
+    foreach ($oaDashboard['hod_services'] as $hodService) {
+        $hodService = strtolower(trim((string)$hodService));
+        if (isset($oaServiceAccessMap[$hodService])) {
+            $oaServiceAccessMap[$hodService] = true;
+        }
+    }
+}
+$canViewDetailedAnalytics = in_array(true, $oaServiceAccessMap, true);
 
 $pendingOperatorAccountApprovals = array(
     'count' => 0,
@@ -185,86 +204,6 @@ table.dataTable thead .sorting_desc {
 .oa-detailed-service-card .table > tbody > tr > td {
     font-size: 12px;
     white-space: nowrap;
-}
-
-/* Reference dashboard layout: retain existing card content and typography. */
-body.home-dashboard-theme .oa-dashboard-summary-grid {
-    display:grid;
-    grid-template-columns:minmax(250px,1.05fr) repeat(3,minmax(190px,1fr));
-    grid-auto-rows:minmax(170px,auto);
-    gap:16px;
-    margin:0 !important;
-}
-body.home-dashboard-theme .oa-dashboard-summary-grid > [class*="col-"] {
-    width:auto;
-    padding:0 !important;
-}
-body.home-dashboard-theme .oa-dashboard-summary-grid > .oa-total-today-col {
-    grid-row:span 2;
-    order:-1;
-}
-body.home-dashboard-theme .oa-dashboard-summary-grid .oa-stat-card {
-    height:100%;
-    min-height:170px;
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    border-radius:18px !important;
-    border-top-width:3px !important;
-}
-body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card {
-    justify-content:flex-start;
-    padding:28px 24px !important;
-    border-color:var(--home-navy) !important;
-    background:linear-gradient(145deg,var(--home-navy),var(--home-navy-gradient)) !important;
-}
-body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:first-child {
-    text-align:left;
-}
-@media (max-width:1000px) {
-    body.home-dashboard-theme .oa-dashboard-summary-grid { grid-template-columns:repeat(2,minmax(190px,1fr)); }
-    body.home-dashboard-theme .oa-dashboard-summary-grid > .oa-total-today-col { grid-row:auto; }
-}
-@media (max-width:600px) {
-    body.home-dashboard-theme .oa-dashboard-summary-grid { display:block; }
-    body.home-dashboard-theme .oa-dashboard-summary-grid > [class*="col-"] { margin-bottom:12px; }
-}
-
-.oa-detailed-tabs-card {
-    border:1px solid #e8e1cc;
-    border-radius:16px;
-    overflow:hidden;
-    background:#fff;
-}
-.oa-detailed-service-tabs {
-    display:flex;
-    align-items:stretch;
-    gap:0;
-    padding:0 20px;
-    border-bottom:1px solid #e8e1cc;
-    background:#fff;
-}
-.oa-detailed-service-tab {
-    padding:14px 20px 12px;
-    color:#596080;
-    border:0;
-    border-bottom:3px solid transparent;
-    background:transparent;
-    cursor:pointer;
-    font:inherit;
-    font-weight:600;
-}
-.oa-detailed-service-tab:hover,
-.oa-detailed-service-tab.active { color:#0B0E2D; }
-.oa-detailed-service-tab.active { border-bottom-color:#F6C34A; }
-.oa-detailed-tab-panel { display:none; padding:16px; }
-.oa-detailed-tab-panel.active { display:block; }
-.oa-detailed-tab-panel .row { margin:0; }
-.oa-detailed-tab-panel .col-xs-12 { padding:0; }
-.oa-detailed-tab-panel .oa-detailed-service-card { border:0; padding:0; }
-@media (max-width:600px) {
-    .oa-detailed-service-tabs { overflow-x:auto; padding:0 8px; }
-    .oa-detailed-service-tab { flex:0 0 auto; padding-right:14px; padding-left:14px; }
 }
 
 .oa-detailed-filter-bar {
@@ -629,10 +568,6 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
 }
 </style>
 
-<script>
-    document.body.classList.add('home-dashboard-theme');
-</script>
-
 <?php if (!empty($ssoHeaders)): ?>
 <div class="row" style="padding-left:20px; padding-right:20px; margin-bottom:16px;">
     <div class="col-xs-12">
@@ -836,7 +771,7 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
                             <div style="font-size:22px; font-weight:bold; line-height:1; color:#0e7490;"><?php echo number_format((float)($oaIncentiveSummary['today_credits_earned'] ?? 0), 2); ?></div>
                         </div>
                     </div>
-
+                    
                     <div class="col-xs-12 oa-incentive-stat-col" style="padding:6px;">
                         <div class="oa-stat-card" style="background:#fff; border:1px solid #e0e0e0; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid #7c3aed;">
                             <div style="font-size:11px; color:#777; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">Quarterly Credit Target</div>
@@ -872,41 +807,7 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
 
     <!-- Summary Stat Cards -->
     <?php
-    $serviceAccessMap = array(
-        'taxi'   => false,
-        'bus'    => false,
-        'train'  => false,
-        'flight' => false,
-        'hotel'  => false,
-    );
-    if (!empty($oaDashboard['hod_services']) && is_array($oaDashboard['hod_services'])) {
-        foreach ($oaDashboard['hod_services'] as $hodService) {
-            $hodService = strtolower(trim((string)$hodService));
-            if (isset($serviceAccessMap[$hodService])) {
-                $serviceAccessMap[$hodService] = true;
-            }
-        }
-    }
-    if (!in_array(true, $serviceAccessMap, true) && !empty($oaDashboard) && is_array($oaDashboard)) {
-        foreach (array('taxi', 'bus', 'train', 'flight', 'hotel') as $svc) {
-            if (!empty($oaDashboard[$svc]) && is_array($oaDashboard[$svc])) {
-                $hasServiceData = ((int)($oaDashboard[$svc]['count'] ?? 0) > 0)
-                    || ((int)($oaDashboard[$svc]['assigned_today'] ?? 0) > 0)
-                    || ((int)($oaDashboard[$svc]['assigned_month'] ?? 0) > 0)
-                    || (!empty($oaDashboard[$svc]['client_assigned']) && is_array($oaDashboard[$svc]['client_assigned']));
-                if ($hasServiceData) {
-                    $serviceAccessMap[$svc] = true;
-                }
-            }
-        }
-    }
-    if (!in_array(true, $serviceAccessMap, true) && !empty($oaDashboard) && is_array($oaDashboard)) {
-        foreach (array('taxi', 'bus', 'train', 'flight', 'hotel') as $svc) {
-            if (array_key_exists($svc, $oaDashboard) && is_array($oaDashboard[$svc])) {
-                $serviceAccessMap[$svc] = true;
-            }
-        }
-    }
+    $serviceAccessMap = $oaServiceAccessMap;
     $serviceConfig = array(
         'taxi'   => array('label' => 'Taxi',       'url' => '/taxivaxi/taxi-bookings/1',              'assigned_url' => '/taxivaxi/taxi-bookings/2'),
         'bus'    => array('label' => 'Bus',        'url' => '/businesstaxivaxi/busbookings',           'assigned_url' => '/businesstaxivaxi/busbookingsassigned'),
@@ -941,7 +842,7 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
     $colClass    = $cardCount <= 3 ? 'col-sm-4' : ($cardCount <= 4 ? 'col-sm-3' : ($cardCount <= 6 ? 'col-sm-2' : 'col-sm-2'));
     ?>
     <div class="col-xs-12" style="margin-bottom:18px;">
-        <div class="row oa-dashboard-summary-grid" style="margin:0 -6px;">
+        <div class="row" style="margin:0 -6px;">
             <?php foreach ($serviceConfig as $svc => $info):
                 if (empty($serviceAccessMap[$svc])) continue;
                 $pending  = (int)($oaDashboard[$svc]['count'] ?? 0);
@@ -993,8 +894,8 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
             <?php endforeach; ?>
 
             <!-- Total Today Card -->
-            <div class="<?php echo $colClass; ?> col-xs-6 oa-total-today-col" style="padding:6px;">
-                <div class="oa-stat-card oa-total-today-card" style="background:#2c3e50; border:1px solid #2c3e50; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid #34495e; color:#fff;">
+            <div class="<?php echo $colClass; ?> col-xs-6" style="padding:6px;">
+                <div class="oa-stat-card" data-total-pending="<?php echo (int) $accessTotalPending; ?>" data-total-assigned="<?php echo (int) $accessTotalAssignedToday; ?>" style="background:#2c3e50; border:1px solid #2c3e50; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid #34495e; color:#fff;">
                     <div style="font-size:11px; color:#bdc3c7; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">
                         Total Today
                     </div>
@@ -1090,7 +991,7 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
 
             <!-- Left: Service-wise Client Pending Booking Details -->
             <div class="col-md-6 col-xs-12">
-            <div class="box box-default">
+                <div class="box box-default">
                     <div class="box-header with-border">
                         <h3 class="box-title" style="font-size:14px; font-weight:bold;">Client-wise Pending Booking Details</h3>
                     </div>
@@ -1353,7 +1254,7 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
     </div>
 
 
-
+   
 
 
     <!-- Operations Analytics -->
@@ -1442,7 +1343,7 @@ body.home-dashboard-theme .oa-dashboard-summary-grid .oa-total-today-card > div:
             </div>
         </div>
     </div>
-
+ 
     <?php } ?>
     <?php endif; ?>
 
@@ -1478,7 +1379,7 @@ var oaCurrentUsername = '<?php echo htmlspecialchars((string)($_SESSION['taxivax
 var oaCurrentMonthFrom = '<?php echo date('Y-m-01'); ?>';
 var oaCurrentMonthTo = '<?php echo date('Y-m-d'); ?>';
 var oaDataTableConfig = { pageLength: 5, order: [[6,'desc']], responsive: false, deferRender: true, autoWidth: false, scrollX: true };
-var oaServiceOrder = <?php echo json_encode(!empty($accessibleServices) ? array_values($accessibleServices) : array('taxi', 'bus', 'train', 'flight', 'hotel')); ?>;
+var oaServiceOrder = <?php echo json_encode(array_values($accessibleServices)); ?>;
 var oaServiceLabels = { taxi: 'Taxi', bus: 'Bus', train: 'Train', flight: 'Flight', hotel: 'Hotel' };
 var oaDetailedDateRanges = {};
 
@@ -2095,16 +1996,11 @@ function loadEmailPendingSummary(fromDate, toDate) {
 }
 
 function renderDetailedAnalyticsShell() {
-    var html = '<div class="oa-detailed-tabs-card">';
-    html += '<div class="oa-detailed-service-tabs" role="tablist">';
-    $.each(oaServiceOrder, function(_, svc) {
-        html += '<button type="button" class="oa-detailed-service-tab' + (_ === 0 ? ' active' : '') + '" role="tab" aria-selected="' + (_ === 0 ? 'true' : 'false') + '" data-service="' + escHtml(svc) + '">' + escHtml(oaServiceLabels[svc] || svc) + '</button>';
-    });
-    html += '</div><div class="oa-detailed-tab-panels">';
+    var html = '';
     $.each(oaServiceOrder, function(_, svc) {
         var range = oaDetailedDateRanges[svc] || getDefaultDetailedDateRange();
         var subtitle = '(' + formatDateDDMMYYYY(range.from) + ' to ' + formatDateDDMMYYYY(range.to) + ')';
-        html += '<div class="oa-detailed-tab-panel' + (_ === 0 ? ' active' : '') + '" data-service="' + escHtml(svc) + '"><div class="row"><div class="col-xs-12" style="margin-bottom:14px;">';
+        html += '<div class="row"><div class="col-xs-12" style="margin-bottom:14px;">';
         html += '<div class="oa-detailed-service-card" id="oa-detailed-card-' + svc + '">';
         html += '<h4 class="oa-detailed-service-title">' + escHtml(oaServiceLabels[svc]) + ' - Assigned By Wise <small style="color:#888; font-weight:normal;">' + escHtml(subtitle) + '</small></h4>';
         html += '<div class="oa-detailed-filter-bar">';
@@ -2115,23 +2011,9 @@ function renderDetailedAnalyticsShell() {
         html += '<button type="button" class="btn btn-primary btn-sm oa-detailed-apply" data-service="' + svc + '">Apply</button>';
         html += '</div>';
         html += '<div class="oa-service-loading" style="padding:8px 0; color:#777;">Loading ' + escHtml(oaServiceLabels[svc]) + '...</div>';
-        html += '</div></div></div></div>';
+        html += '</div></div></div>';
     });
-    html += '</div></div>';
     $('#oa-detailed-analytics-container').html(html).show();
-
-    $('#oa-detailed-analytics-container .oa-detailed-service-tab').on('click', function() {
-        var svc = $(this).data('service');
-        var $container = $('#oa-detailed-analytics-container');
-        $container.find('.oa-detailed-service-tab').removeClass('active').attr('aria-selected', 'false');
-        $container.find('.oa-detailed-tab-panel').removeClass('active');
-        $(this).addClass('active').attr('aria-selected', 'true');
-        $container.find('.oa-detailed-tab-panel[data-service="' + svc + '"]').addClass('active');
-        var $table = $('#oa-service-agent-monthly-table-' + svc);
-        if ($table.length && $.fn.DataTable && $.fn.DataTable.isDataTable($table[0])) {
-            $table.DataTable().columns.adjust().draw(false);
-        }
-    });
 }
 
 function renderSingleServiceDetailedTable(svc, rows) {

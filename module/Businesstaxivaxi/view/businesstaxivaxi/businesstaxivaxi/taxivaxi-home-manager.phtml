@@ -977,7 +977,7 @@ table.dataTable thead .sorting_desc {
             <div class="box-header with-border">
                 <div class="oa-incentive-header">
                     <div class="oa-incentive-title-wrap">
-                        <h3 class="box-title" style="font-size:14px; font-weight:bold; float:none; margin:0;">Employee Incentive Summary (Current Fiscal Quarter)</h3>
+                        <h3 class="box-title" style="font-size:14px; font-weight:bold; float:none; margin:0;">Employee Incentive Summary (Current Financial Quarter)</h3>
                         <div style="font-size:12px; color:#666; line-height:1.4;">
                             <?php echo htmlspecialchars($oaIncentiveFiscalQuarterLabel); ?>:
                             <strong><?php echo htmlspecialchars($oaIncentiveQuarterDateLabel); ?></strong>
@@ -1186,7 +1186,7 @@ table.dataTable thead .sorting_desc {
 
             <!-- Total Today Card -->
             <div class="<?php echo $colClass; ?> col-xs-6" style="padding:6px;">
-                <div class="oa-stat-card" style="background:#2c3e50; border:1px solid #2c3e50; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid #34495e; color:#fff;">
+                <div class="oa-stat-card" data-total-pending="<?php echo (int) $accessTotalPending; ?>" data-total-assigned="<?php echo (int) $accessTotalAssignedToday; ?>" style="background:#2c3e50; border:1px solid #2c3e50; border-radius:6px; padding:12px 10px; text-align:center; border-top:3px solid #34495e; color:#fff;">
                     <div style="font-size:11px; color:#bdc3c7; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">
                         Total Today
                     </div>
@@ -1208,6 +1208,71 @@ table.dataTable thead .sorting_desc {
             </div>
         </div>
     </div>
+    <?php
+    // $canViewBillingAttention = $isSuperAdmin
+    //     || !empty($serviceAccessMap['taxi'])
+    //     || !empty($serviceAccessMap['bus'])
+    //     || !empty($serviceAccessMap['flight'])
+    //     || !empty($serviceAccessMap['hotel'])
+    //     || !empty($serviceAccessMap['train'])
+    //     || (!empty($_SESSION['is_taxi_hod']) && $_SESSION['is_taxi_hod'] == '1')
+    //     || (!empty($_SESSION['is_bus_hod']) && $_SESSION['is_bus_hod'] == '1')
+    //     || (!empty($_SESSION['is_flight_hod']) && $_SESSION['is_flight_hod'] == '1')
+    //     || (!empty($_SESSION['is_hotel_hod']) && $_SESSION['is_hotel_hod'] == '1')
+    //     || (!empty($_SESSION['is_train_hod']) && $_SESSION['is_train_hod'] == '1')
+    //     || in_array('taxi', $oaDetailedServiceOrder, true)
+    //     || in_array('bus', $oaDetailedServiceOrder, true)
+    //     || in_array('flight', $oaDetailedServiceOrder, true)
+    //     || in_array('hotel', $oaDetailedServiceOrder, true)
+    //     || in_array('train', $oaDetailedServiceOrder, true);
+    $canViewBillingAttention = (
+    isset($_SESSION['taxivaxi_user_id']) &&
+    (int) $_SESSION['taxivaxi_user_id'] === 103
+);
+    ?>
+    <?php if ($canViewBillingAttention): ?>
+    <div id="oa-flight-billing-attention-section" class="col-xs-12" style="margin-bottom:18px;">
+        <div class="box box-warning" style="border-top:3px solid #f39c12; margin-bottom:0;">
+            <button type="button" id="oa-flight-billing-attention-toggle" aria-expanded="false" style="display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:12px 15px; border:0; background:#fff; text-align:left; cursor:pointer;">
+                <span style="display:flex; align-items:center; gap:9px; min-width:0;">
+                    <i class="fa fa-exclamation-triangle" style="color:#f39c12; font-size:16px;"></i>
+                    <span style="min-width:0;">
+                        <span style="display:block; font-size:14px; font-weight:bold; color:#444;">Needs Attention: Billing</span>
+                        <span id="oa-flight-billing-attention-range" style="display:block; font-size:11px; color:#888; margin-top:2px;">Loading billing period...</span>
+                    </span>
+                </span>
+                <span style="display:flex; align-items:center; gap:12px; flex:0 0 auto;">
+                    <span style="font-size:13px; font-weight:bold; color:#8a5a00;">Pending: <span id="oa-flight-billing-attention-count">0</span></span>
+                    <span id="oa-flight-billing-attention-toggle-label" style="font-size:12px; color:#3c8dbc; white-space:nowrap;">View details <i class="fa fa-chevron-down" style="margin-left:4px;"></i></span>
+                </span>
+            </button>
+            <div id="oa-flight-billing-attention-details" style="display:none; position:relative; border-top:1px solid #eee;">
+                <div id="oa-flight-billing-attention-loader" style="display:block; position:absolute; top:0; left:0; width:100%; height:100%; min-height:90px; background:rgba(255,255,255,0.8); z-index:10; text-align:center; padding-top:30px;">
+                    <i class="fa fa-spinner fa-spin fa-2x" style="color:#f39c12;"></i>
+                    <div style="margin-top:8px; font-size:13px; color:#555;">Loading billing attention...</div>
+                </div>
+                <div class="box-body oa-datatable-body">
+                    <div id="oa-flight-billing-attention-tabs" style="display:none; margin-bottom:10px;"></div>
+                    <table id="oa-flight-billing-attention-table" class="table table-striped table-bordered" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Booking ID</th>
+                                <th>Client Name</th>
+                                <th>Booking Date</th>
+                                <th>Journey Date</th>
+                                <th>Invoice Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align:center; color:#888;">Loading billing attention...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
     <?php if ($isSuperAdmin): ?>
     <?php
     $emailPendingFilterFrom = date('Y-m-01');
@@ -1663,7 +1728,7 @@ table.dataTable thead .sorting_desc {
     }
     $serviceWiseProfitPerBookingTotal = ($serviceWiseMonthTotal > 0 ? ($serviceWiseTotalProfitAmount / $serviceWiseMonthTotal) : 0.0);
     ?>
-    <?php if (!empty($_SESSION['taxivaxi_user_id']) && (int)$_SESSION['taxivaxi_user_id'] === 103): ?>
+    <?php if ($canViewDetailedAnalytics || !empty($this->oa_dashboard)): ?>
     <div id="oa-pending-boarding-pass-section" class="col-xs-12" style="margin-bottom:18px;">
         <div class="box box-default">
             <div class="box-header with-border" style="padding:10px 15px;">
@@ -1671,17 +1736,17 @@ table.dataTable thead .sorting_desc {
                     <div>
                         <h3 class="box-title" style="font-size:14px; font-weight:bold; margin:0; float:none;">Date-wise Pending Boarding Passes</h3>
                         <div id="oa-pending-boarding-pass-date-range" style="font-size:11px; color:#888; margin-top:2px;">
-                            (<?php echo date('d-m-Y', strtotime(date('Y-m-01'))); ?> to <?php echo date('d-m-Y'); ?>)
+                            (<?php echo date('d-m-Y'); ?> to <?php echo date('d-m-Y', strtotime('+2 days')); ?>)
                         </div>
                     </div>
                     <div class="oa-filter-controls">
                         <div class="oa-date-field">
                             <label>From</label>
-                            <input type="date" id="oa-pending-boarding-pass-from" class="form-control input-sm" value="<?php echo date('Y-m-01'); ?>">
+                            <input type="date" id="oa-pending-boarding-pass-from" class="form-control input-sm" value="<?php echo date('Y-m-d'); ?>">
                         </div>
                         <div class="oa-date-field">
                             <label>To</label>
-                            <input type="date" id="oa-pending-boarding-pass-to" class="form-control input-sm" value="<?php echo date('Y-m-d'); ?>">
+                            <input type="date" id="oa-pending-boarding-pass-to" class="form-control input-sm" value="<?php echo date('Y-m-d', strtotime('+2 days')); ?>">
                         </div>
                         <button type="button" id="oa-pending-boarding-pass-apply" class="btn btn-primary btn-sm">Apply</button>
                         <button type="button" id="oa-pending-boarding-pass-reset" class="btn btn-default btn-sm">Reset</button>
@@ -1750,6 +1815,10 @@ var oaIncentiveSummaryDT = null;
 var clientOutstandingBillDT = null;
 var clientOutstandingBillLoaded = false;
 var clientOutstandingBillLoading = false;
+var oaFlightBillingAttentionDT = null;
+var oaFlightBillingAttentionLoaded = false;
+var oaFlightBillingAttentionLoading = false;
+var oaFlightBillingAttentionActiveService = 'all';
 var pendingOperatorAccountsDT = null;
 var oaPendingBoardingPassDT = null;
 var oaPendingBoardingPassLoaded = false;
@@ -1764,6 +1833,7 @@ var oaDetailedAnalyticsApiUrl = '<?php echo API_BASE_URL; ?>getOperationAgentSer
 var oaPendingBoardingPassApiUrl = '<?php echo API_BASE_URL; ?>getOperationAgentPendingBoardingPassDateSummary';
 var oaAssignedHodCommentsApiUrl = '<?php echo API_BASE_URL; ?>getOperationAgentAssignedHodComments';
 var clientOutstandingBillApiUrl = '<?php echo API_BASE_URL; ?>getClientwiseOutstandingBillAmount';
+var oaFlightBillingAttentionApiUrl = '<?php echo API_BASE_URL; ?>getOperationAgentFlightBillingAttention';
 var oaAssignedToken  = '<?php echo htmlspecialchars($_SESSION['access_token_business_taxivaxi'] ?? ''); ?>';
 var oaIsSuperAdmin = <?php echo $isSuperAdmin ? 'true' : 'false'; ?>;
 // Detailed analytics now returns its own complete summaries. Do not duplicate
@@ -1775,6 +1845,8 @@ var oaCurrentUserId = '<?php echo htmlspecialchars((string)($_SESSION['taxivaxi_
 var oaCurrentUsername = '<?php echo htmlspecialchars((string)($_SESSION['taxivaxi_username'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>';
 var oaCurrentMonthFrom = '<?php echo date('Y-m-01'); ?>';
 var oaCurrentMonthTo = '<?php echo date('Y-m-d'); ?>';
+var oaPendingBoardingPassDefaultFrom = '<?php echo date('Y-m-d'); ?>';
+var oaPendingBoardingPassDefaultTo = '<?php echo date('Y-m-d', strtotime('+2 days')); ?>';
 var oaDataTableConfig = { pageLength: 5, order: [[6,'desc']], responsive: false, deferRender: true, autoWidth: false, scrollX: true };
 var oaServiceOrder = <?php echo json_encode($oaDetailedServiceOrder); ?>;
 var oaServiceLabels = { taxi: 'Taxi', bus: 'Bus', train: 'Train', flight: 'Flight', hotel: 'Hotel' };
@@ -2474,6 +2546,180 @@ function loadClientOutstandingBillAmount(forceReload) {
     });
 }
 
+function formatBillingAttentionDate(value) {
+    if (!value) return 'NA';
+    var dateText = String(value).slice(0, 10);
+    return formatDateDDMMYYYY(dateText) || String(value);
+}
+
+function applyFlightBillingAttentionServiceFilter() {
+    if (oaFlightBillingAttentionDT) {
+        oaFlightBillingAttentionDT.ajax.reload(null, true);
+    }
+}
+
+function renderFlightBillingAttentionTabs(serviceCounts, totalCount) {
+    var $tabs = $('#oa-flight-billing-attention-tabs');
+    if (!$tabs.length) return;
+
+    var counts = serviceCounts || {};
+    var services = ['Taxi', 'Bus', 'Train', 'Flight', 'Hotel'].filter(function(service) {
+        return parseInt(counts[service] || 0, 10) > 0;
+    });
+    if (oaFlightBillingAttentionActiveService !== 'all' && !counts[oaFlightBillingAttentionActiveService]) {
+        oaFlightBillingAttentionActiveService = 'all';
+    }
+    if (!services.length) {
+        $tabs.hide().empty();
+        return;
+    }
+
+    var tabHtml = '<ul class="nav nav-tabs" style="margin:0;">' +
+        '<li class="' + (oaFlightBillingAttentionActiveService === 'all' ? 'active' : '') + '">' +
+            '<a href="#" class="oa-flight-billing-attention-tab" data-service="all">All <span class="badge">' + (parseInt(totalCount || 0, 10) || 0).toLocaleString('en-IN') + '</span></a>' +
+        '</li>';
+    services.forEach(function(service) {
+        tabHtml += '<li class="' + (oaFlightBillingAttentionActiveService === service ? 'active' : '') + '">' +
+            '<a href="#" class="oa-flight-billing-attention-tab" data-service="' + escHtml(service) + '">' + escHtml(service) + ' <span class="badge">' + (parseInt(counts[service] || 0, 10) || 0).toLocaleString('en-IN') + '</span></a>' +
+        '</li>';
+    });
+    $tabs.html(tabHtml + '</ul>').show();
+}
+
+function updateFlightBillingAttentionSummary(response) {
+    response = response || {};
+    var totalCount = parseInt(response.total_count || response.count || 0, 10) || 0;
+    $('#oa-flight-billing-attention-count').text(totalCount.toLocaleString('en-IN'));
+    renderFlightBillingAttentionTabs(response.service_counts || {}, totalCount);
+    if (response.financial_year_from_date && response.journey_before_date) {
+        $('#oa-flight-billing-attention-range').text(
+            'Journey dates from ' + formatDateDDMMYYYY(response.financial_year_from_date) +
+            ' to before ' + formatDateDDMMYYYY(response.journey_before_date)
+        );
+    } else if (response.journey_before_date) {
+        $('#oa-flight-billing-attention-range').text(
+            'Journey dates before ' + formatDateDDMMYYYY(response.journey_before_date)
+        );
+    }
+}
+
+function flightBillingAttentionInvoiceLabel(invoiceStatus) {
+    var labels = {
+        1: 'New Invoice: Unbilled',
+        2: 'Cleared by Spoc',
+        3: 'Correction/comments from Client',
+        7: 'Correction/comments from Client',
+        8: 'Cancelled Booking Invoice',
+        6: 'Cleared for Billing',
+        4: 'Billed Invoice: Unpaid',
+        5: 'Paid Invoice',
+        9: 'Tentative Bill Generated',
+        10: 'Proforma Invoice Generated'
+    };
+    return labels[invoiceStatus] || 'Status ' + invoiceStatus;
+}
+
+function flightBillingAttentionBookingLink(row) {
+    var bookingId = parseInt(row.booking_id, 10) || 0;
+    var referenceNo = row.reference_no || 'NA';
+    var bookingViewUrls = {
+        'Taxi': '/businesstaxivaxi/viewBooking/',
+        'Bus': '/businesstaxivaxi/viewBusBooking/',
+        'Flight': '/businesstaxivaxi/viewFlightBooking/',
+        'Hotel': '/businesstaxivaxi/viewHotelBooking/',
+        'Train': '/businesstaxivaxi/viewTrainBooking/'
+    };
+    var bookingViewUrl = bookingViewUrls[String(row.service || '')] || '';
+    return bookingId && bookingViewUrl
+        ? '<a href="' + bookingViewUrl + bookingId + '" target="_blank" style="color:#3c8dbc;">' + escHtml(referenceNo) + '</a>'
+        : escHtml(referenceNo);
+}
+
+function showFlightBillingAttentionError(message) {
+    var errorMessage = message || 'Unable to load billing attention.';
+    $('#oa-flight-billing-attention-range').text(errorMessage);
+    $('#oa-flight-billing-attention-loader').hide();
+}
+
+function initializeFlightBillingAttentionTable() {
+    var $table = $('#oa-flight-billing-attention-table');
+    if (!$.fn.DataTable) return;
+    if ($.fn.dataTable.isDataTable($table[0])) {
+        oaFlightBillingAttentionDT = $table.DataTable();
+        return;
+    }
+    oaFlightBillingAttentionDT = $table.DataTable({
+        processing: true,
+        serverSide: true,
+        pageLength: 10,
+        order: [[3, 'asc']],
+        responsive: false,
+        deferRender: true,
+        autoWidth: false,
+        scrollX: true,
+        ajax: function(data, callback) {
+            oaFlightBillingAttentionLoading = true;
+            $('#oa-flight-billing-attention-loader').show();
+            $.ajax({
+                url: oaFlightBillingAttentionApiUrl,
+                type: 'post',
+                dataType: 'json',
+                timeout: 30000,
+                data: {
+                    access_token: oaAssignedToken,
+                    draw: data.draw,
+                    start: data.start,
+                    length: data.length,
+                    service: oaFlightBillingAttentionActiveService === 'all' ? '' : oaFlightBillingAttentionActiveService,
+                    search: data.search ? data.search.value : ''
+                },
+                success: function(response) {
+                    oaFlightBillingAttentionLoading = false;
+                    var parsed = normalizeApiResponse(response);
+                    if (parsed && parsed.success == '1' && parsed.response) {
+                        oaFlightBillingAttentionLoaded = true;
+                        updateFlightBillingAttentionSummary(parsed.response);
+                        $('#oa-flight-billing-attention-loader').hide();
+                        callback({
+                            draw: data.draw,
+                            recordsTotal: parseInt(parsed.response.total_count || 0, 10) || 0,
+                            recordsFiltered: parseInt(parsed.response.count || 0, 10) || 0,
+                            data: parsed.response.rows || []
+                        });
+                        return;
+                    }
+                    showFlightBillingAttentionError(parsed && parsed.error ? String(parsed.error) : 'Unable to load billing attention.');
+                    callback({ draw: data.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                },
+                error: function() {
+                    oaFlightBillingAttentionLoading = false;
+                    showFlightBillingAttentionError('Unable to load billing attention. Please try again.');
+                    callback({ draw: data.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                }
+            });
+        },
+        columns: [
+            { data: 'service', render: function(value) { return escHtml(value || 'NA'); } },
+            { data: null, orderable: false, render: function(_, __, row) { return flightBillingAttentionBookingLink(row); } },
+            { data: 'client_name', render: function(value) { return escHtml(value || 'NA'); } },
+            { data: 'booking_datetime', render: function(value) { return escHtml(formatBillingAttentionDate(value)); } },
+            { data: 'journey_date', render: function(value) { return escHtml(formatBillingAttentionDate(value)); } },
+            { data: 'invoice_status', orderable: false, render: function(value) {
+                return '<span class="label label-warning" style="font-size:11px; font-weight:normal;">' + escHtml(flightBillingAttentionInvoiceLabel(value)) + '</span>';
+            } }
+        ]
+    });
+}
+
+function loadFlightBillingAttention(forceReload) {
+    if (!oaFlightBillingAttentionApiUrl || !$('#oa-flight-billing-attention-table').length) return;
+    if (forceReload) {
+        oaFlightBillingAttentionLoaded = false;
+    }
+    if (oaFlightBillingAttentionLoaded || oaFlightBillingAttentionLoading) return;
+    initializeFlightBillingAttentionTable();
+}
+
 function normalizeApiResponse(response) {
     if (response && typeof response === 'string') {
         try {
@@ -2585,8 +2831,8 @@ function loadPendingBoardingPassSummary(fromDate, toDate, forceReload) {
     }
     if (oaPendingBoardingPassLoaded || oaPendingBoardingPassLoading) return;
 
-    fromDate = normalizeYmdInput(fromDate || oaCurrentMonthFrom);
-    toDate = normalizeYmdInput(toDate || oaCurrentMonthTo);
+    fromDate = normalizeYmdInput(fromDate || oaPendingBoardingPassDefaultFrom);
+    toDate = normalizeYmdInput(toDate || oaPendingBoardingPassDefaultTo);
     oaPendingBoardingPassLoading = true;
     $('#oa-pending-boarding-pass-loader').show();
 
@@ -3236,6 +3482,33 @@ $(document).ready(function() {
     }
     initOaAssignedTable();
 
+    $(document).on('click', '.oa-flight-billing-attention-tab', function(e) {
+        e.preventDefault();
+        oaFlightBillingAttentionActiveService = String($(this).data('service') || 'all');
+        $('#oa-flight-billing-attention-tabs li').removeClass('active');
+        $(this).parent().addClass('active');
+        applyFlightBillingAttentionServiceFilter();
+    });
+
+    $(document).on('click', '#oa-flight-billing-attention-toggle', function() {
+        var $details = $('#oa-flight-billing-attention-details');
+        var willOpen = !$details.is(':visible');
+        $details.stop(true, true).slideToggle(150);
+        $(this).attr('aria-expanded', willOpen ? 'true' : 'false');
+        $('#oa-flight-billing-attention-toggle-label').html(
+            willOpen
+                ? 'Hide details <i class="fa fa-chevron-up" style="margin-left:4px;"></i>'
+                : 'View details <i class="fa fa-chevron-down" style="margin-left:4px;"></i>'
+        );
+        if (willOpen) {
+            if (oaFlightBillingAttentionLoaded) {
+                window.setTimeout(initializeFlightBillingAttentionTable, 160);
+            } else {
+                loadFlightBillingAttention();
+            }
+        }
+    });
+
     // Load expensive, below-the-fold panels only as the user approaches them.
     loadWhenNear('#oa-client-assigned-table', function() {
         oaAssignedCommentsEnabled = true;
@@ -3245,6 +3518,8 @@ $(document).ready(function() {
     loadWhenNear('#oa-bus-train-assigned-count-table', loadBusTrainAssignedCount);
     loadWhenNear('#oa-service-productivity-table', loadServiceProductivitySummary);
     loadWhenNear('#client-outstanding-bill-table', loadClientOutstandingBillAmount);
+    // This historical billing list can contain a large number of records.
+    // It is intentionally loaded only when the user opens its details.
     loadWhenNear('#oa-pending-boarding-pass-section', function() {
         loadPendingBoardingPassSummary(
             $('#oa-pending-boarding-pass-from').val(),
@@ -3363,8 +3638,8 @@ $(document).ready(function() {
     $(document).on('click', '#oa-pending-boarding-pass-reset', function(e) {
         e.preventDefault();
         var now = new Date();
-        var fromDate = formatLocalYMD(new Date(now.getFullYear(), now.getMonth(), 1));
-        var toDate = formatLocalYMD(now);
+        var fromDate = formatLocalYMD(now);
+        var toDate = formatLocalYMD(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2));
         $('#oa-pending-boarding-pass-from').val(fromDate);
         $('#oa-pending-boarding-pass-to').val(toDate);
         loadPendingBoardingPassSummary(fromDate, toDate, true);

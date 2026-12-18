@@ -2628,7 +2628,7 @@ return array(
                         'options' => array(
                             'route' => '/[:admin_id]',
                             'constraints' => array(
-                                'location_id' => '[0-9]+'
+                                'admin_id' => '[0-9]+'
                             ),
                             'defaults' => array(
                                 'action' => 'view-company'
@@ -2653,7 +2653,7 @@ return array(
                         'options' => array(
                             'route' => '/[:admin_id]',
                             'constraints' => array(
-                                'location_id' => '[0-9]+'
+                                'admin_id' => '[0-9]+'
                             ),
                             'defaults' => array(
                                 'action' => 'edit-company'

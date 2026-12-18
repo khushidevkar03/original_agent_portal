@@ -55,8 +55,8 @@ $isAjaxTableRequest = false;
         natcasesort($downloadOperatorOptions);
     }
 
-    $billPaymentData = json_decode($this->bill_amounts, true);
-
+    // $billPaymentData = json_decode($this->bill_amounts, true);
+    
     $operatorsData = json_decode($this->operators, true);
 
     if (isset($operatorsData['response'])) {
@@ -174,7 +174,7 @@ function calcGrossAdvance($advance, $tdsRate) {
 </style>
 
 <div class="loader">
-    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+    <img src="/images/portal-spinner.svg" alt="Loader Animation">
 </div>
 
 <div class="modal fade" role="dialog" id="modalInvoiceReject">
@@ -1442,6 +1442,9 @@ function calcGrossAdvance($advance, $tdsRate) {
                                                 class="fa fa-plus"></i>&nbsp;&nbsp;&nbsp;Create New Voucher</button>
                                     </a>
                                 </div>
+                                <div role="status" aria-live="polite" style="align-self:center;margin:7px 0 0 15px;font-weight:600;white-space:nowrap;">
+                                    Selected entries: <span id="validated_invoices_selected_count">0</span>
+                                </div>
                                 <?php } ?>
                             </div>
 
@@ -1667,6 +1670,8 @@ function calcGrossAdvance($advance, $tdsRate) {
                                                     id="<?php echo $bookingData['id'].'|'.$bookingData['operator_id'].'|'.$bookingData['bill_id'].'|'.$bookingData['op_invoice_id'].'|'.$bookingData['reference_no'].'|'.$bookingData['operator_bill_date']; ?>"
                                                     data-advance="<?php echo number_format($bookingData['advance_payment'], 2, '.', ''); ?>"
                                                     data-gross_advance="<?php echo number_format($bookingData['gross_advance_amount'], 2, '.', ''); ?>"
+                                                    data-system-total-ex-tax="<?php echo number_format($reconciliationSystemAmount, 2, '.', ''); ?>"
+                                                    data-operator-total-ex-tax="<?php echo number_format($reconciliationOperatorAmount, 2, '.', ''); ?>"
                                                     class="<?php echo $bookingData['id'] ?> form-control">
                                             </td>
                                             <td style="text-align:left;"><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingData['id'] ; ?>"
@@ -1920,6 +1925,8 @@ function calcGrossAdvance($advance, $tdsRate) {
                                         <?php if(($type >= '1' && $type != '10') || (($type == '0' || $type == '10') )) { ?>
                                             <td> <input type="checkbox" name="multiple_select" class="multiple_select"
                                                     id="<?php echo $bookingData['id'].'|'.$bookingData['operator_id'].'|'.$bookingData['bill_id'].'|'.$bookingData['op_invoice_id'].'|'.$bookingData['reference_no'].'|'.$bookingData['operator_bill_date']; ?>"
+                                                    data-system-total-ex-tax="<?php echo number_format($reconciliationSystemAmount, 2, '.', ''); ?>"
+                                                    data-operator-total-ex-tax="<?php echo number_format($reconciliationOperatorAmount, 2, '.', ''); ?>"
                                                     class="<?php echo $bookingData['id'] ?> form-control">
                                             </td>
                                             <?php } ?>
@@ -2268,7 +2275,8 @@ function calcGrossAdvance($advance, $tdsRate) {
                 </div>
                 <div class="modal-body">
                     <form action="" id="confirmFormId">
-                    <p>Are you sure you want to approve this Invoice?</p>
+                    <div id="client-billing-approval-warning" class="alert alert-warning" role="alert" style="display:none;"></div>
+                <p id="invoice-approval-default-message">Are you sure you want to approve this Invoice?</p>
                     <input type="hidden" id="selected_booking_id" name="selected_booking_id">
                   
                     </form>
@@ -2311,11 +2319,6 @@ function calcGrossAdvance($advance, $tdsRate) {
             
             <script>
             $(document).ready(function() {
-                $(window).on('load', function() {
-                    setTimeout(function() {
-                        $('.loader').fadeOut();
-                    }, 100);
-                });
 
                 $('#modalUploadBillCalculation').on('show.bs.modal', function(event) {
                     var button = $(event.relatedTarget);
@@ -2387,8 +2390,25 @@ function calcGrossAdvance($advance, $tdsRate) {
                     info: true,
                     searching: true,
                     ordering: false,
-                    stateSave: false
+                    stateSave: false,
+                    initComplete: function() {
+                        $('.loader').fadeOut();
+                    }
                 });
+
+                if ($('#validated_invoices_selected_count').length) {
+                    function updateValidatedInvoiceSelectionCount() {
+                        var selectedCount = table.rows().nodes().to$()
+                            .find('.multiple_select:checked').length;
+                        $('#validated_invoices_selected_count').text(selectedCount);
+                    }
+
+                    $('#table_invoices').on('change', '.multiple_select', updateValidatedInvoiceSelectionCount);
+                    $('#table_invoices').on('draw.dt', updateValidatedInvoiceSelectionCount);
+                    // Run after the button's direct handlers finish selecting rows on all pages.
+                    $(document).on('click', '#autoSelectSameBillsToApprove', updateValidatedInvoiceSelectionCount);
+                    updateValidatedInvoiceSelectionCount();
+                }
 
                 $('#table_invoices_filter input')
                     .attr('placeholder', 'Search all columns')
@@ -4141,7 +4161,11 @@ function calcGrossAdvance($advance, $tdsRate) {
                 var id = $this.attr("id");
             
                 if ($this.is(":checked")) {
-                    selectedBookingsForApproveInvoices[id] = true; 
+                    // Keep amounts with the selection: DataTables detaches hidden rows.
+                    selectedBookingsForApproveInvoices[id] = {
+                        systemTotalExTax: parseFloat($this.attr('data-system-total-ex-tax')),
+                        operatorTotalExTax: parseFloat($this.attr('data-operator-total-ex-tax'))
+                    };
                 } else {
                     delete selectedBookingsForApproveInvoices[id]; 
                 }
@@ -4164,34 +4188,21 @@ function calcGrossAdvance($advance, $tdsRate) {
                         operator_ids.push(idParts[1]);
                         bill_ids.push(idParts[2]);
                         
-                        // var totalText = $("#taxivaxi_operator_total_" + booking_id).text().trim();
-                        var totalText = $("#taxivaxi_operator_total_ex_tax_" + booking_id).text().trim();
-    
-                        var regex = /([0-9.,]+)\s*\(\s*([0-9.,]+)\s*\)/;
-                        var match = totalText.match(regex);
-        
-                        if (match) {
-                        var taxivaxitotal = parseFloat(match[1].replace(/,/g, ''));
-                        var operatorTotal = parseFloat(match[2].replace(/,/g, ''));
-        
-                        console.log("taxivaxitotalExtax: " + taxivaxitotal);
-                        console.log("operatorTotalExTax: " + operatorTotal);
-                        
-                        // console.log("taxivaxitotal: " + taxivaxitotal);
-                        // console.log("operatorTotal: " + operatorTotal);
-                        
-                         if (isNaN(taxivaxitotal) || isNaN(operatorTotal)) {
-                            alert('Could not parse one or both of the Total Ex Tax amount values for booking ID ' + booking_id);
-                            canApprove = false; 
-                            return false; 
+                        if (!canApprove) {
+                            return;
                         }
-        
-                        if (taxivaxitotal != operatorTotal) {
-                             alert('The values of Total Ex Tax Amount do not match for booking ID ' + booking_id + '. Cannot proceed.');
-                            canApprove = false; 
+                        var amounts = selectedBookingsForApproveInvoices[id];
+                        var taxivaxitotal = amounts.systemTotalExTax;
+                        var operatorTotal = amounts.operatorTotalExTax;
+
+                        if (!isFinite(taxivaxitotal) || !isFinite(operatorTotal)) {
+                            window.showOperatorInvoiceFeedback('Could not read the Total Ex Tax amounts for booking ID ' + booking_id + '. Please reload the page and select the booking again.', 'Operator Invoice Message', 'error');
+                            canApprove = false;
+                            return;
                         }
-                        } else {
-                            alert('Could not read the Total Ex Tax amounts for booking ID ' + booking_id + '.');
+
+                        if (Math.round(taxivaxitotal * 100) !== Math.round(operatorTotal * 100)) {
+                            window.showOperatorInvoiceFeedback('The values of Total Ex Tax Amount do not match for booking ID ' + booking_id + '. Cannot proceed.', 'Operator Invoice Message', 'error');
                             canApprove = false;
                         }
                     });
@@ -4293,7 +4304,8 @@ function calcGrossAdvance($advance, $tdsRate) {
                 var prefix = "TXI-"; 
                 var currentDate = new Date();
 
-                var formattedDate = currentDate.getFullYear().toString().slice(-2) + 
+                var formattedDate = currentDate.getFullYear().toStrin
+g().slice(-2) + 
                                     (currentDate.getMonth() + 1).toString().padStart(2, '0') + 
                                     currentDate.getDate().toString().padStart(2, '0');
 
@@ -4743,25 +4755,74 @@ function calcGrossAdvance($advance, $tdsRate) {
 <script>
 $(document).ready(function () {
 
+var approvalBillingCheckSequence = 0;
+$('#approveModal').on('show.bs.modal', function () {
+    var modal = $(this);
+    var bookingIds = String($('#selected_booking_id').val() || '');
+    var sequence = ++approvalBillingCheckSequence;
+    modal.data('clientBillingConfirmed', false);
+    modal.data('checkedBookingIds', '');
+    $('#client-billing-approval-warning').hide().text('');
+    $('#invoice-approval-default-message').hide();
+    $('#confirmApprove').prop('disabled', true);
+    $.ajax({
+        url: '<?php echo API_OP_URL ?>' + 'approveInvoice',
+        type: 'post',
+        dataType: 'json',
+        data: {
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+            bookingId: bookingIds,
+            check_only: '1'
+        }
+    }).done(function (data) {
+        if (sequence !== approvalBillingCheckSequence) return;
+        if (String(data.success) !== '1') {
+            $('#client-billing-approval-warning').text(data.error || 'Unable to check client billing status.').show();
+            return;
+        }
+        modal.data('checkedBookingIds', bookingIds);
+        modal.data('clientBillingConfirmed', !!data.requires_confirmation);
+        $('#invoice-approval-default-message').toggle(!data.requires_confirmation);
+        if (data.requires_confirmation) {
+            $('#client-billing-approval-warning').text(data.warning).show();
+        }
+        $('#confirmApprove').prop('disabled', false);
+    }).fail(function () {
+        if (sequence !== approvalBillingCheckSequence) return;
+        $('#client-billing-approval-warning').text('Unable to check client billing status. Please try again.').show();
+    });
+});
+
 $('#confirmApprove').on('click', function () {
 
     let bookingId = $('#selected_booking_id').val();
   var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
+    if ($('#confirmApprove').prop('disabled') || $('#approveModal').data('checkedBookingIds') !== String(bookingId)) return;
+    $('#confirmApprove').prop('disabled', true);
     $.ajax({
         url: '<?php echo API_OP_URL ?>' + 'approveInvoice',
         type: 'post',
         data: {
             access_token: at,
             bookingId: bookingId,
+            confirm_client_billing: $('#approveModal').data('clientBillingConfirmed') ? '1' : '0',
         },
         success: function (res) {
-            console.log("res",res)
+            var data = typeof res === 'string' ? JSON.parse(res) : res;
+            if (data.requires_confirmation && String(data.success) !== '1') {
+                $('#invoice-approval-default-message').hide();
+                $('#client-billing-approval-warning').text(data.warning || data.error).show();
+                $('#approveModal').data('clientBillingConfirmed', true);
+                $('#confirmApprove').prop('disabled', false);
+                return;
+            }
             $('#approveModal').modal('hide');
-             $('#success_response').html('<i class="fa fa-check"></i>' + "Invoice approved successfully").fadeIn();
-                setTimeout(() => {
-                    location.reload();
-                }, 3000);
-                    
+            if (String(data.success) !== '1') {
+                $('#error_response').text(data.error || 'Invoice Not Approved').fadeIn();
+                return;
+            }
+            $('#success_response').text(data.response || 'Invoice approved successfully').fadeIn();
+            setTimeout(function () { location.reload(); }, 3000);
         },
         error: function (res) {
             $('#approveModal').modal('hide');

@@ -31,160 +31,195 @@ foreach ($taxivaxiAgents as $agent) {
 }
 // var_dump($ratesData);
 if (isset($companiesData['response'])) {
-    $companies = $companiesData['response']['Companies'];
+    $companies = isset($companiesData['response']['Companies']) && is_array($companiesData['response']['Companies']) ? $companiesData['response']['Companies'] : array();
 }
 ?>
 <?php echo $this->mess; ?>
 
+<style>
+    .companies-page { --co-navy:#0f1340; --co-navy2:#1a2062; --co-gold:#f4b942; --co-cream:#fff9ec; --co-paper:#fff; --co-ink:#10143f; --co-muted:#6c7092; --co-line:#f0e6cc; padding:10px 4px 32px; color:var(--co-ink); }
+    .companies-entity { display:flex; flex-wrap:wrap; align-items:center; gap:18px 32px; margin:0 0 22px; padding:14px 18px; border:1px solid #f0dca4; border-radius:16px; background:#fff1cf; }
+    .companies-entity > div { min-width:150px; }
+    .companies-entity span { display:block; margin-bottom:2px; color:#8a6d1f; font-size:10px; font-weight:800; letter-spacing:.12em; }
+    .companies-entity strong { color:var(--co-ink); font-size:12px; }
+    .companies-titlebar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin:0 0 16px; }
+    .companies-titlebar h1 { margin:0; color:var(--co-ink); font-size:25px; font-weight:800; }
+    .companies-titlebar p { margin:4px 0 0; color:var(--co-muted); font-size:13px; }
+    .companies-count { display:inline-block; margin-left:7px; padding:3px 10px; vertical-align:4px; color:var(--co-gold); border-radius:99px; background:var(--co-navy); font-size:12px; font-weight:700; }
+    .companies-spacer { flex:1; }
+    .companies-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 12px; }
+    .companies-toolbar label { display:flex; align-items:center; gap:8px; margin:0; color:var(--co-muted); font-size:12px; font-weight:600; }
+    .companies-toolbar select,.companies-toolbar input { height:38px; padding:7px 11px; color:var(--co-ink); border:1px solid var(--co-line); border-radius:9px; background:#fff; box-shadow:none; }
+    .companies-toolbar select { min-width:76px; }
+    .companies-search { position:relative; width:min(360px,100%); margin-left:auto; }
+    .companies-search i { position:absolute; top:12px; left:12px; color:var(--co-muted); }
+    .companies-search input { width:100%; padding-left:34px; }
+    .companies-table-card { overflow:hidden; border:1px solid var(--co-line); border-radius:16px; background:#fff; box-shadow:0 10px 28px rgba(15,19,64,.08); }
+    .companies-table-wrap { overflow:visible; padding:0 12px; }
+    #table_booking_wrapper .dataTables_scroll { width:100%; overflow-x:auto; }
+    #table_booking_wrapper .dataTables_scrollHeadInner { width:100% !important; }
+    #table_booking_wrapper .dataTables_scrollHeadInner table,
+    #table_booking_wrapper .dataTables_scrollBody table { width:100% !important; }
+    #table_booking { width:100% !important; min-width:880px; margin:0; border:0; border-collapse:separate; border-spacing:0 8px; table-layout:fixed; }
+    #table_booking thead th { padding:10px 12px; color:var(--co-muted); border:0; border-bottom:1px solid var(--co-line); background:#fff; font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; white-space:nowrap; }
+    #table_booking tbody td { padding:12px; vertical-align:middle; color:var(--co-ink); border-top:1px solid var(--co-line); border-bottom:1px solid var(--co-line); background:#fff; font-size:12px; }
+    #table_booking tbody tr:hover td { border-color:#ecd28c; background:#fffdf7; }
+    #table_booking tbody td:first-child { border-left:1px solid var(--co-line); border-radius:12px 0 0 12px; }
+    #table_booking tbody td:last-child { border-right:1px solid var(--co-line); border-radius:0 12px 12px 0; }
+    .companies-name { display:flex; min-width:190px; align-items:center; gap:10px; }
+    .companies-avatar { display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center; color:var(--co-gold); border-radius:11px; background:linear-gradient(145deg,var(--co-navy2),var(--co-navy)); font-size:12px; font-weight:800; }
+    .companies-name strong,.companies-contact strong,.companies-billing strong,.companies-rm strong { display:block; color:var(--co-ink); font-size:12px; font-weight:700; }
+    .companies-name small,.companies-contact small,.companies-billing small,.companies-rm small { display:block; max-width:230px; overflow:hidden; color:var(--co-muted); font-size:11px; line-height:1.45; text-overflow:ellipsis; }
+    .companies-address { max-width:235px; }
+    .companies-empty { color:#a19e91; }
+    .companies-unassigned { display:inline-block; padding:3px 9px; color:#9a5b00; border-radius:99px; background:#fff0d6; font-size:11px; font-weight:700; }
+    .companies-action-button { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; color:#fff; border:0; border-radius:9px; background:var(--co-navy); font-size:11px; font-weight:700; white-space:nowrap; }
+    .companies-action-button:hover,.companies-action-button:focus { color:var(--co-navy); background:var(--co-gold); }
+    .companies-action-button i { font-size:10px; }
+    .company-actions-template { display:none !important; }
+    #company-actions-popover { position:fixed; z-index:10050; display:none; width:260px; max-height:calc(100vh - 20px); overflow-y:auto; padding:8px; border:1px solid var(--co-line); border-radius:14px; background:#fff; box-shadow:0 18px 44px rgba(15,19,64,.24); }
+    #company-actions-popover.show { display:block; }
+    #company-actions-popover .actions-title { padding:8px 10px 7px; overflow:hidden; color:var(--co-ink); border-bottom:1px solid var(--co-line); font-size:13px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+    #company-actions-popover h6 { margin:9px 10px 3px; color:var(--co-muted); font-size:9px; font-weight:800; letter-spacing:.13em; }
+    #company-actions-popover a { display:flex; align-items:center; gap:9px; padding:7px 9px; color:var(--co-ink); border-radius:9px; font-size:11px; font-weight:600; text-decoration:none; }
+    #company-actions-popover a:hover { background:#fff1cf; }
+    #company-actions-popover a i { display:grid; width:27px; height:27px; flex:0 0 27px; place-items:center; color:var(--co-navy); border-radius:8px; background:var(--co-cream); }
+    #table_booking_wrapper .dataTables_info { padding:14px 16px; color:var(--co-muted); font-size:11px; }
+    #table_booking_wrapper .dataTables_paginate { padding:10px 16px 14px; }
+    #table_booking_wrapper .dataTables_paginate .paginate_button { margin:0 2px; padding:6px 10px; color:var(--co-ink) !important; border:1px solid var(--co-line) !important; border-radius:8px; background:#fff !important; font-size:11px; }
+    #table_booking_wrapper .dataTables_paginate .paginate_button.current { color:var(--co-navy) !important; border-color:var(--co-gold) !important; background:var(--co-gold) !important; }
+    #table_booking_wrapper .dataTables_paginate .paginate_button:hover { color:var(--co-navy) !important; border-color:var(--co-gold) !important; background:#fff1cf !important; }
+    #edit_company_rm,#bill_entity_add,#add_company_setting,#addPromocodeModal,#add_document { --co-navy:#0f1340; --co-navy2:#1a2062; --co-gold:#f4b942; --co-cream:#fff9ec; --co-ink:#10143f; --co-muted:#6c7092; --co-line:#f0e6cc; }
+    #edit_company_rm .modal-dialog,#bill_entity_add .modal-dialog,#addPromocodeModal .modal-dialog,#add_document .modal-dialog { width:560px; max-width:calc(100% - 30px); margin:30px auto; }
+    #edit_company_rm .modal-dialog { width:380px; }
+    #edit_company_rm .modal-content,#bill_entity_add .modal-content,#addPromocodeModal .modal-content,#add_document .modal-content { overflow:hidden; border:1px solid #e8dfca; border-radius:15px; background:#fffdf8; box-shadow:0 22px 60px rgba(15,19,64,.28); outline:1px solid #3c85f6; outline-offset:1px; }
+    #edit_company_rm .modal-header,#bill_entity_add .modal-header,#addPromocodeModal .modal-header,#add_document .modal-header { display:flex; min-height:62px; align-items:center; justify-content:space-between; padding:12px 16px; color:#fff; border:0; border-bottom:2px solid var(--co-gold); background:var(--co-navy); }
+    #edit_company_rm .modal-title,#bill_entity_add .modal-title,#addPromocodeModal .modal-title,#add_document .modal-title { margin:0; color:#fff; font-size:15px; font-weight:800; }
+    #edit_company_rm .modal-header .close,#bill_entity_add .modal-header .close,#addPromocodeModal .modal-header .close,#add_document .modal-header .close { display:grid; width:30px; height:30px; place-items:center; margin:0; padding:0; color:#fff; border:0; border-radius:9px; background:#242a64; font-size:18px; line-height:1; opacity:1; text-shadow:none; }
+    #edit_company_rm .modal-header .close:hover,#bill_entity_add .modal-header .close:hover,#addPromocodeModal .modal-header .close:hover,#add_document .modal-header .close:hover { color:var(--co-gold); }
+    #edit_company_rm .modal-body,#bill_entity_add .modal-body,#addPromocodeModal .modal-body,#add_document .modal-body { padding:16px; background:#fffdf8; }
+    #edit_company_rm .modal-footer,#bill_entity_add .modal-footer,#addPromocodeModal .modal-footer,#add_document .modal-footer { display:flex; justify-content:flex-end; gap:8px; padding:10px 16px; border-top:1px solid var(--co-line); background:#fffdf8; }
+    #edit_company_rm .modal-footer .btn,#bill_entity_add .modal-footer .btn,#addPromocodeModal .modal-footer .btn,#add_document .modal-footer .btn { min-width:88px; min-height:36px; margin:0; border-radius:10px; font-size:11px; font-weight:700; }
+    #edit_company_rm .modal-footer .btn-danger,#bill_entity_add .modal-footer .btn-danger,#addPromocodeModal .modal-footer .btn-danger,#add_document .modal-footer .btn-danger { color:var(--co-ink); border:1px solid #b9b5a9; background:#fffdf8; }
+    #edit_company_rm .modal-footer .btn-success,#bill_entity_add .modal-footer .btn-success,#addPromocodeModal .modal-footer .btn-success,#add_document .modal-footer .btn-success { color:var(--co-navy); border:1px solid var(--co-gold); background:var(--co-gold); }
+    #edit_company_rm .rm-edit-field { margin:0 0 13px; }
+    #edit_company_rm .rm-edit-field:last-child { margin-bottom:0; }
+    #edit_company_rm .rm-edit-field label { display:block; margin:0 0 6px; color:var(--co-ink); font-size:10px; font-weight:800; }
+    #edit_company_rm .rm-company-value { min-height:37px; padding:10px 11px; color:var(--co-ink); border:1px solid #f4e7c7; border-radius:10px; background:#fff5dc; font-size:11px; font-weight:600; }
+    #edit_company_rm .select2-container { width:100% !important; }
+    #edit_company_rm .select2-container--default .select2-selection--multiple { min-height:44px; padding:2px 5px; border:1px solid var(--co-gold); border-radius:9px; background:#fff; }
+    #edit_company_rm .select2-container--default.select2-container--focus .select2-selection--multiple { box-shadow:0 0 0 3px rgba(244,185,66,.2); }
+    #edit_company_rm .select2-container--default .select2-selection--multiple .select2-selection__choice { margin-top:4px; padding:4px 8px; color:#fff; border:0; border-radius:7px; background:var(--co-navy); font-size:10px; }
+    #edit_company_rm .select2-container--default .select2-selection--multiple .select2-selection__choice__remove { float:right; margin-left:7px; color:var(--co-gold); border:0; }
+    #edit_company_rm .select2-container--default .select2-search--inline .select2-search__field { min-height:30px; margin-top:4px; font-size:10px; }
+    #edit_company_rm .modal-body .alert { margin:0 0 10px; padding:8px 10px; border-radius:9px; font-size:11px; }
+    #add_company_setting { --co-navy:#0f1340; --co-navy2:#1a2062; --co-gold:#f4b942; --co-cream:#fff9ec; --co-paper:#fff; --co-ink:#10143f; --co-muted:#6c7092; --co-line:#f0e6cc; }
+    #add_company_setting .modal-dialog { width:380px !important; max-width:calc(100% - 30px) !important; margin:30px auto; }
+    #add_company_setting .modal-content { overflow:hidden; border:1px solid #e8dfca; border-radius:16px; background:#fffdf8; box-shadow:0 22px 60px rgba(15,19,64,.28); outline:1px solid #3c85f6; outline-offset:1px; }
+    #add_company_setting .company-settings-head { display:flex; align-items:center; gap:12px; min-height:68px; padding:14px 16px; color:#fff; border:0; border-bottom:2px solid var(--co-gold); background:var(--co-navy); }
+    #add_company_setting .company-settings-head .modal-title { flex:1; margin:0; color:#fff; font-size:16px; font-weight:800; }
+    #add_company_setting .company-settings-subtitle { display:block; margin-top:3px; color:var(--co-gold); font-size:10px; font-weight:700; }
+    #add_company_setting .company-settings-close { display:grid; width:30px; height:30px; place-items:center; padding:0; color:#fff; border:0; border-radius:9px; background:#242a64; font-size:18px; line-height:1; opacity:1; text-shadow:none; }
+    #add_company_setting .company-settings-close:hover { color:var(--co-gold); background:#303775; }
+    #add_company_setting .modal-body { padding:16px; }
+    #add_company_setting .company-settings-intro { margin:0 0 12px; color:var(--co-muted); font-size:11px; }
+    #add_company_setting .company-settings-option { display:flex; min-height:58px; align-items:center; gap:11px; margin:0 0 8px; padding:9px 10px; color:var(--co-ink); border:1px solid var(--co-line); border-radius:12px; background:#fff; text-align:left; text-decoration:none; transition:border-color .15s,background .15s,transform .15s; }
+    #add_company_setting .company-settings-option:last-child { margin-bottom:0; }
+    #add_company_setting .company-settings-option:hover,#add_company_setting .company-settings-option:focus { color:var(--co-ink); border-color:#e7c96f; background:#fffaf0; text-decoration:none; transform:translateY(-1px); }
+    #add_company_setting .company-settings-icon { display:grid; width:35px; height:35px; flex:0 0 35px; place-items:center; color:var(--co-gold); border-radius:9px; background:var(--co-navy); font-size:15px; }
+    #add_company_setting .company-settings-copy { min-width:0; flex:1; }
+    #add_company_setting .company-settings-copy strong { display:block; color:var(--co-ink); font-size:11px; font-weight:800; }
+    #add_company_setting .company-settings-copy small { display:block; margin-top:2px; color:var(--co-muted); font-size:9px; line-height:1.35; }
+    #add_company_setting .company-settings-arrow { color:var(--co-navy); font-size:13px; }
+    @media(max-width:700px) { .companies-page { padding:4px 0 24px; }.companies-entity { gap:12px; padding:13px; }.companies-titlebar h1 { font-size:21px; }.companies-toolbar label { width:100%; }.companies-search { width:100%; margin-left:0; } }
+</style>
+
 <div id="my_table">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-  <div style="flex: 1; text-align: center; font-weight: bold; font-size: 16px;">
-    All Companies
-  </div>
-
-</div>
-
-    <!-- <div style="text-align:right; float: right;">
-       <a href="/download/operators/detail"><button class="btn btn-success pull-right"><i class="fa fa-download"></i>&nbsp;&nbsp;&nbsp;Download Companies Detail</button></a>
-   </div> -->
-    <br>
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box">
-                <div class="box-header">
-                    <h3 class="box-title"></h3>
-
-                </div><!-- /.box-header -->
-                <div class="box-body table-responsive no-padding">
-                    <table class="table table-striped table-bordered datatable" id="table_booking">
-                        <thead>
-                            <tr style="width:100%; font-size:11px">
-                                <th>ID</th>
-                                <th>Company Name</th>
-                                <th>Company Code</th>
-                                <?php if ($_SESSION['is_super_admin'] == '1') { ?>
-                                <th>Contact Name</th>
-                                <th>Contact Phone</th>
-                                <th>Contact Email</th>
-                                <?php } ?>
-                                <th>Address</th>
-                                <th>Billing Name</th>
-                                <th>Billing Address</th>
-                                <th>Relationship Manager</th>
-                                <?php if ($canEditDefaultRm) { ?>
-                                <th>Default RM</th>
-                                <?php } ?>
-                                <th>Add Document</th>
-                                <th>Add Billing Entity</th>
-
-                               <th>Company Settings</th>
-
-                                <th>View/Edit/Settings</th>
-
-                                 <th>Report Setting</th>
-                                       <th>Add Promo Code</th>
-                                
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($companies as $company) { ?>
-                                <?php
-                                    $companyDefaultRmIds = array_filter(array_map('trim', explode(',', isset($company['default_rm_id']) ? $company['default_rm_id'] : '')));
-                                    $companyDefaultRmNames = array();
-                                    foreach ($companyDefaultRmIds as $companyDefaultRmId) {
-                                        if (isset($rmOptions[$companyDefaultRmId])) {
-                                            $rmName = $rmOptions[$companyDefaultRmId]['name'];
-                                            $rmContactNo = $rmOptions[$companyDefaultRmId]['contact_no'];
-                                            $companyDefaultRmNames[] = $rmContactNo != '' ? $rmName . " (" . $rmContactNo . ")" : $rmName;
-                                        }
-                                    }
-                                    $companyDefaultRmDisplay = implode(', ', $companyDefaultRmNames);
-                                    if ($companyDefaultRmDisplay == '' && isset($company['rm_display_name']) && $company['rm_display_name'] != '') {
-                                        $companyDefaultRmDisplay = $company['rm_display_name'];
-                                    } elseif ($companyDefaultRmDisplay == '' && $company['rm_name'] != '') {
-                                        $companyDefaultRmDisplay = $company['rm_name'] . " (" . $company['rm_contact_no'] . ")";
-                                    }
-                                ?>
-                                <tr style="font-size:11px;" class="my_row" >
-
-                                    <td><?php echo $company['id'] ?></td>
-
-                                    <td><?php echo $company['corporate_name'] ?></td>
-
-                                    <td><?php echo $company['corporate_code'] ?></td>
-
-                                    <?php if ($_SESSION['is_super_admin'] == '1') { ?>
-
-                                    <td><?php echo $company['contact_name'] ?></td>
-
-                                    <td><?php echo $company['contact_no'] ?></td>
-
-                                    <td><?php echo $company['email']; ?></td>
-
-                                    <?php } ?>
-
-                                    <td><?php echo $company['contact_address'] ?></td>
-
-                                    <td><?php echo $company['billing_name'] ?></td>
-
-                                    <td>
-                                        <?php if ($company['billing_address_line1']) echo $company['billing_address_line1'] . ",<br>"; ?>
-                                        <?php if ($company['billing_address_line2']) echo $company['billing_address_line2'] . ",<br>"; ?>
-                                        <?php if ($company['billing_address_line3']) echo $company['billing_address_line3']; ?>
-                                    </td>
-                                    <td id="company_rm_display_<?php echo $company['id']; ?>"><?php echo htmlspecialchars($companyDefaultRmDisplay); ?></td>
-                                    <?php if ($canEditDefaultRm) { ?>
-                                    <td>
-                                        <a href="#" class="edit_company_rm_button" data-toggle="modal" data-target="#edit_company_rm" data-company-id="<?php echo $company['id']; ?>" data-company-name="<?php echo htmlspecialchars($company['corporate_name']); ?>" data-rm-ids="<?php echo htmlspecialchars(isset($company['default_rm_id']) ? $company['default_rm_id'] : ''); ?>">Add/Edit RM</a>
-                                    </td>
-                                    <?php } ?>
-                                    <td>
-                                        <a href="#" class="add_document_button" data-toggle="modal" data-target="#add_document" id="<?php echo $company['id']; ?>">Add Document</a>
-                                    </td>
-                                    <td>
-                                        <a href="#" class="add_entity_button" data-toggle="modal" data-target="#bill_entity_add" id="<?php echo $company['id']; ?>">Add Bill Entity</a>
-                                    </td>
-
-                                        <td>
-                    <a href="#" class="add_company_setting_button  btn-sm btn-outline-primary" 
-                        data-toggle="modal" 
-                        data-target="#add_company_setting"
-                        data-company-id="<?php echo $company['id']; ?>">
-                        Settings
-                    </a>
-                    </td>
-                                    
-                                    <td><a href="/taxivaxi/view-company/<?php echo $company['id'] ?>">View</a>
-                                        <?php if ($_SESSION['is_super_admin'] == '1') { ?>&nbsp;&nbsp;&nbsp;&nbsp;<a href="/taxivaxi/edit-company/<?php echo $company['id'] ?>">Edit</a><?php } ?>
-                                        
-                                    </td>
-
-                                     <td>
-    <a href="/taxivaxi/report-setting/<?php echo $company['id']; ?>">Add</a> 
-<?php if ($company['stay'] == 1) { ?>
-    |
-    <a href="/taxivaxi/view-setting/<?php echo $company['id']; ?>">View</a>
-<?php } ?>
-
-</td>
-
-<td>
-    <a href="#" class="add_promocode_button" data-toggle="modal" data-target="#addPromocodeModal" data-company-id="<?php echo $company['id']; ?>">Add</a>
-</td>
-
-
-                                    
-
-
-
-                                </tr>
-                            <?php } ?>
-                        </tbody>
-                    </table>
-                </div><!-- /.box-body -->
-            </div><!-- /.box -->
+    <main class="companies-page">
+        <!-- <section class="companies-entity" aria-label="Billing entity">
+            <div><span>ENTITY</span><strong>BAI INFOSOLUTIONS PRIVATE LIMITED</strong></div>
+            <div><span>ADDRESS</span><strong>1/1075/1/2 GF 4, Mehrauli, New Delhi 110030</strong></div>
+        </section> -->
+        <header class="companies-titlebar">
+            <div><h1>All companies <span class="companies-count"><?php echo count($companies); ?></span></h1><p>Client companies, their billing details and relationship managers</p></div>
+        </header>
+        <div class="companies-toolbar">
+            <label>Show <select id="companies-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select> entries</label>
+            <div class="companies-search"><i class="fa fa-search" aria-hidden="true"></i><input id="companies-search" type="search" placeholder="Search company, contact, billing or RM" aria-label="Search companies"></div>
         </div>
-    </div>
+        <section class="companies-table-card">
+            <div class="companies-table-wrap">
+                <table class="table datatable" id="table_booking">
+                    <thead><tr><th>Company</th><th>Contact</th><th>Billing</th><th>Relationship manager</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($companies as $company) { ?>
+                            <?php
+                                $companyId = isset($company['id']) ? $company['id'] : '';
+                                $companyName = isset($company['corporate_name']) ? $company['corporate_name'] : '';
+                                $companyCode = isset($company['corporate_code']) ? $company['corporate_code'] : '';
+                                $companyDefaultRmIds = array_filter(array_map('trim', explode(',', isset($company['default_rm_id']) ? $company['default_rm_id'] : '')));
+                                $companyDefaultRmNames = array();
+                                foreach ($companyDefaultRmIds as $companyDefaultRmId) {
+                                    if (isset($rmOptions[$companyDefaultRmId])) {
+                                        $rmName = $rmOptions[$companyDefaultRmId]['name'];
+                                        $rmContactNo = $rmOptions[$companyDefaultRmId]['contact_no'];
+                                        $companyDefaultRmNames[] = $rmContactNo != '' ? $rmName . ' (' . $rmContactNo . ')' : $rmName;
+                                    }
+                                }
+                                $companyDefaultRmDisplay = implode(', ', $companyDefaultRmNames);
+                                if ($companyDefaultRmDisplay == '' && !empty($company['rm_display_name'])) $companyDefaultRmDisplay = $company['rm_display_name'];
+                                elseif ($companyDefaultRmDisplay == '' && !empty($company['rm_name'])) $companyDefaultRmDisplay = $company['rm_name'] . ' (' . $company['rm_contact_no'] . ')';
+                                $nameParts = preg_split('/\s+/', trim($companyName));
+                                $companyInitials = strtoupper(substr(isset($nameParts[0]) ? $nameParts[0] : 'C', 0, 1) . (isset($nameParts[1]) ? substr($nameParts[1], 0, 1) : ''));
+                                $billingAddressParts = array_filter(array(
+                                    isset($company['billing_address_line1']) ? $company['billing_address_line1'] : '',
+                                    isset($company['billing_address_line2']) ? $company['billing_address_line2'] : '',
+                                    isset($company['billing_address_line3']) ? $company['billing_address_line3'] : ''
+                                ));
+                                $billingAddress = implode(', ', $billingAddressParts);
+                            ?>
+                            <tr class="my_row">
+                                <td><div class="companies-name"><span class="companies-avatar"><?php echo htmlspecialchars($companyInitials, ENT_QUOTES, 'UTF-8'); ?></span><div><strong><?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?></strong><small>Code <?php echo htmlspecialchars($companyCode, ENT_QUOTES, 'UTF-8'); ?> · ID <?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?></small><?php if (!empty($company['contact_address'])) { ?><small title="<?php echo htmlspecialchars($company['contact_address'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($company['contact_address'], ENT_QUOTES, 'UTF-8'); ?></small><?php } ?></div></div></td>
+                                <td class="companies-contact">
+                                    <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                                        <strong><?php echo htmlspecialchars(isset($company['contact_name']) ? $company['contact_name'] : '', ENT_QUOTES, 'UTF-8'); ?></strong>
+                                        <small><?php echo htmlspecialchars(isset($company['contact_no']) && $company['contact_no'] != '' ? $company['contact_no'] : 'No phone', ENT_QUOTES, 'UTF-8'); ?></small>
+                                        <small><?php echo htmlspecialchars(isset($company['email']) ? $company['email'] : '', ENT_QUOTES, 'UTF-8'); ?></small>
+                                    <?php } else { ?><span class="companies-empty">—</span><?php } ?>
+                                </td>
+                                <td class="companies-billing">
+                                    <?php if (!empty($company['billing_name'])) { ?><strong><?php echo htmlspecialchars($company['billing_name'], ENT_QUOTES, 'UTF-8'); ?></strong><?php } ?>
+                                    <small class="companies-address" title="<?php echo htmlspecialchars($billingAddress, ENT_QUOTES, 'UTF-8'); ?>"><?php echo $billingAddress != '' ? htmlspecialchars($billingAddress, ENT_QUOTES, 'UTF-8') : '<span class="companies-empty">No billing details</span>'; ?></small>
+                                </td>
+                                <td class="companies-rm" id="company_rm_display_<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <?php if ($companyDefaultRmDisplay != '') { ?><strong><?php echo htmlspecialchars($companyDefaultRmDisplay, ENT_QUOTES, 'UTF-8'); ?></strong><?php } else { ?><span class="companies-unassigned">NA</span><?php } ?>
+                                </td>
+                                <td>
+                                    <button type="button" class="companies-action-button" data-company-id="<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>" aria-haspopup="true" aria-expanded="false">Actions <i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+                                    <div class="company-actions-template">
+                                        <div class="actions-title"><?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?></div>
+                                        <h6>COMPANY</h6>
+                                        <a href="/taxivaxi/view-company/<?php echo rawurlencode($companyId); ?>"><i class="fa fa-eye"></i>View company</a>
+                                        <?php if ($_SESSION['is_super_admin'] == '1') { ?><a href="/taxivaxi/edit-company/<?php echo rawurlencode($companyId); ?>"><i class="fa fa-pencil"></i>Edit company</a><?php } ?>
+                                        <a href="#" class="add_company_setting_button" data-toggle="modal" data-target="#add_company_setting" data-company-id="<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>" data-company-name="<?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?>" data-company-code="<?php echo htmlspecialchars(isset($company['corporate_code']) ? $company['corporate_code'] : '', ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-cog"></i>Company settings</a>
+                                        <h6>MANAGE</h6>
+                                        <?php if ($canEditDefaultRm) { ?><a href="#" class="edit_company_rm_button" data-toggle="modal" data-target="#edit_company_rm" data-company-id="<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>" data-company-name="<?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?>" data-rm-ids="<?php echo htmlspecialchars(isset($company['default_rm_id']) ? $company['default_rm_id'] : '', ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-user"></i>Add / edit default RM</a><?php } ?>
+                                        <a href="#" class="add_document_button" data-toggle="modal" data-target="#add_document" id="<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-file-text-o"></i>Add document</a>
+                                        <a href="#" class="add_entity_button" data-toggle="modal" data-target="#bill_entity_add" id="<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-credit-card"></i>Add billing entity</a>
+                                        <h6>SETUP</h6>
+                                        <a href="/taxivaxi/report-setting/<?php echo rawurlencode($companyId); ?>"><i class="fa fa-bar-chart"></i>Report setting</a>
+                                        <?php if (isset($company['stay']) && $company['stay'] == 1) { ?><a href="/taxivaxi/view-setting/<?php echo rawurlencode($companyId); ?>"><i class="fa fa-sliders"></i>View report settings</a><?php } ?>
+                                        <a href="#" class="add_promocode_button" data-toggle="modal" data-target="#addPromocodeModal" data-company-id="<?php echo htmlspecialchars($companyId, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-tag"></i>Add promo code</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <div id="company-actions-popover" role="menu" aria-label="Company actions"></div>
     
     <?php if ($canEditDefaultRm) { ?>
     <div class="modal fade" id="edit_company_rm" tabindex="-1" role="dialog" aria-labelledby="editCompanyRmLabel" aria-hidden="true">
@@ -193,7 +228,7 @@ if (isset($companiesData['response'])) {
                 <input type="hidden" id="rm_company_id" name="company_id">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="editCompanyRmLabel">Add/Edit Default RM</h5>
+                        <h5 class="modal-title" id="editCompanyRmLabel">Add or edit default RM</h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
@@ -201,23 +236,15 @@ if (isset($companiesData['response'])) {
                     <div class="modal-body">
                         <div class="alert alert-success" id="company_rm_success" style="display:none;"></div>
                         <div class="alert alert-danger" id="company_rm_error" style="display:none;"></div>
-                        <table class="table table-striped table-bordered">
-                            <tr>
-                                <th>Company</th>
-                                <td id="rm_company_name"></td>
-                            </tr>
-                            <tr>
-                                <th>Select RM</th>
-                                <td>
-                                    <select class="form-control js-basic-single" name="defult_rm_id[]" id="company_default_rm_id" multiple style="width:100%">
-                                        <?php foreach ($rmOptions as $rmId => $rmData) { ?>
-                                            <?php $rmLabel = $rmData['contact_no'] != '' ? $rmData['name'] . ' (' . $rmData['contact_no'] . ')' : $rmData['name']; ?>
-                                            <option value="<?php echo htmlspecialchars($rmId); ?>"><?php echo htmlspecialchars($rmLabel); ?></option>
-                                        <?php } ?>
-                                    </select>
-                                </td>
-                            </tr>
-                        </table>
+                        <div class="rm-edit-field"><label for="rm_company_name">Company</label><div class="rm-company-value" id="rm_company_name"></div></div>
+                        <div class="rm-edit-field"><label for="company_default_rm_id">Select RM</label>
+                            <select class="form-control js-basic-single" name="defult_rm_id[]" id="company_default_rm_id" multiple style="width:100%">
+                                <?php foreach ($rmOptions as $rmId => $rmData) { ?>
+                                    <?php $rmLabel = $rmData['contact_no'] != '' ? $rmData['name'] . ' (' . $rmData['contact_no'] . ')' : $rmData['name']; ?>
+                                    <option value="<?php echo htmlspecialchars($rmId); ?>"><?php echo htmlspecialchars($rmLabel); ?></option>
+                                <?php } ?>
+                            </select>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
@@ -335,20 +362,25 @@ if (isset($companiesData['response'])) {
 
 <div class="modal fade" id="add_company_setting" tabindex="-1" role="dialog" aria-labelledby="companySettingModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
-    <div class="modal-content shadow">
-      
-      <div class="modal-header bg-primary text-white" style="display: flex; justify-content: space-between; align-items: center; background-color: #f0ec4d;">
-        <h5 class="modal-title mb-0" id="companySettingModalLabel">Company Settings</h5>
-        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="font-size: 30px; line-height: 1;">
-          <span aria-hidden="true">&times;</span>
-        </button>
+    <div class="modal-content company-settings-modal">
+      <div class="modal-header company-settings-head">
+        <div class="company-settings-copy">
+          <h5 class="modal-title" id="companySettingModalLabel">Company settings</h5>
+          <small class="company-settings-subtitle" id="company_settings_subtitle"></small>
+        </div>
+        <button type="button" class="company-settings-close" data-dismiss="modal" aria-label="Close">&times;</button>
       </div>
-
-      <div class="modal-body text-center">
-        <p class="mb-4">Select which setting you'd like to configure for this company:</p>
-        <a href="#" id="color_settings_link" class="btn btn-outline-primary btn-block mb-2">Color Settings</a>
-        <a href="#" id="email_settings_link" class="btn btn-outline-secondary btn-block mb-2">Email Settings</a>
-        <a href="#" id="font_settings_link" class="btn btn-outline-success btn-block">Font Settings</a>
+      <div class="modal-body">
+        <p class="company-settings-intro">Choose what you'd like to configure.</p>
+        <a href="#" id="color_settings_link" class="company-settings-option">
+          <span class="company-settings-icon"><i class="fa fa-tint" aria-hidden="true"></i></span><span class="company-settings-copy"><strong>Color settings</strong><small>Set the brand colors for this company</small></span><i class="fa fa-angle-right company-settings-arrow" aria-hidden="true"></i>
+        </a>
+        <a href="#" id="email_settings_link" class="company-settings-option">
+          <span class="company-settings-icon"><i class="fa fa-envelope-o" aria-hidden="true"></i></span><span class="company-settings-copy"><strong>Email settings</strong><small>Manage how emails work for this company</small></span><i class="fa fa-angle-right company-settings-arrow" aria-hidden="true"></i>
+        </a>
+        <a href="#" id="font_settings_link" class="company-settings-option">
+          <span class="company-settings-icon"><i class="fa fa-font" aria-hidden="true"></i></span><span class="company-settings-copy"><strong>Font settings</strong><small>Choose the typeface for this company</small></span><i class="fa fa-angle-right company-settings-arrow" aria-hidden="true"></i>
+        </a>
       </div>
 
     </div>
@@ -483,23 +515,76 @@ if (isset($companiesData['response'])) {
 <script>
     $(document).ready(function () {
 
-        $('#table_booking').DataTable({
+        var companiesTable = $('#table_booking').DataTable({
             'paging': true,
             'sort': false,
-            "stateSave": true
+            'searching': true,
+            'lengthChange': false,
+            'stateSave': true,
+            'pageLength': 10,
+            'scrollX': true,
+            'dom': 'rtip'
+        });
+        $('#companies-page-size').val(companiesTable.page.len());
+        $('#companies-page-size').on('change', function () {
+            companiesTable.page.len(parseInt(this.value, 10)).draw();
+        });
+        $('#companies-search').on('input', function () {
+            companiesTable.search(this.value).draw();
+        });
+        var $companyActions = $('#company-actions-popover');
+        $('#table_booking').on('click', '.companies-action-button', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            var $button = $(this);
+            if ($companyActions.hasClass('show') && $companyActions.data('owner') === $button.data('company-id')) {
+                $companyActions.removeClass('show').empty();
+                $button.attr('aria-expanded', 'false');
+                return;
+            }
+            $('#table_booking .companies-action-button[aria-expanded="true"]').attr('aria-expanded', 'false');
+            $companyActions.html($button.siblings('.company-actions-template').html());
+            $companyActions.data('owner', $button.data('company-id')).addClass('show');
+            var rect = this.getBoundingClientRect();
+            var popHeight = $companyActions.outerHeight();
+            var popWidth = $companyActions.outerWidth();
+            var top = rect.bottom + 6;
+            if (top + popHeight > window.innerHeight - 8) top = Math.max(8, rect.top - popHeight - 6);
+            $companyActions.css({ top:top + 'px', left:Math.max(8, Math.min(rect.right - popWidth, window.innerWidth - popWidth - 8)) + 'px' });
+            $button.attr('aria-expanded', 'true');
+        });
+        $(document).on('click.companiesActions', function (event) {
+            if ($(event.target).closest('#company-actions-popover, .companies-action-button').length) return;
+            $companyActions.removeClass('show').empty();
+            $('#table_booking .companies-action-button').attr('aria-expanded', 'false');
+        });
+        $companyActions.on('click', 'a', function () {
+            $companyActions.removeClass('show');
+            $('#table_booking .companies-action-button').attr('aria-expanded', 'false');
+        });
+        $(document).on('keydown.companiesActions', function (event) {
+            if (event.key === 'Escape') {
+                $companyActions.removeClass('show').empty();
+                $('#table_booking .companies-action-button').attr('aria-expanded', 'false').first().trigger('focus');
+            }
+        });
+        $(window).on('resize.companiesActions scroll.companiesActions', function () {
+            $companyActions.removeClass('show').empty();
+            $('#table_booking .companies-action-button').attr('aria-expanded', 'false');
         });
         if ($.fn.select2) {
             $('#company_default_rm_id').select2({
-                dropdownParent: $('#edit_company_rm')
+                dropdownParent: $('#edit_company_rm'),
+                placeholder: 'Search by name or phone'
             });
         }
 
-        $('#table_booking').on('click', '.add_entity_button', function () {
+        $companyActions.on('click', '.add_entity_button', function () {
             var admin_id = parseInt($(this).attr('id'));
             $('#admin_id').val(admin_id);
         });
 
-        $('#table_booking').on('click', '.edit_company_rm_button', function () {
+        $companyActions.on('click', '.edit_company_rm_button', function () {
             var companyId = $(this).data('company-id');
             var companyName = $(this).data('company-name');
             var rmIds = String($(this).data('rm-ids') || '').split(',').filter(function (value) {
@@ -541,7 +626,7 @@ if (isset($companiesData['response'])) {
                         });
 
                         $('#company_rm_success').text('Default RM updated successfully.').show();
-                        $('#company_rm_display_' + companyId).text(selectedLabels.join(', '));
+                        $('#company_rm_display_' + companyId).empty().append($('<strong>').text(selectedLabels.join(', ')));
                         $('.edit_company_rm_button[data-company-id="' + companyId + '"]').data('rm-ids', rmIds.join(','));
                     } else {
                         $('#company_rm_error').text((data && data.error) ? data.error : 'Unable to update default RM.').show();
@@ -556,7 +641,7 @@ if (isset($companiesData['response'])) {
             });
         });
 
-        $('#table_booking').on('click', '.add_document_button', function () {
+        $companyActions.on('click', '.add_document_button', function () {
             var company_id = parseInt($(this).attr('id'));
             $('#doc_company_id').val(company_id);
             
@@ -594,10 +679,13 @@ $(document).ready(function () {
  
   $(document).on('click', '.add_company_setting_button', function () {
     const companyId = $(this).data('company-id');
+    const companyName = $(this).data('company-name') || '';
+    const companyCode = $(this).data('company-code') || '';
 
     $('#color_settings_link').attr('href', `/taxivaxi/color-settings-company/${companyId}`);
     $('#email_settings_link').attr('href', `/taxivaxi/email-settings-company/${companyId}`);
     $('#font_settings_link').attr('href', `/taxivaxi/font-settings-company/${companyId}`);
+    $('#company_settings_subtitle').text(companyName + (companyCode ? ' (Code ' + companyCode + ')' : ''));
   });
 });
 </script>

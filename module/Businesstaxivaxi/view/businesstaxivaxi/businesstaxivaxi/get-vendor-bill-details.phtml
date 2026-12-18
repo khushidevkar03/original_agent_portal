@@ -139,7 +139,7 @@ function editedSpan($edited_val, $compare_val, $color = '#008d4c') {
 
 <div class="loader">
 
-    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+    <img src="/images/portal-spinner.svg" alt="Loader Animation">
 
 </div>
 
@@ -277,10 +277,11 @@ function editedSpan($edited_val, $compare_val, $color = '#008d4c') {
             <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#globalBookingSearchModal">
                 <i class="fa fa-search"></i> Global Search
             </button>
-
+            <?php if($_SESSION['is_super_admin']==1) { ?>
             <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#bulkValidateModal">
                 <i class="fa fa-upload"></i> Bulk Validate
             </button>
+            <?php } ?>
    
         <a href="/taxivaxi/download-operator-self-invoice-reports/99" class="btn btn-success">
             <i class="fa fa-download"></i> Download Report (All 3 Tabs)
@@ -658,18 +659,19 @@ function editedSpan($edited_val, $compare_val, $color = '#008d4c') {
                                                     data-bill="<?php echo htmlspecialchars($operator_invoice_detail['bill_number'] ?? '') ?>"
                                                     class="<?php echo $operator_invoice_detail['booking_id'] ?> form-control">
                                             </td>
-                                             <?php if($invoice_type==1) { ?>
-                                            <td><a href="/vendor_bill_validation/<?= $operator_invoice_detail['booking_id']; ?>" target="_blank"><?= $operator_invoice_detail['reference_no']; ?></a>
-                                                <?php if ($isCancelledBooking) { ?>
-                                                    <br><span style="color:#d9534f;font-weight:600;white-space:nowrap;">(Cancelled)</span>
+                                            <td>
+                                                <?php if($invoice_type==1) { ?>
+                                                <a href="/vendor_bill_validation/<?= $operator_invoice_detail['booking_id']; ?>" target="_blank"><?= $operator_invoice_detail['reference_no']; ?></a>
+                                                <?php } else { ?>
+                                                <?= $operator_invoice_detail['reference_no']; ?>
                                                 <?php } ?>
-                                            <?php } else { ?>
-                                            <td><?= $operator_invoice_detail['reference_no']; ?>
+                                                <?php if (isset($operator_invoice_detail['client_invoice_status']) && !in_array((string)$operator_invoice_detail['client_invoice_status'], array('1','2','3','6','7'), true)) { ?>
+                                                    <br><span style="display:inline-block;margin-top:5px;padding:3px 6px;border:1px solid #f59e0b;border-radius:3px;background:#fff3e0;color:#9a4d00;font-size:11px;font-weight:600;">Billed</span>
+                                                <?php } ?>
                                                 <?php if ($isCancelledBooking) { ?>
                                                     <br><span style="color:#d9534f;font-weight:600;white-space:nowrap;">(Cancelled)</span>
                                                 <?php } ?>
                                             </td>
-                                            <?php } ?>
                                             <td style="text-align:center;white-space:nowrap;">
                                                 <?php
                                                     $days = isset($operator_invoice_detail['duty_slip_uploaded_days']) ? intval($operator_invoice_detail['duty_slip_uploaded_days']) : 0;
@@ -914,7 +916,8 @@ function editedSpan($edited_val, $compare_val, $color = '#008d4c') {
             </div>
             <div class="modal-body">
                 <form action="" id="confirmFormId">
-                <p>Are you sure you want to approve this Invoice?</p>
+                <div id="client-billing-approval-warning" class="alert alert-warning" role="alert" style="display:none;"></div>
+                <p id="invoice-approval-default-message">Are you sure you want to approve this Invoice?</p>
                 <input type="hidden" id="selected_booking_id" name="selected_booking_id">
               
                 </form>
@@ -1109,15 +1112,6 @@ function editedSpan($edited_val, $compare_val, $color = '#008d4c') {
 
     $(document).ready(function() {
 
-        $(window).on('load', function() {
-
-            setTimeout(function() {
-
-                $('.loader').fadeOut();
-
-            }, 100);
-
-        });
 
 
 
@@ -1146,7 +1140,10 @@ function editedSpan($edited_val, $compare_val, $color = '#008d4c') {
             'sort': false,
 
             "stateSave": true,
-            "scrollX":true
+            "scrollX":true,
+            initComplete: function() {
+                $('.loader').fadeOut();
+            }
 
         });
 
@@ -1663,26 +1660,75 @@ console.log("booking_id");
 <script>
 $(document).ready(function () {
 
+var approvalBillingCheckSequence = 0;
+$('#approveModal').on('show.bs.modal', function () {
+    var modal = $(this);
+    var bookingIds = String($('#selected_booking_id').val() || '');
+    var sequence = ++approvalBillingCheckSequence;
+    modal.data('clientBillingConfirmed', false);
+    modal.data('checkedBookingIds', '');
+    $('#client-billing-approval-warning').hide().text('');
+    $('#invoice-approval-default-message').hide();
+    $('#confirmApprove').prop('disabled', true);
+    $.ajax({
+        url: '<?php echo API_OP_URL ?>' + 'approveInvoice',
+        type: 'post',
+        dataType: 'json',
+        data: {
+            access_token: '<?php echo $_SESSION["access_token_business_taxivaxi"] ?>',
+            bookingId: bookingIds,
+            check_only: '1'
+        }
+    }).done(function (data) {
+        if (sequence !== approvalBillingCheckSequence) return;
+        if (String(data.success) !== '1') {
+            $('#client-billing-approval-warning').text(data.error || 'Unable to check client billing status.').show();
+            return;
+        }
+        modal.data('checkedBookingIds', bookingIds);
+        modal.data('clientBillingConfirmed', !!data.requires_confirmation);
+        $('#invoice-approval-default-message').toggle(!data.requires_confirmation);
+        if (data.requires_confirmation) {
+            $('#client-billing-approval-warning').text(data.warning).show();
+        }
+        $('#confirmApprove').prop('disabled', false);
+    }).fail(function () {
+        if (sequence !== approvalBillingCheckSequence) return;
+        $('#client-billing-approval-warning').text('Unable to check client billing status. Please try again.').show();
+    });
+});
+
 $('#confirmApprove').on('click', function () {
 
     let bookingId = $('#selected_booking_id').val();
     var at = '<?php echo $_SESSION["access_token_business_taxivaxi"]?>';
 
+    if ($('#confirmApprove').prop('disabled') || $('#approveModal').data('checkedBookingIds') !== String(bookingId)) return;
+    $('#confirmApprove').prop('disabled', true);
     $.ajax({
         url: '<?php echo API_OP_URL ?>' + 'approveInvoice',
         type: 'post',
         data: {
             access_token: at,
             bookingId: bookingId,
+            confirm_client_billing: $('#approveModal').data('clientBillingConfirmed') ? '1' : '0',
         },
         success: function (res) {
-            console.log("res",res)
+            var data = typeof res === 'string' ? JSON.parse(res) : res;
+            if (data.requires_confirmation && String(data.success) !== '1') {
+                $('#invoice-approval-default-message').hide();
+                $('#client-billing-approval-warning').text(data.warning || data.error).show();
+                $('#approveModal').data('clientBillingConfirmed', true);
+                $('#confirmApprove').prop('disabled', false);
+                return;
+            }
             $('#approveModal').modal('hide');
-             $('#success_response').html('<i class="fa fa-check"></i>' + "Invoice approved successfully").fadeIn();
-                setTimeout(() => {
-                    location.reload();
-                }, 3000);
-                    
+            if (String(data.success) !== '1') {
+                $('#error_response').text(data.error || 'Invoice Not Approved').fadeIn();
+                return;
+            }
+            $('#success_response').text(data.response || 'Invoice approved successfully').fadeIn();
+            setTimeout(function () { location.reload(); }, 3000);
         },
         error: function (res) {
             $('#approveModal').modal('hide');

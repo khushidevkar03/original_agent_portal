@@ -1,380 +1,180 @@
 <?php
-	$taxivaxiAgentsData = json_decode(isset($this->taxivaxi_agents) ? $this->taxivaxi_agents : '', true);
-	$taxivaxiAgents = isset($taxivaxiAgentsData['response']['Agents']) ? $taxivaxiAgentsData['response']['Agents'] : array();
-	$rmOptions = array();
-	foreach($taxivaxiAgents as $agent) {
-		if(isset($agent['status']) && $agent['status'] != '1') continue;
-		$agentName = trim($agent['username'] != '' ? $agent['username'] : $agent['email']);
-		$rmOptions[$agent['id']] = $agentName != '' ? $agentName : $agent['id'];
-	}
+$taxivaxiAgentsData = json_decode(isset($this->taxivaxi_agents) ? $this->taxivaxi_agents : '', true);
+$taxivaxiAgents = isset($taxivaxiAgentsData['response']['Agents']) ? $taxivaxiAgentsData['response']['Agents'] : array();
+$rmOptions = array();
+foreach ($taxivaxiAgents as $agent) {
+    if (isset($agent['status']) && $agent['status'] != '1') continue;
+    $agentName = trim(isset($agent['username']) && $agent['username'] !== '' ? $agent['username'] : (isset($agent['email']) ? $agent['email'] : ''));
+    if (isset($agent['id'])) $rmOptions[$agent['id']] = $agentName !== '' ? $agentName : $agent['id'];
+}
+$addCompanyEsc = function ($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); };
+$addCompanyAccessFields = array(
+    'has_auth_level' => 'Booking approval levels',
+    'has_assessment_codes' => 'Assessment codes',
+    'is_radio' => 'Radio bookings',
+    'is_local' => 'Local bookings',
+    'is_outstation' => 'Outstation bookings',
+    'is_bus' => 'Bus bookings',
+    'is_train' => 'Train bookings',
+    'is_hotel' => 'Hotel bookings',
+    'is_flight' => 'Flight bookings'
+);
+$addCompanyBillingFields = array(
+    'has_billing_spoc_auth_level' => 'Billing SPOC approval level',
+    'has_billing_admin_auth_level' => 'Billing admin approval level'
+);
 ?>
-<?php
-if(isset($_COOKIE['fail']))
-{
-	?>
-	<div class="alert alert-danger alert-dismissable">
-		<i class="fa fa-check">
-		</i>
-		<button type="button" class="close" data-dismiss="alert">
-			×
-		</button>
-		<?php echo $_COOKIE['fail'] ?>
-	</div>
-	<?php
-} ?>
+<style>
+    .add-company-wizard{--ac-navy:#10143d;--ac-gold:#f5bf45;--ac-cream:#fefbf4;--ac-ink:#10143d;--ac-muted:#5d6185;--ac-line:#f1e6c8;max-width:100%;padding:10px 4px 24px;color:var(--ac-ink);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif}
+    .add-company-wizard *{box-sizing:border-box}.add-company-heading{margin:0 0 12px;color:var(--ac-ink);font-size:30px;font-weight:800;line-height:1.2}
+    .add-company-alert{margin:0 0 10px;padding:8px 12px;border-radius:10px}.add-company-alert .close{font-size:20px}
+    .add-company-shell{width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:11px}
+    .add-company-steps{display:flex;gap:6px}.add-company-step-tab{flex:1;min-width:0;height:43px;padding:0 11px;border:1px solid var(--ac-navy);border-radius:11px;background:#fff;color:var(--ac-navy);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,color .15s}.add-company-step-tab.is-active{background:var(--ac-navy);color:var(--ac-gold)}.add-company-step-tab:disabled{cursor:default}
+    .add-company-card{overflow:hidden;border:1px solid var(--ac-line);border-radius:15px;background:#fff;box-shadow:0 6px 18px rgba(16,20,61,.05)}.add-company-card h2{margin:0;padding:11px 16px;border-bottom:3px solid var(--ac-gold);background:var(--ac-navy);color:#fff;font-size:19px;font-weight:700}.add-company-card-body{display:flex;flex-direction:column;gap:10px;padding:14px}
+    .add-company-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}.add-company-field{display:flex;min-width:0;flex-direction:column;gap:4px;color:var(--ac-ink);font-size:13px;font-weight:700}.add-company-field.is-full{grid-column:1/-1}.add-company-field .form-control{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid #d9cfae;border-radius:9px;background:var(--ac-cream);color:var(--ac-ink);font-family:inherit;font-size:14px;box-shadow:none}.add-company-field .form-control:focus{border-color:var(--ac-gold);outline:0;box-shadow:0 0 0 3px rgba(245,191,69,.2)}.add-company-field .select2-container{width:100%!important}.add-company-field .select2-container--default .select2-selection--multiple{min-height:40px;padding:2px 5px;border:1px solid #d9cfae;border-radius:9px;background:var(--ac-cream)}.add-company-field .select2-container--default.select2-container--focus .select2-selection--multiple{border-color:var(--ac-gold);box-shadow:0 0 0 3px rgba(245,191,69,.2)}.add-company-field .select2-container--default .select2-selection--multiple .select2-selection__choice{margin-top:3px;padding:3px 7px;border:0;border-radius:7px;background:var(--ac-navy);color:#fff;font-size:11px}.add-company-field .select2-container--default .select2-selection--multiple .select2-selection__choice__remove{float:right;margin-left:6px;color:var(--ac-gold);border:0}
+    .add-company-field select[multiple]:not(.select2-hidden-accessible){height:auto;min-height:40px;padding:7px}
+    .add-company-file-field{display:flex;min-width:0;flex-direction:column;gap:5px;color:var(--ac-ink);font-size:13px;font-weight:700}.add-company-file-drop{display:flex;min-height:66px;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px;border:2px dashed #d9b45a;border-radius:11px;background:#fff6dd}.add-company-file-drop input{width:100%;max-width:100%;color:var(--ac-ink);font-family:inherit;font-size:12px;font-weight:400}.add-company-file-drop small{color:var(--ac-muted,#5d6185);font-size:11px;font-weight:400}
+    .add-company-approval-list{display:flex;flex-direction:column;gap:7px}.add-company-approval{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 9px;border-radius:11px;background:#f6efda;color:var(--ac-ink);font-size:13px;font-weight:700}.add-company-yesno{display:flex;flex:none;gap:2px;padding:2px;border-radius:9px;background:#f6efda}.add-company-yesno button{width:52px;height:34px;border:0;border-radius:7px;background:transparent;color:var(--ac-navy);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.add-company-yesno button.is-selected{background:var(--ac-navy);color:var(--ac-gold)}.add-company-yesno button:focus-visible,.add-company-step-tab:focus-visible,.add-company-nav button:focus-visible{outline:2px solid var(--ac-gold);outline-offset:2px}
+    .add-company-native-select{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
+    .add-company-nav{display:flex;justify-content:space-between;gap:10px}.add-company-nav button{height:42px;min-width:100px;padding:0 20px;border:1px solid var(--ac-navy);border-radius:10px;background:#fff;color:var(--ac-navy);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.add-company-nav .next-step,.add-company-nav .submit-step{border-color:var(--ac-gold);background:var(--ac-gold);color:var(--ac-navy)}.add-company-nav button:disabled{opacity:.45;cursor:default}.add-company-step-panel[hidden]{display:none!important}
+    @media(max-width:640px){.add-company-wizard{padding:8px 0 20px}.add-company-heading{font-size:25px;margin-bottom:10px}.add-company-shell{gap:9px}.add-company-steps{gap:5px}.add-company-step-tab{height:auto;min-height:42px;padding:6px 5px;font-size:11px;line-height:1.2}.add-company-card h2{padding:10px 13px;font-size:17px}.add-company-card-body{padding:12px;gap:8px}.add-company-fields{grid-template-columns:1fr;gap:9px}.add-company-field.is-full{grid-column:auto}.add-company-nav button{min-width:95px;padding:0 16px}}
+</style>
 
-<?php
-if(isset($_COOKIE['success']))
-{
-	?>
-	<div class="alert alert-success alert-dismissable">
-		<i class="fa fa-check">
-		</i>
-		<button type="button" class="close" data-dismiss="alert">
-			×
-		</button>
-		<?php echo $_COOKIE['success'] ?>
-	</div>
-	<?php
-} ?>
+<?php if (isset($_COOKIE['fail'])) { ?><div class="alert alert-danger alert-dismissable add-company-alert"><i class="fa fa-times"></i> <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button><?php echo $addCompanyEsc($_COOKIE['fail']); ?></div><?php } ?>
+<?php if (isset($_COOKIE['success'])) { ?><div class="alert alert-success alert-dismissable add-company-alert"><i class="fa fa-check"></i> <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button><?php echo $addCompanyEsc($_COOKIE['success']); ?></div><?php } ?>
 
-<form action="/postAddCompany" method="POST" id="add_grp_form">
-	<div class="row" style="font-size: 12px">
-		<div class="col-md-12" style="text-align: center">
-			<h2 class="box-title" style="font-size: 16px; font-weight: bold;">
-				Add Company
-			</h2><hr>
-		</div>
-		<div class="col-md-4">
-			<div class="box">
-				<div class="box-header">
-					<h3 class="box-title" style="font-size: 14px; font-weight: bold;">
-						General Information
-					</h3>
-				</div>
-				<div class="box-body">
-					<table class="table table-striped table-bordered">
-						<tr>
-							<th>
-								Corporate Name
-							</th>
-							<td>
-								<input type="text" class="form-control" name="corporate_name" id="corporate_name" placeholder="Corporate Name" required>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Corporate Code
-							</th>
-							<td>
-								<input type="text" class="form-control" name="corporate_code" id="corporate_code" placeholder="Corporate Code" required>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Contact Name
-							</th>
-							<td>
-								<input type="text" class="form-control" name="contact_name" id="contact_name" placeholder="Contact Name">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Contact No
-							</th>
-							<td>
-								<input class="form-control" name="contact_no" id="contact_no" placeholder="Contact No" required type="text">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Contact Email
-							</th>
-							<td>
-								<input type="email" class="form-control email" name="email" id="email" placeholder="Email">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Username
-							</th>
-							<td>
-								<input type="text" class="form-control email" name="username" id="username" placeholder="Username" required>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Password
-							</th>
-							<td>
-								<input type="password" class="form-control" name="password" id="password" placeholder="Password">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Select RM
-							</th>
-							<td>
-								<select class="form-control js-basic-single" name="defult_rm_id[]" id="defult_rm_id" multiple style="width:100%">
-									<?php foreach($rmOptions as $rmId => $rmName) { ?>
-										<option value="<?php echo $rmId; ?>"><?php echo $rmName; ?></option>
-									<?php } ?>
-								</select>
-							</td>
-						</tr>
-					</table>
-				</div>
-			</div>
-		</div>
-		<div class="col-md-4">
-			<div class="box">
-				<div class="box-header">
-					<h3 class="box-title" style="font-size: 14px; font-weight: bold;">
-						Billing Details
-					</h3>
-				</div>
-				<div class="box-body">
-					<table class="table table-striped table-bordered">
-						<tr>
-							<th>
-								Billing Company Name
-							</th>
-							<td>
-								<input type="text" class="form-control" name="billing_name" id="billing_name" placeholder="Billing Company Name">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Billing Address Line 1
-							</th>
-							<td>
-								<input type="text" class="form-control" name="billing_address_line1" id="billing_address_line1" placeholder="Billing Address Line 1">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Billing Address Line 2
-							</th>
-							<td>
-								<input type="text" class="form-control" name="billing_address_line2" id="billing_address_line2" placeholder="Billing Address Line 2">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Billing Address Line 3
-							</th>
-							<td>
-								<input type="text" class="form-control" name="billing_address_line3" id="billing_address_line3" placeholder="Billing Address Line 3">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								GSTIN
-							</th>
-							<td>
-								<input type="text" class="form-control" name="gst_id" id="gst_id" placeholder="GSTIN">
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Has Billing Spoc Approval Level
-							</th>
-							<td>
-								<select class="form-control" name="has_billing_spoc_auth_level" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Has Billing Admin Approval Level
-							</th>
-							<td>
-								<select class="form-control" name="has_billing_admin_auth_level" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-					</table>
-				</div>
-			</div>
-		</div>
-		<div class="col-md-4">
-			<div class="box">
-				<div class="box-header">
-					<h3 class="box-title" style="font-size: 14px; font-weight: bold;">
-						Access Details
-					</h3>
-				</div>
-				<div class="box-body">
-					<table class="table table-striped table-bordered">
-						<tr>
-							<th>
-								Has Booking Approval Levels
-							</th>
-							<td>
-								<select class="form-control" name="has_auth_level" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Has Assessment Codes
-							</th>
-							<td>
-								<select class="form-control" name="has_assessment_codes" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Radio Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_radio" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Local Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_local" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Outstation Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_outstation" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Bus Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_bus" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Train Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_train" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Hotel Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_hotel" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								Flight Bookings
-							</th>
-							<td>
-								<select class="form-control" name="is_flight" style="width:100%">
-									<option value="1">
-										Yes
-									</option>
-									<option value="0">
-										No
-									</option>
-								</select>
-							</td>
-						</tr>
-					</table>
-				</div>
-			</div>
-		</div>
-	</div>
-	<div class="row">
-		<div class="col-md-4">
-		</div>
-		<div class="col-md-4" style="text-align: center">
-			<button type="submit" class="btn btn-primary btn-lg">
-				Submit
-			</button>
-		</div>
-		<div class="col-md-4">
-		</div>
-	</div>
-</form>
+<main class="add-company-wizard">
+    <h1 class="add-company-heading">Add company</h1>
+    <form action="/postAddCompany" method="POST" id="add_grp_form">
+        <div class="add-company-shell">
+            <nav class="add-company-steps" aria-label="Add company steps">
+                <button type="button" class="add-company-step-tab is-active" data-step="0" aria-current="step">1. General information</button>
+                <button type="button" class="add-company-step-tab" data-step="1">2. Billing details</button>
+                <button type="button" class="add-company-step-tab" data-step="2">3. Access details</button>
+            </nav>
+
+            <section class="add-company-step-panel" data-panel="0">
+                <div class="add-company-card">
+                    <h2>General information</h2>
+                    <div class="add-company-card-body"><div class="add-company-fields">
+                        <label class="add-company-field">Corporate name<input type="text" class="form-control" name="corporate_name" id="corporate_name" placeholder="Corporate Name" required></label>
+                        <label class="add-company-field">Corporate code<input type="text" class="form-control" name="corporate_code" id="corporate_code" placeholder="Corporate Code" required></label>
+                        <label class="add-company-field">Contact name<input type="text" class="form-control" name="contact_name" id="contact_name" placeholder="Contact Name"></label>
+                        <label class="add-company-field">Contact number<input class="form-control" name="contact_no" id="contact_no" placeholder="Contact No" required type="text"></label>
+                        <label class="add-company-field">Contact email<input type="email" class="form-control email" name="email" id="email" placeholder="Email"></label>
+                        <label class="add-company-field">Username<input type="text" class="form-control email" name="username" id="username" placeholder="Username" required></label>
+                        <label class="add-company-field">Password<input type="password" class="form-control" name="password" id="password" placeholder="Password"></label>
+                        <div class="add-company-field"><label for="defult_rm_id">Select RM</label><select class="form-control js-basic-single" name="defult_rm_id[]" id="defult_rm_id" multiple style="width:100%">
+                            <?php foreach ($rmOptions as $rmId => $rmName) { ?><option value="<?php echo $addCompanyEsc($rmId); ?>"><?php echo $addCompanyEsc($rmName); ?></option><?php } ?>
+                        </select></div>
+                    </div></div>
+                </div>
+                <div class="add-company-nav"><span></span><button type="button" class="next-step" data-next="1">Next</button></div>
+            </section>
+
+            <section class="add-company-step-panel" data-panel="1" hidden>
+                <div class="add-company-card">
+                    <h2>Billing details</h2>
+                    <div class="add-company-card-body">
+                        <div class="add-company-fields">
+                            <label class="add-company-field is-full">Billing company name<input type="text" class="form-control" name="billing_name" id="billing_name" placeholder="Billing Company Name"></label>
+                            <label class="add-company-field is-full">Billing address line 1<input type="text" class="form-control" name="billing_address_line1" id="billing_address_line1" placeholder="Billing Address Line 1"></label>
+                            <label class="add-company-field">Billing address line 2<input type="text" class="form-control" name="billing_address_line2" id="billing_address_line2" placeholder="Billing Address Line 2"></label>
+                            <label class="add-company-field">Billing address line 3<input type="text" class="form-control" name="billing_address_line3" id="billing_address_line3" placeholder="Billing Address Line 3"></label>
+                            <label class="add-company-field is-full">GSTIN<input type="text" class="form-control" name="gst_id" id="gst_id" placeholder="GSTIN"></label>
+                            <label class="add-company-file-field">GST Certificate (Optional)<span class="add-company-file-drop"><input type="file" name="gst_certificate_file" id="gst_certificate_file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><small>PDF, JPG, JPEG or PNG</small></span></label>
+                            <label class="add-company-file-field">Agreement Document (Optional)<span class="add-company-file-drop"><input type="file" name="agreement_document_file" id="agreement_document_file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><small>PDF, JPG, JPEG, PNG, DOC or DOCX</small></span></label>
+                        </div>
+                        <div class="add-company-approval-list">
+                            <?php foreach ($addCompanyBillingFields as $fieldName => $fieldLabel) { ?>
+                                <div class="add-company-approval"><span><?php echo $addCompanyEsc($fieldLabel); ?></span><span class="add-company-yesno" data-select="<?php echo $addCompanyEsc($fieldName); ?>">
+                                    <button type="button" class="is-selected" data-value="1" aria-pressed="true">Yes</button><button type="button" data-value="0" aria-pressed="false">No</button>
+                                    <select class="add-company-native-select" name="<?php echo $addCompanyEsc($fieldName); ?>" id="<?php echo $addCompanyEsc($fieldName); ?>"><option value="1" selected>Yes</option><option value="0">No</option></select>
+                                </span></div>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
+                <div class="add-company-nav"><button type="button" data-prev="0">Back</button><button type="button" class="next-step" data-next="2">Next</button></div>
+            </section>
+
+            <section class="add-company-step-panel" data-panel="2" hidden>
+                <div class="add-company-card">
+                    <h2>Access details</h2>
+                    <div class="add-company-card-body"><div class="add-company-approval-list">
+                        <?php foreach ($addCompanyAccessFields as $fieldName => $fieldLabel) { ?>
+                            <div class="add-company-approval"><span><?php echo $addCompanyEsc($fieldLabel); ?></span><span class="add-company-yesno" data-select="<?php echo $addCompanyEsc($fieldName); ?>">
+                                <button type="button" class="is-selected" data-value="1" aria-pressed="true">Yes</button><button type="button" data-value="0" aria-pressed="false">No</button>
+                                <select class="add-company-native-select" name="<?php echo $addCompanyEsc($fieldName); ?>" id="<?php echo $addCompanyEsc($fieldName); ?>"><option value="1" selected>Yes</option><option value="0">No</option></select>
+                            </span></div>
+                        <?php } ?>
+                    </div></div>
+                </div>
+                <div class="add-company-nav"><button type="button" data-prev="1">Back</button><button type="submit" class="submit-step">Submit</button></div>
+            </section>
+        </div>
+    </form>
+</main>
 <script>
-$(function() {
-	var $defaultRm = $('#defult_rm_id');
-	if ($.fn.select2) {
-		$defaultRm.select2();
-	}
+$(function () {
+    var $form = $('#add_grp_form');
+    var $panels = $('.add-company-step-panel');
+    var $tabs = $('.add-company-step-tab');
+    var currentStep = 0;
+
+    if ($.fn.select2 && !$('#defult_rm_id').hasClass('select2-hidden-accessible')) {
+        $('#defult_rm_id').select2({
+            width: '100%',
+            placeholder: 'Search and select relationship managers',
+            closeOnSelect: false
+        });
+    }
+
+    function showStep(step) {
+        currentStep = Math.max(0, Math.min(2, step));
+        $panels.each(function (index) { $(this).prop('hidden', index !== currentStep); });
+        $tabs.each(function (index) {
+            var active = index === currentStep;
+            $(this).toggleClass('is-active', active).attr('aria-current', active ? 'step' : 'false');
+        });
+        var shellTop = $('.add-company-wizard').offset().top - 20;
+        $('html, body').stop(true).animate({scrollTop:shellTop}, 180);
+    }
+
+    function validateStep(step) {
+        var valid = true;
+        $panels.eq(step).find(':input').each(function () {
+            if (!this.checkValidity()) {
+                this.reportValidity();
+                this.focus();
+                valid = false;
+                return false;
+            }
+        });
+        return valid;
+    }
+
+    $tabs.on('click', function () {
+        var target = parseInt($(this).data('step'), 10);
+        if (target > currentStep) {
+            for (var stepToCheck = currentStep; stepToCheck < target; stepToCheck++) {
+                if (!validateStep(stepToCheck)) return;
+            }
+        }
+        showStep(target);
+    });
+    $form.on('click', '[data-next]', function () {
+        if (validateStep(currentStep)) showStep(parseInt($(this).data('next'), 10));
+    });
+    $form.on('click', '[data-prev]', function () { showStep(parseInt($(this).data('prev'), 10)); });
+    $form.on('click', '.add-company-yesno button', function () {
+        var $group = $(this).closest('.add-company-yesno');
+        var selectedValue = String($(this).data('value'));
+        $group.find('select').val(selectedValue).trigger('change');
+        $group.find('button').each(function () {
+            var active = String($(this).data('value')) === selectedValue;
+            $(this).toggleClass('is-selected', active).attr('aria-pressed', active ? 'true' : 'false');
+        });
+    });
 });
 </script>

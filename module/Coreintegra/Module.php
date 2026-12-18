@@ -26,7 +26,6 @@ class Module
         $this->initSession(array(
 		    'remember_me_seconds' => 3600,
 		    'use_cookies' => true,
-		    'cookie_httponly' => true,
 		));
     }
 	

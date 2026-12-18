@@ -42,14 +42,22 @@ class Module
         $this->initSession(array(
 		    'remember_me_seconds' => 60,
 		    'use_cookies' => true,
-		    'cookie_httponly' => true,
 		));
     }
 
 	public function initSession($config)
 	{
+	    // The legacy Zend SessionConfig setter can fail on current PHP versions.
+	    // Set the cookie flag through PHP's supported session API instead.
+	    session_set_cookie_params(array('httponly' => true));
 	    $sessionConfig = new SessionConfig();
 	    $sessionConfig->setOptions($config);
+	    // This legacy Zend SessionManager build configures storage but does not
+	    // start PHP's native session. Start it here so login state survives the
+	    // redirect to the protected dashboard.
+	    if (session_status() !== PHP_SESSION_ACTIVE) {
+	        session_start();
+	    }
 	    $sessionManager = new SessionManager($sessionConfig);
 	    $sessionManager->start();
 	    Container::setDefaultManager($sessionManager);

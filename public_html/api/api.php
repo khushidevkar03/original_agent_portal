@@ -24,7 +24,14 @@ define("TAXIVAXI_TAXI_EMAILS", "vinod.singh@taxivaxi.in,ankitg@taxivaxi.com");
 define("TAXIVAXI_BUS_TRAIN_EMAILS", "rekhatayal29@gmail.com,jana.shinde@taxivaxi.in");
 //define("TV_SMS_API", "https://corporate.taxivaxi.com/api/sendSMS");
 
-require '../../vendor/autoload.php';
+$composerAutoloader = __DIR__ . '/../../vendor/autoload.php';
+if (!is_file($composerAutoloader)) {
+    $composerAutoloader = __DIR__ . '/../../vendor_new/autoload.php';
+}
+if (!is_file($composerAutoloader)) {
+    throw new RuntimeException('Composer dependencies are missing. Run Composer install for this application.');
+}
+require $composerAutoloader;
 require_once __DIR__ . "/razorpay-php/Razorpay.php";
 use Aws\S3\S3Client;
 use Aws\S3\Exception\S3Exception;
@@ -6942,6 +6949,8 @@ class API extends REST {
                             $result['logo'] = $img_url;
                         } else
                             $result['logo'] = "";
+                        // Never expose stored password hashes in the login response.
+                        unset($result['password'], $result['old_password']);
                         // If success everythig is good send header as "OK" and user details
                         mysqli_query($this->db, "INSERT into subgroup_authenticater_acess_tokens (subgroup_authenticater_id, access_token) VALUES ('$user_id', '$token')");
                         $result = array(
@@ -7044,7 +7053,7 @@ class API extends REST {
                         $result = mysqli_fetch_array($sql, MYSQLI_ASSOC);
                         $user_id = $result['id'];
 
-                        if ($result['logo'] != NULL && $result['logo'] != "") {
+                        if (!empty($result['logo'])) {
                             $base_url = BASE_URL . "images/users/";
                             $img_url = $base_url . $result['logo'];
                             $result['logo'] = $img_url;
@@ -15414,6 +15423,35 @@ India
         return $quarter;
     }
 
+    private function getOperationAgentIncentiveBookingCreditSql($tableName, $alias = 'b') {
+        static $columnCache = array();
+        $columnExists = function ($table, $column) use (&$columnCache) {
+            $cacheKey = $table . '.' . $column;
+            if (!array_key_exists($cacheKey, $columnCache)) {
+                $columnCache[$cacheKey] = $this->operationAgentColumnExists($table, $column);
+            }
+            return $columnCache[$cacheKey];
+        };
+
+        $partialCreditConditions = array();
+        if ($columnExists($tableName, 'is_cancelled')) {
+            $partialCreditConditions[] = "IFNULL($alias.is_cancelled,0) = 1";
+        }
+        if ($columnExists($tableName, 'status_auth_taxivaxi')) {
+            $partialCreditConditions[] = "IFNULL($alias.status_auth_taxivaxi,0) = 2";
+        }
+
+        $case = 'CASE';
+        if (!empty($partialCreditConditions)) {
+            $case .= ' WHEN ' . implode(' OR ', $partialCreditConditions) . ' THEN 0.5';
+        }
+        if ($columnExists($tableName, 'reference_no')) {
+            $case .= " WHEN IFNULL($alias.reference_no,'') LIKE '%-DC%' THEN 0.5";
+            $case .= " WHEN IFNULL($alias.reference_no,'') LIKE '%-AS%' THEN 0.3";
+        }
+        return $case . ' ELSE 1 END';
+    }
+
     private function getOperationAgentIncentiveCredits($auth_id, $serviceGroup, $from_date, $to_date) {
         $auth_id = (int)$auth_id;
         $serviceGroup = $this->normalizeOperationAgentIncentiveServiceGroup($serviceGroup);
@@ -15421,14 +15459,8 @@ India
         $toEsc = mysqli_real_escape_string($this->db, $to_date);
         $queries = array();
 
-        $bookingCreditSql = "CASE
-            WHEN IFNULL(b.is_cancelled,0) = 1 OR IFNULL(b.status_auth_taxivaxi,0) = 2 THEN 0.5
-            WHEN IFNULL(b.reference_no,'') LIKE '%-DC%' THEN 0.5
-            WHEN IFNULL(b.reference_no,'') LIKE '%-AS%' THEN 0.3
-            ELSE 1
-        END";
-
         if ($serviceGroup === 'all' || $serviceGroup === 'taxi') {
+            $bookingCreditSql = $this->getOperationAgentIncentiveBookingCreditSql('bookings');
             $taxiAgentExpr = "IFNULL(NULLIF(b.last_assigned_by,0), b.assigned_by)";
             $queries[] = "SELECT IFNULL(SUM($bookingCreditSql),0) AS credits
                 FROM bookings b
@@ -15439,6 +15471,7 @@ India
                   AND COALESCE(b.assign_date, b.booking_date) < DATE_ADD('$toEsc', INTERVAL 1 DAY)";
         }
         if ($serviceGroup === 'all' || $serviceGroup === 'flight') {
+            $bookingCreditSql = $this->getOperationAgentIncentiveBookingCreditSql('flight_bookings');
             $queries[] = "SELECT IFNULL(SUM($bookingCreditSql),0) AS credits
                 FROM flight_bookings b
                 WHERE b.is_assign = 1
@@ -15448,6 +15481,7 @@ India
                   AND b.taxivaxi_assign_time < DATE_ADD('$toEsc', INTERVAL 1 DAY)";
         }
         if ($serviceGroup === 'all' || $serviceGroup === 'bus_train') {
+            $bookingCreditSql = $this->getOperationAgentIncentiveBookingCreditSql('bus_bookings');
             $queries[] = "SELECT IFNULL(SUM($bookingCreditSql),0) AS credits
                 FROM bus_bookings b
                 WHERE b.is_assign = 1
@@ -15455,6 +15489,7 @@ India
                   AND b.last_assign_by = $auth_id
                   AND b.taxivaxi_assign_time >= '$fromEsc'
                   AND b.taxivaxi_assign_time < DATE_ADD('$toEsc', INTERVAL 1 DAY)";
+            $bookingCreditSql = $this->getOperationAgentIncentiveBookingCreditSql('train_bookings');
             $queries[] = "SELECT IFNULL(SUM($bookingCreditSql),0) AS credits
                 FROM train_bookings b
                 WHERE b.is_assign = 1
@@ -15471,6 +15506,7 @@ India
             } elseif ($serviceGroup === 'hotel_non_tcs') {
                 $hotelClientWhere = 'AND b.admin_id != 1';
             }
+            $bookingCreditSql = $this->getOperationAgentIncentiveBookingCreditSql('hotel_bookings');
             $queries[] = "SELECT IFNULL(SUM($bookingCreditSql),0) AS credits
                 FROM hotel_bookings b
                 WHERE b.is_assign = 1
@@ -20288,6 +20324,24 @@ India
     }
     
         private function getOperationAgentIncentiveTargetColumns() {
+        static $columnsLoaded = false;
+        static $cachedColumns = array();
+        if ($columnsLoaded) {
+            return $cachedColumns;
+        }
+        $columnsLoaded = true;
+
+        // Incentive targets are optional. Their absence must not make the main
+        // booking dashboard API fail while adding incentive summaries.
+        $tableCheck = mysqli_query($this->db, "SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oa_incentive_targets' LIMIT 1");
+        if (!$tableCheck || mysqli_num_rows($tableCheck) === 0) {
+            if ($tableCheck) {
+                mysqli_free_result($tableCheck);
+            }
+            return $cachedColumns;
+        }
+        mysqli_free_result($tableCheck);
+
         $columns = array();
         $sql = mysqli_query($this->db, "SHOW COLUMNS FROM `oa_incentive_targets`");
         if ($sql) {
@@ -20298,7 +20352,8 @@ India
             }
             mysqli_free_result($sql);
         }
-        return $columns;
+        $cachedColumns = $columns;
+        return $cachedColumns;
     }
     
         private function pickOperationAgentIncentiveTargetColumn($columns, $candidates) {

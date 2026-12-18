@@ -86,7 +86,7 @@ echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
 </style>
 
 <div class="loader">
-    <img src="/images/taxivaxi-logo-loader.gif" alt="Loader Animation">
+    <img src="/images/portal-spinner.svg" alt="Loader Animation">
 </div>
 
 <div id="my_table">
@@ -109,9 +109,9 @@ echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
 
     <div style="text-align:left; float: left;">
         <?php if($type == '0') { ?>
-        <a href="#" style="margin-left:5px">
-            <button class="btn btn-success " id="btn_approve_invoice">Approve Usage</button>
-        </a>
+        <!--<a href="#" style="margin-left:5px">-->
+        <!--    <button class="btn btn-success " id="btn_approve_invoice">Approve Usage</button>-->
+        <!--</a>-->
         <a href="#" style="margin-left:5px">
             <button class="btn btn-success " id="multiple_reject_button">Reject Usage</button>
         </a>
@@ -138,8 +138,9 @@ echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
                                             <th></th>
                                             <?php } ?>
                                             <th>Booking ID</th>
+                                            <th>Details</th>
                                             <th>Operator Name</th>
-                                            <th>Operator Bill Id</th>
+                                            <th class="operator-bill-id-column">Operator Bill Id</th>
                                             <th>Bill Date</th>
                                             <th>Bill Amount</th>
                                             <th>Tour Type</th>
@@ -181,6 +182,15 @@ echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
                                             <td><a href="/businesstaxivaxi/viewBooking/<?php echo $bookingData['id'] ; ?>"
                                                     style="margin-left:20px;color:#3c8dbc"
                                                     target="_blank"><?php echo $bookingData['reference_no'] ?>
+                                                </a>
+                                            </td>
+                                            <td class="text-center">
+                                                <a href="#operatorInvoiceDetailsModal" class="invoice_details_btn" style="color:#3c8dbc"
+                                                    data-booking-index="<?php echo $i; ?>" data-toggle="modal"
+                                                    data-target="#operatorInvoiceDetailsModal" title="View invoice details"
+                                                    aria-label="View invoice details">
+                                                    <i class="glyphicon glyphicon-info-sign" aria-hidden="true"></i>
+                                                </a>
                                             </td>
                                             <td><?php echo $bookingData['operator_name'] ?></td>
                                           
@@ -312,6 +322,143 @@ echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
                 </div>
             </div>
             
+<div class="modal fade" id="operatorInvoiceDetailsModal" tabindex="-1" role="dialog" aria-labelledby="operatorInvoiceDetailsTitle">
+    <div class="modal-dialog modal-lg" style="width:95%;max-width:1700px" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+                <h4 class="modal-title" id="operatorInvoiceDetailsTitle">Invoice Details <span id="invoice_details_reference"></span></h4>
+            </div>
+            <div class="modal-body">
+                <p id="invoice_details_context"></p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p id="invoice_details_notice" class="text-warning"></p>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped">
+                                <thead><tr><th>Details</th><th>Vendor Calculation</th><th>Taxivaxi Calculation</th></tr></thead>
+                                <tbody id="invoice_details_rows"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h4>Duty Slip</h4>
+                        <div id="invoice_details_slip"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button></div>
+        </div>
+    </div>
+</div>
+<script>
+$(function () {
+    var invoiceDetailsBookings = <?php
+    $invoiceDetailsBookings = array();
+    foreach (isset($bookingsData['response']['Bookings']) ? $bookingsData['response']['Bookings'] : array() as $detailsBooking) {
+        $invoiceDetailsBookings[] = array_intersect_key($detailsBooking, array_fill_keys(array(
+            'reference_no', 'operator_name', 'city_name', 'taxi_type_name', 'taxi_model_name', 'tour_type', 'duty_slip',
+            'vendor_invoice_details', 'system_invoice_details'
+        ), true));
+    }
+    echo json_encode(
+        $invoiceDetailsBookings,
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+    ); ?>;
+    // Keep the row order and sources used by vendor_bill_validation.
+    // That page uses system usage on both sides, except vendor total KM.
+    var fields = [
+        ['Operator Bill ID', 'bill_number', 'bill_id'],
+        ['Package Type', 'display_tour_type', 'display_tour_type', false, 'system'],
+        ['Vehicle Type', 'display_vehicle_type', 'display_vehicle_type', false, 'system'],
+        ['Package Name', 'package_name', 'package_name'],
+        ['Pickup Date & Time', 'pickup_date', 'pickup_date', 'datetime', 'system'],
+        ['Drop Date & Time', 'drop_date', 'drop_date', 'datetime', 'system'],
+        ['Total Hours Done', 'hours_done', 'hours_done', false, 'system', 'local'],
+        ['No of days', 'days_done', 'days_done', false, 'system', 'other'],
+        ['Allowed Hours', 'allowed_hrs', 'allowed_hrs', false, 'system', 'local'],
+        ['Extra Hours', 'extra_hours', 'extra_hours', false, 'system', 'local'],
+        ['Starting Km', 'start_km', 'start_km', false, 'system'],
+        ['Ending Km', 'end_km', 'end_km', false, 'system'],
+        ['Total Kms Done', 'kms_done', 'kms_done'],
+        ['Allowed Kms', 'allowed_kms', 'allowed_kms', false, 'system'],
+        ['Extra Kms', 'extra_kms', 'extra_kms', false, 'system'],
+        ['Package Base Rate', 'recorded_base_package', 'base_rate', true],
+        ['Extra Hours Charge', 'recorded_extra_hours_charge', 'extra_hours_charge', true],
+        ['Extra Kms Charge', 'recorded_extra_kms_charge', 'extra_kms_charge', true],
+        ['Driver Charges', 'recorded_driver_allowance', 'driver', true],
+        ['Fuel Charges', 'recorded_fuel_charge', 'fuel_allowance', true],
+        ['Others (Parking, Toll Tax etc.)', 'extras', 'taxivaxi_extras', true, 'system'],
+        ['Total (Excluding Tax)', 'validation_total_ex_tax', 'validation_total_ex_tax', true],
+        ['Tax(GST)', 'op_total_gst', 'tax', true],
+        ['Total (Rs)', 'amount_payable_level_2', 'sub_total', true],
+        ['Advance', 'advance_payment_amount', 'advance_payment_amount', true, 'system'],
+        ['Adjustment (Manual / System)', 'adjustment_level_2', 'validation_adjustment', true]
+    ];
+    function value(record, key, money) {
+        if (money === 'datetime') {
+            var dateValue = value(record, key, 'date');
+            var timeValue = value(record, key.replace('_date', '_time'), 'time');
+            return dateValue === 'NA' && timeValue === 'NA' ? 'NA' : dateValue + ' | ' + timeValue;
+        }
+        if (!record || !key || record[key] === undefined || record[key] === null || record[key] === '') return 'NA';
+        if ((money === 'date' || money === 'time') && typeof moment !== 'undefined') {
+            var parsed = moment(record[key], money === 'date' ? 'YYYY-MM-DD' : 'HH:mm:ss', true);
+            return parsed.isValid() ? parsed.format(money === 'date' ? 'DD MMM YYYY' : 'hh:mm a') : String(record[key]);
+        }
+        return money === true && isFinite(Number(record[key])) ? Number(record[key]).toFixed(2) : String(record[key]);
+    }
+    function documentUrl(raw) {
+        raw = String(raw || '').trim();
+        if (!raw || /^(?:javascript|data|vbscript):/i.test(raw)) return '';
+        var link = document.createElement('a');
+        link.href = raw;
+        return /^https?:$/.test(link.protocol) ? link.href : '';
+    }
+    $('#operatorInvoiceDetailsModal').on('show.bs.modal', function (event) {
+        var booking = invoiceDetailsBookings[$(event.relatedTarget).attr('data-booking-index')];
+        if (!booking) return;
+        var vendor = booking.vendor_invoice_details;
+        var system = booking.system_invoice_details;
+        var isLocal = String(booking.tour_type) === '1';
+        if (system) {
+            system.display_tour_type = {'0': 'Radio Taxi', '1': 'Local', '2': 'Outstation'}[String(booking.tour_type)] || 'NA';
+            system.display_vehicle_type = booking.taxi_model_name || 'NA';
+            system.validation_adjustment = vendor && vendor.validation_total_ex_tax !== undefined && system.validation_total_ex_tax !== undefined
+                ? Math.max(0, Number(vendor.validation_total_ex_tax) - Number(system.validation_total_ex_tax)) : null;
+        }
+        $('#invoice_details_reference').text(' - ' + booking.reference_no);
+        $('#invoice_details_context').text('Vendor: ' + (booking.operator_name || 'NA') + ' | City: ' + (booking.city_name || 'NA') + ' | Taxi: ' + (booking.taxi_type_name || 'NA'));
+        $('#invoice_details_notice').text(!vendor || !system ? 'Some invoice data is unavailable. NA means the value is not stored.' : 'NA means the value is not stored.');
+        var rows = $('#invoice_details_rows').empty();
+        $.each(fields, function (_, field) {
+            if ((field[5] === 'local' && !isLocal) || (field[5] === 'other' && isLocal)) return;
+            $('<tr>').append($('<th>').text(field[0]))
+                .append($('<td>').text(value(field[4] === 'system' ? system : vendor, field[1], field[3])))
+                .append($('<td>').text(value(system, field[2], field[3]))).appendTo(rows);
+        });
+        var slip = $('#invoice_details_slip').empty();
+        var slipUrl = documentUrl(booking.duty_slip);
+        if (!slipUrl) { slip.text('No duty slip available.'); return; }
+        var slipLink = $('<a>', {
+            href: slipUrl, target: '_blank', rel: 'noopener noreferrer',
+            title: 'Click to view full duty slip', 'aria-label': 'View full duty slip',
+            css: {display: 'block', cursor: 'pointer'}
+        }).appendTo(slip);
+        var path = slipUrl.split(/[?#]/)[0];
+        if (/\.(jpg|jpeg|png|gif|webp)$/i.test(path)) {
+            $('<img>', {src: slipUrl, alt: 'Duty slip', class: 'img-responsive', css: {width: '100%', height: 'auto', marginTop: '10px'}}).appendTo(slipLink);
+        } else if (/\.pdf$/i.test(path)) {
+            var pdfPreviewUrl = slipUrl.split('#')[0] + '#toolbar=0&navpanes=0&view=FitH&zoom=page-width';
+            $('<iframe>', {src: pdfPreviewUrl, title: 'Duty slip PDF', tabindex: '-1', css: {display: 'block', width: '100%', height: '850px', border: 0, marginTop: '10px', pointerEvents: 'none'}}).appendTo(slipLink);
+        } else {
+            slipLink.text('Duty Slip');
+        }
+    }).on('hidden.bs.modal', function () {
+        $('#invoice_details_slip, #invoice_details_rows').empty();
+    });
+});
+</script>
             <div class="modal fade" role="dialog" id="modalInvoiceReject">
             <div class="modal-dialog">
                 <div class="modal-content">
@@ -573,23 +720,24 @@ echo $this->headStyle()->appendStyle('/css/RegistrationForm.css');
                 });
 
                 var table = $('#table_invoices').DataTable();
+                var billIdColumn = $('#table_invoices thead th.operator-bill-id-column').index();
                 window.onload = function() {
                     document.getElementById('search-input').value = '';
                     var searchValue = document.getElementById('search-input').value;
                    
                     if (searchValue !== '') {
-                        table.column(4).search('^' + searchValue + '$', true, false).draw();
+                        table.column(billIdColumn).search('^' + searchValue + '$', true, false).draw();
                     } else {
-                        table.column(4).search('').draw();
+                        table.column(billIdColumn).search('').draw();
                     }
                 }
 
                 $("input#search-input").bind('keyup', function(e) {
 
                     if (this.value !== '') {
-                        table.column(3).search('^' + this.value + '$', true, false).draw();
+                        table.column(billIdColumn).search('^' + this.value + '$', true, false).draw();
                     } else {
-                        table.column(3).search('').draw();
+                        table.column(billIdColumn).search('').draw();
                     }
                 });
 

@@ -9,7 +9,7 @@ $companyData = json_decode($this->company, true);
 
 $entitiesData = json_decode($this->billing_entities, true);
 $billing_entities = array();
-if (isset($entitiesData['response'])) {
+if (isset($entitiesData['response']['BillingEntities']) && is_array($entitiesData['response']['BillingEntities'])) {
     $billing_entities = $entitiesData['response']['BillingEntities'];
 }
 
@@ -21,7 +21,7 @@ if (isset($omaccessData['response'])) {
 
 $documentsData = json_decode($this->documents, true);
 $documents = array();
-if (isset($documentsData['response'])) {
+if (isset($documentsData['response']['Documents']) && is_array($documentsData['response']['Documents'])) {
     $documents = $documentsData['response']['Documents'];
 }
 
@@ -36,6 +36,19 @@ $hotelcatogories = array();
 if(isset($categoriesData['response'])){
     $hotelcatogories = $categoriesData['response']['Catogories'];
 }
+$companyInfo = isset($companyData['response']['Company']) ? $companyData['response']['Company'] : array();
+$companyName = isset($companyInfo['corporate_name']) ? $companyInfo['corporate_name'] : 'Company';
+$companyCode = isset($companyInfo['corporate_code']) ? $companyInfo['corporate_code'] : '';
+$companyInitialsParts = preg_split('/\s+/', trim($companyName));
+$companyInitials = strtoupper(substr(isset($companyInitialsParts[0]) ? $companyInitialsParts[0] : 'C', 0, 1) . (isset($companyInitialsParts[1]) ? substr($companyInitialsParts[1], 0, 1) : ''));
+$companyAccessFlags = array('has_auth_level', 'has_assessment_codes', 'is_radio', 'is_local', 'is_outstation', 'is_bus', 'is_train', 'is_hotel', 'is_flight');
+$companyAccessEnabled = 0;
+foreach ($companyAccessFlags as $companyAccessFlag) {
+    if (isset($companyInfo[$companyAccessFlag]) && $companyInfo[$companyAccessFlag] == '1') $companyAccessEnabled++;
+}
+$renderCompanyFlag = function ($enabled) {
+    return $enabled == '1' ? '<span class="company-flag company-flag-on"><i class="fa fa-check"></i>Yes</span>' : '<span class="company-flag">No</span>';
+};
 // var_dump($cities);die;
 ?>
 <?php if (isset($_COOKIE['fail'])) { ?>
@@ -53,6 +66,70 @@ if(isset($categoriesData['response'])){
     <?php echo $_COOKIE['success'] ?>
     </div>
     <?php } ?>
+
+<style>
+    .company-details-page { --cd-navy:#0f1340; --cd-navy2:#1a2062; --cd-gold:#f4b942; --cd-cream:#fff9ec; --cd-ink:#10143f; --cd-muted:#6c7092; --cd-line:#f0e6cc; color:var(--cd-ink); padding:4px 2px 30px; }
+    .company-details-heading { margin:0 0 14px; }
+    .company-details-heading h1 { margin:0; color:var(--cd-ink); font-size:26px; font-weight:800; }
+    .company-details-heading p { margin:4px 0 0; color:var(--cd-muted); font-size:13px; }
+    .company-profile { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:16px; overflow:hidden; margin:0 0 18px; padding:20px 22px; color:#fff; border:1px solid rgba(255,255,255,.08); border-top:4px solid var(--cd-gold); border-radius:20px; background:linear-gradient(135deg,var(--cd-navy),var(--cd-navy2)); box-shadow:0 12px 30px rgba(15,19,64,.16); }
+    .company-profile::after { position:absolute; top:-105px; right:-45px; width:260px; height:260px; content:""; border-radius:50%; background:radial-gradient(circle,rgba(244,185,66,.24),transparent 70%); pointer-events:none; }
+    .company-profile-mark { z-index:1; display:grid; width:60px; height:60px; flex:0 0 60px; place-items:center; color:var(--cd-navy); border-radius:18px; background:var(--cd-gold); font-size:20px; font-weight:800; }
+    .company-profile-info { z-index:1; flex:1 1 300px; min-width:0; }
+    .company-profile-info h2 { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0; color:#fff; font-size:22px; font-weight:800; overflow-wrap:anywhere; }
+    .company-code { display:inline-flex; padding:3px 10px; color:var(--cd-gold); border:1px solid rgba(244,185,66,.45); border-radius:99px; font-size:11px; font-weight:700; }
+    .company-profile-meta { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:8px; color:#c9ccf0; font-size:12px; }
+    .company-profile-meta span { display:inline-flex; align-items:center; gap:6px; }
+    .company-profile-meta i { color:var(--cd-gold); }
+    .company-profile-stats { z-index:1; display:flex; flex-wrap:wrap; gap:8px; }
+    .company-profile-stat { min-width:88px; padding:9px 12px; border:1px solid rgba(255,255,255,.13); border-radius:12px; background:rgba(255,255,255,.08); }
+    .company-profile-stat strong { display:block; color:#fff; font-size:20px; line-height:1.1; }
+    .company-profile-stat small { color:#a4a9e0; font-size:10px; }
+    .company-details-split { display:grid; grid-template-columns:230px minmax(0,1fr); align-items:start; gap:16px; }
+    .company-section-nav-slot { min-width:0; align-self:start; }
+    .company-section-nav { position:-webkit-sticky; position:sticky !important; align-self:start; top:78px; z-index:25; padding:15px 12px; border:1px solid var(--cd-line); border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(15,19,64,.07); }
+    .company-section-nav.is-fixed { position:fixed !important; top:78px !important; left:var(--company-nav-left) !important; width:var(--company-nav-width) !important; }
+    .company-section-nav h3 { margin:2px 8px 11px; color:var(--cd-muted); font-size:10px; font-weight:800; letter-spacing:.13em; }
+    .company-section-nav button { display:flex; width:100%; align-items:center; gap:10px; margin:2px 0; padding:8px 9px; color:var(--cd-muted); border:0; border-radius:9px; background:transparent; font-size:12px; font-weight:600; text-align:left; cursor:pointer; }
+    .company-section-nav button:hover { color:var(--cd-ink); background:var(--cd-cream); }
+    .company-section-nav button.active { color:var(--cd-ink); background:#fff1cf; box-shadow:inset 3px 0 0 var(--cd-gold); }
+    .company-section-nav button span { display:grid; width:22px; height:22px; flex:0 0 22px; place-items:center; color:var(--cd-ink); border-radius:50%; background:var(--cd-cream); font-size:10px; }
+    .company-section-nav button.active span { background:var(--cd-gold); }
+    .company-detail-sections { display:grid; min-width:0; gap:14px; }
+    .company-detail-section { min-width:0; scroll-margin-top:92px; }
+    .company-details-page .company-detail-section .box { margin:0; overflow:hidden; border:1px solid var(--cd-line); border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(15,19,64,.07); }
+    .company-details-page .company-detail-section .box-header { padding:14px 18px; border-bottom:1px solid var(--cd-line); border-top:3px solid var(--cd-gold); background:#fff; }
+    .company-details-page .company-detail-section .box-title { display:flex; align-items:center; gap:9px; color:var(--cd-ink); font-size:15px !important; font-weight:800 !important; }
+    .company-details-page .company-detail-section .box-title i { display:grid; width:30px; height:30px; place-items:center; color:var(--cd-ink); border-radius:9px; background:#fff1cf; font-size:13px; }
+    .company-details-page .company-detail-section .box-body { padding:14px 18px; background:#fff; }
+    .company-details-page .company-detail-section .table { margin:0; border:0; background:#fff; font-size:12px; }
+    .company-details-page .company-detail-section .table > tbody > tr > th,
+    .company-details-page .company-detail-section .table > tbody > tr > td { padding:10px 11px; vertical-align:middle; border:0; border-bottom:1px solid #f3eedf; background:#fff; }
+    .company-details-page .company-detail-section .table > tbody > tr:last-child > th,
+    .company-details-page .company-detail-section .table > tbody > tr:last-child > td { border-bottom:0; }
+    .company-details-page .company-detail-section .table th { width:42%; color:var(--cd-muted); font-size:11px; font-weight:700; }
+    .company-details-page .company-detail-section .table td { color:var(--cd-ink); font-weight:600; overflow-wrap:anywhere; }
+    .company-flag { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; color:#827f73; border-radius:99px; background:#f3f1e9; font-size:11px; font-weight:700; }
+    .company-flag-on { color:#11704a; background:#e2f6ea; }
+    .company-flag-on i { font-size:9px; }
+    .company-details-page #company-access .box-body { padding:14px; }
+    .company-details-page #company-access .table tbody { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:9px; }
+    .company-details-page #company-access .table tbody tr { display:flex; min-height:58px; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border:1px solid var(--cd-line); border-radius:12px; background:var(--cd-cream); }
+    .company-details-page #company-access .table tbody td { padding:0; border:0; background:transparent; }
+    .company-details-page #company-access .table tbody td:first-child { color:var(--cd-ink); font-size:11px; font-weight:700; }
+    .company-details-page #company-employees .table thead th,
+    .company-details-page #company-documents .table thead th,
+    .company-details-page #company-entities .table thead th { padding:10px; color:var(--cd-muted); border:0; border-bottom:1px solid var(--cd-line); background:#fff9ec; font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+    .company-details-page #company-employees .table tbody tr:first-child th,
+    .company-details-page #company-documents .table tbody tr:first-child th { color:var(--cd-muted); background:#fff9ec; font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+    .company-details-page .table a { color:#26357f; font-weight:700; text-decoration:none; }
+    .company-details-page .table a:hover { color:#a87500; text-decoration:underline; }
+    .company-details-page #company-policies .table td { white-space:nowrap; }
+    .company-details-page #company-entities .box-title { margin:0; }
+    .company-details-page #company-entities .box-body { overflow-x:auto; }
+    @media(max-width:1000px) { .company-details-split { grid-template-columns:1fr; }.company-section-nav { position:-webkit-sticky; position:sticky !important; top:78px; z-index:25; }.company-section-nav nav { display:flex; gap:4px; overflow-x:auto; }.company-section-nav button { width:auto; min-width:max-content; } }
+    @media(max-width:600px) { .company-details-page { padding:0 0 24px; }.company-profile { align-items:flex-start; padding:16px; }.company-profile-mark { width:48px; height:48px; flex-basis:48px; border-radius:14px; }.company-profile-info { flex-basis:calc(100% - 70px); }.company-profile-info h2 { font-size:18px; }.company-profile-stats { width:100%; }.company-profile-stat { flex:1; min-width:70px; padding:8px; }.company-details-page .company-detail-section .box-body { padding:10px; }.company-details-page #company-access .table tbody { grid-template-columns:1fr 1fr; gap:6px; }.company-details-page #company-access .table tbody tr { align-items:flex-start; flex-direction:column; } }
+</style>
 
     <div class="modal fade" id="add_policy" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
         <div class="modal-dialog" role="policy">
@@ -177,15 +254,50 @@ if(isset($categoriesData['response'])){
             </form>
         </div>
     </div>
-<div class="row" style="font-size: 11px">
-    <div class="col-md-12" style="text-align: center">
-        <h2 class="box-title" style="font-size: 16px; font-weight: bold;">Company Details</h2>
-        <hr>
-    </div>
-    <div class="col-md-4">
+<div class="company-details-page">
+    <header class="company-details-heading">
+        <h1>Company details</h1>
+        <p>Profile, billing, access, documents and policies in one place</p>
+    </header>
+    <section class="company-profile" aria-label="Company profile">
+        <div class="company-profile-mark"><?php echo htmlspecialchars($companyInitials, ENT_QUOTES, 'UTF-8'); ?></div>
+        <div class="company-profile-info">
+            <h2><?php echo htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8'); ?><span class="company-code">Code <?php echo htmlspecialchars($companyCode, ENT_QUOTES, 'UTF-8'); ?></span></h2>
+            <?php if ($_SESSION['is_super_admin'] == '1') { ?>
+                <div class="company-profile-meta">
+                    <?php if (!empty($companyInfo['contact_name'])) { ?><span><i class="fa fa-user"></i><?php echo htmlspecialchars($companyInfo['contact_name'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+                    <?php if (!empty($companyInfo['contact_no'])) { ?><span><i class="fa fa-phone"></i><?php echo htmlspecialchars($companyInfo['contact_no'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+                    <?php if (!empty($companyInfo['email'])) { ?><span><i class="fa fa-envelope-o"></i><?php echo htmlspecialchars($companyInfo['email'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+                </div>
+            <?php } ?>
+        </div>
+        <div class="company-profile-stats">
+            <div class="company-profile-stat"><strong><?php echo $companyAccessEnabled; ?>/<?php echo count($companyAccessFlags); ?></strong><small>Access on</small></div>
+            <div class="company-profile-stat"><strong><?php echo count($documents); ?></strong><small>Documents</small></div>
+            <div class="company-profile-stat"><strong>4</strong><small>Policies</small></div>
+            <div class="company-profile-stat"><strong><?php echo count($billing_entities); ?></strong><small>Billing entities</small></div>
+        </div>
+    </section>
+    <div class="company-details-split">
+        <div class="company-section-nav-slot">
+        <aside class="company-section-nav" aria-label="Company sections">
+            <h3>ON THIS PAGE</h3>
+            <nav>
+                <button type="button" class="active" data-company-section="company-general"><span>1</span>General information</button>
+                <button type="button" data-company-section="company-billing"><span>2</span>Billing details</button>
+                <button type="button" data-company-section="company-access"><span>3</span>Access details</button>
+                <button type="button" data-company-section="company-employees"><span>4</span>Access employees</button>
+                <button type="button" data-company-section="company-documents"><span>5</span>Documents</button>
+                <button type="button" data-company-section="company-policies"><span>6</span>Policies</button>
+                <button type="button" data-company-section="company-entities"><span>7</span>Billing entities</button>
+            </nav>
+        </aside>
+        </div>
+        <div class="company-detail-sections">
+    <section class="company-detail-section" id="company-general">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">General Information</h3>
+                <h3 class="box-title"><i class="fa fa-building-o"></i>General information</h3>
             </div>
             <div class="box-body">
                 <table class="table table-striped table-bordered">
@@ -214,11 +326,11 @@ if(isset($categoriesData['response'])){
                 </table>    	
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
+    </section>
+    <section class="company-detail-section" id="company-billing">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Billing Details</h3>
+                <h3 class="box-title"><i class="fa fa-credit-card"></i>Billing details</h3>
             </div>
             <div class="box-body">
                 <table class="table table-striped table-bordered">
@@ -237,105 +349,94 @@ if(isset($categoriesData['response'])){
                     <tr>
                         <th>Has Billing Spoc Approval Level</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['has_billing_spoc_auth_level'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['has_billing_spoc_auth_level']) ? $companyInfo['has_billing_spoc_auth_level'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Has Billing Admin Approval Level</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['has_billing_admin_auth_level'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['has_billing_admin_auth_level']) ? $companyInfo['has_billing_admin_auth_level'] : '0'); ?>
                         </td>
                     </tr>
                 </table>    	
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
+    </section>
+    <section class="company-detail-section" id="company-access">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Access Details</h3>
+                <h3 class="box-title"><i class="fa fa-key"></i>Access details</h3>
             </div>
             <div class="box-body">
                 <table class="table table-striped table-bordered">
                     <tr>
                         <th>Has Booking Approval Levels</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['has_auth_level'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['has_auth_level']) ? $companyInfo['has_auth_level'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Has Assessment Codes</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['has_assessment_codes'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['has_assessment_codes']) ? $companyInfo['has_assessment_codes'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Radio Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_radio'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_radio']) ? $companyInfo['is_radio'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Local Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_local'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_local']) ? $companyInfo['is_local'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Outstation Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_outstation'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_outstation']) ? $companyInfo['is_outstation'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Bus Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_bus'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_bus']) ? $companyInfo['is_bus'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Train Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_train'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_train']) ? $companyInfo['is_train'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Hotel Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_hotel'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_hotel']) ? $companyInfo['is_hotel'] : '0'); ?>
                         </td>
                     </tr>
                     <tr>
                         <th>Flight Bookings</th>
                         <td>
-                            <?php if ($companyData['response']['Company']['is_flight'] == '1') echo "Yes";
-                            else echo "No"; ?>
+                            <?php echo $renderCompanyFlag(isset($companyInfo['is_flight']) ? $companyInfo['is_flight'] : '0'); ?>
                         </td>
                     </tr>
                 </table>    	
             </div>
         </div>
-    </div>
+    </section>
 
 
 
 
 
 
-    <div class="col-md-4">
+    <section class="company-detail-section" id="company-employees">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Access Employee Details</h3>
+                <h3 class="box-title"><i class="fa fa-users"></i>Access employee details</h3>
             </div>
             <div class="box-body">
                 <table class="table table-striped table-bordered">
@@ -354,12 +455,12 @@ if(isset($categoriesData['response'])){
                 </table>    	
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="col-md-4">
+    <section class="company-detail-section" id="company-documents">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Company Documents</h3>
+                <h3 class="box-title"><i class="fa fa-file-text-o"></i>Company documents</h3>
             </div>
             <div class="box-body">
                 <table class="table table-striped table-bordered">
@@ -378,12 +479,12 @@ if(isset($categoriesData['response'])){
                 </table>    	
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="col-md-4">
+    <section class="company-detail-section" id="company-policies">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title" style="font-size: 14px; font-weight: bold;">Policy Details</h3>
+                <h3 class="box-title"><i class="fa fa-sliders"></i>Policy details</h3>
             </div>
             <div class="box-body">
                 <table class="table table-striped table-bordered">
@@ -408,12 +509,12 @@ if(isset($categoriesData['response'])){
                 </table>    	
             </div>
         </div>
-    </div>
+    </section>
 
 
-    <div class="col-md-12" style="text-align: center">
-        <h2 class="box-title" style="font-size: 16px; font-weight: bold;">Billing Entities</h2>
-        <hr>
+    <section class="company-detail-section" id="company-entities">
+        <div class="box">
+        <div class="box-header"><h3 class="box-title"><i class="fa fa-list-alt"></i>Billing entities</h3></div>
         <div class="box-body table-responsive no-padding">
             <table class="table table-striped table-bordered" style="text-align: left">
                 <thead>
@@ -451,12 +552,71 @@ if(isset($categoriesData['response'])){
                 </tbody>
             </table>
         </div><!-- /.box-body -->
+        </div>
+    </section>
+        </div>
     </div>
 </div>
 <script>
 $(document).ready(function () {
 
 $(".js-basic-single").select2();
+
+var sectionNav = document.querySelector('.company-section-nav');
+if (sectionNav) {
+    var sectionNavSlot = sectionNav.parentElement;
+    var sectionNavTop = sectionNavSlot.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop);
+    var sectionNavOffset = 78;
+    var updateSectionNav = function () {
+        var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        var shouldPin = scrollTop >= sectionNavTop - sectionNavOffset;
+        if (shouldPin) {
+            sectionNavSlot.style.minHeight = sectionNav.offsetHeight + 'px';
+            var slotRect = sectionNavSlot.getBoundingClientRect();
+            sectionNav.style.setProperty('--company-nav-left', slotRect.left + 'px');
+            sectionNav.style.setProperty('--company-nav-width', slotRect.width + 'px');
+            sectionNav.classList.add('is-fixed');
+        } else {
+            sectionNav.classList.remove('is-fixed');
+            sectionNavSlot.style.minHeight = '';
+            sectionNavTop = sectionNavSlot.getBoundingClientRect().top + scrollTop;
+        }
+    };
+    $(window).on('scroll.companySectionNav', updateSectionNav);
+    $(window).on('resize.companySectionNav', function () {
+        if (!sectionNav.classList.contains('is-fixed')) sectionNavTop = sectionNavSlot.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop);
+        updateSectionNav();
+    });
+    if ('MutationObserver' in window) {
+        var appSidebarObserver = new MutationObserver(function () {
+            var frame = 0;
+            var followSidebarTransition = function () {
+                updateSectionNav();
+                if (frame++ < 20) window.requestAnimationFrame(followSidebarTransition);
+            };
+            window.requestAnimationFrame(followSidebarTransition);
+        });
+        appSidebarObserver.observe(document.body, { attributes:true, attributeFilter:['class'] });
+    }
+    updateSectionNav();
+}
+
+$('.company-section-nav').on('click', 'button[data-company-section]', function () {
+    var section = document.getElementById($(this).data('company-section'));
+    if (!section) return;
+    $('.company-section-nav button').removeClass('active');
+    $(this).addClass('active');
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+if ('IntersectionObserver' in window) {
+    var sectionObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            $('.company-section-nav button').removeClass('active').filter('[data-company-section="' + entry.target.id + '"]').addClass('active');
+        });
+    }, { rootMargin: '-100px 0px -68% 0px' });
+    $('.company-detail-section').each(function () { sectionObserver.observe(this); });
+}
 
 $('.add_policy_button').on('click', function () {
     var company_id = parseInt($(this).attr('id'));

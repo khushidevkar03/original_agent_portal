@@ -1086,100 +1086,53 @@ class BusinesstaxivaxiController extends AbstractActionController {
         
         /* return new ViewModel(array('response' => $response,)); */
 
-        if ($r['error'] == "") {
-            /*
-             * $cookie_name = "access_token_business_taxivaxi";
-             * $cookie_value = $r['response']['access_token'];
-             */
-            $_SESSION['access_token_business_taxivaxi'] = $r['response']['access_token'];
-            $_SESSION['taxivaxi_username'] = $r['response']['user']['username'];
-            $_SESSION['taxivaxi_user_id'] = $r['response']['user']['id'];
-            /*
-             * setcookie($cookie_name, $cookie_value, 0, "/");
-             *
-             * $cookie_name2 = "business_taxivaxi";
-             * $cookie_value2 = 1;
-             * setcookie($cookie_name2, $cookie_value2, 0, "/");
-             */
+        $loginResponse = isset($r['response']) && is_array($r['response']) ? $r['response'] : array();
+        $loginUser = isset($loginResponse['user']) && is_array($loginResponse['user']) ? $loginResponse['user'] : array();
+        if ($r['error'] === '' && !empty($loginResponse['access_token']) && isset($loginUser['id'])) {
+            $_SESSION['access_token_business_taxivaxi'] = $loginResponse['access_token'];
+            $_SESSION['taxivaxi_username'] = isset($loginUser['username']) ? $loginUser['username'] : '';
+            $_SESSION['taxivaxi_user_id'] = $loginUser['id'];
 
-            // echo $_SESSION['access_token_business_taxivaxi']; die;
+            $sessionFieldMap = array(
+                'is_super_admin' => 'is_super_admin',
+                'has_taxi_booking_access' => 'has_taxi_booking_access',
+                'has_bus_booking_access' => 'has_bus_booking_access',
+                'has_train_booking_access' => 'has_train_booking_access',
+                'has_hotel_booking_access' => 'has_hotel_booking_access',
+                'has_flight_booking_access' => 'has_flight_booking_access',
+                'has_meal_booking_access' => 'has_meal_booking_access',
+                'has_billing_access' => 'has_billing_access',
+                'can_view_client_billing_details' => 'can_view_client_billing_details',
+                'can_view_vendor_billing_details' => 'can_view_vendor_billing_details',
+                'has_voucher_payment_access' => 'has_voucher_payment_access',
+                'has_voucher_approval_access' => 'has_voucher_approval_access',
+                'is_resp_for_gst' => 'is_resp_for_gst',
+                'is_resp_gst_operation' => 'is_resp_gst_operation',
+                'is_account_admin' => 'is_account_admin',
+                'is_responsible_for_payment' => 'is_responsible_for_payment',
+                'is_sales_executive' => 'is_sales_executive',
+                'has_client_management_access' => 'has_client_management_access',
+                'is_hotel_client_communication_list' => 'is_hotel_client_communication_list',
+                'is_hotel_procurement_list' => 'is_hotel_procurement_list',
+                'has_assign_hotel_booking_access' => 'has_assign_hotel_booking_access',
+                'has_development_team_access' => 'has_development_team_acces',
+                'has_water_bottle_access' => 'has_water_bottle_access',
+                'has_visa_access' => 'has_visa_access',
+                'is_operation_agent' => 'is_operation_agent',
+                'is_taxi_hod' => 'is_taxi_hod',
+                'is_flight_hod' => 'is_flight_hod',
+                'is_hotel_hod' => 'is_hotel_hod',
+                'is_bus_hod' => 'is_bus_hod',
+                'is_train_hod' => 'is_train_hod',
+                'operator_full_access' => 'operator_full_access',
+            );
+            foreach ($sessionFieldMap as $sessionKey => $userKey) {
+                $_SESSION[$sessionKey] = isset($loginUser[$userKey]) ? $loginUser[$userKey] : '0';
+            }
 
-            $is_super_admin = $r['response']['user']['is_super_admin'];
-            $_SESSION['is_super_admin'] = $is_super_admin;
-            // echo $is_super_admin; die;
-            $has_taxi_booking_access = $r['response']['user']['has_taxi_booking_access'];
-            $_SESSION['has_taxi_booking_access'] = $has_taxi_booking_access;
-            $has_bus_booking_access = $r['response']['user']['has_bus_booking_access'];
-            $_SESSION['has_bus_booking_access'] = $has_bus_booking_access;
-            $has_train_booking_access = $r['response']['user']['has_train_booking_access'];
-            $_SESSION['has_train_booking_access'] = $has_train_booking_access;
-            $has_hotel_booking_access = $r['response']['user']['has_hotel_booking_access'];
-            $_SESSION['has_hotel_booking_access'] = $has_hotel_booking_access;
-            $has_flight_booking_access = $r['response']['user']['has_flight_booking_access'];
-            $_SESSION['has_flight_booking_access'] = $has_flight_booking_access;
-            $has_meal_booking_access = $r['response']['user']['has_meal_booking_access'];
-            $_SESSION['has_meal_booking_access'] = $has_meal_booking_access;
-            $has_billing_access = $r['response']['user']['has_billing_access'];
-            $_SESSION['has_billing_access'] = $has_billing_access;
-            $_SESSION['can_view_client_billing_details'] = !empty($r['response']['user']['can_view_client_billing_details']) ? $r['response']['user']['can_view_client_billing_details'] : '0';
-            $_SESSION['can_view_vendor_billing_details'] = !empty($r['response']['user']['can_view_vendor_billing_details']) ? $r['response']['user']['can_view_vendor_billing_details'] : '0';
-
-
-            $has_voucher_payment_access = $r['response']['user']['has_voucher_payment_access'];
-            $_SESSION['has_voucher_payment_access'] = $has_voucher_payment_access;
-            $has_voucher_approval_access = $r['response']['user']['has_voucher_approval_access'];
-            $_SESSION['has_voucher_approval_access'] = $has_voucher_approval_access;
-
-            $is_resp_for_gst = $r['response']['user']['is_resp_for_gst'];
-            $_SESSION['is_resp_for_gst'] = $is_resp_for_gst;
-            $is_resp_gst_operation = $r['response']['user']['is_resp_gst_operation'];
-            $_SESSION['is_resp_gst_operation'] = $is_resp_gst_operation;
-            $is_account_admin = $r['response']['user']['is_account_admin'];
-            $_SESSION['is_account_admin'] = $is_account_admin;
-            $is_responsible_for_payment = $r['response']['user']['is_responsible_for_payment'];
-            $_SESSION['is_responsible_for_payment'] = $is_responsible_for_payment;
-
-            $is_sales_executive = $r['response']['user']['is_sales_executive'];
-            $_SESSION['is_sales_executive'] = $is_sales_executive;
-            $has_client_management_access = $r['response']['user']['has_client_management_access'];
-            $_SESSION['has_client_management_access'] = $has_client_management_access;
-
-                       $is_hotel_client_communication_list = $r['response']['user']['is_hotel_client_communication_list'];
-            $_SESSION['is_hotel_client_communication_list'] = $is_hotel_client_communication_list;
-
-            $is_hotel_procurement_list = $r['response']['user']['is_hotel_procurement_list'];
-            $_SESSION['is_hotel_procurement_list'] = $is_hotel_procurement_list;
-
-           
-
-            $has_assign_hotel_booking_access = $r['response']['user']['has_assign_hotel_booking_access'];
-            $_SESSION['has_assign_hotel_booking_access'] = $has_assign_hotel_booking_access;
-            $has_development_team_access = $r['response']['user']['has_development_team_acces'];
-            $_SESSION['has_development_team_access'] = $has_development_team_access;
-            $has_water_bottle_access = $r['response']['user']['has_water_bottle_access'];
-            $_SESSION['has_water_bottle_access'] = $has_water_bottle_access;
-            $has_visa_access = $r['response']['user']['has_visa_access'];
-            $_SESSION['has_visa_access'] = $has_visa_access;
-
-          
-
-            $is_operation_agent = $r['response']['user']['is_operation_agent'];
-            $_SESSION['is_operation_agent'] = $is_operation_agent;
-            $is_taxi_hod = !empty($r['response']['user']['is_taxi_hod']) ? $r['response']['user']['is_taxi_hod'] : '0';
-            $_SESSION['is_taxi_hod'] = $is_taxi_hod;
-            $is_flight_hod = !empty($r['response']['user']['is_flight_hod']) ? $r['response']['user']['is_flight_hod'] : '0';
-            $_SESSION['is_flight_hod'] = $is_flight_hod;
-            $is_hotel_hod = !empty($r['response']['user']['is_hotel_hod']) ? $r['response']['user']['is_hotel_hod'] : '0';
-            $_SESSION['is_hotel_hod'] = $is_hotel_hod;
-            $is_bus_hod = !empty($r['response']['user']['is_bus_hod']) ? $r['response']['user']['is_bus_hod'] : '0';
-            $_SESSION['is_bus_hod'] = $is_bus_hod;
-            $is_train_hod = !empty($r['response']['user']['is_train_hod']) ? $r['response']['user']['is_train_hod'] : '0';
-            $_SESSION['is_train_hod'] = $is_train_hod;
-            $operator_full_access = !empty($r['response']['user']['operator_full_access']) ? $r['response']['user']['operator_full_access'] : '0';
-            $_SESSION['operator_full_access'] = $operator_full_access;
             return $this->redirect()->toRoute('businesstaxivaxi-home');
         } else {
-            $m = $r['error'];
+            $m = !empty($r['error']) ? $r['error'] : 'The login service returned incomplete account details.';
 
             $view = new ViewModel(array(
                 'mess' => $m
@@ -1618,7 +1571,9 @@ class BusinesstaxivaxiController extends AbstractActionController {
         // if(isset($_SESSION['business_taxivaxi']))
         if (isset($_SESSION['access_token_business_taxivaxi'])) {
             $taxivaxi_agents = $this->getData(VIEW_ALL_TAXIVAXI_AGENTS, array(
-                'access_token' => $_SESSION['access_token_business_taxivaxi']
+                'access_token' => $_SESSION['access_token_business_taxivaxi'],
+                'user' => 'Taxivaxi',
+                'only_active' => 'yes'
             ));
 
             return new ViewModel(array(
@@ -8369,31 +8324,44 @@ if($_SESSION['taxivaxi_user_id']=='103'){
             // DefaultRms fallback for company edit when API response misses defult_rm_id.
             $companyDecoded = json_decode($company, true);
             if (!empty($companyDecoded['response']['Company']['id'])) {
-                $db = mysqli_connect(DB_SERVER, DB_USER, DB_PASSWORD);
-                if ($db) {
-                    mysqli_select_db($db, DB);
-                    $companyIdForRm = mysqli_real_escape_string($db, $companyDecoded['response']['Company']['id']);
-                    $rmCompanySql = mysqli_query($db, "SELECT defult_rm_id FROM admins WHERE id = '$companyIdForRm' LIMIT 1");
-                    if ($rmCompanySql && mysqli_num_rows($rmCompanySql) > 0) {
-                        $rmCompany = mysqli_fetch_array($rmCompanySql, MYSQLI_ASSOC);
-                        $defultRmIdForView = isset($rmCompany['defult_rm_id']) ? preg_replace('/[^0-9,]/', '', $rmCompany['defult_rm_id']) : '';
-                        $companyDecoded['response']['Company']['defult_rm_id'] = $defultRmIdForView;
-                        $companyDecoded['response']['DefaultRms'] = array();
-                        if ($defultRmIdForView != '') {
-                            $rmSql = mysqli_query($db, "SELECT id, username, email FROM taxivaxi_admins WHERE FIND_IN_SET(id, '$defultRmIdForView') ORDER BY FIELD(id, $defultRmIdForView)");
-                            while ($rmSql && ($rm = mysqli_fetch_array($rmSql, MYSQLI_ASSOC))) {
-                                $companyDecoded['response']['DefaultRms'][] = $rm;
+                $db = null;
+                try {
+                    $db = mysqli_connect(DB_SERVER, DB_USER, DB_PASSWORD);
+                    if ($db && mysqli_select_db($db, DB)) {
+                        $companyIdForRm = mysqli_real_escape_string($db, $companyDecoded['response']['Company']['id']);
+                        $rmCompanySql = mysqli_query($db, "SELECT defult_rm_id FROM admins WHERE id = '$companyIdForRm' LIMIT 1");
+                        if ($rmCompanySql && mysqli_num_rows($rmCompanySql) > 0) {
+                            $rmCompany = mysqli_fetch_array($rmCompanySql, MYSQLI_ASSOC);
+                            $defultRmIdForView = isset($rmCompany['defult_rm_id']) ? preg_replace('/[^0-9,]/', '', $rmCompany['defult_rm_id']) : '';
+                            $companyDecoded['response']['Company']['defult_rm_id'] = $defultRmIdForView;
+                            $companyDecoded['response']['DefaultRms'] = array();
+                            if ($defultRmIdForView != '') {
+                                $rmSql = mysqli_query($db, "SELECT id, username, email FROM taxivaxi_admins WHERE FIND_IN_SET(id, '$defultRmIdForView') ORDER BY FIELD(id, $defultRmIdForView)");
+                                while ($rmSql && ($rm = mysqli_fetch_array($rmSql, MYSQLI_ASSOC))) {
+                                    $companyDecoded['response']['DefaultRms'][] = $rm;
+                                }
                             }
+                            $company = json_encode($companyDecoded);
                         }
-                        $company = json_encode($companyDecoded);
                     }
-                    mysqli_close($db);
+                } catch (\Throwable $e) {
+                    // The company details API already returned the edit data; RM fallback is optional.
+                } finally {
+                    if ($db instanceof \mysqli) {
+                        mysqli_close($db);
+                    }
                 }
-            }            $taxivaxi_agents = $this->getData(VIEW_ALL_TAXIVAXI_AGENTS, array(
-                'access_token' => $_SESSION['access_token_business_taxivaxi'],
-                'user' => 'Taxivaxi',
-                'only_active' => 'yes'
-            ));
+            }
+            try {
+                $taxivaxi_agents = $this->getData(VIEW_ALL_TAXIVAXI_AGENTS, array(
+                    'access_token' => $_SESSION['access_token_business_taxivaxi'],
+                    'user' => 'Taxivaxi',
+                    'only_active' => 'yes'
+                ));
+            } catch (\Throwable $e) {
+                // Keep the edit form available when the optional agent list is unavailable.
+                $taxivaxi_agents = json_encode(array('error' => '', 'response' => array('Agents' => array())));
+            }
             $r = json_decode($company, true);
 
             if ($r['error'] != "")
@@ -23295,6 +23263,7 @@ public function downloadOperatorSelfInvoiceReportsAction() {
             // synchronous HOD capability check for that role before rendering.
             $isManagerDashboard = (!$isSuperAdmin && !empty($_SESSION['taxivaxi_user_id']));
             $managerDashboard = null;
+            $oaDashboardError = '';
             $managerHodServices = array();
             $hodDashboardApiUrl = defined('TAXIVAXI_OA_MANAGER_DASHBOARD')
                 ? TAXIVAXI_OA_MANAGER_DASHBOARD
@@ -23323,6 +23292,8 @@ public function downloadOperatorSelfInvoiceReportsAction() {
                 $managerDashboardDecoded = json_decode($managerDashboardResponse, true);
                 if (!empty($managerDashboardDecoded['success']) && $managerDashboardDecoded['success'] == '1') {
                     $managerDashboard = $managerDashboardResponse;
+                } else {
+                    $oaDashboardError = trim((string)($managerDashboardDecoded['error'] ?? 'Dashboard data could not be loaded.'));
                 }
             }
             $canViewOperationAnalytics = ($isOperationAgent || $isSuperAdmin || $isManagerDashboard);
@@ -23352,11 +23323,16 @@ public function downloadOperatorSelfInvoiceReportsAction() {
                     $oaData['include_all_agents'] = 1;
                 }
                 $oaDashboard = $this->getData(TAXIVAXI_OA_DASHBOARD, $oaData);
+                $oaDashboardDecoded = json_decode($oaDashboard, true);
+                if (empty($oaDashboardDecoded['success']) || $oaDashboardDecoded['success'] != '1') {
+                    $oaDashboardError = trim((string)($oaDashboardDecoded['error'] ?? 'Dashboard data could not be loaded.'));
+                }
             }
 
             $view = new ViewModel(array(
                 'details'      => $response,
                 'oa_dashboard' => $oaDashboard,
+                'oa_dashboard_error' => $oaDashboardError,
                 'oa_hod_services' => $managerHodServices,
                 'pending_operator_account_approvals' => $pendingOperatorAccountApprovals,
             ));
