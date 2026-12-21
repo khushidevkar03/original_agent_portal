@@ -67,7 +67,11 @@ require_once __DIR__ . '/src/autoload.php';
 
 use setasign\Fpdi\Fpdi;
 
-require '../../../vendor/autoload.php';
+$composerAutoloader = dirname(__DIR__, 3) . '/vendor/autoload.php';
+if (!is_file($composerAutoloader)) {
+    $composerAutoloader = dirname(__DIR__, 3) . '/vendor_new/autoload.php';
+}
+require_once $composerAutoloader;
 
 
 use Aws\S3\ObjectUploader;

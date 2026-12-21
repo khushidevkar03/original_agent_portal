@@ -7996,8 +7996,6 @@ class API extends REST {
         $token_id = $this->_request['access_token'];
         // $employee_id = $this->checkEmployee($token_id);
 
-        $admin_id = $this->_request['admin_id'];
-
         try {
             $sql = mysqli_query($this->db, "select * from taxi_types");
             if (mysqli_num_rows($sql) > 0) {

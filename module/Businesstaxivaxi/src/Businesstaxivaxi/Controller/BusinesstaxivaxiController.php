@@ -9340,14 +9340,12 @@ if($_SESSION['taxivaxi_user_id']=='103'){
             $cities = $this->getData(ALLCITIES, $data);
             $taxi_types = $this->getData(ALLTAXITYPES, $data);
             $companies = $this->getData(COMPANIES, $data);
-            $assitants = $this->getData(GETALLASSITANTADMIN, $data);
             if ($err) {
                 $view = new ViewModel(array(
                     'err' => $err,
                     'cities' => $cities,
                     'taxitypes' => $taxi_types,
                     'companies' => $companies,
-                    'assitants' => $assitants
                 ));
                 return $view;
             } elseif ($mess) {
@@ -9356,7 +9354,6 @@ if($_SESSION['taxivaxi_user_id']=='103'){
                     'cities' => $cities,
                     'taxitypes' => $taxi_types,
                     'companies' => $companies,
-                    'assitants' => $assitants
                 ));
                 return $view;
             } else
@@ -9364,7 +9361,6 @@ if($_SESSION['taxivaxi_user_id']=='103'){
                     'cities' => $cities,
                     'taxitypes' => $taxi_types,
                     'companies' => $companies,
-                    'assitants' => $assitants
                 ));
         } else
             return $this->redirect()->toRoute('get-businesstaxivaxi-login');
