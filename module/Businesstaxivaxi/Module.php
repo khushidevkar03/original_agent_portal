@@ -99,6 +99,10 @@ class Module
 		$config3 = include __DIR__ . '/config/module.invoice_exception_agent.config.php';
 
 		$mergedConfig = array_merge_recursive($config1, $config2, $config3);
+		$budget = include __DIR__ . '/config/module.budgetpolicies.config.php';
+		$mergedConfig['controllers']['invokables'] += $budget['controllers']['invokables'];
+		$mergedConfig['router']['routes']['get-businessadmin-addbudgetpolicy'] =
+			$budget['router']['routes']['get-businessadmin-addbudgetpolicy'];
 		return $mergedConfig;
 	}
 

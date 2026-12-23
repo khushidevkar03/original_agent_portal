@@ -1,69 +1,25 @@
-<?php 
-    
-
-//Client's Name  
+<?php
 $companiesData = json_decode($this->companies, true);
-$companies = array();
-//print_r($companiesData);
-if(isset($companiesData['response'])){
-    $companies = $companiesData['response']['Companies'];
-}
-  
-//TaxiVaxi Billing Entities
-
 $citiesData = json_decode($this->cities, true);
-$cities = array();
-if(isset($citiesData['response'])){
-    $cities = $citiesData['response']['Cities'];
-}
-
 $categoriesData = json_decode($this->hotelcatogories, true);
-$hotelcatogories = array();
-if(isset($categoriesData['response'])){
-    $hotelcatogories = $categoriesData['response']['Catogories'];
-}
-// var_dump($hotelcatogories);die;
+$companies = $companiesData['response']['Companies'] ?? array();
+$cities = $citiesData['response']['Cities'] ?? array();
+$hotelcatogories = $categoriesData['response']['Catogories'] ?? array();
 ?>
-
-<?php
-if(isset($_COOKIE['fail']))
-{
-	?>
-	<div class="alert alert-danger alert-dismissable">
-		<i class="fa fa-check">
-		</i>
-		<button type="button" class="close" data-dismiss="alert">
-			&times;
-		</button>
-		<?php echo $_COOKIE['fail'] ?>
-	</div>
-	<?php
-} ?>
-
-<?php
-if(isset($_COOKIE['success']))
-{
-	?>
-	<div class="alert alert-success alert-dismissable">
-		<i class="fa fa-check">
-		</i>
-		<button type="button" class="close" data-dismiss="alert">
-			&times;
-		</button>
-		<?php echo $_COOKIE['success'] ?>
-	</div>
-	<?php
-} ?>
+<?php if ($this->err): ?>
+    <div class="alert alert-danger"><?= $this->escapeHtml($this->err) ?></div>
+<?php elseif ($this->mess): ?>
+    <div class="alert alert-success"><?= $this->escapeHtml($this->mess) ?></div>
+<?php endif; ?>
 
 <form action="/taxivaxi/add-budget-policy" method="POST" id="add_grp_form" enctype="multipart/form-data">
-<input type="hidden" name="redirect_u" value="<?php echo $_SERVER['REQUEST_URI'] ?>">
 <div class="row" style="font-size: 12px">
 	<div class="col-md-12" style="text-align: center">
 		<h2 class="box-title" style="font-size: 16px; font-weight: bold;">Add Budget Policies</h2>
 		<hr>
 	</div>
 	<div class="col-md-3">
-	
+
 	</div>
 	<div class="col-md-6">
 		<div class="box">
@@ -71,17 +27,26 @@ if(isset($_COOKIE['success']))
 				<h3 class="box-title" style="font-size: 14px; font-weight: bold;">Policy Details</h3>
 			</div>
 			<div class="box-body">
-				<table class="table table-striped table-bordered">           
+				<table class="table table-striped table-bordered">
                     <tr>
                         <th>Company Name</th>
                         <td>
                             <select name="admin_id" id="admin_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
                                 <option value="">--Select Company--</option>
                                 <?php foreach($companies as $company) { ?>
-                                    <option value="<?php echo $company['id']; ?>">
-                                        <?php echo $company['corporate_name']; ?>
+                                    <option value="<?= $this->escapeHtml($company['id']) ?>">
+                                        <?= $this->escapeHtml($company['corporate_name']) ?>
                                     </option>
                                 <?php } ?>
+                            </select>
+                        </td>
+					</tr>
+					<tr>
+                        <th>Select Designation</th>
+                        <td>
+                            <select name="designation_id" id="designation_id" data-rel="chosen" class="form-control js-basic-single" style="width:100%" required>
+                                <option value="">--Select Designation--</option>
+
                             </select>
                         </td>
 					</tr>
@@ -94,14 +59,14 @@ if(isset($_COOKIE['success']))
 								<option value="Train">Train</option>
 								<option value="Bus">Bus</option>
 								<option value="Flight">Flight</option>
-								<option value="taxi">taxi</option>
+								<option value="Taxi">Taxi</option>
                             </select>
                         </td>
 					</tr>
 					<tr class="hotel_id" style="display:none">
                         <th>Select Tier</th>
                         <td>
-                            <select name="city_tier" id ="city_tier" class="form-control js-basic-single" style="width: 100%;" >
+                            <select name="city_tier" id ="city_tier" class="form-control js-basic-single" style="width: 100%;"  required>
 								<option value="">--Select Tier--</option>
 								<option value="1">Tier 1</option>
 								<option value="2">Tier 2</option>
@@ -112,76 +77,104 @@ if(isset($_COOKIE['success']))
 					<tr class="hotel_id" style="display:none">
                         <th>Select Category</th>
                         <td>
-                            <select name="hotel_category" id ="hotel_category" class="form-control js-basic-single" style="width: 100%;" >
-								<option value="">--Select Category--</option>
+                            <select name="hotel_category[]" id ="hotel_category" class="form-control js-basic-single" style="width: 100%;" multiple>
 								<?php foreach($hotelcatogories as $category) { ?>
-                                    <option value="<?php echo $category['id']; ?>">
-                                        <?php echo $category['hotel_category']; ?>
+                                    <option value="<?= $this->escapeHtml($category['id']) ?>">
+                                        <?= $this->escapeHtml($category['hotel_category']) ?>
                                     </option>
                                 <?php } ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr class="hotel_id" style="display:none">
+                        <th>Select Meal Plan</th>
+                        <td>
+                            <select name="meal_plan[]" id ="meal_plan" class="form-control js-basic-single" style="width: 100%;" multiple required>
+							    <option value="1">Breakfast</option>
+							    <option value="2">Lunch</option>
+							    <option value="3">Dinner</option>
+							    <option value="0">No Limit</option>
                             </select>
                         </td>
                     </tr>
                     <tr id="hotel_taxi_id" style="display:none">
                         <th>Select Cities</th>
                         <td>
-                            <select name="city_id[]" id="city_id" class="form-control js-basic-single" style="width: 100%;"  multiple>
-                            <option value="">--Select City--</option>
+                            <select name="city_id[]" id="city_id" class="form-control js-basic-single" style="width: 100%;"  multiple required>
                             <?php foreach($cities as $city) { ?>
-                                    <option value="<?php echo $city['id']; ?>"  <?php if(isset($service_type_id)){ if($service_type_id == $city['id']) echo 'selected';} ?>>
-                                        <?php echo $city['name']; ?>
+                                    <option value="<?= $this->escapeHtml($city['id']) ?>">
+                                        <?= $this->escapeHtml($city['name']) ?>
                                     </option>
                             <?php } ?>
                             </select>
                         </td>
-                    </tr>                     
-                    <!-- <tr id="train_id" style="display:none">
+                    </tr>
+                    <tr id="bus_id" style="display:none">
 							<th>Select Class</th>
 							<td>
 							<div class="form-group">
-								<select name="train_class" id="train_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
-									<option value="">Select Class</option>
-									<option value="Tatkal">Tatkal</option>
-									<option value="Premium Tatkal">Premium Tatkal</option>
-									<option value="General">General</option>
+								<select name="bus_class[]" id="bus_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required multiple>
+									<option value="1">AC Sleeper</option>
+									<option value="2">AC Seater</option>
+									<option value="3">NON-AC Sleeper</option>
+									<option value="4">NON-AC Seater</option>
+									<option value="0">No Limit</option>
 								</select>
 							</div>
 							</td>
 					</tr>
-					<tr id="flight_id" style="display:none">
+                    <tr id="train_id" style="display:none">
 							<th>Select Class</th>
 							<td>
 							<div class="form-group">
-								<select name="flight_class" id="flight_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
-									<option value="">Select Class</option>
-									<option value="Economy">Economy</option>
-									<option value="Premium Economy">Premium Economy</option>
-									<option value="Business">Business</option>
-									<option value="First Class">First Class</option>
+								<select name="train_class[]" id="train_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required multiple>
+									<option value="1">Tatkal</option>
+									<option value="2">Premium Tatkal</option>
+									<option value="3">General</option>
+									<option value="0">No Limit</option>
 								</select>
 							</div>
 							</td>
-					</tr> -->
-					<tr>
-							<th>Select Band</th>
+					</tr>
+					<tr class="flight_id" style="display:none">
+							<th>Select Trip Type</th>
 							<td>
-							
-								<select name="band_id" id="band_id" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
-									<option value="">Select Band</option>
-									<option value="1">Band 1 </option>
-									<option value="2">Band 2 </option>
+							<div class="form-group">
+								<select name="flight_type" id="flight_type" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required>
+								    <option value="">Select Trip Type</option>
+								    <option value="1">Domestic</option>
+								    <option value="2">International</option>
 								</select>
-							
+							</div>
 							</td>
 					</tr>
-					<!-- <tr>
-							<th>
-								Minimum Budget
-							</th>
+					<tr class="flight_id" style="display:none">
+							<th>Select Class</th>
 							<td>
-								<input type="number" class="form-control" name="min_budget" id="min_budget" required>
+							<div class="form-group">
+								<select name="flight_class[]" id="flight_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required multiple>
+								    <option value="1">First Class</option>
+								    <option value="2">Business</option>
+								    <option value="3">Premium Economy</option>
+									<option value="4">Economy</option>
+									<option value="0">No Limit</option>
+								</select>
+							</div>
 							</td>
-					</tr> -->
+					</tr>
+					<tr id="taxi_id" style="display:none">
+							<th>Select Class</th>
+							<td>
+							<div class="form-group">
+								<select name="taxi_class[]" id="taxi_class" data-rel="chosen" class="form-control js-basic-single" style="width: 100%" required multiple>
+								    <option value="1">Local</option>
+								    <option value="2">Outstation</option>
+								    <option value="3">Radio</option>
+								    <option value="0">No Limit</option>
+								</select>
+							</div>
+							</td>
+					</tr>
 					<tr>
 							<th>
 								Maximum Budget
@@ -190,15 +183,15 @@ if(isset($_COOKIE['success']))
 								<input type="number" class="form-control" name="max_budget" id="max_budget" required>
 							</td>
 					</tr>
-                </table>    	
+                </table>
 			</div>
 		</div>
 	</div>
-	
+
 
 
 	<div class="col-md-3">
-		
+
 	</div>
 
 
@@ -210,102 +203,54 @@ if(isset($_COOKIE['success']))
 </div>
 </form>
 
-
 <script>
-$(document).ready(function() {
+$(function () {
+    var form = $('#add_grp_form');
+    var designation = form.find('#designation_id');
+    var pending;
+    form.find('.js-basic-single').select2();
 
-    $(".js-basic-single").select2();
+    form.find('#admin_id').on('change', function () {
+        if (pending) pending.abort();
+        designation.empty().append(new Option('--Select Designation--', '')).trigger('change');
+        if (!this.value) return;
 
-    $('#bill_date').daterangepicker(
-    {
-        "singleDatePicker": true,
-        "timePicker": false,
-        "timePicker24Hour": true,
-        "defaultDate": new Date(),
-        locale:
-        {
-            format: 'YYYY-MM-DD'
-        },
-    });
+        pending = $.ajax({
+            url: '/api/policies/getAllDesignations',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                admin_id: this.value,
+                access_token: <?= json_encode($_SESSION['access_token_business_taxivaxi'], JSON_HEX_TAG) ?>
+            }
+        }).done(function (data) {
+            var items = data && data.response && data.response.Designations;
+            if (!items || !items.length) {
+                designation.empty().append(new Option('No designations available', ''));
+            } else {
+                $.each(items, function (_, item) {
+                    designation.append(new Option(item.name, item.id));
+                });
+            }
+            designation.trigger('change');
+        }).fail(function (_, status) {
+            if (status !== 'abort') {
+                designation.empty().append(new Option('Unable to load designations', '')).trigger('change');
+            }
+        });
+    }).trigger('change');
 
-    $("#taxivaxi_billing_entity").change(function(){
-        var selected = $(this).find('option:selected');
-        var gst_id = selected.data('gst_id'); 
-        $("#taxivaxi_gst").val(gst_id);
-    });
-
-    $("#billing_entity").change(function(){
-        var selected = $(this).find('option:selected');
-        var gst_id = selected.data('gst_id'); 
-        $("#client_gst").val(gst_id);
-    });
-
-
-    
-
+    var rows = {
+        Hotel: '.hotel_id, #hotel_taxi_id',
+        Taxi: '#taxi_id, #hotel_taxi_id',
+        Bus: '#bus_id',
+        Train: '#train_id',
+        Flight: '.flight_id'
+    };
+    var conditional = form.find(Object.values(rows).join(', '));
+    form.find('#service_id').on('change', function () {
+        conditional.hide().find('select').prop('disabled', true);
+        conditional.filter(rows[this.value] || []).show().find('select').prop('disabled', false);
+    }).trigger('change');
 });
-</script>
-
-<script>
-	$("#service_id").change(function()
-	{
-		var service_id = $('#service_id').val();
-		// alert(service_id);
-		if(service_id === 'Hotel'){
-			$('#hotel_taxi_id').show();
-			$('.hotel_id').show();
-			$('#train_id').hide();
-			$('#flight_id').hide();
-
-			$('#city_id').prop('required', true);
-			$('#city_tier').prop('required', true);
-			$('#train_class').prop('required', false);
-			$('#flight_class').prop('required', false);
-
-		}else if(service_id === 'Taxi'){
-			$('#hotel_taxi_id').show();
-			$('.hotel_id').hide();
-			$('#train_id').hide();
-			$('#flight_id').hide();
-
-			$('#city_id').prop('required', true);
-			$('#city_tier').prop('required', false);
-			$('#train_class').prop('required', false);
-			$('#flight_class').prop('required', false);
-
-		}else if(service_id === 'Train'){
-			$('#hotel_taxi_id').hide();
-			$('.hotel_id').hide();
-			$('#train_id').show();
-			$('#flight_id').hide();
-
-			$('#city_id').prop('required', false);
-			$('#city_tier').prop('required', false);
-			$('#train_class').prop('required', true);
-			$('#flight_class').prop('required', false);
-
-		}else if(service_id === 'Flight'){
-			$('#hotel_taxi_id').hide();
-			$('.hotel_id').hide();
-			$('#train_id').hide();
-			$('#flight_id').show();
-
-			$('#city_id').prop('required', false);
-			$('#city_tier').prop('required', false);
-			$('#train_class').prop('required', false);
-			$('#flight_class').prop('required', true);
-
-		}else{
-			$('#hotel_taxi_id').hide();
-			$('.hotel_id').hide();
-			$('#train_id').hide();
-			$('#flight_id').hide();
-
-			$('#city_id').prop('required', false);
-			$('#city_tier').prop('required', false);
-			$('#train_class').prop('required', false);
-			$('#flight_class').prop('required', false);
-		}
-			
-	});
 </script>

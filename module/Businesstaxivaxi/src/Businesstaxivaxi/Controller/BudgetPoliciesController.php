@@ -158,65 +158,34 @@ class BudgetPoliciesController extends AbstractActionController {
             $data['access_token'] = $_SESSION['access_token_business_taxivaxi'];
             $data['user'] = 'Taxivaxi';
 
-            $err = "";
-            $mess = "";
-            if (!empty($_POST)) {
-                $request = $this->getRequest();
-                $data['admin_id'] = $request->getPost('admin_id');
-                $data['service_id'] = $request->getPost('service_id');
-                $data['city_tier'] = $request->getPost('city_tier');
-                $data['city_id'] = $request->getPost('city_id');
-                $data['band_id'] = $request->getPost('band_id');
-                $data['min_budget'] = $request->getPost('min_budget');
-                $data['max_budget'] = $request->getPost('max_budget');
-                $data['hotel_category'] = $request->getPost('hotel_category');
-                
-                // var_dump($data);die;
-                
-
-                $response = $this->getData(ADDBUDGETPOLICY, $data);
-                $r = json_decode($response, true);
-                // var_dump($response);die;
-                if ($r['error'] != "")
-                    $err = $r['error'];
-                else
-                    $mess = $r['response']['message'];
-                
+            $message = '';
+            $error = '';
+            $request = $this->getRequest();
+            if ($request->isPost()) {
+                $policy = $data;
+                foreach (array('admin_id', 'designation_id', 'service_id', 'max_budget', 'city_tier', 'flight_type') as $field) {
+                    $policy[$field] = $request->getPost($field, '');
+                }
+                foreach (array('city_id', 'hotel_category', 'meal_plan', 'bus_class', 'train_class', 'flight_class', 'taxi_class') as $field) {
+                    $policy[$field] = (array) $request->getPost($field, array());
+                }
+                $result = json_decode($this->getData(ADDBUDGETPOLICY, $policy), true);
+                if (isset($result['status']) && $result['status'] === 'success') {
+                    $message = $result['message'];
+                } else {
+                    $error = 'Unable to add the budget policy. Please check your selections.';
+                }
             }
-            
-            $cities = $this->getData(ALLCITIES, $data);
-            $companies = $this->getData(COMPANIES, $data);
-            $hotelcatogories = $this->getData(HOTELCATEGORIES, $data);
-           
-            if ($err) {
-                $view = new ViewModel(array(
-                    'err' => $err,
-                    'cities' => $cities,
-                    'companies' => $companies,
-                    'hotelcatogories' => $hotelcatogories
-                ));
-                $view->setTemplate('businesstaxivaxi/businesstaxivaxi/add-budget-policy.phtml'); 
-                return $view;
-            } elseif ($mess) {
-                
-                $view = new ViewModel(array(
-                    'cities' => $cities,
-                    'companies' => $companies,
-                    'hotelcatogories' => $hotelcatogories
-                ));
-                $view->setTemplate('businesstaxivaxi/businesstaxivaxi/add-budget-policy.phtml'); 
-                return $view;
-            } else
-                // var_dump(new ViewModel);die;
-                $view =  new ViewModel(array(
-                    'cities' => $cities,
-                    'companies' => $companies,
-                    'hotelcatogories' => $hotelcatogories
-                ));
-                
-                $view->setTemplate('businesstaxivaxi/businesstaxivaxi/add-budget-policy.phtml'); 
-                return $view;
-                // var_dump($retun);die;
+
+            $view = new ViewModel(array(
+                'err' => $error,
+                'mess' => $message,
+                'cities' => $this->getData(ALLCITIES, $data),
+                'companies' => $this->getData(COMPANIES, $data),
+                'hotelcatogories' => $this->getData(HOTELCATEGORIES, $data)
+            ));
+            $view->setTemplate('businesstaxivaxi/businesstaxivaxi/add-budget-policy.phtml');
+            return $view;
         } else
             return $this->redirect()->toRoute('get-businesstaxivaxi-login');
         

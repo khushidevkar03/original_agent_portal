@@ -28,7 +28,11 @@ define("TAXIVAXI_VISA_NUMBER", "7290030233, 8860375872");
 define("TAXIVAXI_EMAIL", "corporate@taxivaxi.com");
 define("TAXIVAXI_VISA_EMAILS", "vinod@taxivaxi.com");
 define("TV_SMS_API", "https://corporate.taxivaxi.com/api/sendSMS");
-require '../../../vendor/autoload.php';
+$composerAutoloader = dirname(__DIR__, 3) . '/vendor/autoload.php';
+if (!is_file($composerAutoloader)) {
+    $composerAutoloader = dirname(__DIR__, 3) . '/vendor_new/autoload.php';
+}
+require_once $composerAutoloader;
 
 use Aws\S3\ObjectUploader;
 use Aws\S3\S3Client;
